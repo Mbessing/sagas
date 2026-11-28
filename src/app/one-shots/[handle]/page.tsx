@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/buy-box";
 import { SlotImage } from "@/components/slot-image";
 import { Zoom } from "@/components/lightbox";
-import { BoxContents, SagaLid, SagaPoster, SectionHead } from "@/components/sections";
+import { BoxContents, PlayStyle, SagaLid, SagaPoster, SectionHead } from "@/components/sections";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
@@ -74,6 +74,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                 <p className="text-lg">{product.tagline}</p>
                 <p className="text-muted-foreground">{product.description[0]}</p>
               </div>
+              <PlayStyle ratings={product.ratings} className="surface max-w-sm p-4" />
               {live ? (
                 <BuyBox product={product} initialEdition={edition} />
               ) : (

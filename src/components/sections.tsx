@@ -122,7 +122,7 @@ export function SagaPoster({ saga, priority, sizes }: { saga: Product; priority?
   );
 }
 
-/** The line-up as shop tiles: lid, promo strip, theme, price, "See one-shot". */
+/** The line-up as shop tiles: poster, theme, play style, price, "See one-shot". */
 export function SagaGrid() {
   return (
     // Phones: a swipeable row (the next card peeks in). Desktop: three columns.
@@ -134,13 +134,11 @@ export function SagaGrid() {
               <SagaPoster saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
             </div>
           </Link>
-          <p className={`label px-4 py-2.5 text-center text-xs ${saga.status === "pre-order" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
-            {saga.promo}
-          </p>
           <div className="flex flex-1 flex-col gap-2 p-5">
             <span className="label text-primary">{saga.theme}</span>
             <h3 className="display text-3xl">{saga.title}</h3>
             <p className="text-[0.95rem] text-muted-foreground">{saga.hook}</p>
+            <PlayStyle ratings={saga.ratings} className="my-2" />
             <p className="label mt-1 tabular-nums">
               {saga.status === "pre-order" ? <>From <Price dkk={saga.editions[0].earlyBird ?? saga.editions[0].price} /></> : <>Planned <Price dkk={saga.editions[0].price} /></>}
             </p>
@@ -211,5 +209,29 @@ export function TablePhotos() {
         </li>
       ))}
     </ul>
+  );
+}
+
+const PILLARS = [
+  ["combat", "Combat"],
+  ["exploration", "Exploration"],
+  ["social", "Social"],
+] as const;
+
+/** Combat / Exploration / Social, each as five pips. */
+export function PlayStyle({ ratings, className }: { ratings: Product["ratings"]; className?: string }) {
+  return (
+    <dl className={`flex flex-col gap-1.5 ${className ?? ""}`}>
+      {PILLARS.map(([key, name]) => (
+        <div key={key} className="flex items-center justify-between gap-4">
+          <dt className="label text-xs text-muted-foreground">{name}</dt>
+          <dd className="flex gap-1" aria-label={`${ratings[key]} of 5`}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <span key={n} aria-hidden className={`block h-2 w-5 -skew-x-12 rounded-[1px] ${n <= ratings[key] ? "bg-primary" : "bg-foreground/15"}`} />
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

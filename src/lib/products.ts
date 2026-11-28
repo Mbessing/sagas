@@ -27,8 +27,8 @@ export type Product = {
   description: string[];
   /** Pre-order: the one-shot you can reserve now. Next: announced, sign up to hear first. */
   status: "pre-order" | "next";
-  /** Short line on the card's promo strip. */
-  promo: string;
+  /** How much of each pillar of play the one-shot has, 1–5. */
+  ratings: { combat: number; exploration: number; social: number };
   lid: LidArt;
   slot: LidSlot;
   /** 4:5 poster for the one-shot cards. Until its src is set, the card shows the lid. */
@@ -77,14 +77,14 @@ export const SAGA_I: Product = {
   number: "001",
   title: "Day Zero",
   theme: "Zombie survival",
-  hook: "The Red Fever takes Copenhagen in one night. Reach the last helicopter before 06:00.",
+  hook: "The Red Fever takes Copenhagen. Fight your way to the last helicopter out before 06:00.",
   tagline: "Copenhagen, 23:47. Every phone in the country buzzes at once: get to Kastellet before 06:00. After that, nobody is coming.",
   description: [
     "A complete survival one-shot for 3–6 players and one Game Master, on 5th edition rules. No elves and no swords: you play ordinary people (a nurse, an electrician, a courier, a bouncer, a police officer, a chef) on the night the Red Fever reaches the city.",
     "From a stalled metro under Nørreport, across Dronning Louises Bro and through a dark Panum Institute, to the ramparts of Kastellet as the rotors start. Every gunshot makes noise, and noise brings more of them.",
   ],
   status: "pre-order",
-  promo: "Early-bird price on launch day",
+  ratings: { combat: 4, exploration: 3, social: 3 },
   lid: "city",
   slot: "lidDayZero",
   poster: "posterDayZero",
@@ -105,7 +105,7 @@ export const SAGA_II: Product = {
     "Every crew member has a specialty and a secret. The plan never survives the first course.",
   ],
   status: "next",
-  promo: "In development · Sign up to hear first",
+  ratings: { combat: 2, exploration: 4, social: 5 },
   lid: "hall",
   slot: "lidMjolnir",
   poster: "posterMjolnir",
@@ -126,7 +126,7 @@ export const SAGA_III: Product = {
     "Nine days, nine trials, one way up. Bring everyone you can.",
   ],
   status: "next",
-  promo: "In development · Sign up to hear first",
+  ratings: { combat: 5, exploration: 4, social: 2 },
   lid: "roots",
   slot: "lidNineDaysDead",
   poster: "posterNineDaysDead",
