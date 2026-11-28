@@ -172,7 +172,7 @@ export function SagaGrid() {
           <div className="flex flex-1 flex-col gap-1.5 p-5">
             <div className="flex items-baseline justify-between gap-3">
               <span className="label text-xs text-primary">{saga.theme}</span>
-              <span className="label whitespace-nowrap text-xs text-muted-foreground tabular-nums">
+              <span className="label whitespace-nowrap text-sm tabular-nums">
                 <Price dkk={saga.editions[0].earlyBird ?? saga.editions[0].price} />
               </span>
             </div>
