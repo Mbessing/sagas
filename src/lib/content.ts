@@ -68,6 +68,6 @@ export const FAQ = [
   { q: "I've never been a Game Master. Can I run it?", a: "Yes. The manual tells you what to say and roll, scene by scene." },
   { q: "Is every Saga Norse myth?", a: "No. Each Saga is its own world, and each one stands alone." },
   { q: "Can I play it again?", a: "Best once per group. A refill pack lets you run it for new friends." },
-  { q: "When does it ship?", a: "Saga I comes first, via Kickstarter. The delivery month is announced there." },
+  { q: "When does it ship?", a: "Day Zero comes first, via Kickstarter. The delivery month is announced there." },
   { q: "Where do you ship?", a: "From the EU, the UK and the US, so no customs surprises." },
 ] as const;

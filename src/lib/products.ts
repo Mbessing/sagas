@@ -16,13 +16,10 @@ export type LidSlot = "lidDayZero" | "lidMjolnir" | "lidNineDaysDead";
 
 export type Product = {
   handle: string;
-  /** Catalogue number shown as "Saga #001". */
+  /** Internal catalogue number, not shown on the site. */
   number: string;
-  numeral: string;
-  saga: string;
   title: string;
   theme: string;
-  difficulty: "Easy" | "Medium" | "Hard";
   /** One line for cards. */
   hook: string;
   tagline: string;
@@ -75,11 +72,8 @@ const SPECS = (setting: string): [string, string][] => [
 export const SAGA_I: Product = {
   handle: "day-zero",
   number: "001",
-  numeral: "I",
-  saga: "Saga I",
   title: "Day Zero",
   theme: "Zombie survival",
-  difficulty: "Easy",
   hook: "The Red Fever takes Copenhagen in one night. Reach the last helicopter before 06:00.",
   tagline: "Copenhagen, 23:47. Every phone in the country buzzes at once: get to Kastellet before 06:00. After that, nobody is coming.",
   description: [
@@ -98,11 +92,8 @@ export const SAGA_I: Product = {
 export const SAGA_II: Product = {
   handle: "stealing-mjolnir",
   number: "002",
-  numeral: "II",
-  saga: "Saga II",
   title: "Stealing Mjölnir",
   theme: "Heist",
-  difficulty: "Medium",
   hook: "Thor's hammer hangs over a giant's fireplace. Get into the hall, get it down, get out before the feast ends.",
   tagline: "The giant Thrym has Thor's hammer, and he'll only give it back for a bride. You have one night, one disguise and a hall full of drunk giants.",
   description: [
@@ -121,11 +112,8 @@ export const SAGA_II: Product = {
 export const SAGA_III: Product = {
   handle: "nine-days-dead",
   number: "003",
-  numeral: "III",
-  saga: "Saga III",
   title: "Nine Days Dead",
   theme: "Afterlife",
-  difficulty: "Hard",
   hook: "You all died. Climb the roots of the world tree back to life, one trial a day for nine days.",
   tagline: "The party wakes at the bottom of the world. Above them, the roots of Yggdrasil climb toward the light. Nine trials stand between them and the living.",
   description: [

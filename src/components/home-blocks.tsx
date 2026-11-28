@@ -36,7 +36,7 @@ export function HeroMedia({ fallback }: { fallback: React.ReactNode }) {
       loop
       playsInline
       preload="metadata"
-      aria-label="A group playing Saga I at night"
+      aria-label="A group playing Day Zero at night"
     />
   );
 }

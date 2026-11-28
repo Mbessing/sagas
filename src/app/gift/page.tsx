@@ -28,11 +28,11 @@ export default function GiftPage() {
               <p className="label flex items-center gap-2 text-primary"><Gift className="size-4" aria-hidden /> Gift a game night</p>
               <h1 className="display text-5xl sm:text-6xl">Give them a whole evening, not another thing.</h1>
               <p className="max-w-xl text-lg text-muted-foreground">
-                Saga I is a complete adventure in one box. They open it, hand out the heroes and play the same night. From <Price dkk={499} />.
+                Day Zero is a complete adventure in one box. They open it, hand out the heroes and play the same night. From <Price dkk={499} />.
               </p>
               <div id="gift-signup" className="surface scroll-mt-28 p-4 sm:p-5">
                 <p className="label mb-3">Gift cards and gift wrap come at launch</p>
-                <SignupForm source="gift" cta="Tell me when I can gift it" note="One email when Saga I can be ordered as a gift." />
+                <SignupForm source="gift" cta="Tell me when I can gift it" note="One email when Day Zero can be ordered as a gift." />
               </div>
             </div>
             <SlotImage slot="gift" fallback={<SlotImage slot="heroBox" fallback={<BoxLid />} />} />
@@ -69,7 +69,7 @@ export default function GiftPage() {
             <SectionHead eyebrow="What they unwrap" title="Everything for the night." />
             <BoxContents />
             <Button asChild variant="outline" className="self-start">
-              <Link href={`/sagas/${SAGA_I.handle}`}>See Saga I in detail <ArrowRight /></Link>
+              <Link href={`/sagas/${SAGA_I.handle}`}>See Day Zero <ArrowRight /></Link>
             </Button>
           </div>
         </section>

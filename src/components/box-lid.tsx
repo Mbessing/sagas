@@ -69,10 +69,10 @@ function Art({ art }: { art: LidArt }) {
 }
 
 /** A Saga box lid, drawn entirely from the active style's lid tokens. */
-export function BoxLid({ title = "Day Zero", number = "I", art = "city", className }: { title?: string; number?: string; art?: LidArt; className?: string }) {
+export function BoxLid({ title = "Day Zero", art = "city", className }: { title?: string; art?: LidArt; className?: string }) {
   return (
     <div className={cn("relative aspect-square w-full max-w-full overflow-hidden shadow-[0_30px_60px_-30px_rgba(0,0,0,.7)]", className)}>
-      <svg viewBox="0 0 300 300" className="absolute inset-0 h-full w-full" role="img" aria-label={`Saga ${number} box lid: ${title}`}>
+      <svg viewBox="0 0 300 300" className="absolute inset-0 h-full w-full" role="img" aria-label={`Box lid: ${title}`}>
         <rect width="300" height="300" style={{ fill: "var(--lid-bg)" }} />
         <Art art={art} />
         <rect y="222" width="300" height="38" style={{ fill: "var(--lid-band)" }} />
@@ -83,7 +83,7 @@ export function BoxLid({ title = "Day Zero", number = "I", art = "city", classNa
           Sagas
         </text>
         <text x="150" y="284" textAnchor="middle" style={{ fill: "var(--lid-text)", fontFamily: "var(--ff-label)" }} fontSize="9" letterSpacing="2.5">
-          {`SAGA ${number} · 3–5 PLAYERS · ONE NIGHT`}
+          3–5 PLAYERS · ONE NIGHT · 5E
         </text>
       </svg>
     </div>

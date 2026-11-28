@@ -104,39 +104,25 @@ export function FaqList({ limit }: { limit?: number }) {
 
 /** A Saga's lid: the lid image once one is set, otherwise the drawn lid. */
 export function SagaLid({ saga, priority, sizes }: { saga: Product; priority?: boolean; sizes?: string }) {
-  return <SlotImage slot={saga.slot} priority={priority} sizes={sizes} fallback={<BoxLid title={saga.title} number={saga.numeral} art={saga.lid} />} />;
+  return <SlotImage slot={saga.slot} priority={priority} sizes={sizes} fallback={<BoxLid title={saga.title} art={saga.lid} />} />;
 }
 
-const DIFFICULTY_STYLE: Record<Product["difficulty"], string> = {
-  Easy: "bg-secondary text-secondary-foreground",
-  Medium: "bg-accent text-accent-foreground",
-  Hard: "bg-primary text-primary-foreground",
-};
-
-export function DifficultyTag({ level, className }: { level: Product["difficulty"]; className?: string }) {
-  return <span className={`label rounded-sm px-2 py-1 text-[0.65rem] ${DIFFICULTY_STYLE[level]} ${className ?? ""}`}>{level}</span>;
-}
-
-/** The line-up as shop tiles: lid, difficulty, promo strip, case number, price, "See Saga". */
+/** The line-up as shop tiles: lid, promo strip, theme, price, "See Saga". */
 export function SagaGrid() {
   return (
     <ul className="grid gap-6 md:grid-cols-3">
       {SAGAS.map((saga) => (
         <li key={saga.handle} className="surface flex min-w-0 flex-col overflow-hidden">
-          <Link href={`/sagas/${saga.handle}`} className="group relative block overflow-hidden" aria-label={`See Saga #${saga.number}: ${saga.title}`}>
+          <Link href={`/sagas/${saga.handle}`} className="group relative block overflow-hidden" aria-label={`See ${saga.title}`}>
             <div className="transition-transform duration-300 group-hover:scale-[1.03]">
               <SagaLid saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
             </div>
-            <DifficultyTag level={saga.difficulty} className="absolute left-3 top-3 shadow" />
           </Link>
           <p className={`label px-4 py-2.5 text-center text-xs ${saga.status === "pre-order" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
             {saga.promo}
           </p>
           <div className="flex flex-1 flex-col gap-2 p-5">
-            <div className="flex items-center justify-between gap-3">
-              <span className="label text-muted-foreground">Saga #{saga.number}</span>
-              <span className="label text-primary">{saga.theme}</span>
-            </div>
+            <span className="label text-primary">{saga.theme}</span>
             <h3 className="display text-3xl">{saga.title}</h3>
             <p className="text-[0.95rem] text-muted-foreground">{saga.hook}</p>
             <p className="label mt-1 tabular-nums">

@@ -58,7 +58,7 @@ export function ContentsSpread({ saga, className }: { saga: Product; className?:
         <span className="w-full px-[6%] py-[3%] text-center" style={{ background: "var(--lid-band)", color: "var(--lid-band-text)" }}>
           <span className="display block truncate text-[clamp(9px,1.7vw,18px)] leading-tight">{saga.title}</span>
         </span>
-        <span className="label text-[clamp(5px,0.8vw,8px)] opacity-80">GM manual · Saga #{saga.number}</span>
+        <span className="label text-[clamp(5px,0.8vw,8px)] opacity-80">GM manual</span>
       </div>
 
       {/* soundtrack card */}

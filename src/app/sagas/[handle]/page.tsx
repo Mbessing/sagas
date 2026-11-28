@@ -10,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { NIGHT_STEPS } from "@/lib/content";
 import { PRODUCTS } from "@/lib/products";
 import { ContentsSpread } from "@/components/contents-spread";
-import { DifficultyTag } from "@/components/sections";
 import { SignupForm } from "@/components/signup-form";
 
 type Params = { handle: string };
@@ -23,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { handle } = await params;
   const product = PRODUCTS.find((p) => p.handle === handle);
   if (!product) return {};
-  return { title: `${product.saga}: ${product.title} · Sagas`, description: product.tagline };
+  return { title: `${product.title} · Sagas`, description: product.tagline };
 }
 
 const GALLERY = [
@@ -45,7 +44,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       <main className="pb-16">
         <div className="gutter">
           <nav aria-label="Breadcrumb" className="shell label flex gap-2 pt-6 text-muted-foreground">
-            <Link href="/" className="hover:text-foreground">Home</Link><span aria-hidden>/</span><span className="text-foreground">{product.saga}</span>
+            <Link href="/" className="hover:text-foreground">Home</Link><span aria-hidden>/</span><span className="text-foreground">{product.title}</span>
           </nav>
           <div className="shell grid gap-10 py-8 md:grid-cols-[1.1fr_1fr] md:items-start">
             {/* Gallery */}
@@ -65,8 +64,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             {/* Details + buy box */}
             <div className="flex min-w-0 flex-col gap-6">
               <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2">{live ? <Badge>Kickstarter</Badge> : <Badge variant="secondary">In development</Badge>}<DifficultyTag level={product.difficulty} /><Badge variant="outline">{product.theme}</Badge><Badge variant="outline">5e compatible</Badge></div>
-                <p className="label text-primary">Saga #{product.number} · {product.saga}</p>
+                <div className="flex flex-wrap gap-2">{live ? <Badge>Kickstarter</Badge> : <Badge variant="secondary">In development</Badge>}<Badge variant="outline">5e compatible</Badge></div>
+                <p className="label text-primary">{product.theme}</p>
                 <h1 className="display text-5xl sm:text-6xl">{product.title}</h1>
                 <p className="text-lg">{product.tagline}</p>
                 <p className="text-muted-foreground">{product.description[0]}</p>
@@ -76,7 +75,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
               ) : (
                 <div className="surface flex flex-col gap-3 p-5">
                   <p className="label">Hear first when {product.title} is ready</p>
-                  <SignupForm source={`saga-${product.number}`} cta="Notify me" note="One email when it opens for backing. Nothing else." />
+                  <SignupForm source={`saga-${product.handle}`} cta="Notify me" note="One email when it opens for backing. Nothing else." />
                 </div>
               )}
             </div>

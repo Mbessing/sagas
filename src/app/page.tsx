@@ -42,7 +42,7 @@ export default function Home() {
           )}
           <div className="shell grid items-center gap-10 py-12 md:grid-cols-2 md:py-20">
             <div className="flex min-w-0 flex-col gap-6">
-              <Badge variant="outline" className="self-start">Saga #{SAGA_I.number} · {SAGA_I.title}</Badge>
+              <Badge variant="outline" className="self-start">{SAGA_I.title} · {SAGA_I.theme}</Badge>
               <h1 className="display text-5xl sm:text-7xl">
                 {/* Blackletter ampersands are hard to read, so "&" uses the body face */}
                 {SITE.headline.split("&").map((part, i) => (
@@ -129,7 +129,7 @@ export default function Home() {
           <div className="shell flex flex-col items-start gap-6 py-16 md:flex-row md:items-center md:justify-between">
             <div className="flex max-w-xl flex-col gap-3">
               <h2 className="display text-4xl sm:text-5xl">Be first at the table.</h2>
-              <p className="opacity-85">One email when Saga I opens. Nothing else.</p>
+              <p className="opacity-85">One email when Day Zero opens. Nothing else.</p>
             </div>
             <div id="signup" className="w-full max-w-md scroll-mt-28 rounded-lg bg-background p-5 text-foreground">
               <SignupForm source="final-cta" cta="Count me in" />

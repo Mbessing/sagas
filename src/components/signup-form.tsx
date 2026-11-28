@@ -56,7 +56,7 @@ export function SignupForm({ source, edition, cta = "Get the early-bird price", 
         <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-4" /></span>
         <div>
           <p className="display text-2xl">You&apos;re on the list.</p>
-          <p className="text-sm text-muted-foreground">We&apos;ll email you the moment Saga I goes live, with your early-bird link.</p>
+          <p className="text-sm text-muted-foreground">We&apos;ll email you the moment Day Zero goes live, with your early-bird link.</p>
         </div>
       </div>
     );

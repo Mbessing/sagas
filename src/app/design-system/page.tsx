@@ -111,7 +111,7 @@ export default function DesignSystem() {
 
           <Block id="buttons" title="Buttons" intro="Six variants in four sizes. Use one primary button per view; everything else steps down.">
             <Spec label="Default (primary)">
-              <Button>Back Saga I</Button>
+              <Button>Back Day Zero</Button>
               <Button>Add to basket <ShoppingBag /></Button>
             </Spec>
             <Spec label="Secondary"><Button variant="secondary">What&apos;s inside</Button></Spec>
@@ -163,7 +163,7 @@ export default function DesignSystem() {
               </div>
               <label className="flex items-center gap-3 md:col-span-2">
                 <input type="checkbox" defaultChecked className="size-5 accent-[var(--primary)]" />
-                <span>Email me when Saga II is announced</span>
+                <span>Email me when Stealing Mjölnir is announced</span>
               </label>
             </div>
           </Block>
@@ -182,7 +182,7 @@ export default function DesignSystem() {
             <div className="grid gap-5 md:grid-cols-3">
               <Card>
                 <div className="flex items-start justify-between gap-3">
-                  <CardTitle className="text-3xl">Saga I box</CardTitle>
+                  <CardTitle className="text-3xl">Day Zero box</CardTitle>
                   <Badge>Kickstarter</Badge>
                 </div>
                 <CardDescription>Everything for one complete night, for 3–5 players and one GM.</CardDescription>
@@ -202,7 +202,7 @@ export default function DesignSystem() {
               <Card className="bg-primary text-primary-foreground">
                 <p className="label opacity-80">Notice</p>
                 <CardTitle>Kickstarter opens soon</CardTitle>
-                <p className="opacity-85">Early backers save DKK 100 on Saga I. (Live pages show the visitor’s currency.)</p>
+                <p className="opacity-85">Early backers save DKK 100 on Day Zero. (Live pages show the visitor’s currency.)</p>
                 <Button variant="secondary" className="mt-auto self-start">Join the list</Button>
               </Card>
             </div>
@@ -216,10 +216,10 @@ export default function DesignSystem() {
                 <div className="flex flex-col gap-2">
                   <p className="label">Spines on a shelf</p>
                   <div className="flex gap-1.5">
-                    {["I", "II", "III", "IV"].map((n) => (
-                      <div key={n} className="flex h-40 w-12 flex-col items-center justify-between py-3" style={{ background: "var(--lid-bg)", color: "var(--lid-text)", boxShadow: "inset 0 0 0 1px var(--border)" }}>
+                    {["Day Zero", "Stealing Mjölnir", "Nine Days Dead"].map((n) => (
+                      <div key={n} className="flex h-56 w-12 flex-col items-center justify-between py-3" style={{ background: "var(--lid-bg)", color: "var(--lid-text)", boxShadow: "inset 0 0 0 1px var(--border)" }}>
                         <span className="display text-lg">S</span>
-                        <span className="display text-xl [writing-mode:vertical-rl]">Saga {n}</span>
+                        <span className="display text-xl [writing-mode:vertical-rl]">{n}</span>
                         <span className="h-2 w-6" style={{ background: "var(--lid-band)" }} />
                       </div>
                     ))}
