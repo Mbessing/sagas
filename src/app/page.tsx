@@ -1,4 +1,4 @@
-import { ChevronRight, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
 import { FaqGrid, InTheBox, SagaGrid, TablePhotos, Testimonials, UspRow } from "@/components/sections";
@@ -38,7 +38,7 @@ export default function Home() {
             <div
               className="absolute inset-0 -z-10"
               aria-hidden
-              style={{ background: "radial-gradient(circle at 76% 48%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 52%), radial-gradient(circle at 10% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%)" }}
+              style={{ background: "linear-gradient(to bottom, transparent 70%, var(--background)), radial-gradient(circle at 76% 48%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 52%), radial-gradient(circle at 10% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%)" }}
             />
           )}
           <div className="shell grid items-center gap-5 pt-7 pb-12 md:grid-cols-2 md:gap-10 md:pt-20 md:pb-24">
@@ -50,13 +50,13 @@ export default function Home() {
                   <span key={i}>{i > 0 && <span className="align-[0.05em] font-sans text-[0.8em] font-semibold">&amp;</span>}{part}</span>
                 ))}
               </h1>
-              <p className="order-4 max-w-md text-lg text-muted-foreground">Premium one-shots in a collector&apos;s box. Maps, heroes, props, screen and soundtrack. Everything your table needs. Nothing left to print.</p>
+              <p className="order-4 max-w-md text-lg text-muted-foreground">Premium one-shots in a collector&apos;s box.<span className="hidden sm:inline"> Maps, heroes, props, screen and soundtrack.</span> Everything your table needs. Nothing left to print.</p>
               <div className="order-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <Button asChild size="lg" className="w-full sm:w-auto">
                   <a href="#one-shots">Pick a one-shot</a>
                 </Button>
-                <Button asChild size="lg" variant="ghost" className="w-full sm:w-auto">
-                  <a href="#how">How it works <ChevronRight /></a>
+                <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
+                  <a href="#how">How it works</a>
                 </Button>
               </div>
               <div className="order-6"><HeroProof /></div>
