@@ -13,6 +13,7 @@ export type Edition = {
 
 export type LidArt = "city" | "hall" | "roots";
 export type LidSlot = "lidDayZero" | "lidMjolnir" | "lidNineDaysDead";
+export type PosterSlot = "posterDayZero" | "posterMjolnir" | "posterNineDaysDead";
 
 export type Product = {
   handle: string;
@@ -30,6 +31,8 @@ export type Product = {
   promo: string;
   lid: LidArt;
   slot: LidSlot;
+  /** 4:5 poster for the one-shot cards. Until its src is set, the card shows the lid. */
+  poster: PosterSlot;
   /** What the players are called in this one-shot (heroes, survivors, thieves...). */
   cast: string;
   editions: Edition[];
@@ -84,6 +87,7 @@ export const SAGA_I: Product = {
   promo: "Early-bird price on launch day",
   lid: "city",
   slot: "lidDayZero",
+  poster: "posterDayZero",
   cast: "Survivor",
   editions: EDITIONS("Survivor"),
   specs: SPECS("Copenhagen, tonight"),
@@ -104,6 +108,7 @@ export const SAGA_II: Product = {
   promo: "In development · Sign up to hear first",
   lid: "hall",
   slot: "lidMjolnir",
+  poster: "posterMjolnir",
   cast: "Thief",
   editions: EDITIONS("Thief"),
   specs: SPECS("Jötunheim, the land of the giants"),
@@ -124,6 +129,7 @@ export const SAGA_III: Product = {
   promo: "In development · Sign up to hear first",
   lid: "roots",
   slot: "lidNineDaysDead",
+  poster: "posterNineDaysDead",
   cast: "Hero",
   editions: EDITIONS("Hero"),
   specs: SPECS("The roots of Yggdrasil"),

@@ -8,6 +8,7 @@ import { SAGA_I, SAGAS, type Product } from "@/lib/products";
 import { ChevronRight, Layers, MapPin, Package } from "lucide-react";
 import { BoxLid } from "./box-lid";
 import { SlotImage } from "./slot-image";
+import { IMAGES } from "@/lib/images";
 import { Price } from "./price";
 
 export function SectionHead({ eyebrow, title, intro }: { eyebrow: string; title: string; intro?: string }) {
@@ -114,8 +115,12 @@ export function SagaGrid() {
       {SAGAS.map((saga) => (
         <li key={saga.handle} className="surface flex min-w-0 flex-col overflow-hidden">
           <Link href={`/one-shots/${saga.handle}`} className="group relative block overflow-hidden" aria-label={`See ${saga.title}`}>
-            <div className="transition-transform duration-300 group-hover:scale-[1.03]">
-              <SagaLid saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
+            <div className="flex aspect-[4/5] items-center bg-[oklch(0.17_0_0)] transition-transform duration-300 group-hover:scale-[1.03]">
+              {IMAGES[saga.poster].src ? (
+                <SlotImage slot={saga.poster} sizes="(min-width: 768px) 33vw, 100vw" className="h-full rounded-none" />
+              ) : (
+                <SagaLid saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
+              )}
             </div>
           </Link>
           <p className={`label px-4 py-2.5 text-center text-xs ${saga.status === "pre-order" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
