@@ -24,7 +24,7 @@ export function SectionHead({ eyebrow, title, intro }: { eyebrow: string; title:
 
 export function BoxContents() {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
       {BOX_CONTENTS.map((item) => (
         <li key={item.name} className="surface flex flex-col gap-2 p-5">
           <Check className="size-5 text-primary" aria-hidden />
@@ -125,9 +125,10 @@ export function SagaPoster({ saga, priority, sizes }: { saga: Product; priority?
 /** The line-up as shop tiles: lid, promo strip, theme, price, "See one-shot". */
 export function SagaGrid() {
   return (
-    <ul className="grid gap-6 md:grid-cols-3">
+    // Phones: a swipeable row (the next card peeks in). Desktop: three columns.
+    <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0">
       {SAGAS.map((saga) => (
-        <li key={saga.handle} className="surface flex min-w-0 flex-col overflow-hidden">
+        <li key={saga.handle} className="surface flex w-[80%] min-w-0 shrink-0 snap-center flex-col overflow-hidden md:w-auto">
           <Link href={`/one-shots/${saga.handle}`} className="group relative block overflow-hidden" aria-label={`See ${saga.title}`}>
             <div className="transition-transform duration-300 group-hover:scale-[1.03]">
               <SagaPoster saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
@@ -179,7 +180,7 @@ export function UspRow() {
 export function TablePhotos() {
   const slots = ["tablePhoto1", "tablePhoto2", "tablePhoto3", "tablePhoto4"] as const;
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
       {slots.map((slot, i) => (
         <li key={slot}>
           <Zoom slots={slots} index={i}>
