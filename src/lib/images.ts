@@ -22,7 +22,7 @@ export const IMAGES = {
   lidNineDaysDead: slot("lid-nine-days-dead.jpg", 1200, 1200, "Box lid for Nine Days Dead, the roots of the world tree"),
   /** 4:5 posters for the one-shot cards. One shared system: title on top, emblem in a sunburst, skyline at the bottom. */
   // AI PLACEHOLDER (Magnus's generated poster). Replace with final key art.
-  posterDayZero: { ...slot("poster-day-zero.jpg", 1122, 1402, "Day Zero poster: a zombie hand inside a green sun over a dark city skyline"), src: "/images/poster-day-zero.jpg" },
+  posterDayZero: { ...slot("poster-day-zero-v2.jpg", 1122, 1402, "Day Zero poster: a zombie hand inside a green sun over a dark city skyline"), src: "/images/poster-day-zero-v2.jpg" },
   posterMjolnir: slot("poster-stealing-mjolnir.jpg", 1122, 1402, "Stealing Mjölnir poster"),
   posterNineDaysDead: slot("poster-nine-days-dead.jpg", 1122, 1402, "Nine Days Dead poster"),
   /** Hero: everything in the box fanned out, cut out on a transparent background (PNG). Until set, a drawn spread is shown. */
