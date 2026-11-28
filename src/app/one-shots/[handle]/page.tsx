@@ -89,7 +89,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <section className="gutter border-t bg-muted/40">
           <div className="shell flex flex-col gap-10 py-16">
             <div className="grid items-center gap-10 md:grid-cols-[1fr_1.2fr]">
-              <SectionHead eyebrow="In the box" title="Everything. In one box." intro={`The same seven parts in every one-shot, drawn and written for ${product.title}.`} />
+              <SectionHead title="Everything. In one box." intro={`The same seven parts in every one-shot, drawn and written for ${product.title}.`} />
               <div className="mx-auto w-full max-w-[420px]"><ContentsSpread saga={product} /></div>
             </div>
             <BoxContents />
@@ -99,7 +99,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <section className="gutter border-t">
           <div className="shell grid gap-10 py-16 md:grid-cols-2">
             <div className="flex flex-col gap-6">
-              <SectionHead eyebrow="The details" title="Specs." />
+              <SectionHead title="Specs." />
               <dl className="flex flex-col">
                 {product.specs.map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[130px_1fr] gap-3 border-b py-3">
@@ -110,7 +110,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
               </dl>
             </div>
             <div className="flex flex-col gap-6">
-              <SectionHead eyebrow="How it plays" title="Open. Brief. Play." />
+              <SectionHead title="Open. Brief. Play." />
               <ol className="flex flex-col gap-5">
                 {PLAY_STEPS.map((s, i) => (
                   <li key={s.title} className="grid grid-cols-[3rem_1fr] gap-3">

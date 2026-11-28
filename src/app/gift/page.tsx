@@ -41,7 +41,7 @@ export default function GiftPage() {
 
         <section className="gutter border-t bg-muted/40">
           <div className="shell flex flex-col gap-10 py-16">
-            <SectionHead eyebrow="Why it works as a gift" title="Easy to give. Easy to play." />
+            <SectionHead title="Easy to give. Easy to play." />
             <ul className="grid gap-6 md:grid-cols-3">
               {GIFT_REASONS.map((r) => (
                 <li key={r.title} className="flex flex-col gap-2 border-t-2 border-foreground pt-4">
@@ -55,7 +55,7 @@ export default function GiftPage() {
 
         <section className="gutter border-t">
           <div className="shell grid gap-10 py-16 md:grid-cols-2">
-            <SectionHead eyebrow="Perfect for" title="Who to give it to." />
+            <SectionHead title="Who to give it to." />
             <ul className="flex flex-col gap-3 text-lg">
               {GIFT_FOR.map((g) => (
                 <li key={g} className="flex gap-3"><Check className="mt-1.5 size-5 shrink-0 text-primary" aria-hidden />{g}</li>
@@ -66,7 +66,7 @@ export default function GiftPage() {
 
         <section className="gutter border-t bg-muted/40">
           <div className="shell flex flex-col gap-10 py-16">
-            <SectionHead eyebrow="What they unwrap" title="Everything. In one box." />
+            <SectionHead title="Everything. In one box." />
             <BoxContents />
             <Button asChild variant="outline" className="self-start">
               <Link href={`/one-shots/${SAGA_I.handle}`}>See Day Zero <ArrowRight /></Link>

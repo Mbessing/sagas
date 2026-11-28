@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -12,11 +13,23 @@ import { Zoom } from "./lightbox";
 import { IMAGES } from "@/lib/images";
 import { Price } from "./price";
 
-export function SectionHead({ eyebrow, title, intro }: { eyebrow: string; title: string; intro?: string }) {
+/** Section title: the last word is outlined in the accent colour. No eyebrow above titles. */
+export function AccentTitle({ title, className, stroke = "var(--primary)" }: { title: string; className?: string; stroke?: string }) {
+  const i = title.trimEnd().lastIndexOf(" ");
+  const head = i === -1 ? "" : title.slice(0, i + 1);
+  const last = i === -1 ? title : title.slice(i + 1);
+  return (
+    <h2 className={cn("display text-5xl sm:text-6xl", className)}>
+      {head}
+      <span className="text-transparent" style={{ WebkitTextStroke: `1.5px ${stroke}` }}>{last}</span>
+    </h2>
+  );
+}
+
+export function SectionHead({ title, intro }: { title: string; intro?: string }) {
   return (
     <div className="flex max-w-2xl flex-col gap-3">
-      <p className="label text-primary">{eyebrow}</p>
-      <h2 className="display text-4xl sm:text-5xl">{title}</h2>
+      <AccentTitle title={title} />
       {intro && <p className="text-muted-foreground">{intro}</p>}
     </div>
   );
@@ -316,7 +329,7 @@ export function InTheBox() {
   return (
     <div className="grid gap-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-6">
       <div className="lg:col-span-4 lg:col-start-9 lg:row-start-1">
-        <SectionHead eyebrow="In the box" title="Built to be opened." />
+        <SectionHead title="Built to be opened." />
       </div>
       <div className="relative self-center lg:col-span-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:-ml-6">
         {/* Soft glow so the cut-out spread sits on something. */}

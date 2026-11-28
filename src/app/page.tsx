@@ -1,7 +1,7 @@
 import { Check, Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
-import { FaqGrid, PosterFan, SagaGrid, TablePhotos, Testimonials, UspRow } from "@/components/sections";
+import { AccentTitle, FaqGrid, PosterFan, SagaGrid, TablePhotos, Testimonials, UspRow } from "@/components/sections";
 import { Zoom } from "@/components/lightbox";
 import { SignupForm } from "@/components/signup-form";
 import { hasImage, SlotImage } from "@/components/slot-image";
@@ -12,15 +12,6 @@ import { Button } from "@/components/ui/button";
 import { SIGNUP_PERKS, TESTIMONIALS } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
 import { PROOF, SITE } from "@/lib/site";
-
-function Head({ eyebrow, title }: { eyebrow: string; title: string }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="label text-primary">{eyebrow}</p>
-      <h2 className="display text-4xl sm:text-5xl">{title}</h2>
-    </div>
-  );
-}
 
 export default function Home() {
   return (
@@ -87,7 +78,7 @@ export default function Home() {
         {/* The one-shots */}
         <section id="one-shots" className="gutter scroll-mt-24">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-16">
-            <Head eyebrow="The one-shots" title="Choose your adventure." />
+            <AccentTitle title="Choose your adventure." />
             <SagaGrid />
           </div>
         </section>
@@ -95,7 +86,7 @@ export default function Home() {
         {/* At the table: AI concept images, kept apart from the (sample) reviews */}
         <section id="at-the-table" className="doodles gutter scroll-mt-24 bg-muted/40">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
-            <Head eyebrow="At the table" title="Made for real tables." />
+            <AccentTitle title="Made for real tables." />
             <TablePhotos />
           </div>
         </section>
@@ -105,9 +96,7 @@ export default function Home() {
           <section id="reviews" className="gutter scroll-mt-24">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
-                <h2 className="display text-5xl sm:text-6xl">
-                  What players <span className="text-transparent [-webkit-text-stroke:1.5px_var(--primary)]">say.</span>
-                </h2>
+                <AccentTitle title="What players say." />
                 {PROOF.rating && (
                   <div className="flex items-center gap-3">
                     <span className="display text-5xl tabular-nums">{PROOF.rating.score.toLocaleString("en-GB", { maximumFractionDigits: 1 })}</span>
@@ -126,9 +115,7 @@ export default function Home() {
         {/* FAQ */}
         <section id="faq" className="doodles gutter scroll-mt-24 bg-muted/40">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
-            <h2 className="display text-5xl sm:text-6xl">
-              Quick <span className="text-transparent [-webkit-text-stroke:1.5px_var(--primary)]">answers.</span>
-            </h2>
+            <AccentTitle title="Quick answers." />
             <FaqGrid />
           </div>
         </section>
@@ -138,10 +125,7 @@ export default function Home() {
           <div className="shell grid items-center gap-8 py-10 md:grid-cols-2 md:gap-12 md:py-12">
             <PosterFan />
             <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-3">
-                <p className="label text-sm opacity-80">Early access</p>
-                <h2 className="display text-5xl sm:text-6xl">Be first at the table.</h2>
-              </div>
+              <AccentTitle title="Be first at the table." stroke="var(--primary-foreground)" />
               <ul className="flex flex-col gap-2.5">
                 {SIGNUP_PERKS.map((perk) => (
                   <li key={perk} className="flex items-start gap-3">
