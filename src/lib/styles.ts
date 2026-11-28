@@ -1,4 +1,4 @@
-export type StyleId = "raw" | "woodcut" | "midnight" | "hearth" | "quiet";
+export type StyleId = "raw" | "tome" | "dragon" | "dungeon";
 
 export type SagaStyle = {
   id: StyleId;
@@ -18,28 +18,22 @@ export const STYLES: SagaStyle[] = [
     fonts: { display: "Pirata One", body: "IBM Plex Mono", label: "IBM Plex Mono" },
   },
   {
-    id: "woodcut",
-    name: "Woodcut",
-    summary: "Nordic folk tale printed by hand. Kraft board, one spot colour per Saga, old press type.",
-    fonts: { display: "IM Fell English", body: "Alegreya Sans", label: "Alegreya Sans" },
+    id: "tome",
+    name: "Tome",
+    summary: "The player's handbook. Parchment pages, red-brown small-caps headings and gold rules, like reading a rulebook by candlelight.",
+    fonts: { display: "Alegreya SC", body: "Alegreya", label: "Alegreya Sans SC" },
   },
   {
-    id: "midnight",
-    name: "Midnight Atlas",
-    summary: "The expedition outfitter. Night blue, gold foil, maps and star charts.",
-    fonts: { display: "Cormorant Garamond", body: "Manrope", label: "Manrope" },
+    id: "dragon",
+    name: "Red Dragon",
+    summary: "The classic red box. Dragon red, burnished gold and black lacquer, with carved Roman capitals.",
+    fonts: { display: "Cinzel Decorative", body: "Crimson Pro", label: "Cinzel" },
   },
   {
-    id: "hearth",
-    name: "Hearthlight",
-    summary: "A modern picture book. Soft rounded type and flat bright colours, made for gifts and new players.",
-    fonts: { display: "Fraunces", body: "Nunito Sans", label: "Nunito Sans" },
-  },
-  {
-    id: "quiet",
-    name: "Nordic Quiet",
-    summary: "Scandinavian calm. Linen board, a blind-embossed mark and a shop that reads like a magazine.",
-    fonts: { display: "Instrument Serif", body: "Inter Tight", label: "Inter Tight" },
+    id: "dungeon",
+    name: "Dungeon",
+    summary: "An old-school crawl. Cold stone, torchlight orange and moss, with hand-inked uncial headings.",
+    fonts: { display: "Uncial Antiqua", body: "Spectral", label: "Barlow Condensed" },
   },
 ];
 

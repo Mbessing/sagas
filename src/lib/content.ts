@@ -9,9 +9,9 @@ export const BOX_CONTENTS = [
 ] as const;
 
 export const NIGHT_STEPS = [
-  { title: "Open the box", detail: "Stand up the screen and read the first page. Setup takes about 15 minutes." },
-  { title: "Pick a hero", detail: "Everyone takes a ready-made character. No rulebooks, no homework." },
-  { title: "Play to the end", detail: "Maps unfold as the party travels. Most groups finish in 4 to 5 hours." },
+  { title: "Open the box", detail: "15 minutes to set up." },
+  { title: "Pick a hero", detail: "Ready-made. No homework." },
+  { title: "Play it out", detail: "One night. One whole story." },
 ] as const;
 
 export const PAINS = [
@@ -52,15 +52,22 @@ export const OUTFITTER = [
   { slot: "hostRefill", name: "Host refill", price: 129, body: "Fresh hero sheets and handouts to run it again." },
 ] as const;
 
-/** Real quotes from playtests go here. The section stays hidden while this is empty. */
-export const TESTIMONIALS: { quote: string; name: string; context: string }[] = [];
+/**
+ * Quotes for the reviews row.
+ * SAMPLE DATA for the showcase (see PROOF.sample in site.ts). Swap for real
+ * playtest quotes, with permission, before launch.
+ */
+export const TESTIMONIALS: { quote: string; name: string; context: string }[] = [
+  { quote: "First time GM-ing. Nobody noticed.", name: "Jonas", context: "Day Zero, 4 players" },
+  { quote: "We missed the helicopter by one round. Still talking about it.", name: "Sofie", context: "Day Zero, 5 players" },
+  { quote: "Opened at seven, done at half eleven. Perfect.", name: "Mads", context: "Day Zero, 3 players" },
+];
 
 export const FAQ = [
-  { q: "Do I need any D&D books?", a: "No. Everything is in the box. Sagas is compatible with the 5th edition rules (SRD 5.1), so experienced players can bring their own characters too." },
-  { q: "Is every Saga Norse myth?", a: "No. Each Saga is its own world on the same 5e rules. Saga I, Day Zero, is set in Copenhagen tonight with ordinary people as heroes. Sagas II and III go into Norse myth. Every one stands alone, so play them in any order." },
-  { q: "I've never been a Game Master. Can I run it?", a: "Yes. The manual tells you what to read aloud, what to roll and what happens next, one scene at a time. Most first-time GMs need about 15 minutes to read in." },
-  { q: "What does joining the list cost?", a: "Nothing. You get one email when the Kickstarter opens, with the early-bird price. If the campaign doesn't fund, nobody is charged." },
-  { q: "When does it ship?", a: "Saga I is funded on Kickstarter first. We'll publish the delivery month on the campaign page before you back it." },
-  { q: "Where do you ship, and will I pay import fees?", a: "We plan to ship from warehouses in the EU, the UK and the US, so most backers get their box without customs surprises." },
-  { q: "Can I play it again?", a: "The story has secrets, so it's best played once per group. The Host refill pack lets you run it again for new friends." },
+  { q: "Do I need any D&D books?", a: "No. Everything is in the box. It runs on 5th edition rules." },
+  { q: "I've never been a Game Master. Can I run it?", a: "Yes. The manual tells you what to say and roll, scene by scene." },
+  { q: "Is every Saga Norse myth?", a: "No. Each Saga is its own world, and each one stands alone." },
+  { q: "Can I play it again?", a: "Best once per group. A refill pack lets you run it for new friends." },
+  { q: "When does it ship?", a: "Saga I comes first, via Kickstarter. The delivery month is announced there." },
+  { q: "Where do you ship?", a: "From the EU, the UK and the US, so no customs surprises." },
 ] as const;

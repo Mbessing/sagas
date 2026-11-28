@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/buy-box";
 import { SlotImage } from "@/components/slot-image";
-import { BoxContents, FaqList, SagaLid, SectionHead } from "@/components/sections";
+import { BoxContents, SagaLid, SectionHead } from "@/components/sections";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
@@ -69,7 +69,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                 <p className="label text-primary">Saga #{product.number} · {product.saga}</p>
                 <h1 className="display text-5xl sm:text-6xl">{product.title}</h1>
                 <p className="text-lg">{product.tagline}</p>
-                {product.description.map((d) => <p key={d} className="text-muted-foreground">{d}</p>)}
+                <p className="text-muted-foreground">{product.description[0]}</p>
               </div>
               {live ? (
                 <BuyBox product={product} initialEdition={edition} />
@@ -120,12 +120,6 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           </div>
         </section>
 
-        <section className="gutter border-t">
-          <div className="shell grid gap-10 py-16 md:grid-cols-[1fr_1.4fr]">
-            <SectionHead eyebrow="Questions" title="Good to know." />
-            <FaqList />
-          </div>
-        </section>
       </main>
       <SiteFooter />
     </>

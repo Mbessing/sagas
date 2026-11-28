@@ -78,7 +78,7 @@ export default function DesignSystem() {
             </nav>
           </header>
 
-          <Block id="styles" title="Styles" intro="Five complete looks built on one set of token names. Raw Saga is the default.">
+          <Block id="styles" title="Styles" intro="Four complete looks built on one set of token names. Raw Saga is the default.">
             <StyleCards />
           </Block>
 

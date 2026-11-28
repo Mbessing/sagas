@@ -13,12 +13,16 @@ export const SITE = {
 };
 
 /**
- * Social proof under the hero button. Everything stays hidden until it is
- * filled with real numbers. Never invent these.
+ * Social proof in the hero.
+ *
+ * SAMPLE DATA: the numbers below are invented so the showcase looks like a
+ * finished shop. `sample: true` shows a "sample reviews" note in the footer.
+ * Replace with real numbers (or set rating to null) before any real launch.
+ * Never ship invented reviews to customers.
  */
 export const PROOF = {
-  rating: null as null | { score: number; count: number; label: string; url?: string },
-  /** People on the email list. Show it once it is a number worth showing (a few hundred+). */
+  sample: true,
+  rating: { score: 4.8, count: 127, label: "game nights" } as null | { score: number; count: number; label: string; url?: string },
   listSize: null as null | number,
 };
 

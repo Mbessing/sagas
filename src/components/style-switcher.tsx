@@ -7,7 +7,7 @@ import { STYLES } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { useSagaStyle } from "./style-provider";
 
-/** Floating lab bar for trying the five styles. Remove before launch. */
+/** Floating lab bar for trying the styles. Remove before launch. */
 export function StyleSwitcher() {
   const { style, setStyle } = useSagaStyle();
   const path = usePathname();

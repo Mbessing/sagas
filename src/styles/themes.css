@@ -51,182 +51,140 @@
   --lid-band-text: #0e0d0c;
 }
 
-[data-style="woodcut"] {
+/* Tome: the player's handbook. Parchment pages, red-brown small-caps headings, gold rules. */
+[data-style="tome"] {
   color-scheme: light;
-  --background: #e9e4d8;
-  --foreground: #1e1c1a;
-  --card: #f3efe5;
-  --card-foreground: #1e1c1a;
-  --popover: #f3efe5;
-  --popover-foreground: #1e1c1a;
-  --primary: #2f4d7e;
-  --primary-foreground: #f3efe5;
-  --secondary: #dcd4c3;
-  --secondary-foreground: #1e1c1a;
-  --muted: #e0d9ca;
-  --muted-foreground: #5e574c;
-  --accent: #d19a2a;
-  --accent-foreground: #1e1c1a;
+  --background: #eee2c4;
+  --foreground: #2a1d12;
+  --card: #f6edd5;
+  --card-foreground: #2a1d12;
+  --popover: #f6edd5;
+  --popover-foreground: #2a1d12;
+  --primary: #7a200d;
+  --primary-foreground: #f6edd5;
+  --secondary: #e3d3ac;
+  --secondary-foreground: #2a1d12;
+  --muted: #e7d8b4;
+  --muted-foreground: #5d4a35;
+  --accent: #b58a2c;
+  --accent-foreground: #2a1d12;
   --destructive: #9e2b2e;
-  --border: #c9bfac;
-  --input: #a99f8c;
-  --ring: #2f4d7e;
-  --radius: 0px;
+  --border: #cdb78a;
+  --input: #a8915f;
+  --ring: #7a200d;
+  --radius: 2px;
 
-  --ff-display: "IM Fell English", Georgia, serif;
-  --ff-body: "Alegreya Sans", system-ui, sans-serif;
-  --ff-label: "Alegreya Sans", system-ui, sans-serif;
+  --ff-display: "Alegreya SC", "Cormorant SC", Georgia, serif;
+  --ff-body: "Alegreya", Georgia, serif;
+  --ff-label: "Alegreya Sans SC", system-ui, sans-serif;
+  --display-case: none;
+  --display-tracking: 0.01em;
+  --display-weight: 700;
+  --display-leading: 1;
+  --label-case: none;
+  --label-tracking: 0.06em;
+  --label-weight: 700;
+  --body-size: 17px;
+  --shadow: 0 1px 0 #fff8 inset, 0 0 0 1px var(--border), 0 10px 24px -16px #5a3b1a88;
+  --grain: 0.14;
+
+  --lid-bg: #7a200d;
+  --lid-ink: #4e1407;
+  --lid-line: #e8c873;
+  --lid-sun: #e8c873;
+  --lid-band: #e8c873;
+  --lid-text: #f6edd5;
+  --lid-band-text: #4e1407;
+}
+
+/* Red Dragon: the classic box. Dragon red, burnished gold, black lacquer, carved capitals. */
+[data-style="dragon"] {
+  color-scheme: dark;
+  --background: #120807;
+  --foreground: #f0e0bd;
+  --card: #1e0f0c;
+  --card-foreground: #f0e0bd;
+  --popover: #1e0f0c;
+  --popover-foreground: #f0e0bd;
+  --primary: #c4202b;
+  --primary-foreground: #fff3dc;
+  --secondary: #2e1611;
+  --secondary-foreground: #f0e0bd;
+  --muted: #24120e;
+  --muted-foreground: #b49b78;
+  --accent: #d4a537;
+  --accent-foreground: #1a0c08;
+  --destructive: #ff5a4f;
+  --border: #4a2a1e;
+  --input: #6a3c2a;
+  --ring: #c4202b;
+  --radius: 4px;
+
+  --ff-display: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  --ff-body: "Crimson Pro", Georgia, serif;
+  --ff-label: "Cinzel", Georgia, serif;
+  --display-case: none;
+  --display-tracking: 0.02em;
+  --display-weight: 700;
+  --display-leading: 1.05;
+  --label-case: uppercase;
+  --label-tracking: 0.12em;
+  --label-weight: 700;
+  --body-size: 18px;
+  --shadow: 0 0 0 1px #d4a53755, 0 18px 40px -20px #000;
+  --grain: 0.08;
+
+  --lid-bg: #5c0d10;
+  --lid-ink: #2a0607;
+  --lid-line: #d4a537;
+  --lid-sun: #d4a537;
+  --lid-band: #d4a537;
+  --lid-text: #f0e0bd;
+  --lid-band-text: #2a0607;
+}
+
+/* Dungeon: old-school crawl. Cold stone, torchlight orange, moss, hand-inked uncials. */
+[data-style="dungeon"] {
+  color-scheme: dark;
+  --background: #16191b;
+  --foreground: #e4dfd2;
+  --card: #1f2427;
+  --card-foreground: #e4dfd2;
+  --popover: #1f2427;
+  --popover-foreground: #e4dfd2;
+  --primary: #e07a1f;
+  --primary-foreground: #16191b;
+  --secondary: #2a3034;
+  --secondary-foreground: #e4dfd2;
+  --muted: #22282b;
+  --muted-foreground: #98a09f;
+  --accent: #7f9a55;
+  --accent-foreground: #16191b;
+  --destructive: #e5484d;
+  --border: #3a4246;
+  --input: #4c565b;
+  --ring: #e07a1f;
+  --radius: 3px;
+
+  --ff-display: "Uncial Antiqua", Georgia, serif;
+  --ff-body: "Spectral", Georgia, serif;
+  --ff-label: "Barlow Condensed", system-ui, sans-serif;
   --display-case: none;
   --display-tracking: 0;
   --display-weight: 400;
-  --display-leading: 1;
-  --label-case: uppercase;
-  --label-tracking: 0.1em;
-  --label-weight: 800;
-  --body-size: 17px;
-  --shadow: 3px 3px 0 0 var(--foreground);
-  --grain: 0.12;
-
-  --lid-bg: #e9e4d8;
-  --lid-ink: #1e1c1a;
-  --lid-line: #e9e4d8;
-  --lid-sun: #d19a2a;
-  --lid-band: #2f4d7e;
-  --lid-text: #1e1c1a;
-  --lid-band-text: #e9e4d8;
-}
-
-[data-style="midnight"] {
-  color-scheme: dark;
-  --background: #121a2b;
-  --foreground: #ede3cc;
-  --card: #18223a;
-  --card-foreground: #ede3cc;
-  --popover: #18223a;
-  --popover-foreground: #ede3cc;
-  --primary: #c9a45c;
-  --primary-foreground: #121a2b;
-  --secondary: #223050;
-  --secondary-foreground: #ede3cc;
-  --muted: #1a2540;
-  --muted-foreground: #a9a08b;
-  --accent: #4f8a80;
-  --accent-foreground: #ede3cc;
-  --destructive: #e0715f;
-  --border: #c9a45c40;
-  --input: #c9a45c66;
-  --ring: #c9a45c;
-  --radius: 2px;
-
-  --ff-display: "Cormorant Garamond", Georgia, serif;
-  --ff-body: "Manrope", system-ui, sans-serif;
-  --ff-label: "Manrope", system-ui, sans-serif;
-  --display-case: uppercase;
-  --display-tracking: 0.12em;
-  --display-weight: 600;
   --display-leading: 1.05;
   --label-case: uppercase;
-  --label-tracking: 0.16em;
-  --label-weight: 700;
-  --body-size: 16px;
-  --shadow: 0 20px 40px -24px #000;
-  --grain: 0.05;
-
-  --lid-bg: #121a2b;
-  --lid-ink: #1c2740;
-  --lid-line: #c9a45c;
-  --lid-sun: #c9a45c;
-  --lid-band: #c9a45c;
-  --lid-text: #ede3cc;
-  --lid-band-text: #121a2b;
-}
-
-[data-style="hearth"] {
-  color-scheme: light;
-  --background: #fbf8f2;
-  --foreground: #3b2f2a;
-  --card: #ffffff;
-  --card-foreground: #3b2f2a;
-  --popover: #ffffff;
-  --popover-foreground: #3b2f2a;
-  --primary: #c8475e;
-  --primary-foreground: #ffffff;
-  --secondary: #f2c14e;
-  --secondary-foreground: #3b2f2a;
-  --muted: #f3ece1;
-  --muted-foreground: #6e625b;
-  --accent: #3e6b48;
-  --accent-foreground: #ffffff;
-  --destructive: #b3261e;
-  --border: #e6dccd;
-  --input: #d8cbb8;
-  --ring: #3e6b48;
-  --radius: 16px;
-
-  --ff-display: "Fraunces", Georgia, serif;
-  --ff-body: "Nunito Sans", system-ui, sans-serif;
-  --ff-label: "Nunito Sans", system-ui, sans-serif;
-  --display-case: none;
-  --display-tracking: -0.01em;
-  --display-weight: 800;
-  --display-leading: 0.98;
-  --label-case: none;
-  --label-tracking: 0;
-  --label-weight: 800;
+  --label-tracking: 0.1em;
+  --label-weight: 600;
   --body-size: 17px;
-  --shadow: 0 10px 30px -18px #3b2f2a66;
-  --grain: 0;
+  --shadow: 0 0 0 1px var(--border), 0 0 0 4px #0006;
+  --grain: 0.12;
 
-  --lid-bg: #9fc6d8;
-  --lid-ink: #3e6b48;
-  --lid-line: #fbf8f2;
-  --lid-sun: #f2c14e;
-  --lid-band: #c8475e;
-  --lid-text: #3b2f2a;
-  --lid-band-text: #ffffff;
-}
-
-[data-style="quiet"] {
-  color-scheme: light;
-  --background: #f1eee8;
-  --foreground: #2a2926;
-  --card: #f8f6f2;
-  --card-foreground: #2a2926;
-  --popover: #f8f6f2;
-  --popover-foreground: #2a2926;
-  --primary: #2a2926;
-  --primary-foreground: #f1eee8;
-  --secondary: #e3ded4;
-  --secondary-foreground: #2a2926;
-  --muted: #e8e4dc;
-  --muted-foreground: #6b665d;
-  --accent: #4b5a52;
-  --accent-foreground: #f1eee8;
-  --destructive: #9b3b2f;
-  --border: #d3cdc2;
-  --input: #b9b2a5;
-  --ring: #4b5a52;
-  --radius: 0px;
-
-  --ff-display: "Instrument Serif", Georgia, serif;
-  --ff-body: "Inter Tight", system-ui, sans-serif;
-  --ff-label: "Inter Tight", system-ui, sans-serif;
-  --display-case: none;
-  --display-tracking: -0.01em;
-  --display-weight: 400;
-  --display-leading: 1;
-  --label-case: none;
-  --label-tracking: 0;
-  --label-weight: 500;
-  --body-size: 16px;
-  --shadow: none;
-  --grain: 0.04;
-
-  --lid-bg: #d9d2c5;
-  --lid-ink: #cfc7b9;
-  --lid-line: #bfb6a6;
-  --lid-sun: #e6e0d4;
-  --lid-band: #2a2926;
-  --lid-text: #2a2926;
-  --lid-band-text: #f1eee8;
+  --lid-bg: #22282b;
+  --lid-ink: #111416;
+  --lid-line: #e4dfd2;
+  --lid-sun: #e07a1f;
+  --lid-band: #e07a1f;
+  --lid-text: #e4dfd2;
+  --lid-band-text: #16191b;
 }
