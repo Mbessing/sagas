@@ -20,6 +20,14 @@ export const IMAGES = {
   lidDayZero: slot("lid-day-zero.jpg", 1200, 1200, "Box lid for Saga I: Day Zero, the Copenhagen skyline at night"),
   lidMjolnir: slot("lid-stealing-mjolnir.jpg", 1200, 1200, "Box lid for Saga II: Stealing Mjölnir, a giant's hall in the mountains"),
   lidNineDaysDead: slot("lid-nine-days-dead.jpg", 1200, 1200, "Box lid for Saga III: Nine Days Dead, the roots of the world tree"),
+  /** Hero: everything in the box fanned out, cut out on a transparent background (PNG). Until set, a drawn spread is shown. */
+  spread: slot("spread.png", 1400, 1400, "Everything in the Day Zero box fanned out: survivor sheets, battle map, GM manual, GM screen, soundtrack card, tokens and dice"),
+  /** Dark, moody full-width photo behind the hero text (a table at night, a map wall). Darkened automatically. */
+  heroBackdrop: slot("hero-backdrop.jpg", 2400, 1350, ""),
+  /** Real groups playing a Saga. Use real playtest photos only. */
+  tablePhoto1: slot("table-1.jpg", 1500, 1000, "A group playing Day Zero around a kitchen table"),
+  tablePhoto2: slot("table-2.jpg", 1500, 1000, "Players leaning over the battle map"),
+  tablePhoto3: slot("table-3.jpg", 1500, 1000, "A Game Master behind the screen reading aloud"),
   flatlay: slot("flatlay.jpg", 2400, 1600, "Everything in the box laid out: GM manual, battle maps, tokens, hero sheets, dice, GM screen and soundtrack card"),
   tableNight: slot("table-night.jpg", 2400, 1350, "Friends around a table at night playing Saga I, maps and dice spread out"),
   gmScreen: slot("gm-screen.jpg", 1200, 1200, "The GM screen standing on the table"),

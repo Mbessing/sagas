@@ -4,7 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { BOX_CONTENTS, FAQ, TESTIMONIALS } from "@/lib/content";
-import { SAGA_I, SAGAS, type SagaEntry } from "@/lib/products";
+import { SAGA_I, SAGAS, type Product } from "@/lib/products";
+import { ChevronRight, Layers, MapPin, Package } from "lucide-react";
 import { BoxLid } from "./box-lid";
 import { SlotImage } from "./slot-image";
 import { Price } from "./price";
@@ -102,44 +103,96 @@ export function FaqList({ limit }: { limit?: number }) {
 }
 
 /** A Saga's lid: the lid image once one is set, otherwise the drawn lid. */
-export function SagaLid({ saga, priority, sizes }: { saga: SagaEntry; priority?: boolean; sizes?: string }) {
+export function SagaLid({ saga, priority, sizes }: { saga: Product; priority?: boolean; sizes?: string }) {
   return <SlotImage slot={saga.slot} priority={priority} sizes={sizes} fallback={<BoxLid title={saga.title} number={saga.numeral} art={saga.lid} />} />;
 }
 
-/** The line-up: Saga I on pre-order, the next two announced. */
-export function SagaLineup() {
+const DIFFICULTY_STYLE: Record<Product["difficulty"], string> = {
+  Easy: "bg-secondary text-secondary-foreground",
+  Medium: "bg-accent text-accent-foreground",
+  Hard: "bg-primary text-primary-foreground",
+};
+
+export function DifficultyTag({ level, className }: { level: Product["difficulty"]; className?: string }) {
+  return <span className={`label rounded-sm px-2 py-1 text-[0.65rem] ${DIFFICULTY_STYLE[level]} ${className ?? ""}`}>{level}</span>;
+}
+
+/** The line-up as shop tiles: lid, difficulty, promo strip, case number, price, "See Saga". */
+export function SagaGrid() {
   return (
     <ul className="grid gap-6 md:grid-cols-3">
-      {SAGAS.map((saga) => {
-        const live = saga.status === "pre-order";
-        return (
-          <li key={saga.numeral} className="flex min-w-0 flex-col gap-4">
-            {live && saga.handle ? (
-              <Link href={`/sagas/${saga.handle}`} aria-label={`See Saga ${saga.numeral}: ${saga.title}`} className="transition-transform hover:-rotate-1">
-                <SagaLid saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
-              </Link>
-            ) : (
-              <div className={live ? undefined : "opacity-90"}>
-                <SagaLid saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
+      {SAGAS.map((saga) => (
+        <li key={saga.handle} className="surface flex min-w-0 flex-col overflow-hidden">
+          <Link href={`/sagas/${saga.handle}`} className="group relative block overflow-hidden" aria-label={`See Saga #${saga.number}: ${saga.title}`}>
+            <div className="transition-transform duration-300 group-hover:scale-[1.03]">
+              <SagaLid saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
+            </div>
+            <DifficultyTag level={saga.difficulty} className="absolute left-3 top-3 shadow" />
+          </Link>
+          <p className={`label px-4 py-2.5 text-center text-xs ${saga.status === "pre-order" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
+            {saga.promo}
+          </p>
+          <div className="flex flex-1 flex-col gap-2 p-5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="label text-muted-foreground">Saga #{saga.number}</span>
+              <span className="label text-primary">{saga.theme}</span>
+            </div>
+            <h3 className="display text-3xl">{saga.title}</h3>
+            <p className="text-[0.95rem] text-muted-foreground">{saga.hook}</p>
+            <p className="label mt-1 tabular-nums">
+              {saga.status === "pre-order" ? <>From <Price dkk={saga.editions[0].earlyBird ?? saga.editions[0].price} /></> : <>Planned <Price dkk={saga.editions[0].price} /></>}
+            </p>
+            <Button asChild className="mt-auto w-full" variant={saga.status === "pre-order" ? "default" : "outline"}>
+              <Link href={`/sagas/${saga.handle}`}>See Saga <ChevronRight /></Link>
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Three quick facts under the hero. */
+export function UspRow() {
+  const items = [
+    { icon: MapPin, title: "Designed in Denmark", body: "Written, drawn and playtested in Copenhagen." },
+    { icon: Layers, title: "7 parts, one night", body: "Manual, maps, tokens, sheets, dice, screen and soundtrack." },
+    { icon: Package, title: <>From <Price dkk={499} /></>, body: "Planned early-bird price. One box, everything inside." },
+  ];
+  return (
+    <ul className="grid gap-4 md:grid-cols-3">
+      {items.map(({ icon: Icon, title, body }, i) => (
+        <li key={i} className="surface flex items-start gap-4 p-5">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Icon className="size-5" aria-hidden /></span>
+          <div className="flex flex-col gap-1">
+            <p className="display text-2xl leading-tight">{title}</p>
+            <p className="text-sm text-muted-foreground">{body}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Real groups playing. Placeholders until playtest photos exist (never stock or AI people). */
+export function TablePhotos() {
+  const slots = ["tablePhoto1", "tablePhoto2", "tablePhoto3"] as const;
+  return (
+    <ul className="grid gap-4 md:grid-cols-3">
+      {slots.map((slot) => (
+        <li key={slot}>
+          <SlotImage
+            slot={slot}
+            sizes="(min-width: 768px) 33vw, 100vw"
+            className="aspect-[3/2]"
+            fallback={
+              <div className="grid aspect-[3/2] place-items-center rounded-md border border-dashed p-4 text-center" style={{ background: "repeating-linear-gradient(135deg, var(--muted) 0 10px, transparent 10px 20px)" }}>
+                <span className="label text-muted-foreground">Playtest photo coming</span>
               </div>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={live ? "default" : "secondary"}>{live ? "Early-bird price" : "Coming next"}</Badge>
-              <Badge variant="outline">{saga.theme}</Badge>
-            </div>
-            <div className="flex flex-col gap-1">
-              <p className="label text-primary">Saga {saga.numeral}</p>
-              <h3 className="display text-3xl">{saga.title}</h3>
-            </div>
-            <p className="text-muted-foreground">{saga.hook}</p>
-            {live && saga.handle && (
-              <Button asChild variant="outline" size="sm" className="mt-auto self-start">
-                <Link href={`/sagas/${saga.handle}`}>See {saga.title}</Link>
-              </Button>
-            )}
-          </li>
-        );
-      })}
+            }
+          />
+        </li>
+      ))}
     </ul>
   );
 }

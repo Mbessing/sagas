@@ -48,7 +48,7 @@ Switch with the bar at the bottom of every page, or share a link like `/?style=w
 
 Every photo on the site is a slot in `src/lib/images.ts`. To try an image:
 
-The three Saga lids have their own slots: `lidDayZero`, `lidMjolnir`, `lidNineDaysDead` (square, front-on lid art). The line-up itself lives in `SAGAS` in `src/lib/products.ts`.
+Homepage visuals: `spread` (the whole box fanned out, transparent PNG), `heroBackdrop` (dark photo behind the hero) and `tablePhoto1–3` (real playtest photos only). The three Saga lids have their own slots: `lidDayZero`, `lidMjolnir`, `lidNineDaysDead` (square, front-on lid art). The line-up itself lives in `SAGAS` in `src/lib/products.ts`.
 
 1. Save it in `public/images/` with the slot's file name (for example `hero-box.jpg`).
 2. Set that slot's `src` to `"/images/hero-box.jpg"`.

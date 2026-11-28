@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, X } from "lucide-react";
-import { BoxContents, EditionCards, FaqList, SagaLid, SagaLineup, SectionHead, Testimonials } from "@/components/sections";
-import { Price, Saving } from "@/components/price";
+import { ArrowRight, ChevronRight, X } from "lucide-react";
+import { BoxContents, EditionCards, FaqList, SagaGrid, SectionHead, TablePhotos, Testimonials, UspRow } from "@/components/sections";
+import { ContentsSpread } from "@/components/contents-spread";
+import { Price } from "@/components/price";
 import { FounderBlock, HeroMedia, HeroProof } from "@/components/home-blocks";
 import { SignupForm } from "@/components/signup-form";
 import { hasImage, SlotImage } from "@/components/slot-image";
@@ -9,8 +10,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { NIGHT_STEPS, OUTFITTER, PAINS, TESTIMONIALS, TRUST } from "@/lib/content";
-import { SAGA_I, SAGAS } from "@/lib/products";
+import { NIGHT_STEPS, OUTFITTER, PAINS, TESTIMONIALS } from "@/lib/content";
+import { SAGA_I } from "@/lib/products";
 import { FREE_SAMPLE, SITE } from "@/lib/site";
 
 export default function Home() {
@@ -18,47 +19,68 @@ export default function Home() {
     <>
       <SiteHeader />
       <main>
-        {/* Hero: promise + email capture above the fold */}
-        <section className="gutter">
-          <div className="shell grid items-center gap-10 py-10 md:grid-cols-[1.1fr_1fr] md:py-16">
+        {/* Hero: the promise on the left, the whole box spread out on the right */}
+        <section className="gutter relative isolate overflow-hidden border-b">
+          {hasImage("heroBackdrop") ? (
+            <div className="absolute inset-0 -z-10" aria-hidden>
+              <SlotImage slot="heroBackdrop" priority sizes="100vw" className="h-full rounded-none" />
+              <div className="absolute inset-0 bg-background/80" />
+            </div>
+          ) : (
+            <div
+              className="absolute inset-0 -z-10"
+              aria-hidden
+              style={{ background: "radial-gradient(circle at 76% 48%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 52%), radial-gradient(circle at 10% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%)" }}
+            />
+          )}
+          <div className="shell grid items-center gap-10 py-12 md:grid-cols-[1fr_1fr] md:py-20">
             <div className="flex min-w-0 flex-col gap-5">
-              <Badge variant="outline" className="self-start">{SAGA_I.saga} · {SAGA_I.title}</Badge>
+              <Badge variant="outline" className="self-start">Saga #{SAGA_I.number} · {SAGA_I.title}</Badge>
               <h1 className="display text-5xl sm:text-7xl">
                 {/* Blackletter ampersands are hard to read, so "&" uses the body face */}
                 {SITE.headline.split("&").map((part, i) => (
                   <span key={i}>{i > 0 && <span className="align-[0.05em] font-sans text-[0.8em] font-semibold">&amp;</span>}{part}</span>
                 ))}
               </h1>
+              <p className="max-w-xl text-lg text-muted-foreground">
+                Gather three to five friends, open the box at seven and play a whole story by midnight. Maps, heroes,
+                tokens, dice and a GM screen are all inside. No prep, no rulebooks.
+              </p>
               <ul className="label flex flex-wrap gap-x-3 gap-y-1 text-foreground" aria-label="At a glance">
                 <li>3–5 players</li><li aria-hidden>·</li><li>One evening</li><li aria-hidden>·</li><li>No prep</li><li aria-hidden>·</li><li>From <Price dkk={499} /></li>
               </ul>
-              <p className="max-w-xl text-lg text-muted-foreground">
-                Maps, heroes, tokens, dice and a GM screen for 3–5 players. No prep, no rulebooks. Open it at seven,
-                finish the saga by midnight.
-              </p>
-              <div id="signup" className="surface scroll-mt-28 p-4 sm:p-5">
-                <p className="label mb-3">Save <Saving from={599} to={499} /> at launch</p>
-                <SignupForm source="hero" />
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Button asChild size="lg">
+                  <Link href={`/sagas/${SAGA_I.handle}`}>See {SAGA_I.title}</Link>
+                </Button>
+                <Button asChild size="lg" variant="ghost">
+                  <a href="#sagas">All three Sagas <ChevronRight /></a>
+                </Button>
               </div>
               <HeroProof />
-              {SITE.kickstarterUrl && (
-                <Button asChild variant="link" className="self-start">
-                  <a href={SITE.kickstarterUrl} target="_blank" rel="noopener">Follow us on Kickstarter</a>
-                </Button>
-              )}
             </div>
-            <Link href={`/sagas/${SAGA_I.handle}`} aria-label={`See ${SAGA_I.saga}: ${SAGA_I.title}`} className="mx-auto w-full max-w-[440px] transition-transform hover:-rotate-1">
-              <HeroMedia fallback={<SlotImage slot="heroBox" fallback={<SagaLid saga={SAGAS[0]} priority sizes="(min-width: 768px) 440px, 100vw" />} priority sizes="(min-width: 768px) 440px, 100vw" />} />
-            </Link>
+            <div className="mx-auto w-full max-w-[540px]">
+              <HeroMedia fallback={<SlotImage slot="spread" priority sizes="(min-width: 768px) 540px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} />} />
+            </div>
           </div>
         </section>
 
-        {/* Trust strip */}
-        <div className="gutter border-y bg-muted/40">
-          <ul className="shell label flex flex-wrap justify-center gap-x-8 gap-y-2 py-4 text-muted-foreground">
-            {TRUST.map((t) => <li key={t}>{t}</li>)}
-          </ul>
+        {/* Three quick facts */}
+        <div className="gutter bg-muted/40">
+          <div className="shell py-8"><UspRow /></div>
         </div>
+
+        {/* The Sagas */}
+        <section id="sagas" className="gutter scroll-mt-24 border-t">
+          <div className="shell flex flex-col gap-10 py-16">
+            <SectionHead
+              eyebrow="The Sagas"
+              title="Pick your night."
+              intro="Every Saga is a different world on the same rules: a city falling tonight, a heist in a giant's hall, a climb back from the dead. Each one stands alone."
+            />
+            <SagaGrid />
+          </div>
+        </section>
 
         {/* Problem / solution */}
         <section className="gutter">
@@ -83,6 +105,25 @@ export default function Home() {
             </div>
           </div>
         )}
+
+        {/* Delivered: the whole box, spread out */}
+        <section className="gutter border-t">
+          <div className="shell grid items-center gap-10 py-16 md:grid-cols-2">
+            <div className="mx-auto w-full max-w-[460px]">
+              <SlotImage slot="spread" sizes="(min-width: 768px) 460px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} />
+            </div>
+            <div className="flex flex-col items-start gap-4">
+              <SectionHead
+                eyebrow="Delivered to your door"
+                title="The whole night, in one box."
+                intro="Everything you need for a tense, funny, unforgettable evening arrives together. Open it, hand out the characters, and the first scene starts. Are you ready for what's inside?"
+              />
+              <Button asChild>
+                <a href="#inside">See what&apos;s inside</a>
+              </Button>
+            </div>
+          </div>
+        </section>
 
         {/* Inside */}
         <section id="inside" className="gutter scroll-mt-24 border-t bg-muted/40">
@@ -112,6 +153,14 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Real tables */}
+        <section className="gutter border-t">
+          <div className="shell flex flex-col gap-10 py-16">
+            <SectionHead eyebrow="At the table" title="Made for real tables." intro="Kitchen tables, living-room floors, cabins with bad wifi. Photos from our playtests go here." />
+            <TablePhotos />
+          </div>
+        </section>
+
         {/* Proof: real quotes when they exist, otherwise a playtest invite */}
         <section className="gutter border-t bg-muted/40">
           <div className="shell flex flex-col gap-10 py-16">
@@ -133,18 +182,6 @@ export default function Home() {
                 </div>
               </div>
             )}
-          </div>
-        </section>
-
-        {/* The line-up */}
-        <section id="sagas" className="gutter scroll-mt-24 border-t">
-          <div className="shell flex flex-col gap-10 py-16">
-            <SectionHead
-              eyebrow="The Sagas"
-              title="One box, one night, one whole story."
-              intro="Every Saga is a different world on the same rules: a city falling tonight, a heist in a giant's hall, a climb back from the dead. Each one stands alone. Saga I comes first."
-            />
-            <SagaLineup />
           </div>
         </section>
 
@@ -225,7 +262,7 @@ export default function Home() {
               <h2 className="display text-4xl sm:text-5xl">Get on the list before 06:00.</h2>
               <p className="opacity-85">List members get Saga I for <Price dkk={499} /> instead of <Price dkk={599} /> on launch day.</p>
             </div>
-            <div className="w-full max-w-md rounded-lg bg-background p-5 text-foreground">
+            <div id="signup" className="w-full max-w-md scroll-mt-28 rounded-lg bg-background p-5 text-foreground">
               <SignupForm source="final-cta" />
             </div>
           </div>

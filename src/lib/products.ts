@@ -11,12 +11,30 @@ export type Edition = {
   includes: string[];
 };
 
+export type LidArt = "city" | "hall" | "roots";
+export type LidSlot = "lidDayZero" | "lidMjolnir" | "lidNineDaysDead";
+
 export type Product = {
   handle: string;
+  /** Catalogue number shown as "Saga #001". */
+  number: string;
+  numeral: string;
   saga: string;
   title: string;
+  theme: string;
+  difficulty: "Easy" | "Medium" | "Hard";
+  /** One line for cards. */
+  hook: string;
   tagline: string;
   description: string[];
+  /** Pre-order: the Saga you can reserve now. Next: announced, sign up to hear first. */
+  status: "pre-order" | "next";
+  /** Short line on the card's promo strip. */
+  promo: string;
+  lid: LidArt;
+  slot: LidSlot;
+  /** What the players are called in this Saga (heroes, survivors, thieves...). */
+  cast: string;
   editions: Edition[];
   specs: [string, string][];
 };
@@ -24,90 +42,105 @@ export type Product = {
 export const CURRENCY = "DKK";
 export const formatPrice = (n: number) => `${CURRENCY} ${n.toLocaleString("da-DK")}`;
 
-export const SAGA_I: Product = {
-  handle: "day-zero",
-  saga: "Saga I",
-  title: "Day Zero",
-  tagline: "Copenhagen, 23:47. Every phone in the country buzzes at once: get to Kastellet before 06:00. After that, nobody is coming.",
-  description: [
-    "A complete survival one-shot for 3–5 players and one Game Master, on 5th edition rules. No elves and no swords: you play ordinary people (a nurse, an electrician, a courier, a bouncer) on the night the Red Fever reaches the city.",
-    "Everything you need is in the box: the GM manual with read-aloud text, fold-out battle maps, punch-out tokens, ready-to-play survivors, a seven-dice set, a GM screen and a soundtrack card. Open it at seven, reach the last helicopter by midnight.",
-  ],
-  editions: [
-    {
-      id: "box",
-      name: "Saga box",
-      price: 599,
-      earlyBird: 499,
-      summary: "Everything for one complete night.",
-      includes: ["GM manual", "Battle maps", "Tokens", "Survivor sheets", "7-dice set", "GM screen", "Soundtrack card"],
-    },
-    {
-      id: "host",
-      name: "Host Edition",
-      price: 899,
-      earlyBird: 799,
-      summary: "The box plus everything a host wants.",
-      includes: ["Everything in the Saga box", "Party dice pack (5 sets)", "Map & token pack", "Fold-flat dice tray", "Host refill pack"],
-    },
-  ],
-  specs: [
-    ["Players", "3–5 plus one Game Master"],
-    ["Play time", "4–5 hours, one evening"],
-    ["Setting", "Copenhagen, tonight"],
-    ["Age", "14+"],
-    ["Rules", "5th edition compatible (SRD 5.1)"],
-    ["Prep needed", "About 15 minutes of reading"],
-    ["Box", "Square two-piece, about 23 × 23 cm, under 1 kg"],
-    ["Language", "English"],
-  ],
-};
-
-/**
- * The line-up. Saga I is the one on pre-order; the others are announced so
- * visitors see Sagas is a series. Each has its own lid image slot.
- */
-export type LidArt = "city" | "hall" | "roots";
-export type SagaEntry = {
-  numeral: string;
-  title: string;
-  theme: string;
-  hook: string;
-  status: "pre-order" | "next";
-  lid: LidArt;
-  slot: "lidDayZero" | "lidMjolnir" | "lidNineDaysDead";
-  handle?: string;
-};
-
-export const SAGAS: SagaEntry[] = [
+const EDITIONS = (cast: string): Edition[] => [
   {
-    numeral: "I",
-    title: "Day Zero",
-    theme: "Zombie survival",
-    hook: "The Red Fever takes Copenhagen in one night. Reach the last helicopter before 06:00.",
-    status: "pre-order",
-    lid: "city",
-    slot: "lidDayZero",
-    handle: SAGA_I.handle,
+    id: "box",
+    name: "Saga box",
+    price: 599,
+    earlyBird: 499,
+    summary: "Everything for one complete night.",
+    includes: ["GM manual", "Battle maps", "Tokens", `${cast} sheets`, "7-dice set", "GM screen", "Soundtrack card"],
   },
   {
-    numeral: "II",
-    title: "Stealing Mjölnir",
-    theme: "Heist",
-    hook: "Thor's hammer hangs over a giant's fireplace. Get into the hall, get it down, get out before the feast ends.",
-    status: "next",
-    lid: "hall",
-    slot: "lidMjolnir",
-  },
-  {
-    numeral: "III",
-    title: "Nine Days Dead",
-    theme: "Afterlife",
-    hook: "You all died. Climb the roots of the world tree back to life, one trial a day for nine days.",
-    status: "next",
-    lid: "roots",
-    slot: "lidNineDaysDead",
+    id: "host",
+    name: "Host Edition",
+    price: 899,
+    earlyBird: 799,
+    summary: "The box plus everything a host wants.",
+    includes: ["Everything in the Saga box", "Party dice pack (5 sets)", "Map & token pack", "Fold-flat dice tray", "Host refill pack"],
   },
 ];
 
-export const PRODUCTS = [SAGA_I];
+const SPECS = (setting: string): [string, string][] => [
+  ["Players", "3–5 plus one Game Master"],
+  ["Play time", "4–5 hours, one evening"],
+  ["Setting", setting],
+  ["Age", "14+"],
+  ["Rules", "5th edition compatible (SRD 5.1)"],
+  ["Prep needed", "About 15 minutes of reading"],
+  ["Box", "Square two-piece, about 23 × 23 cm, under 1 kg"],
+  ["Language", "English"],
+];
+
+export const SAGA_I: Product = {
+  handle: "day-zero",
+  number: "001",
+  numeral: "I",
+  saga: "Saga I",
+  title: "Day Zero",
+  theme: "Zombie survival",
+  difficulty: "Easy",
+  hook: "The Red Fever takes Copenhagen in one night. Reach the last helicopter before 06:00.",
+  tagline: "Copenhagen, 23:47. Every phone in the country buzzes at once: get to Kastellet before 06:00. After that, nobody is coming.",
+  description: [
+    "A complete survival one-shot for 3–5 players and one Game Master, on 5th edition rules. No elves and no swords: you play ordinary people (a nurse, an electrician, a courier, a bouncer) on the night the Red Fever reaches the city.",
+    "From a stalled metro under Nørreport, across Dronning Louises Bro and through a dark Panum Institute, to the ramparts of Kastellet as the rotors start. Every gunshot makes noise, and noise brings more of them.",
+  ],
+  status: "pre-order",
+  promo: "Early-bird price on launch day",
+  lid: "city",
+  slot: "lidDayZero",
+  cast: "Survivor",
+  editions: EDITIONS("Survivor"),
+  specs: SPECS("Copenhagen, tonight"),
+};
+
+export const SAGA_II: Product = {
+  handle: "stealing-mjolnir",
+  number: "002",
+  numeral: "II",
+  saga: "Saga II",
+  title: "Stealing Mjölnir",
+  theme: "Heist",
+  difficulty: "Medium",
+  hook: "Thor's hammer hangs over a giant's fireplace. Get into the hall, get it down, get out before the feast ends.",
+  tagline: "The giant Thrym has Thor's hammer, and he'll only give it back for a bride. You have one night, one disguise and a hall full of drunk giants.",
+  description: [
+    "A heist one-shot for 3–5 players and one Game Master, on 5th edition rules. Plan the job, slip into Jötunheim, and pull it off under the noses of guests three times your height.",
+    "Every crew member has a specialty and a secret. The plan never survives the first course.",
+  ],
+  status: "next",
+  promo: "In development · Sign up to hear first",
+  lid: "hall",
+  slot: "lidMjolnir",
+  cast: "Thief",
+  editions: EDITIONS("Thief"),
+  specs: SPECS("Jötunheim, the land of the giants"),
+};
+
+export const SAGA_III: Product = {
+  handle: "nine-days-dead",
+  number: "003",
+  numeral: "III",
+  saga: "Saga III",
+  title: "Nine Days Dead",
+  theme: "Afterlife",
+  difficulty: "Hard",
+  hook: "You all died. Climb the roots of the world tree back to life, one trial a day for nine days.",
+  tagline: "The party wakes at the bottom of the world. Above them, the roots of Yggdrasil climb toward the light. Nine trials stand between them and the living.",
+  description: [
+    "A one-shot about getting back from the dead, for 3–5 players and one Game Master, on 5th edition rules. Each day is a trial: a riddle, a fight, a bargain, a choice.",
+    "Nine days, nine trials, one way up. Bring everyone you can.",
+  ],
+  status: "next",
+  promo: "In development · Sign up to hear first",
+  lid: "roots",
+  slot: "lidNineDaysDead",
+  cast: "Hero",
+  editions: EDITIONS("Hero"),
+  specs: SPECS("The roots of Yggdrasil"),
+};
+
+export const PRODUCTS = [SAGA_I, SAGA_II, SAGA_III];
+/** The line-up, in order. */
+export const SAGAS = PRODUCTS;
