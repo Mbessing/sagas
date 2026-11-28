@@ -3,6 +3,7 @@ import { ArrowRight, X } from "lucide-react";
 import { BoxLid } from "@/components/box-lid";
 import { BoxContents, EditionCards, FaqList, SectionHead, Testimonials } from "@/components/sections";
 import { SignupForm } from "@/components/signup-form";
+import { hasImage, SlotImage } from "@/components/slot-image";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
@@ -37,7 +38,7 @@ export default function Home() {
               )}
             </div>
             <Link href={`/sagas/${SAGA_I.handle}`} aria-label={`See ${SAGA_I.saga}: ${SAGA_I.title}`} className="mx-auto w-full max-w-[440px] transition-transform hover:-rotate-1">
-              <BoxLid />
+              <SlotImage slot="heroBox" fallback={<BoxLid />} priority sizes="(min-width: 768px) 440px, 100vw" />
             </Link>
           </div>
         </section>
@@ -64,10 +65,20 @@ export default function Home() {
           </div>
         </section>
 
+        {/* The night: full-width photo once one exists */}
+        {hasImage("tableNight") && (
+          <div className="gutter">
+            <div className="shell pb-16">
+              <SlotImage slot="tableNight" sizes="(min-width: 1152px) 1152px, 100vw" />
+            </div>
+          </div>
+        )}
+
         {/* Inside */}
         <section id="inside" className="gutter scroll-mt-24 border-t bg-muted/40">
           <div className="shell flex flex-col gap-10 py-16">
             <SectionHead eyebrow="What's inside" title="Seven things. One evening. Nothing missing." />
+            {hasImage("flatlay") && <SlotImage slot="flatlay" sizes="(min-width: 1152px) 1152px, 100vw" />}
             <BoxContents />
             <Button asChild variant="outline" className="self-start">
               <Link href={`/sagas/${SAGA_I.handle}`}>See Saga I in detail <ArrowRight /></Link>
@@ -130,12 +141,30 @@ export default function Home() {
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {OUTFITTER.map((p) => (
                 <li key={p.name} className="surface flex flex-col gap-2 p-5">
+                  <SlotImage slot={p.slot} sizes="(min-width: 1024px) 270px, (min-width: 640px) 50vw, 100vw" />
                   <h3 className="display text-2xl">{p.name}</h3>
                   <p className="text-[0.95rem] text-muted-foreground">{p.body}</p>
                   <span className="label mt-auto pt-2 tabular-nums">{p.price}</span>
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        {/* Gift */}
+        <section className="gutter border-t">
+          <div className="shell grid items-center gap-10 py-16 md:grid-cols-2">
+            <SlotImage slot="gift" />
+            <div className="flex flex-col gap-4">
+              <SectionHead
+                eyebrow="Gift a game night"
+                title="A present that fills a whole evening."
+                intro="For the friend who always says “we should play D&D sometime”. Everything is in the box, so they can open it and play the same night."
+              />
+              <Button asChild variant="outline" className="self-start">
+                <Link href={`/sagas/${SAGA_I.handle}`}>See what&apos;s in the box <ArrowRight /></Link>
+              </Button>
+            </div>
           </div>
         </section>
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BoxLid } from "@/components/box-lid";
 import { BuyBox } from "@/components/buy-box";
+import { SlotImage } from "@/components/slot-image";
 import { BoxContents, FaqList, SectionHead } from "@/components/sections";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -24,10 +25,10 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 const GALLERY = [
-  { label: "GM screen", pattern: "repeating-linear-gradient(90deg, var(--card) 0 30%, var(--muted) 30% 33%)" },
-  { label: "Battle map", pattern: "repeating-linear-gradient(0deg, var(--muted) 0 23px, var(--border) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, var(--border) 23px 24px)" },
-  { label: "Heroes & tokens", pattern: "radial-gradient(circle at 30% 40%, var(--primary) 0 14%, transparent 15%), radial-gradient(circle at 65% 60%, var(--accent) 0 14%, transparent 15%), var(--muted)" },
-];
+  { slot: "gmScreen", label: "GM screen", pattern: "repeating-linear-gradient(90deg, var(--card) 0 30%, var(--muted) 30% 33%)" },
+  { slot: "mapsTokens", label: "Battle map", pattern: "repeating-linear-gradient(0deg, var(--muted) 0 23px, var(--border) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, var(--border) 23px 24px)" },
+  { slot: "heroSheets", label: "Heroes", pattern: "radial-gradient(circle at 30% 40%, var(--primary) 0 14%, transparent 15%), radial-gradient(circle at 65% 60%, var(--accent) 0 14%, transparent 15%), var(--muted)" },
+] as const;
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<{ edition?: string }> }) {
   const { handle } = await params;
@@ -46,11 +47,11 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <div className="shell grid gap-10 py-8 md:grid-cols-[1.1fr_1fr] md:items-start">
             {/* Gallery */}
             <div className="flex min-w-0 flex-col gap-3 md:sticky md:top-24">
-              <BoxLid title={product.title} />
+              <SlotImage slot="heroBox" fallback={<BoxLid title={product.title} />} priority sizes="(min-width: 768px) 55vw, 100vw" />
               <ul className="grid grid-cols-3 gap-3">
                 {GALLERY.map((g) => (
                   <li key={g.label} className="flex flex-col gap-1">
-                    <div className="aspect-square rounded-md border" style={{ background: g.pattern }} aria-hidden />
+                    <SlotImage slot={g.slot} sizes="(min-width: 768px) 18vw, 33vw" fallback={<div className="aspect-square rounded-md border" style={{ background: g.pattern }} aria-hidden />} />
                     <span className="label text-[0.6rem] text-muted-foreground">{g.label}</span>
                   </li>
                 ))}

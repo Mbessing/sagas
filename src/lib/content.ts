@@ -23,10 +23,10 @@ export const PAINS = [
 export const TRUST = ["5e compatible", "Everything in the box", "Ships from EU, UK and US", "Designed in Denmark"] as const;
 
 export const OUTFITTER = [
-  { name: "Party dice pack", price: "DKK 249", body: "Five extra dice sets, so nobody has to share." },
-  { name: "Map & token pack", price: "DKK 249", body: "Extra maps and tokens in the Saga's art." },
-  { name: "Fold-flat dice tray", price: "DKK 199", body: "Keeps rolls on the table, packs flat in the box." },
-  { name: "Host refill", price: "DKK 129", body: "Fresh hero sheets and handouts to run it again." },
+  { slot: "dicePack", name: "Party dice pack", price: "DKK 249", body: "Five extra dice sets, so nobody has to share." },
+  { slot: "mapPack", name: "Map & token pack", price: "DKK 249", body: "Extra maps and tokens in the Saga's art." },
+  { slot: "diceTray", name: "Fold-flat dice tray", price: "DKK 199", body: "Keeps rolls on the table, packs flat in the box." },
+  { slot: "hostRefill", name: "Host refill", price: "DKK 129", body: "Fresh hero sheets and handouts to run it again." },
 ] as const;
 
 /** Real quotes from playtests go here. The section stays hidden while this is empty. */

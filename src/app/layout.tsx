@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { StyleSwitcher } from "@/components/style-switcher";
+import { IMAGES } from "@/lib/images";
 import { SITE } from "@/lib/site";
 import { styleBootScript } from "@/lib/styles";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: "Sagas · A whole adventure in one box",
   description: "Complete fantasy one-shots for 3–5 players and a Game Master. Maps, heroes, tokens, dice and a GM screen in one box. 5e compatible.",
-  openGraph: { title: "Sagas · A whole adventure in one box", description: "Maps, heroes, tokens, dice and a GM screen for 3–5 players. Open it at seven, finish the saga by midnight.", type: "website" },
+  openGraph: { title: "Sagas · A whole adventure in one box", description: "Maps, heroes, tokens, dice and a GM screen for 3–5 players. Open it at seven, finish the saga by midnight.", type: "website", images: IMAGES.social.src ? [{ url: IMAGES.social.src, width: 1200, height: 630 }] : undefined },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };

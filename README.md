@@ -43,3 +43,12 @@ Switch with the bar at the bottom of every page, or share a link like `/?style=w
 - `POST /api/subscribe` sends sign-ups to Klaviyo when `KLAVIYO_PRIVATE_KEY` and `KLAVIYO_LIST_ID` are set in Vercel. Without them it accepts the sign-up and only logs it.
 - Each sign-up is tagged with where it came from and which style was showing, so styles can be compared.
 - `src/lib/site.ts` holds the Kickstarter link (buttons appear once it is set) and the launch wording.
+
+## Images
+
+Every photo on the site is a slot in `src/lib/images.ts`. To try an image:
+
+1. Save it in `public/images/` with the slot's file name (for example `hero-box.jpg`).
+2. Set that slot's `src` to `"/images/hero-box.jpg"`.
+
+Until `src` is set, the site shows the drawn box lid or a striped placeholder. Full-width slots (`tableNight`, `flatlay`) only appear once they have an image.
