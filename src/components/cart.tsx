@@ -169,7 +169,7 @@ function CartDrawer({ onClose }: { onClose: () => void }) {
                 <span className="label">Subtotal</span>
                 <span className="display text-2xl tabular-nums">{format(total)}</span>
               </div>
-              <p className="text-xs text-muted-foreground">Early-bird prices. Shipping is calculated at checkout.</p>
+              <p className="text-xs text-muted-foreground">Shipping is calculated at checkout.</p>
               {checkout ? (
                 <div className="surface flex flex-col gap-2 p-4 text-sm">
                   <p>Checkout isn&apos;t open yet. Day Zero launches on Kickstarter first.</p>

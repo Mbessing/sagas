@@ -109,6 +109,30 @@ export default function DesignSystem() {
             </div>
           </Block>
 
+          <Block id="sections" title="Sections" intro="One rule for page backgrounds, so every page has the same rhythm.">
+            <div className="flex flex-col gap-4">
+              <ol className="flex flex-col overflow-hidden rounded-md border text-sm">
+                {[
+                  ["Hero", "The only gradient on the page.", "bg-[radial-gradient(ellipse_at_top,var(--primary)_-60%,transparent_70%)]"],
+                  ["Section", "Base: bg-background.", "bg-background"],
+                  ["Section", "Raised: bg-muted/40.", "bg-muted/40"],
+                  ["Section", "Base again, and so on.", "bg-background"],
+                  ["Signup band", "The only accent band: bg-primary. Always last before the footer.", "bg-primary text-primary-foreground"],
+                ].map(([name, rule, cls], i) => (
+                  <li key={i} className={`flex items-baseline justify-between gap-4 px-4 py-4 ${cls}`}>
+                    <span className="label">{name}</span>
+                    <span className="opacity-80">{rule}</span>
+                  </li>
+                ))}
+              </ol>
+              <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
+                <li>After the hero, sections alternate base and raised. Never two raised in a row.</li>
+                <li>No hairline borders between sections. The background change is the divider.</li>
+                <li>A strip that belongs to a section (like the quick facts under the hero) takes that section&apos;s background.</li>
+              </ul>
+            </div>
+          </Block>
+
           <Block id="buttons" title="Buttons" intro="Six variants in four sizes. Use one primary button per view; everything else steps down.">
             <Spec label="Default (primary)">
               <Button>Back Day Zero</Button>

@@ -28,7 +28,7 @@ export default function Home() {
       <SiteHeader />
       <main>
         {/* Hero */}
-        <section className="gutter relative isolate overflow-hidden border-b">
+        <section className="gutter relative isolate overflow-hidden">
           {hasImage("heroBackdrop") ? (
             <div className="absolute inset-0 -z-10" aria-hidden>
               <SlotImage slot="heroBackdrop" priority sizes="100vw" className="h-full rounded-none" />
@@ -78,8 +78,10 @@ export default function Home() {
           </div>
         </section>
 
-        <div className="gutter bg-muted/40">
-          <div className="shell py-8"><UspRow /></div>
+        {/* Section rhythm (see /design-system#sections): hero is the only gradient,
+            then base and raised alternate with no rules between them; only the signup band uses the accent. */}
+        <div className="gutter">
+          <div className="shell pt-8 md:pt-10"><UspRow /></div>
         </div>
 
         {/* The one-shots */}
@@ -98,7 +100,7 @@ export default function Home() {
         </section>
 
         {/* At the table: AI concept images, kept apart from the (sample) reviews */}
-        <section id="at-the-table" className="gutter scroll-mt-24 border-t">
+        <section id="at-the-table" className="gutter scroll-mt-24">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <Head eyebrow="At the table" title="Made for real tables." />
             <TablePhotos />
@@ -107,7 +109,7 @@ export default function Home() {
 
         {/* Reviews */}
         {TESTIMONIALS.length > 0 && (
-          <section id="reviews" className="gutter scroll-mt-24 border-t">
+          <section id="reviews" className="gutter scroll-mt-24 bg-muted/40">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <h2 className="display text-5xl sm:text-6xl">
@@ -129,7 +131,7 @@ export default function Home() {
         )}
 
         {/* FAQ */}
-        <section id="faq" className="gutter scroll-mt-24 border-t">
+        <section id="faq" className="gutter scroll-mt-24">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
             <h2 className="display text-5xl sm:text-6xl">
               Quick <span className="text-transparent [-webkit-text-stroke:1.5px_var(--primary)]">answers.</span>
@@ -139,7 +141,7 @@ export default function Home() {
         </section>
 
         {/* Final CTA */}
-        <section className="gutter border-t bg-primary text-primary-foreground">
+        <section className="gutter bg-primary text-primary-foreground">
           <div className="shell flex flex-col items-start gap-6 py-12 md:py-16 md:flex-row md:items-center md:justify-between">
             <div className="flex max-w-xl flex-col gap-3">
               <h2 className="display text-4xl sm:text-5xl">Be first at the table.</h2>
