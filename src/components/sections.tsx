@@ -173,7 +173,7 @@ export function SagaGrid() {
             <div className="flex items-baseline justify-between gap-3">
               <span className="label text-xs text-primary">{saga.theme}</span>
               <span className="label whitespace-nowrap text-xs text-muted-foreground tabular-nums">
-                {saga.status === "pre-order" ? <>From <Price dkk={saga.editions[0].earlyBird ?? saga.editions[0].price} /></> : <>Planned <Price dkk={saga.editions[0].price} /></>}
+                <Price dkk={saga.editions[0].earlyBird ?? saga.editions[0].price} />
               </span>
             </div>
             <h3 className="display text-3xl leading-none">{saga.title}</h3>
@@ -194,7 +194,7 @@ export function UspRow() {
   const items = [
     { icon: MapPin, title: "Designed in Denmark", body: "Written and playtested in Copenhagen." },
     { icon: Layers, title: "Seven parts, zero gaps", body: "Maps, heroes, props, dice, screen, manual, soundtrack." },
-    { icon: Package, title: <>From <Price dkk={499} /></>, body: "The whole adventure. Nothing else to buy." },
+    { icon: Package, title: <Price dkk={499} />, body: "The whole adventure. Nothing else to buy." },
   ];
   return (
     <ul className="grid gap-4 md:grid-cols-3">

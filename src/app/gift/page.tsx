@@ -28,7 +28,7 @@ export default function GiftPage() {
               <p className="label flex items-center gap-2 text-primary"><Gift className="size-4" aria-hidden /> Gift an adventure</p>
               <h1 className="display text-5xl sm:text-6xl">Give them an adventure, not another thing.</h1>
               <p className="max-w-xl text-lg text-muted-foreground">
-                Day Zero is a complete adventure in one box. Everything they need is inside, down to the dice. From <Price dkk={499} />.
+                Day Zero is a complete adventure in one box. Everything they need is inside, down to the dice. <Price dkk={499} />.
               </p>
               <div id="gift-signup" className="surface scroll-mt-28 p-4 sm:p-5">
                 <p className="label mb-3">Gift cards and gift wrap come at launch</p>
