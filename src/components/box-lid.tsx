@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const display = { fontFamily: "var(--ff-display)", textTransform: "var(--display-case)" as never, letterSpacing: "var(--display-tracking)" };
 
-/** Lid illustrations. All drawn from the active style's lid tokens, so every Saga follows the style switch. */
+/** Lid illustrations. All drawn from the active style's lid tokens, so every one-shot follows the style switch. */
 function Art({ art }: { art: LidArt }) {
   if (art === "city") {
     // Day Zero: Copenhagen at night. Spires, a dark skyline and the last helicopter against the moon.
@@ -68,7 +68,7 @@ function Art({ art }: { art: LidArt }) {
   );
 }
 
-/** A Saga box lid, drawn entirely from the active style's lid tokens. */
+/** A one-shot box lid, drawn entirely from the active style's lid tokens. */
 export function BoxLid({ title = "Day Zero", art = "city", className }: { title?: string; art?: LidArt; className?: string }) {
   return (
     <div className={cn("relative aspect-square w-full max-w-full overflow-hidden shadow-[0_30px_60px_-30px_rgba(0,0,0,.7)]", className)}>

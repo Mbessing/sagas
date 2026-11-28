@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Privacy policy · Sagas" };
 const SECTIONS: [string, React.ReactNode][] = [
   ["Who we are", <>This site is run by {SITE.privacyController}. We are the data controller for the information you give us here.</>],
   ["What we collect", <>When you sign up we store your email address, the part of the site you signed up from, the style of the site you were viewing and, on the product page, the edition you chose. We don&apos;t ask for your name, address or payment details.</>],
-  ["Why we use it", <>To send you the launch email for Day Zero and, if you signed up for news, a few emails a year about new Sagas and playtests. We use the sign-up details to see which parts of the site work. The legal basis is your consent.</>],
+  ["Why we use it", <>To send you the launch email for Day Zero and, if you signed up for news, a few emails a year about new one-shots and playtests. We use the sign-up details to see which parts of the site work. The legal basis is your consent.</>],
   ["Who handles it for us", <>The site is hosted by Vercel. Emails are sent with Klaviyo once our list is connected. Page visits are counted with Vercel Web Analytics, which doesn&apos;t use cookies and doesn&apos;t identify you. We never sell your data.</>],
   ["Stored on your device", <>Your browser remembers your chosen currency and site style in local storage. Nothing is sent to us from it, and you can clear it any time in your browser settings.</>],
   ["How long we keep it", <>Until you unsubscribe. Every email has an unsubscribe link, and we delete your details within 30 days after that.</>],

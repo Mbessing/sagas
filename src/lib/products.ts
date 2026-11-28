@@ -24,13 +24,13 @@ export type Product = {
   hook: string;
   tagline: string;
   description: string[];
-  /** Pre-order: the Saga you can reserve now. Next: announced, sign up to hear first. */
+  /** Pre-order: the one-shot you can reserve now. Next: announced, sign up to hear first. */
   status: "pre-order" | "next";
   /** Short line on the card's promo strip. */
   promo: string;
   lid: LidArt;
   slot: LidSlot;
-  /** What the players are called in this Saga (heroes, survivors, thieves...). */
+  /** What the players are called in this one-shot (heroes, survivors, thieves...). */
   cast: string;
   editions: Edition[];
   specs: [string, string][];
@@ -42,7 +42,7 @@ export const formatPrice = (n: number) => `${CURRENCY} ${n.toLocaleString("da-DK
 const EDITIONS = (cast: string): Edition[] => [
   {
     id: "box",
-    name: "Saga box",
+    name: "One-shot box",
     price: 599,
     earlyBird: 499,
     summary: "Everything for one complete night.",
@@ -54,7 +54,7 @@ const EDITIONS = (cast: string): Edition[] => [
     price: 899,
     earlyBird: 799,
     summary: "The box plus everything a host wants.",
-    includes: ["Everything in the Saga box", "Party dice pack (5 sets)", "Map & token pack", "Fold-flat dice tray", "Host refill pack"],
+    includes: ["Everything in the one-shot box", "Party dice pack (5 sets)", "Map & token pack", "Fold-flat dice tray", "Host refill pack"],
   },
 ];
 

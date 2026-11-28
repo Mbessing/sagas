@@ -3,7 +3,7 @@ export const BOX_CONTENTS = [
   { name: "Battle maps", detail: "Large fold-out maps for each key location, printed both sides." },
   { name: "Tokens", detail: "Punch-out heroes, monsters and markers. No minis needed." },
   { name: "Hero sheets", detail: "A ready-to-play 5e character for every player, each with a sealed secret." },
-  { name: "Dice set", detail: "One shared seven-dice set in the Saga's colour." },
+  { name: "Dice set", detail: "One shared seven-dice set in the one-shot's colour." },
   { name: "GM screen", detail: "The lid insert stands up as a screen with every rule you need." },
   { name: "Soundtrack card", detail: "Scan the QR code for a playlist that follows the story." },
 ] as const;
@@ -47,7 +47,7 @@ export const TRUST = ["5e compatible", "Everything in the box", "Ships from EU, 
 
 export const OUTFITTER = [
   { slot: "dicePack", name: "Party dice pack", price: 249, body: "Five extra dice sets, so nobody has to share." },
-  { slot: "mapPack", name: "Map & token pack", price: 249, body: "Extra maps and tokens in the Saga's art." },
+  { slot: "mapPack", name: "Map & token pack", price: 249, body: "Extra maps and tokens in the one-shot's art." },
   { slot: "diceTray", name: "Fold-flat dice tray", price: 199, body: "Keeps rolls on the table, packs flat in the box." },
   { slot: "hostRefill", name: "Host refill", price: 129, body: "Fresh hero sheets and handouts to run it again." },
 ] as const;
@@ -66,7 +66,7 @@ export const TESTIMONIALS: { quote: string; name: string; context: string }[] = 
 export const FAQ = [
   { q: "Do I need any D&D books?", a: "No. Everything is in the box. It runs on 5th edition rules." },
   { q: "I've never been a Game Master. Can I run it?", a: "Yes. The manual tells you what to say and roll, scene by scene." },
-  { q: "Is every Saga Norse myth?", a: "No. Each Saga is its own world, and each one stands alone." },
+  { q: "Are all the one-shots Norse myth?", a: "No. Each one-shot is its own world, and each one stands alone." },
   { q: "Can I play it again?", a: "Best once per group. A refill pack lets you run it for new friends." },
   { q: "When does it ship?", a: "Day Zero comes first, via Kickstarter. The delivery month is announced there." },
   { q: "Where do you ship?", a: "From the EU, the UK and the US, so no customs surprises." },

@@ -16,7 +16,7 @@ const slot = (file: string, width: number, height: number, alt: string): Slot =>
 export const IMAGES = {
   /** Day Zero box on a table. hero-box.jpg in /public/images is the earlier Drowned Bell test image, kept but not used. */
   heroBox: slot("hero-box-day-zero.jpg", 1254, 1254, "The Sagas box for Day Zero, on a table at night"),
-  /** Flat, front-on lid art for each Saga (square). Until set, the drawn lid is shown. */
+  /** Flat, front-on lid art for each one-shot (square). Until set, the drawn lid is shown. */
   lidDayZero: slot("lid-day-zero.jpg", 1200, 1200, "Box lid for Day Zero, the Copenhagen skyline at night"),
   lidMjolnir: slot("lid-stealing-mjolnir.jpg", 1200, 1200, "Box lid for Stealing Mjölnir, a giant's hall in the mountains"),
   lidNineDaysDead: slot("lid-nine-days-dead.jpg", 1200, 1200, "Box lid for Nine Days Dead, the roots of the world tree"),
@@ -24,7 +24,7 @@ export const IMAGES = {
   spread: slot("spread.png", 1400, 1400, "Everything in the Day Zero box fanned out: survivor sheets, battle map, GM manual, GM screen, soundtrack card, tokens and dice"),
   /** Dark, moody full-width photo behind the hero text (a table at night, a map wall). Darkened automatically. */
   heroBackdrop: slot("hero-backdrop.jpg", 2400, 1350, ""),
-  /** Real groups playing a Saga. Use real playtest photos only. */
+  /** Real groups playing a one-shot. Use real playtest photos only. */
   tablePhoto1: slot("table-1.jpg", 1500, 1000, "A group playing Day Zero around a kitchen table"),
   tablePhoto2: slot("table-2.jpg", 1500, 1000, "Players leaning over the battle map"),
   tablePhoto3: slot("table-3.jpg", 1500, 1000, "A Game Master behind the screen reading aloud"),

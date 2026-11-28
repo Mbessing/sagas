@@ -62,7 +62,7 @@ export function EditionCards() {
                 {ed.earlyBird && <p className="text-sm text-muted-foreground"><s><Price dkk={ed.price} /></s> after launch</p>}
               </div>
               <Button asChild variant={featured ? "default" : "outline"}>
-                <Link href={`/sagas/${SAGA_I.handle}?edition=${ed.id}`}>Choose {ed.name}</Link>
+                <Link href={`/one-shots/${SAGA_I.handle}?edition=${ed.id}`}>Choose {ed.name}</Link>
               </Button>
             </div>
           </Card>
@@ -102,18 +102,18 @@ export function FaqList({ limit }: { limit?: number }) {
   );
 }
 
-/** A Saga's lid: the lid image once one is set, otherwise the drawn lid. */
+/** A one-shot's lid: the lid image once one is set, otherwise the drawn lid. */
 export function SagaLid({ saga, priority, sizes }: { saga: Product; priority?: boolean; sizes?: string }) {
   return <SlotImage slot={saga.slot} priority={priority} sizes={sizes} fallback={<BoxLid title={saga.title} art={saga.lid} />} />;
 }
 
-/** The line-up as shop tiles: lid, promo strip, theme, price, "See Saga". */
+/** The line-up as shop tiles: lid, promo strip, theme, price, "See one-shot". */
 export function SagaGrid() {
   return (
     <ul className="grid gap-6 md:grid-cols-3">
       {SAGAS.map((saga) => (
         <li key={saga.handle} className="surface flex min-w-0 flex-col overflow-hidden">
-          <Link href={`/sagas/${saga.handle}`} className="group relative block overflow-hidden" aria-label={`See ${saga.title}`}>
+          <Link href={`/one-shots/${saga.handle}`} className="group relative block overflow-hidden" aria-label={`See ${saga.title}`}>
             <div className="transition-transform duration-300 group-hover:scale-[1.03]">
               <SagaLid saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
             </div>
@@ -129,7 +129,7 @@ export function SagaGrid() {
               {saga.status === "pre-order" ? <>From <Price dkk={saga.editions[0].earlyBird ?? saga.editions[0].price} /></> : <>Planned <Price dkk={saga.editions[0].price} /></>}
             </p>
             <Button asChild className="mt-auto w-full" variant={saga.status === "pre-order" ? "default" : "outline"}>
-              <Link href={`/sagas/${saga.handle}`}>See Saga <ChevronRight /></Link>
+              <Link href={`/one-shots/${saga.handle}`}>See one-shot <ChevronRight /></Link>
             </Button>
           </div>
         </li>

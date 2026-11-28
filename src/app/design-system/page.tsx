@@ -100,7 +100,7 @@ export default function DesignSystem() {
             </div>
           </Block>
 
-          <Block id="shape" title="Shape" intro="Corner radius, borders and shadow come from the style, so a card is sharp in Raw Saga and soft in Hearthlight.">
+          <Block id="shape" title="Shape" intro="Corner radius, borders and shadow come from the style, so a card is sharp in Raw Saga and rounded in Elven Grove.">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <div className="flex flex-col gap-2"><div className="h-20 rounded-sm border-2 border-foreground" /><p className="label">radius-sm</p></div>
               <div className="flex flex-col gap-2"><div className="h-20 rounded-lg border-2 border-foreground" /><p className="label">radius</p></div>
@@ -208,7 +208,7 @@ export default function DesignSystem() {
             </div>
           </Block>
 
-          <Block id="packaging" title="Packaging" intro="The box lid reads the same tokens as the website. Each new Saga swaps its title and, later, its own spot colour.">
+          <Block id="packaging" title="Packaging" intro="The box lid reads the same tokens as the website. Each new one-shot swaps its title and, later, its own spot colour.">
             <div className="grid items-start gap-8 md:grid-cols-[minmax(0,320px)_1fr]">
               <BoxLid />
               <div className="flex min-w-0 flex-col gap-6">
@@ -236,7 +236,7 @@ export default function DesignSystem() {
               <Card>
                 <p className="label text-primary">Say it like this</p>
                 <ul className="flex list-disc flex-col gap-2 pl-5">
-                  <li>&ldquo;Open it at seven, finish the saga by midnight.&rdquo;</li>
+                  <li>&ldquo;Open it at seven, finish by midnight.&rdquo;</li>
                   <li>&ldquo;Everyone takes a ready-made hero. No homework.&rdquo;</li>
                   <li>Short sentences. Plain words. Talk to the person holding the box.</li>
                 </ul>

@@ -10,7 +10,7 @@ export function SiteFooter() {
           <p className="text-sm text-muted-foreground">One box. One night. One whole story.</p>
         </div>
         <nav aria-label="Footer" className="label flex flex-wrap gap-x-5 gap-y-2 text-muted-foreground">
-          <Link href="/#sagas" className="hover:text-foreground">The Sagas</Link>
+          <Link href="/#one-shots" className="hover:text-foreground">One-shots</Link>
           <Link href="/gift" className="hover:text-foreground">Gifts</Link>
           <Link href="/#faq" className="hover:text-foreground">FAQ</Link>
           <Link href="/privacy" className="hover:text-foreground">Privacy</Link>

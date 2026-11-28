@@ -52,7 +52,7 @@ export default function Home() {
               <p className="max-w-md text-lg text-muted-foreground">Open it at seven. Finish by midnight. Everything is in the box.</p>
               <div className="flex flex-wrap items-center gap-3">
                 <Button asChild size="lg">
-                  <a href="#sagas">Pick a Saga</a>
+                  <a href="#one-shots">Pick a one-shot</a>
                 </Button>
                 <Button asChild size="lg" variant="ghost">
                   <a href="#how">How it works <ChevronRight /></a>
@@ -70,10 +70,10 @@ export default function Home() {
           <div className="shell py-8"><UspRow /></div>
         </div>
 
-        {/* The Sagas */}
-        <section id="sagas" className="gutter scroll-mt-24">
+        {/* The one-shots */}
+        <section id="one-shots" className="gutter scroll-mt-24">
           <div className="shell flex flex-col gap-10 py-16">
-            <Head eyebrow="The Sagas" title="Pick your night." />
+            <Head eyebrow="The one-shots" title="Pick your night." />
             <SagaGrid />
           </div>
         </section>

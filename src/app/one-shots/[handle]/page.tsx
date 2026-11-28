@@ -85,7 +85,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <section className="gutter border-t bg-muted/40">
           <div className="shell flex flex-col gap-10 py-16">
             <div className="grid items-center gap-10 md:grid-cols-[1fr_1.2fr]">
-              <SectionHead eyebrow="In the box" title="Everything for the night." intro={`The same seven parts in every Saga, drawn and written for ${product.title}.`} />
+              <SectionHead eyebrow="In the box" title="Everything for the night." intro={`The same seven parts in every one-shot, drawn and written for ${product.title}.`} />
               <div className="mx-auto w-full max-w-[420px]"><ContentsSpread saga={product} /></div>
             </div>
             <BoxContents />

@@ -5,7 +5,7 @@ const shadow = "shadow-[0_18px_30px_-14px_rgba(0,0,0,.55)]";
 const hex = { clipPath: "polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)" };
 
 /**
- * Everything in a Saga box, fanned out on the table: character sheets,
+ * Everything in a one-shot box, fanned out on the table: character sheets,
  * battle map, GM manual, GM screen, soundtrack card, tokens and dice.
  * Drawn from the style tokens, so it follows the style switch. Replaced by
  * the "spread" photo once one exists.

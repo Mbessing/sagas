@@ -69,7 +69,7 @@ export default function GiftPage() {
             <SectionHead eyebrow="What they unwrap" title="Everything for the night." />
             <BoxContents />
             <Button asChild variant="outline" className="self-start">
-              <Link href={`/sagas/${SAGA_I.handle}`}>See Day Zero <ArrowRight /></Link>
+              <Link href={`/one-shots/${SAGA_I.handle}`}>See Day Zero <ArrowRight /></Link>
             </Button>
           </div>
         </section>
