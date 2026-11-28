@@ -77,7 +77,7 @@ export const SAGA_I: Product = {
   number: "001",
   title: "Day Zero",
   theme: "Zombie survival",
-  hook: "The Red Fever takes Copenhagen. Fight your way to the last helicopter out before 06:00.",
+  hook: "The Red Fever takes Copenhagen. Reach the last helicopter.",
   tagline: "Copenhagen, 23:47. Every phone in the country buzzes at once: get to Kastellet before 06:00. After that, nobody is coming.",
   description: [
     "A complete survival one-shot for 3–6 players and one Game Master, on 5th edition rules. No elves and no swords: you play ordinary people (a nurse, an electrician, a courier, a bouncer, a police officer, a chef) on the night the Red Fever reaches the city.",
@@ -98,7 +98,7 @@ export const SAGA_II: Product = {
   number: "002",
   title: "Stealing Mjölnir",
   theme: "Heist",
-  hook: "Thor's hammer hangs over a giant's fireplace. Get into the hall, get it down, get out before the feast ends.",
+  hook: "Steal Thor's hammer from a giant's hall before the feast ends.",
   tagline: "The giant Thrym has Thor's hammer, and he'll only give it back for a bride. You have one night, one disguise and a hall full of drunk giants.",
   description: [
     "A heist one-shot for 3–6 players and one Game Master, on 5th edition rules. Plan the job, slip into Jötunheim, and pull it off under the noses of guests three times your height.",
@@ -119,7 +119,7 @@ export const SAGA_III: Product = {
   number: "003",
   title: "Nine Days Dead",
   theme: "Underworld",
-  hook: "You all died. Fight your way up out of the underworld before the ninth day, or stay below forever.",
+  hook: "You all died. Climb out of the underworld in nine days.",
   tagline: "The party wakes in the underworld, among fire and chains. Somewhere above is the way back to the living, and the demons already know you are coming.",
   description: [
     "A one-shot about breaking out of the underworld, for 3–6 players and one Game Master, on 5th edition rules. Each day is a trial: a riddle, a fight, a bargain, a choice.",
