@@ -133,7 +133,7 @@ export default function DesignSystem() {
               <div className="doodles grid h-40 place-items-center overflow-hidden rounded-md border bg-muted/40">
                 <span className="label text-xs text-muted-foreground">.doodles: faint fantasy line icons, 3% of the text colour</span>
               </div>
-              <p className="text-sm text-muted-foreground">Add <code>.doodles</code> to the raised sections only, so it alternates with the plain ones. Never on the hero or the red signup band.</p>
+              <p className="text-sm text-muted-foreground">Add <code>.doodles</code> to the raised sections and the footer, so it alternates with the plain ones. Never on the hero or the red signup band.</p>
             </div>
           </Block>
 
