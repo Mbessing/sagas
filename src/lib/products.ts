@@ -59,7 +59,7 @@ const EDITIONS = (cast: string): Edition[] => [
 ];
 
 const SPECS = (setting: string): [string, string][] => [
-  ["Players", "3–5 plus one Game Master"],
+  ["Players", "3–6 plus one Game Master"],
   ["Play time", "4–5 hours, one evening"],
   ["Setting", setting],
   ["Age", "14+"],
@@ -77,7 +77,7 @@ export const SAGA_I: Product = {
   hook: "The Red Fever takes Copenhagen in one night. Reach the last helicopter before 06:00.",
   tagline: "Copenhagen, 23:47. Every phone in the country buzzes at once: get to Kastellet before 06:00. After that, nobody is coming.",
   description: [
-    "A complete survival one-shot for 3–5 players and one Game Master, on 5th edition rules. No elves and no swords: you play ordinary people (a nurse, an electrician, a courier, a bouncer) on the night the Red Fever reaches the city.",
+    "A complete survival one-shot for 3–6 players and one Game Master, on 5th edition rules. No elves and no swords: you play ordinary people (a nurse, an electrician, a courier, a bouncer, a police officer, a chef) on the night the Red Fever reaches the city.",
     "From a stalled metro under Nørreport, across Dronning Louises Bro and through a dark Panum Institute, to the ramparts of Kastellet as the rotors start. Every gunshot makes noise, and noise brings more of them.",
   ],
   status: "pre-order",
@@ -97,7 +97,7 @@ export const SAGA_II: Product = {
   hook: "Thor's hammer hangs over a giant's fireplace. Get into the hall, get it down, get out before the feast ends.",
   tagline: "The giant Thrym has Thor's hammer, and he'll only give it back for a bride. You have one night, one disguise and a hall full of drunk giants.",
   description: [
-    "A heist one-shot for 3–5 players and one Game Master, on 5th edition rules. Plan the job, slip into Jötunheim, and pull it off under the noses of guests three times your height.",
+    "A heist one-shot for 3–6 players and one Game Master, on 5th edition rules. Plan the job, slip into Jötunheim, and pull it off under the noses of guests three times your height.",
     "Every crew member has a specialty and a secret. The plan never survives the first course.",
   ],
   status: "next",
@@ -117,7 +117,7 @@ export const SAGA_III: Product = {
   hook: "You all died. Climb the roots of the world tree back to life, one trial a day for nine days.",
   tagline: "The party wakes at the bottom of the world. Above them, the roots of Yggdrasil climb toward the light. Nine trials stand between them and the living.",
   description: [
-    "A one-shot about getting back from the dead, for 3–5 players and one Game Master, on 5th edition rules. Each day is a trial: a riddle, a fight, a bargain, a choice.",
+    "A one-shot about getting back from the dead, for 3–6 players and one Game Master, on 5th edition rules. Each day is a trial: a riddle, a fight, a bargain, a choice.",
     "Nine days, nine trials, one way up. Bring everyone you can.",
   ],
   status: "next",

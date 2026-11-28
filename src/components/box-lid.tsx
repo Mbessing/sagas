@@ -83,7 +83,7 @@ export function BoxLid({ title = "Day Zero", art = "city", className }: { title?
           Sagas
         </text>
         <text x="150" y="284" textAnchor="middle" style={{ fill: "var(--lid-text)", fontFamily: "var(--ff-label)" }} fontSize="9" letterSpacing="2.5">
-          3–5 PLAYERS · ONE NIGHT · 5E
+          3–6 PLAYERS · ONE NIGHT · 5E
         </text>
       </svg>
     </div>

@@ -185,7 +185,7 @@ export default function DesignSystem() {
                   <CardTitle className="text-3xl">Day Zero box</CardTitle>
                   <Badge>Kickstarter</Badge>
                 </div>
-                <CardDescription>Everything for one complete night, for 3–5 players and one GM.</CardDescription>
+                <CardDescription>Everything for one complete night, for 3–6 players and one GM.</CardDescription>
                 <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
                   <p className="display text-3xl tabular-nums">DKK 599</p>
                   <Button size="sm">Reserve</Button>
