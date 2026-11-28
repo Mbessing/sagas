@@ -54,7 +54,7 @@ export function CurrencySelect({ className }: { className?: string }) {
       <select
         value={currency}
         onChange={(e) => setCurrency(e.target.value as Currency)}
-        className="label h-8 cursor-pointer rounded-sm border bg-transparent px-1.5 text-[0.7rem]"
+        className="label h-7 cursor-pointer rounded-sm bg-transparent px-1 text-[0.65rem] text-muted-foreground hover:text-foreground"
         suppressHydrationWarning
       >
         {CURRENCIES.map((c) => <option key={c} value={c} className="bg-background text-foreground">{c}</option>)}

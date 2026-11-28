@@ -6,6 +6,19 @@
 export const CURRENCIES = ["DKK", "EUR", "GBP", "USD"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 export const CURRENCY_STORAGE_KEY = "sagas-currency";
+/** Cookie set by src/proxy.ts from the visitor's country. */
+export const GEO_COOKIE = "sagas-geo-currency";
+
+const EURO = new Set(["AT", "BE", "BG", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK", "SE", "NO", "IS", "PL", "CZ", "HU", "RO", "CH", "LI", "MC", "AD", "SM", "VA", "ME", "XK"]);
+
+/** Country code (ISO 3166-1) to the currency we show. Non-euro Europe gets EUR as the nearest of our four. */
+export function currencyForCountry(country: string): Currency {
+  const c = country.toUpperCase();
+  if (c === "DK" || c === "FO" || c === "GL") return "DKK";
+  if (c === "GB" || c === "GG" || c === "JE" || c === "IM") return "GBP";
+  if (EURO.has(c)) return "EUR";
+  return "USD";
+}
 
 export const PRICE_TABLE: Record<number, Record<Exclude<Currency, "DKK">, number>> = {
   499: { EUR: 67, GBP: 59, USD: 75 },
@@ -31,9 +44,11 @@ export function formatMoney(amount: number, c: Currency): string {
   return `${symbol}${amount.toLocaleString("en-GB")}`;
 }
 
-/** Best guess from the visitor's time zone. */
+/** Best guess: the country cookie from the proxy, else the visitor's time zone. */
 export function guessCurrency(): Currency {
   try {
+    const geo = document.cookie.match(new RegExp(`(?:^|; )${GEO_COOKIE}=([A-Z]{3})`))?.[1];
+    if (geo && (CURRENCIES as readonly string[]).includes(geo)) return geo as Currency;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
     if (tz === "Europe/Copenhagen" || tz === "Atlantic/Faroe" || tz.startsWith("America/Godthab") || tz === "America/Nuuk") return "DKK";
     if (tz === "Europe/London" || tz === "Europe/Belfast") return "GBP";

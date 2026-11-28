@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Check, Package, ShieldCheck, Truck } from "lucide-react";
+import { Check, Package, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type Edition, type Product } from "@/lib/products";
+import { useCart } from "./cart";
 import { useCurrency } from "./price";
 import { SignupForm } from "./signup-form";
 
@@ -14,6 +15,7 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
   const [reserving, setReserving] = React.useState(false);
   const boxRef = React.useRef<HTMLDivElement>(null);
   const { format: formatPrice } = useCurrency();
+  const { add } = useCart();
 
   // Lift the floating style switcher above the sticky buy bar on this page.
   React.useEffect(() => {
@@ -67,8 +69,10 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
             <SignupForm source="product" edition={edition.id} cta="Reserve my price" note={`We'll email your ${formatPrice(price)} early-bird link on launch day. No payment now.`} />
           ) : (
             <>
-              <Button size="lg" onClick={() => setReserving(true)}>Reserve the early-bird price · {formatPrice(price)}</Button>
-              <p className="text-center text-sm text-muted-foreground">No payment now. You&apos;ll back it on Kickstarter on launch day.</p>
+              <Button size="lg" onClick={() => add(product.handle, edition.id)}><ShoppingBag /> Add to basket · {formatPrice(price)}</Button>
+              <button type="button" onClick={() => setReserving(true)} className="text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                Or reserve the early-bird price by email. No payment now.
+              </button>
             </>
           )}
         </div>
@@ -93,13 +97,8 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
           <p className="label truncate">{edition.name}</p>
           <p className="display text-xl tabular-nums">{formatPrice(price)}</p>
         </div>
-        <Button
-          onClick={() => {
-            setReserving(true);
-            boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }}
-        >
-          Reserve
+        <Button onClick={() => add(product.handle, edition.id)}>
+          <ShoppingBag /> Add to basket
         </Button>
       </div>
     </>

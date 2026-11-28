@@ -8,6 +8,7 @@ import { SAGA_I, SAGAS, type Product } from "@/lib/products";
 import { ChevronRight, Layers, MapPin, Package } from "lucide-react";
 import { BoxLid } from "./box-lid";
 import { SlotImage } from "./slot-image";
+import { Zoom } from "./lightbox";
 import { IMAGES } from "@/lib/images";
 import { Price } from "./price";
 
@@ -179,8 +180,9 @@ export function TablePhotos() {
   const slots = ["tablePhoto1", "tablePhoto2", "tablePhoto3", "tablePhoto4"] as const;
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {slots.map((slot) => (
+      {slots.map((slot, i) => (
         <li key={slot}>
+          <Zoom slots={slots} index={i}>
           <SlotImage
             slot={slot}
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
@@ -191,6 +193,7 @@ export function TablePhotos() {
               </div>
             }
           />
+          </Zoom>
         </li>
       ))}
     </ul>

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { SITE } from "@/lib/site";
-import { CurrencySelect, Saving } from "./price";
+import { CartButton } from "./cart";
+import { Saving } from "./price";
 
 export function AnnouncementBar() {
   return (
@@ -29,11 +29,8 @@ export function SiteHeader() {
             <Link href="/#reviews" className="label hover:text-primary">Reviews</Link>
             <Link href="/#faq" className="label hover:text-primary">FAQ</Link>
           </nav>
-          <div className="flex items-center gap-2">
-            <CurrencySelect />
-            <Button asChild size="sm">
-              <Link href="/#signup">Early-bird price</Link>
-            </Button>
+          <div className="flex items-center gap-1">
+            <CartButton />
           </div>
         </div>
       </header>

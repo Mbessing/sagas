@@ -2,6 +2,7 @@ import { ChevronRight, Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
 import { FaqList, SagaGrid, TablePhotos, Testimonials, UspRow } from "@/components/sections";
+import { Zoom } from "@/components/lightbox";
 import { SignupForm } from "@/components/signup-form";
 import { hasImage, SlotImage } from "@/components/slot-image";
 import { SiteFooter } from "@/components/site-footer";
@@ -61,7 +62,7 @@ export default function Home() {
               <div className="border-y py-3"><HeroProof /></div>
             </div>
             <div className="mx-auto w-full max-w-[620px]">
-              <HeroMedia fallback={<SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} />} />
+              <HeroMedia fallback={<Zoom slots={["spread"]}><SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} /></Zoom>} />
             </div>
           </div>
         </section>
