@@ -26,19 +26,20 @@ const SOCIAL = [
   },
 ];
 
-const LINKS = [
-  ...SAGAS.map((s) => ({ href: `/one-shots/${s.handle}`, label: s.title })),
-  { href: "/gift", label: "Gifts" },
+const COLUMNS = [
+  [...SAGAS.map((s) => ({ href: `/one-shots/${s.handle}`, label: s.title })), { href: "/gift", label: "Gifts" }],
+  [
   { href: "/#faq", label: "FAQ" },
   { href: "/#signup", label: "Launch news" },
   { href: "/privacy", label: "Privacy" },
+  ],
 ];
 
 export function SiteFooter() {
   return (
     <footer className="gutter pb-20 md:pb-0">
-      <div className="shell flex flex-col gap-10 pt-12 pb-10 md:flex-row md:justify-between">
-        <div className="flex flex-col gap-4">
+      <div className="shell grid grid-cols-2 gap-10 pt-12 pb-10 md:grid-cols-3 md:gap-8">
+        <div className="col-span-2 flex flex-col gap-4 md:col-span-1">
           <p className="text-sm leading-relaxed text-muted-foreground">
             {COMPANY.name}
             <br />
@@ -56,13 +57,15 @@ export function SiteFooter() {
           {/* CC-BY-4.0 attribution for the 5e SRD, required when we use it. */}
           <p className="text-xs text-muted-foreground/70">Uses the SRD 5.1 under CC-BY-4.0</p>
         </div>
-        <nav aria-label="Footer" className="grid gap-2 sm:grid-flow-col sm:grid-rows-4 sm:gap-x-16">
-          {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-              {l.label}
-            </Link>
-          ))}
-        </nav>
+        {COLUMNS.map((links, i) => (
+          <nav key={i} aria-label={i === 0 ? "One-shots" : "Help"} className="flex flex-col gap-2">
+            {links.map((l) => (
+              <Link key={l.href} href={l.href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+        ))}
       </div>
     </footer>
   );
