@@ -4,7 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { BOX_CONTENTS, FAQ, TESTIMONIALS } from "@/lib/content";
-import { formatPrice, SAGA_I } from "@/lib/products";
+import { SAGA_I } from "@/lib/products";
+import { Price } from "./price";
 
 export function SectionHead({ eyebrow, title, intro }: { eyebrow: string; title: string; intro?: string }) {
   return (
@@ -54,8 +55,8 @@ export function EditionCards() {
             <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t pt-4">
               <div>
                 <p className="label text-muted-foreground">Early bird</p>
-                <p className="display text-4xl tabular-nums">{ed.earlyBird ? formatPrice(ed.earlyBird) : formatPrice(ed.price)}</p>
-                {ed.earlyBird && <p className="text-sm text-muted-foreground"><s>{formatPrice(ed.price)}</s> after launch</p>}
+                <p className="display text-4xl tabular-nums"><Price dkk={ed.earlyBird ?? ed.price} /></p>
+                {ed.earlyBird && <p className="text-sm text-muted-foreground"><s><Price dkk={ed.price} /></s> after launch</p>}
               </div>
               <Button asChild variant={featured ? "default" : "outline"}>
                 <Link href={`/sagas/${SAGA_I.handle}?edition=${ed.id}`}>Choose {ed.name}</Link>

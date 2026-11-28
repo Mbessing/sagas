@@ -20,13 +20,36 @@ export const PAINS = [
   { before: "Half the table has never played.", after: "Ready-made heroes with one page each. New players are rolling in minutes." },
 ] as const;
 
+/** Draft copy for Magnus to edit. */
+export const FOUNDER = {
+  name: "Magnus",
+  role: "Founder, Sagas",
+  paragraphs: [
+    "I co-founded Countdown Escape Rooms in Lyngby, where I spent years building puzzles, props and stories that groups solve together.",
+    "Sagas takes that feeling home. One box, one evening, and everything your table needs, designed in Denmark and tested at real tables before it ships.",
+  ],
+};
+
+export const GIFT_REASONS = [
+  { title: "Nothing to prepare", body: "They open it and play the same night. No books to buy, no rules to learn first." },
+  { title: "Fits any group", body: "Ready-made heroes mean first-timers and veterans can sit at the same table." },
+  { title: "A whole evening, not an object", body: "Four to five hours of story with friends. The kind of gift people talk about afterwards." },
+] as const;
+
+export const GIFT_FOR = [
+  "The friend who keeps saying “we should play D&D sometime”",
+  "The Game Master who always prepares and never gets a night off",
+  "Families with teens who'd rather do something together than watch something",
+  "Old school friends who need a reason to meet up",
+] as const;
+
 export const TRUST = ["5e compatible", "Everything in the box", "Ships from EU, UK and US", "Designed in Denmark"] as const;
 
 export const OUTFITTER = [
-  { slot: "dicePack", name: "Party dice pack", price: "DKK 249", body: "Five extra dice sets, so nobody has to share." },
-  { slot: "mapPack", name: "Map & token pack", price: "DKK 249", body: "Extra maps and tokens in the Saga's art." },
-  { slot: "diceTray", name: "Fold-flat dice tray", price: "DKK 199", body: "Keeps rolls on the table, packs flat in the box." },
-  { slot: "hostRefill", name: "Host refill", price: "DKK 129", body: "Fresh hero sheets and handouts to run it again." },
+  { slot: "dicePack", name: "Party dice pack", price: 249, body: "Five extra dice sets, so nobody has to share." },
+  { slot: "mapPack", name: "Map & token pack", price: 249, body: "Extra maps and tokens in the Saga's art." },
+  { slot: "diceTray", name: "Fold-flat dice tray", price: 199, body: "Keeps rolls on the table, packs flat in the box." },
+  { slot: "hostRefill", name: "Host refill", price: 129, body: "Fresh hero sheets and handouts to run it again." },
 ] as const;
 
 /** Real quotes from playtests go here. The section stays hidden while this is empty. */

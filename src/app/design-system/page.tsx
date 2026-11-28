@@ -202,7 +202,7 @@ export default function DesignSystem() {
               <Card className="bg-primary text-primary-foreground">
                 <p className="label opacity-80">Notice</p>
                 <CardTitle>Kickstarter opens soon</CardTitle>
-                <p className="opacity-85">Early backers save DKK 100 on Saga I.</p>
+                <p className="opacity-85">Early backers save DKK 100 on Saga I. (Live pages show the visitor’s currency.)</p>
                 <Button variant="secondary" className="mt-auto self-start">Join the list</Button>
               </Card>
             </div>

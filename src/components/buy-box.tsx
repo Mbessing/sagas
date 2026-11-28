@@ -4,7 +4,8 @@ import * as React from "react";
 import { Check, Package, ShieldCheck, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { formatPrice, type Edition, type Product } from "@/lib/products";
+import { type Edition, type Product } from "@/lib/products";
+import { useCurrency } from "./price";
 import { SignupForm } from "./signup-form";
 
 export function BuyBox({ product, initialEdition }: { product: Product; initialEdition?: string }) {
@@ -12,6 +13,7 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
   const [edition, setEdition] = React.useState<Edition>(start);
   const [reserving, setReserving] = React.useState(false);
   const boxRef = React.useRef<HTMLDivElement>(null);
+  const { format: formatPrice } = useCurrency();
 
   // Lift the floating style switcher above the sticky buy bar on this page.
   React.useEffect(() => {

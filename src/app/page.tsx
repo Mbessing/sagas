@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
 import { BoxLid } from "@/components/box-lid";
 import { BoxContents, EditionCards, FaqList, SectionHead, Testimonials } from "@/components/sections";
+import { Price, Saving } from "@/components/price";
+import { FounderBlock, HeroMedia, HeroProof } from "@/components/home-blocks";
 import { SignupForm } from "@/components/signup-form";
 import { hasImage, SlotImage } from "@/components/slot-image";
 import { SiteFooter } from "@/components/site-footer";
@@ -10,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NIGHT_STEPS, OUTFITTER, PAINS, TESTIMONIALS, TRUST } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
-import { SITE } from "@/lib/site";
+import { FREE_SAMPLE, SITE } from "@/lib/site";
 
 export default function Home() {
   return (
@@ -22,15 +24,24 @@ export default function Home() {
           <div className="shell grid items-center gap-10 py-10 md:grid-cols-[1.1fr_1fr] md:py-16">
             <div className="flex min-w-0 flex-col gap-5">
               <Badge variant="outline" className="self-start">{SAGA_I.saga} · {SAGA_I.title}</Badge>
-              <h1 className="display text-5xl sm:text-7xl">A whole adventure in one box.</h1>
+              <h1 className="display text-5xl sm:text-7xl">
+                {/* Blackletter ampersands are hard to read, so "&" uses the body face */}
+                {SITE.headline.split("&").map((part, i) => (
+                  <span key={i}>{i > 0 && <span className="align-[0.05em] font-sans text-[0.8em] font-semibold">&amp;</span>}{part}</span>
+                ))}
+              </h1>
+              <ul className="label flex flex-wrap gap-x-3 gap-y-1 text-foreground" aria-label="At a glance">
+                <li>3–5 players</li><li aria-hidden>·</li><li>One evening</li><li aria-hidden>·</li><li>No prep</li><li aria-hidden>·</li><li>From <Price dkk={499} /></li>
+              </ul>
               <p className="max-w-xl text-lg text-muted-foreground">
                 Maps, heroes, tokens, dice and a GM screen for 3–5 players. No prep, no rulebooks. Open it at seven,
                 finish the saga by midnight.
               </p>
               <div id="signup" className="surface scroll-mt-28 p-4 sm:p-5">
-                <p className="label mb-3">Save {SITE.earlyBirdSaving} at launch</p>
+                <p className="label mb-3">Save <Saving from={599} to={499} /> at launch</p>
                 <SignupForm source="hero" />
               </div>
+              <HeroProof />
               {SITE.kickstarterUrl && (
                 <Button asChild variant="link" className="self-start">
                   <a href={SITE.kickstarterUrl} target="_blank" rel="noopener">Follow us on Kickstarter</a>
@@ -38,7 +49,7 @@ export default function Home() {
               )}
             </div>
             <Link href={`/sagas/${SAGA_I.handle}`} aria-label={`See ${SAGA_I.saga}: ${SAGA_I.title}`} className="mx-auto w-full max-w-[440px] transition-transform hover:-rotate-1">
-              <SlotImage slot="heroBox" fallback={<BoxLid />} priority sizes="(min-width: 768px) 440px, 100vw" />
+              <HeroMedia fallback={<SlotImage slot="heroBox" fallback={<BoxLid />} priority sizes="(min-width: 768px) 440px, 100vw" />} />
             </Link>
           </div>
         </section>
@@ -144,12 +155,24 @@ export default function Home() {
                   <SlotImage slot={p.slot} sizes="(min-width: 1024px) 270px, (min-width: 640px) 50vw, 100vw" />
                   <h3 className="display text-2xl">{p.name}</h3>
                   <p className="text-[0.95rem] text-muted-foreground">{p.body}</p>
-                  <span className="label mt-auto pt-2 tabular-nums">{p.price}</span>
+                  <span className="label mt-auto pt-2 tabular-nums"><Price dkk={p.price} /></span>
                 </li>
               ))}
             </ul>
           </div>
         </section>
+
+        {/* Free sample (off until the PDF exists) */}
+        {FREE_SAMPLE.enabled && (
+          <section id="sample" className="gutter scroll-mt-24 border-t bg-muted/40">
+            <div className="shell grid items-center gap-8 py-16 md:grid-cols-[1.2fr_1fr]">
+              <SectionHead eyebrow="Free sample" title={FREE_SAMPLE.title} intro={FREE_SAMPLE.body} />
+              <div className="surface p-5">
+                <SignupForm source="sample" cta="Send me the sample" note="We'll email the PDF right away, then one email when the Kickstarter opens." />
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Gift */}
         <section className="gutter border-t">
@@ -162,9 +185,16 @@ export default function Home() {
                 intro="For the friend who always says “we should play D&D sometime”. Everything is in the box, so they can open it and play the same night."
               />
               <Button asChild variant="outline" className="self-start">
-                <Link href={`/sagas/${SAGA_I.handle}`}>See what&apos;s in the box <ArrowRight /></Link>
+                <Link href="/gift">Giving it as a gift <ArrowRight /></Link>
               </Button>
             </div>
+          </div>
+        </section>
+
+        {/* Founder */}
+        <section className="gutter border-t bg-muted/40">
+          <div className="shell py-16">
+            <FounderBlock />
           </div>
         </section>
 
@@ -182,7 +212,7 @@ export default function Home() {
             <div className="flex max-w-xl flex-col gap-3">
               <p className="label opacity-80">{SITE.launchLabel}</p>
               <h2 className="display text-4xl sm:text-5xl">Be first when the bell rings.</h2>
-              <p className="opacity-85">List members get Saga I for DKK 499 instead of 599 on launch day.</p>
+              <p className="opacity-85">List members get Saga I for <Price dkk={499} /> instead of <Price dkk={599} /> on launch day.</p>
             </div>
             <div className="w-full max-w-md rounded-lg bg-background p-5 text-foreground">
               <SignupForm source="final-cta" />

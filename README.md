@@ -52,3 +52,14 @@ Every photo on the site is a slot in `src/lib/images.ts`. To try an image:
 2. Set that slot's `src` to `"/images/hero-box.jpg"`.
 
 Until `src` is set, the site shows the drawn box lid or a striped placeholder. Full-width slots (`tableNight`, `flatlay`) only appear once they have an image.
+
+## Settings to fill in before sharing
+
+All in `src/lib/site.ts` unless noted:
+
+- `contactEmail`: shown on the privacy page.
+- `PROOF.rating` / `PROOF.listSize`: the proof line under the hero button. Hidden until set. Only real numbers.
+- `FREE_SAMPLE.enabled`: turns on the free-sample section once the PDF exists and Klaviyo sends it.
+- `headline`: uses "D&D"; switch to "5e" if the trademark check says so.
+- `HERO_VIDEO.src` and `FOUNDER_PHOTO.src` in `src/lib/images.ts`.
+- Prices per currency: `src/lib/currency.ts`.

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { track } from "@vercel/analytics";
 import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -72,6 +73,9 @@ export function SignupForm({ source, edition, cta = "Get the early-bird price", 
       </div>
       <p id={`${id}-msg`} className="min-h-5 text-sm text-muted-foreground" aria-live="polite">
         {state === "error" ? <span className="text-destructive">{error}</span> : note}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        We only use your email for Sagas news. <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">Privacy policy</Link>
       </p>
     </form>
   );
