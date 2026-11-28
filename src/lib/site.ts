@@ -26,5 +26,5 @@ export const PROOF = {
 export const FREE_SAMPLE = {
   enabled: false,
   title: "Read the first scene free",
-  body: "The opening scene of The Drowned Bell and one ready-to-play hero, as a printable PDF. Run it tonight and see if Sagas is for your table.",
+  body: "The opening scene of Day Zero and one ready-to-play survivor, as a printable PDF. Run it tonight and see if Sagas is for your table.",
 };

@@ -94,7 +94,7 @@ export default function DesignSystem() {
                     <p className="label">{name}</p>
                     <p className="text-xs text-muted-foreground">{use}</p>
                   </div>
-                  <p className={`${cls} min-w-0 break-words`}>The bell under the lake rings again</p>
+                  <p className={`${cls} min-w-0 break-words`}>Get to Kastellet before six</p>
                 </div>
               ))}
             </div>

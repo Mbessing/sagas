@@ -2,7 +2,7 @@ export const BOX_CONTENTS = [
   { name: "GM manual", detail: "Scene-by-scene guide with read-aloud text, so a first-time GM can run it cold." },
   { name: "Battle maps", detail: "Large fold-out maps for each key location, printed both sides." },
   { name: "Tokens", detail: "Punch-out heroes, monsters and markers. No minis needed." },
-  { name: "Hero sheets", detail: "Five ready-to-play 5e characters, each with a sealed secret." },
+  { name: "Hero sheets", detail: "A ready-to-play 5e character for every player, each with a sealed secret." },
   { name: "Dice set", detail: "One shared seven-dice set in the Saga's colour." },
   { name: "GM screen", detail: "The lid insert stands up as a screen with every rule you need." },
   { name: "Soundtrack card", detail: "Scan the QR code for a playlist that follows the story." },
@@ -57,6 +57,7 @@ export const TESTIMONIALS: { quote: string; name: string; context: string }[] = 
 
 export const FAQ = [
   { q: "Do I need any D&D books?", a: "No. Everything is in the box. Sagas is compatible with the 5th edition rules (SRD 5.1), so experienced players can bring their own characters too." },
+  { q: "Is every Saga Norse myth?", a: "No. Each Saga is its own world on the same 5e rules. Saga I, Day Zero, is set in Copenhagen tonight with ordinary people as heroes. Sagas II and III go into Norse myth. Every one stands alone, so play them in any order." },
   { q: "I've never been a Game Master. Can I run it?", a: "Yes. The manual tells you what to read aloud, what to roll and what happens next, one scene at a time. Most first-time GMs need about 15 minutes to read in." },
   { q: "What does joining the list cost?", a: "Nothing. You get one email when the Kickstarter opens, with the early-bird price. If the campaign doesn't fund, nobody is charged." },
   { q: "When does it ship?", a: "Saga I is funded on Kickstarter first. We'll publish the delivery month on the campaign page before you back it." },

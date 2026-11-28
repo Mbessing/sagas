@@ -4,7 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { BOX_CONTENTS, FAQ, TESTIMONIALS } from "@/lib/content";
-import { SAGA_I } from "@/lib/products";
+import { SAGA_I, SAGAS, type SagaEntry } from "@/lib/products";
+import { BoxLid } from "./box-lid";
+import { SlotImage } from "./slot-image";
 import { Price } from "./price";
 
 export function SectionHead({ eyebrow, title, intro }: { eyebrow: string; title: string; intro?: string }) {
@@ -96,5 +98,48 @@ export function FaqList({ limit }: { limit?: number }) {
         </details>
       ))}
     </div>
+  );
+}
+
+/** A Saga's lid: the lid image once one is set, otherwise the drawn lid. */
+export function SagaLid({ saga, priority, sizes }: { saga: SagaEntry; priority?: boolean; sizes?: string }) {
+  return <SlotImage slot={saga.slot} priority={priority} sizes={sizes} fallback={<BoxLid title={saga.title} number={saga.numeral} art={saga.lid} />} />;
+}
+
+/** The line-up: Saga I on pre-order, the next two announced. */
+export function SagaLineup() {
+  return (
+    <ul className="grid gap-6 md:grid-cols-3">
+      {SAGAS.map((saga) => {
+        const live = saga.status === "pre-order";
+        return (
+          <li key={saga.numeral} className="flex min-w-0 flex-col gap-4">
+            {live && saga.handle ? (
+              <Link href={`/sagas/${saga.handle}`} aria-label={`See Saga ${saga.numeral}: ${saga.title}`} className="transition-transform hover:-rotate-1">
+                <SagaLid saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
+              </Link>
+            ) : (
+              <div className={live ? undefined : "opacity-90"}>
+                <SagaLid saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={live ? "default" : "secondary"}>{live ? "Early-bird price" : "Coming next"}</Badge>
+              <Badge variant="outline">{saga.theme}</Badge>
+            </div>
+            <div className="flex flex-col gap-1">
+              <p className="label text-primary">Saga {saga.numeral}</p>
+              <h3 className="display text-3xl">{saga.title}</h3>
+            </div>
+            <p className="text-muted-foreground">{saga.hook}</p>
+            {live && saga.handle && (
+              <Button asChild variant="outline" size="sm" className="mt-auto self-start">
+                <Link href={`/sagas/${saga.handle}`}>See {saga.title}</Link>
+              </Button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

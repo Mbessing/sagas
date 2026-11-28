@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
-import { BoxLid } from "@/components/box-lid";
-import { BoxContents, EditionCards, FaqList, SectionHead, Testimonials } from "@/components/sections";
+import { BoxContents, EditionCards, FaqList, SagaLid, SagaLineup, SectionHead, Testimonials } from "@/components/sections";
 import { Price, Saving } from "@/components/price";
 import { FounderBlock, HeroMedia, HeroProof } from "@/components/home-blocks";
 import { SignupForm } from "@/components/signup-form";
@@ -11,7 +10,7 @@ import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NIGHT_STEPS, OUTFITTER, PAINS, TESTIMONIALS, TRUST } from "@/lib/content";
-import { SAGA_I } from "@/lib/products";
+import { SAGA_I, SAGAS } from "@/lib/products";
 import { FREE_SAMPLE, SITE } from "@/lib/site";
 
 export default function Home() {
@@ -49,7 +48,7 @@ export default function Home() {
               )}
             </div>
             <Link href={`/sagas/${SAGA_I.handle}`} aria-label={`See ${SAGA_I.saga}: ${SAGA_I.title}`} className="mx-auto w-full max-w-[440px] transition-transform hover:-rotate-1">
-              <HeroMedia fallback={<SlotImage slot="heroBox" fallback={<BoxLid />} priority sizes="(min-width: 768px) 440px, 100vw" />} />
+              <HeroMedia fallback={<SlotImage slot="heroBox" fallback={<SagaLid saga={SAGAS[0]} priority sizes="(min-width: 768px) 440px, 100vw" />} priority sizes="(min-width: 768px) 440px, 100vw" />} />
             </Link>
           </div>
         </section>
@@ -137,6 +136,18 @@ export default function Home() {
           </div>
         </section>
 
+        {/* The line-up */}
+        <section id="sagas" className="gutter scroll-mt-24 border-t">
+          <div className="shell flex flex-col gap-10 py-16">
+            <SectionHead
+              eyebrow="The Sagas"
+              title="One box, one night, one whole story."
+              intro="Every Saga is a different world on the same rules: a city falling tonight, a heist in a giant's hall, a climb back from the dead. Each one stands alone. Saga I comes first."
+            />
+            <SagaLineup />
+          </div>
+        </section>
+
         {/* Editions */}
         <section id="editions" className="gutter scroll-mt-24 border-t">
           <div className="shell flex flex-col gap-10 py-16">
@@ -211,7 +222,7 @@ export default function Home() {
           <div className="shell flex flex-col items-start gap-6 py-16 md:flex-row md:items-center md:justify-between">
             <div className="flex max-w-xl flex-col gap-3">
               <p className="label opacity-80">{SITE.launchLabel}</p>
-              <h2 className="display text-4xl sm:text-5xl">Be first when the bell rings.</h2>
+              <h2 className="display text-4xl sm:text-5xl">Get on the list before 06:00.</h2>
               <p className="opacity-85">List members get Saga I for <Price dkk={499} /> instead of <Price dkk={599} /> on launch day.</p>
             </div>
             <div className="w-full max-w-md rounded-lg bg-background p-5 text-foreground">

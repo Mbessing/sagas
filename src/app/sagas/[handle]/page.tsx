@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BoxLid } from "@/components/box-lid";
 import { BuyBox } from "@/components/buy-box";
 import { SlotImage } from "@/components/slot-image";
-import { BoxContents, FaqList, SectionHead } from "@/components/sections";
+import { BoxContents, FaqList, SagaLid, SectionHead } from "@/components/sections";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { NIGHT_STEPS } from "@/lib/content";
-import { PRODUCTS } from "@/lib/products";
+import { PRODUCTS, SAGAS } from "@/lib/products";
 
 type Params = { handle: string };
 
@@ -35,6 +34,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const product = PRODUCTS.find((p) => p.handle === handle);
   if (!product) notFound();
   const { edition } = await searchParams;
+  const entry = SAGAS.find((s) => s.handle === product.handle);
 
   return (
     <>
@@ -47,7 +47,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <div className="shell grid gap-10 py-8 md:grid-cols-[1.1fr_1fr] md:items-start">
             {/* Gallery */}
             <div className="flex min-w-0 flex-col gap-3 md:sticky md:top-24">
-              <SlotImage slot="heroBox" fallback={<BoxLid title={product.title} />} priority sizes="(min-width: 768px) 55vw, 100vw" />
+              <SlotImage slot="heroBox" fallback={entry && <SagaLid saga={entry} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" />
               <ul className="grid grid-cols-3 gap-3">
                 {GALLERY.map((g) => (
                   <li key={g.label} className="flex flex-col gap-1">
@@ -62,7 +62,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             {/* Details + buy box */}
             <div className="flex min-w-0 flex-col gap-6">
               <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2"><Badge>Kickstarter</Badge><Badge variant="outline">5e compatible</Badge></div>
+                <div className="flex flex-wrap gap-2"><Badge>Kickstarter</Badge>{entry && <Badge variant="secondary">{entry.theme}</Badge>}<Badge variant="outline">5e compatible</Badge></div>
                 <p className="label text-primary">{product.saga}</p>
                 <h1 className="display text-5xl sm:text-6xl">{product.title}</h1>
                 <p className="text-lg">{product.tagline}</p>

@@ -39,7 +39,7 @@ Switch with the bar at the bottom of every page, or share a link like `/?style=w
 ## Launch funnel
 
 - `/` pre-launch page: email capture in the hero, problem/solution, what's inside, playtest invite (switches to quotes once `TESTIMONIALS` in `src/lib/content.ts` has entries), editions with early-bird pricing, FAQ, final CTA.
-- `/sagas/the-drowned-bell` product page: edition picker, reserve flow, specs, sticky buy bar on phones.
+- `/sagas/day-zero` product page (Saga I): edition picker, reserve flow, specs, sticky buy bar on phones.
 - `POST /api/subscribe` sends sign-ups to Klaviyo when `KLAVIYO_PRIVATE_KEY` and `KLAVIYO_LIST_ID` are set in Vercel. Without them it accepts the sign-up and only logs it.
 - Each sign-up is tagged with where it came from and which style was showing, so styles can be compared.
 - `src/lib/site.ts` holds the Kickstarter link (buttons appear once it is set) and the launch wording.
@@ -47,6 +47,8 @@ Switch with the bar at the bottom of every page, or share a link like `/?style=w
 ## Images
 
 Every photo on the site is a slot in `src/lib/images.ts`. To try an image:
+
+The three Saga lids have their own slots: `lidDayZero`, `lidMjolnir`, `lidNineDaysDead` (square, front-on lid art). The line-up itself lives in `SAGAS` in `src/lib/products.ts`.
 
 1. Save it in `public/images/` with the slot's file name (for example `hero-box.jpg`).
 2. Set that slot's `src` to `"/images/hero-box.jpg"`.

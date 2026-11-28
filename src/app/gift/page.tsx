@@ -14,7 +14,7 @@ import { SAGA_I } from "@/lib/products";
 
 export const metadata: Metadata = {
   title: "Gift a game night · Sagas",
-  description: "A complete fantasy adventure in one box. They open it and play the same night.",
+  description: "A complete adventure in one box. They open it and play the same night.",
 };
 
 export default function GiftPage() {
@@ -28,7 +28,7 @@ export default function GiftPage() {
               <p className="label flex items-center gap-2 text-primary"><Gift className="size-4" aria-hidden /> Gift a game night</p>
               <h1 className="display text-5xl sm:text-6xl">Give them a whole evening, not another thing.</h1>
               <p className="max-w-xl text-lg text-muted-foreground">
-                Saga I is a complete fantasy adventure in one box. They open it, hand out the heroes and play the same night. From <Price dkk={499} />.
+                Saga I is a complete adventure in one box. They open it, hand out the heroes and play the same night. From <Price dkk={499} />.
               </p>
               <div id="gift-signup" className="surface scroll-mt-28 p-4 sm:p-5">
                 <p className="label mb-3">Gift cards and gift wrap come at launch</p>

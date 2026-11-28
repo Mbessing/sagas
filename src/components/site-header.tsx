@@ -24,9 +24,9 @@ export function SiteHeader() {
             Sagas
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
-            <Link href="/sagas/the-drowned-bell" className="label hover:text-primary">Saga I</Link>
+            <Link href="/sagas/day-zero" className="label hover:text-primary">Saga I</Link>
             <Link href="/#inside" className="label hover:text-primary">What&apos;s inside</Link>
-            <Link href="/#editions" className="label hover:text-primary">Editions</Link>
+            <Link href="/#sagas" className="label hover:text-primary">All Sagas</Link>
             <Link href="/gift" className="label hover:text-primary">Gifts</Link>
             <Link href="/#faq" className="label hover:text-primary">FAQ</Link>
           </nav>
