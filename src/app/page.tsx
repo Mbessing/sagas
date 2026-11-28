@@ -102,7 +102,6 @@ export default function Home() {
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <Head eyebrow="At the table" title="Made for real tables." />
             <TablePhotos />
-            <p className="text-xs text-muted-foreground">Concept images made with AI, not real playtests.</p>
           </div>
         </section>
 
@@ -125,7 +124,6 @@ export default function Home() {
                 )}
               </div>
               <Testimonials />
-              {PROOF.sample && <p className="label text-xs text-muted-foreground">Sample reviews for the concept. Real ones come from playtests.</p>}
             </div>
           </section>
         )}

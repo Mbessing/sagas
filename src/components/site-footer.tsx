@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { PROOF } from "@/lib/site";
 import { CurrencySelect } from "./price";
 
 export function SiteFooter() {
@@ -19,7 +18,7 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="shell label flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-[0.65rem] text-muted-foreground">
-        <span>Concept site · Sagas is a working name · Prices are planned{PROOF.sample && " · Reviews and ratings are samples"}</span>
+        <span>© {new Date().getFullYear()} Sagas</span>
         <span className="flex items-center gap-1">Prices in <CurrencySelect /></span>
       </div>
     </footer>

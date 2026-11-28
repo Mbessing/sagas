@@ -62,7 +62,6 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                   </li>
                 ))}
               </ul>}
-              <p className="text-xs text-muted-foreground">{live ? "Concept render, not the final product." : "Concept poster, not the final art."}</p>
             </div>
 
             {/* Details + buy box */}
