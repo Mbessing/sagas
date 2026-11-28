@@ -11,9 +11,9 @@ const FONTS =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: "Sagas · Complete D&D one-shots in a box",
-  description: "Complete one-night adventures for 3–6 players and a Game Master. Maps, heroes, tokens, dice and a GM screen in one box. 5e compatible.",
-  openGraph: { title: "Sagas · Complete D&D one-shots in a box", description: "Maps, heroes, tokens, dice and a GM screen for 3–6 players. Open it at seven. Finish by midnight.", type: "website", images: IMAGES.social.src ? [{ url: IMAGES.social.src, width: 1200, height: 630 }] : undefined },
+  title: "Sagas · Premium one-shot adventures",
+  description: "Premium one-shot adventures in a collector's box, for 3–6 players and a Game Master. Maps, heroes, props, dice and a GM screen. 5e compatible.",
+  openGraph: { title: "Sagas · Premium one-shot adventures", description: "Adventure, fully loaded. Maps, heroes, props, dice and a GM screen in one collector's box.", type: "website", images: IMAGES.social.src ? [{ url: IMAGES.social.src, width: 1200, height: 630 }] : undefined },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };

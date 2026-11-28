@@ -8,7 +8,7 @@ import { BoxContents, SagaLid, SagaPoster, SectionHead } from "@/components/sect
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
-import { NIGHT_STEPS } from "@/lib/content";
+import { PLAY_STEPS } from "@/lib/content";
 import { PRODUCTS } from "@/lib/products";
 import { ContentsSpread } from "@/components/contents-spread";
 import { SignupForm } from "@/components/signup-form";
@@ -89,7 +89,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <section className="gutter border-t bg-muted/40">
           <div className="shell flex flex-col gap-10 py-16">
             <div className="grid items-center gap-10 md:grid-cols-[1fr_1.2fr]">
-              <SectionHead eyebrow="In the box" title="Everything for the night." intro={`The same seven parts in every one-shot, drawn and written for ${product.title}.`} />
+              <SectionHead eyebrow="In the box" title="Everything. In one box." intro={`The same seven parts in every one-shot, drawn and written for ${product.title}.`} />
               <div className="mx-auto w-full max-w-[420px]"><ContentsSpread saga={product} /></div>
             </div>
             <BoxContents />
@@ -110,9 +110,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
               </dl>
             </div>
             <div className="flex flex-col gap-6">
-              <SectionHead eyebrow="How a night goes" title="Three steps." />
+              <SectionHead eyebrow="How it plays" title="Open. Brief. Play." />
               <ol className="flex flex-col gap-5">
-                {NIGHT_STEPS.map((s, i) => (
+                {PLAY_STEPS.map((s, i) => (
                   <li key={s.title} className="grid grid-cols-[3rem_1fr] gap-3">
                     <span className="display text-4xl text-primary">{i + 1}</span>
                     <div><h3 className="display text-2xl">{s.title}</h3><p className="text-muted-foreground">{s.detail}</p></div>

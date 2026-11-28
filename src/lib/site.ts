@@ -5,8 +5,8 @@ export const SITE = {
   /** Set to the Kickstarter pre-launch page once it exists; buttons appear automatically. */
   kickstarterUrl: null as string | null,
   launchLabel: "Kickstarter launching soon",
-  /** Uses "D&D" for clarity. Check the trademark position before launch; "5e" is the safe alternative. */
-  headline: "A whole D&D adventure in one box.",
+  /** No "D&D" here: it is a trademark, and the blackletter & reads badly. */
+  headline: "Adventure, fully loaded.",
   /** Contact shown on the privacy page. Add a real address before sharing the site. */
   contactEmail: null as string | null,
   privacyController: "Magnus Bessing (Sagas, working name), Denmark",
@@ -22,7 +22,7 @@ export const SITE = {
  */
 export const PROOF = {
   sample: true,
-  rating: { score: 4.8, count: 127, label: "game nights" } as null | { score: number; count: number; label: string; url?: string },
+  rating: { score: 4.8, count: 127, label: "tables" } as null | { score: number; count: number; label: string; url?: string },
   listSize: null as null | number,
 };
 

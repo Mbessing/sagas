@@ -9,7 +9,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { NIGHT_STEPS, TESTIMONIALS } from "@/lib/content";
+import { PLAY_STEPS, TESTIMONIALS } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
 import { PROOF, SITE } from "@/lib/site";
 
@@ -44,14 +44,14 @@ export default function Home() {
           <div className="shell grid items-center gap-5 pt-7 pb-12 md:grid-cols-2 md:gap-10 md:pt-20 md:pb-24">
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
-              <Badge variant="outline" className="order-1 self-start justify-self-start">{SAGA_I.title} · {SAGA_I.theme}</Badge>
+              <p className="label order-1 text-xs text-primary">Now featuring · {SAGA_I.title}</p>
               <h1 className="display order-2 text-[2.6rem] leading-[1.05] sm:text-7xl">
                 {/* Blackletter ampersands are hard to read, so "&" uses the body face */}
                 {SITE.headline.split("&").map((part, i) => (
                   <span key={i}>{i > 0 && <span className="align-[0.05em] font-sans text-[0.8em] font-semibold">&amp;</span>}{part}</span>
                 ))}
               </h1>
-              <p className="order-4 max-w-md text-lg text-muted-foreground">Open it at seven. Finish by midnight. Everything is in the box.</p>
+              <p className="order-4 max-w-md text-lg text-muted-foreground">Premium one-shots in a collector&apos;s box. Maps, heroes, props, screen and soundtrack. Everything your table needs. Nothing left to print.</p>
               <div className="order-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <Button asChild size="lg" className="w-full sm:w-auto">
                   <a href="#one-shots">Pick a one-shot</a>
@@ -86,7 +86,7 @@ export default function Home() {
         {/* The one-shots */}
         <section id="one-shots" className="gutter scroll-mt-24">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-16">
-            <Head eyebrow="The one-shots" title="Pick your night." />
+            <Head eyebrow="The one-shots" title="Choose your adventure." />
             <SagaGrid />
           </div>
         </section>
@@ -94,9 +94,9 @@ export default function Home() {
         {/* How it works */}
         <section id="how" className="gutter scroll-mt-24 border-t bg-muted/40">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-16">
-            <Head eyebrow="How it works" title="No prep. No rulebooks." />
+            <Head eyebrow="How it works" title="Built to be opened." />
             <ol className="grid gap-5 md:grid-cols-3 md:gap-6">
-              {NIGHT_STEPS.map((step, i) => (
+              {PLAY_STEPS.map((step, i) => (
                 <li key={step.title} className="grid grid-cols-[2.5rem_1fr] items-baseline gap-x-3 border-t-2 border-foreground pt-4 md:flex md:flex-col md:gap-2">
                   <span className="display row-span-2 text-5xl text-primary md:text-6xl">{i + 1}</span>
                   <h3 className="display text-2xl md:text-3xl">{step.title}</h3>

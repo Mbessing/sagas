@@ -1,5 +1,5 @@
 export const BOX_CONTENTS = [
-  { name: "GM manual", detail: "Scene-by-scene guide with read-aloud text, so a first-time GM can run it cold." },
+  { name: "GM manual", detail: "Scene-by-scene guide with read-aloud text, so a first-time GM runs it with confidence." },
   { name: "Battle maps", detail: "Large fold-out maps for each key location, printed both sides." },
   { name: "Tokens", detail: "Punch-out heroes, monsters and markers. No minis needed." },
   { name: "Hero sheets", detail: "A ready-to-play 5e character for every player, each with a sealed secret." },
@@ -8,10 +8,10 @@ export const BOX_CONTENTS = [
   { name: "Soundtrack card", detail: "Scan the QR code for a playlist that follows the story." },
 ] as const;
 
-export const NIGHT_STEPS = [
-  { title: "Open the box", detail: "15 minutes to set up." },
-  { title: "Pick a hero", detail: "Ready-made. No homework." },
-  { title: "Play it out", detail: "One night. One whole story." },
+export const PLAY_STEPS = [
+  { title: "Break the seal", detail: "Maps, props, heroes and sealed secrets. All of it, ready." },
+  { title: "Read the brief", detail: "The GM manual walks every scene. About an hour and you own the story." },
+  { title: "Run the table", detail: "Hand out heroes, start the soundtrack, roll." },
 ] as const;
 
 export const PAINS = [
@@ -26,12 +26,12 @@ export const FOUNDER = {
   role: "Founder, Sagas",
   paragraphs: [
     "I co-founded Countdown Escape Rooms in Lyngby, where I spent years building puzzles, props and stories that groups solve together.",
-    "Sagas takes that feeling home. One box, one evening, and everything your table needs, designed in Denmark and tested at real tables before it ships.",
+    "Sagas takes that feeling home. One premium box with everything your table needs, designed in Denmark and tested at real tables before it ships.",
   ],
 };
 
 export const GIFT_REASONS = [
-  { title: "Nothing to prepare", body: "They open it and play the same night. No books to buy, no rules to learn first." },
+  { title: "Nothing missing", body: "Maps, heroes, props and dice are all inside. No books to buy." },
   { title: "Fits any group", body: "Ready-made heroes mean first-timers and veterans can sit at the same table." },
   { title: "A whole evening, not an object", body: "Four to five hours of story with friends. The kind of gift people talk about afterwards." },
 ] as const;
@@ -60,13 +60,14 @@ export const OUTFITTER = [
 export const TESTIMONIALS: { quote: string; name: string; context: string }[] = [
   { quote: "First time GM-ing. Nobody noticed.", name: "Jonas", context: "Day Zero, 4 players" },
   { quote: "We missed the helicopter by one round. Still talking about it.", name: "Sofie", context: "Day Zero, 5 players" },
-  { quote: "Opened at seven, done at half eleven. Perfect.", name: "Mads", context: "Day Zero, 3 players" },
+  { quote: "The box alone got a gasp. Then the maps came out.", name: "Mads", context: "Day Zero, 3 players" },
 ];
 
 export const FAQ = [
-  { q: "Do I need any D&D books?", a: "No. Everything is in the box. It runs on 5th edition rules." },
-  { q: "I've never been a Game Master. Can I run it?", a: "Yes. The manual tells you what to say and roll, scene by scene." },
-  { q: "Are all the one-shots Norse myth?", a: "No. Each one-shot is its own world, and each one stands alone." },
+  { q: "Do I need any other books?", a: "No. Everything is in the box. It runs on 5th edition rules." },
+  { q: "How much prep does the GM need?", a: "About an hour with the manual. Every scene is laid out, so you arrive knowing the story." },
+  { q: "What makes it premium?", a: "A heavy two-piece box, thick fold-out maps, real props and art made for each one-shot. Built to keep." },
+  { q: "I've never been a Game Master. Can I run it?", a: "Yes. Read-aloud text, clear rules and a screen with everything on it." },
   { q: "Can I play it again?", a: "Best once per group. A refill pack lets you run it for new friends." },
   { q: "When does it ship?", a: "Day Zero comes first, via Kickstarter. The delivery month is announced there." },
   { q: "Where do you ship?", a: "From the EU, the UK and the US, so no customs surprises." },

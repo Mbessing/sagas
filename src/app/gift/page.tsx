@@ -13,8 +13,8 @@ import { GIFT_FOR, GIFT_REASONS } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
 
 export const metadata: Metadata = {
-  title: "Gift a game night · Sagas",
-  description: "A complete adventure in one box. They open it and play the same night.",
+  title: "Gift an adventure · Sagas",
+  description: "A premium adventure in one box. Everything they need is inside.",
 };
 
 export default function GiftPage() {
@@ -25,10 +25,10 @@ export default function GiftPage() {
         <section className="gutter">
           <div className="shell grid items-center gap-10 py-12 md:grid-cols-[1.1fr_1fr] md:py-16">
             <div className="flex min-w-0 flex-col gap-5">
-              <p className="label flex items-center gap-2 text-primary"><Gift className="size-4" aria-hidden /> Gift a game night</p>
-              <h1 className="display text-5xl sm:text-6xl">Give them a whole evening, not another thing.</h1>
+              <p className="label flex items-center gap-2 text-primary"><Gift className="size-4" aria-hidden /> Gift an adventure</p>
+              <h1 className="display text-5xl sm:text-6xl">Give them an adventure, not another thing.</h1>
               <p className="max-w-xl text-lg text-muted-foreground">
-                Day Zero is a complete adventure in one box. They open it, hand out the heroes and play the same night. From <Price dkk={499} />.
+                Day Zero is a complete adventure in one box. Everything they need is inside, down to the dice. From <Price dkk={499} />.
               </p>
               <div id="gift-signup" className="surface scroll-mt-28 p-4 sm:p-5">
                 <p className="label mb-3">Gift cards and gift wrap come at launch</p>
@@ -66,7 +66,7 @@ export default function GiftPage() {
 
         <section className="gutter border-t bg-muted/40">
           <div className="shell flex flex-col gap-10 py-16">
-            <SectionHead eyebrow="What they unwrap" title="Everything for the night." />
+            <SectionHead eyebrow="What they unwrap" title="Everything. In one box." />
             <BoxContents />
             <Button asChild variant="outline" className="self-start">
               <Link href={`/one-shots/${SAGA_I.handle}`}>See Day Zero <ArrowRight /></Link>

@@ -8,7 +8,7 @@ export function SiteFooter() {
       <div className="shell flex flex-col gap-6 py-10 md:flex-row md:items-end md:justify-between">
         <div className="flex flex-col gap-2">
           <p className="display text-4xl">Sagas</p>
-          <p className="text-sm text-muted-foreground">One box. One night. One whole story.</p>
+          <p className="text-sm text-muted-foreground">Premium one-shot adventures. Everything in the box.</p>
         </div>
         <nav aria-label="Footer" className="label flex flex-wrap gap-x-5 gap-y-2 text-muted-foreground">
           <Link href="/#one-shots" className="hover:text-foreground">One-shots</Link>

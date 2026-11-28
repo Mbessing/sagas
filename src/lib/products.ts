@@ -48,7 +48,7 @@ const EDITIONS = (cast: string): Edition[] => [
     name: "One-shot box",
     price: 599,
     earlyBird: 499,
-    summary: "Everything for one complete night.",
+    summary: "The full adventure. Nothing missing.",
     includes: ["GM manual", "Battle maps", "Tokens", `${cast} sheets`, "7-dice set", "GM screen", "Soundtrack card"],
   },
   {
@@ -63,11 +63,11 @@ const EDITIONS = (cast: string): Edition[] => [
 
 const SPECS = (setting: string): [string, string][] => [
   ["Players", "3–6 plus one Game Master"],
-  ["Play time", "4–5 hours, one evening"],
+  ["Play time", "4–5 hours"],
   ["Setting", setting],
   ["Age", "14+"],
   ["Rules", "5th edition compatible (SRD 5.1)"],
-  ["Prep needed", "About 15 minutes of reading"],
+  ["GM prep", "About an hour with the manual"],
   ["Box", "Square two-piece, about 23 × 23 cm, under 1 kg"],
   ["Language", "English"],
 ];
