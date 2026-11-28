@@ -55,22 +55,29 @@ function Overlay({ images, index, setIndex }: { images: SlotName[]; index: numbe
       <button ref={closeRef} type="button" aria-label="Close" className="absolute top-4 right-4 grid size-10 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20" onClick={() => setIndex(null)}>
         <X className="size-5" />
       </button>
-      {/* eslint-disable-next-line @next/next/no-img-element -- full-size original, no resizing wanted */}
-      <img src={img.src!} alt={img.alt} width={img.width} height={img.height} className="max-h-[85vh] w-auto max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
+      {/* One frame size for every image (fits 80% of the screen height), so a set never jumps in size. */}
+      <div
+        className="relative w-[min(calc(100vw-2rem),calc(80vh*var(--ar)))] md:w-[min(calc(100vw-10rem),calc(80vh*var(--ar)))]"
+        style={{ "--ar": `${img.width / img.height}`, aspectRatio: `${img.width} / ${img.height}` } as React.CSSProperties}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- full-size original, no resizing wanted */}
+        <img src={img.src!} alt={img.alt} width={img.width} height={img.height} className="size-full object-contain" />
+        {many && (
+          <>
+            <button type="button" aria-label="Previous image" className="absolute top-1/2 left-2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white hover:bg-black/70 md:-left-14 md:bg-white/10 md:hover:bg-white/20" onClick={() => go(-1)}>
+              <ChevronLeft className="size-6" />
+            </button>
+            <button type="button" aria-label="Next image" className="absolute top-1/2 right-2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white hover:bg-black/70 md:-right-14 md:bg-white/10 md:hover:bg-white/20" onClick={() => go(1)}>
+              <ChevronRight className="size-6" />
+            </button>
+          </>
+        )}
+      </div>
       <p className="max-w-2xl text-center text-sm text-white/70" onClick={(e) => e.stopPropagation()}>
         {img.alt}
         {many && <span className="ml-2 tabular-nums">{index + 1} / {images.length}</span>}
       </p>
-      {many && (
-        <>
-          <button type="button" aria-label="Previous image" className="absolute top-1/2 left-3 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20" onClick={(e) => { e.stopPropagation(); go(-1); }}>
-            <ChevronLeft className="size-6" />
-          </button>
-          <button type="button" aria-label="Next image" className="absolute top-1/2 right-3 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20" onClick={(e) => { e.stopPropagation(); go(1); }}>
-            <ChevronRight className="size-6" />
-          </button>
-        </>
-      )}
     </div>,
     document.body,
   );
