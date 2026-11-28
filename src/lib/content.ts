@@ -14,10 +14,13 @@ export const NIGHT_STEPS = [
   { title: "Play to the end", detail: "Maps unfold as the party travels. Most groups finish in 4 to 5 hours." },
 ] as const;
 
-export const EDITIONS = [
-  { name: "Saga I box", price: "DKK 599", note: "Kickstarter early bird DKK 499", body: "Everything you need for one complete night, for 3–5 players and one GM.", badge: "Kickstarter" },
-  { name: "Host Edition", price: "DKK 899", note: "DKK 526 less than buying it all separately", body: "The Saga box plus party dice, the map and token pack, a dice tray and a host refill.", badge: "Best value" },
+export const PAINS = [
+  { before: "Hours of prep before anyone rolls a die.", after: "Fifteen minutes of reading. The manual tells you what to say, scene by scene." },
+  { before: "Three rulebooks and a stack of printouts.", after: "One box. Maps, heroes, tokens, dice and a GM screen, all in it." },
+  { before: "Half the table has never played.", after: "Ready-made heroes with one page each. New players are rolling in minutes." },
 ] as const;
+
+export const TRUST = ["5e compatible", "Everything in the box", "Ships from EU, UK and US", "Designed in Denmark"] as const;
 
 export const OUTFITTER = [
   { name: "Party dice pack", price: "DKK 249", body: "Five extra dice sets, so nobody has to share." },
@@ -26,9 +29,14 @@ export const OUTFITTER = [
   { name: "Host refill", price: "DKK 129", body: "Fresh hero sheets and handouts to run it again." },
 ] as const;
 
+/** Real quotes from playtests go here. The section stays hidden while this is empty. */
+export const TESTIMONIALS: { quote: string; name: string; context: string }[] = [];
+
 export const FAQ = [
   { q: "Do I need any D&D books?", a: "No. Everything is in the box. Sagas is compatible with the 5th edition rules (SRD 5.1), so experienced players can bring their own characters too." },
-  { q: "I've never been a Game Master. Can I run it?", a: "Yes. The manual tells you what to read aloud, what to roll and what happens next, one scene at a time." },
-  { q: "When does it ship?", a: "Saga I launches on Kickstarter first. Join the list and you'll get one email when it opens." },
-  { q: "Where do you ship?", a: "The plan is the EU, UK and US from local warehouses, so there are no surprise import fees." },
+  { q: "I've never been a Game Master. Can I run it?", a: "Yes. The manual tells you what to read aloud, what to roll and what happens next, one scene at a time. Most first-time GMs need about 15 minutes to read in." },
+  { q: "What does joining the list cost?", a: "Nothing. You get one email when the Kickstarter opens, with the early-bird price. If the campaign doesn't fund, nobody is charged." },
+  { q: "When does it ship?", a: "Saga I is funded on Kickstarter first. We'll publish the delivery month on the campaign page before you back it." },
+  { q: "Where do you ship, and will I pay import fees?", a: "We plan to ship from warehouses in the EU, the UK and the US, so most backers get their box without customs surprises." },
+  { q: "Can I play it again?", a: "The story has secrets, so it's best played once per group. The Host refill pack lets you run it again for new friends." },
 ] as const;

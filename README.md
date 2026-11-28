@@ -35,3 +35,11 @@ Switch with the bar at the bottom of every page, or share a link like `/?style=w
 - `src/components/ui/*` Button, Badge, Input, Card
 - `src/components/box-lid.tsx` box lid drawn from the lid tokens
 - `src/lib/content.ts` page copy, prices and FAQ
+
+## Launch funnel
+
+- `/` pre-launch page: email capture in the hero, problem/solution, what's inside, playtest invite (switches to quotes once `TESTIMONIALS` in `src/lib/content.ts` has entries), editions with early-bird pricing, FAQ, final CTA.
+- `/sagas/the-drowned-bell` product page: edition picker, reserve flow, specs, sticky buy bar on phones.
+- `POST /api/subscribe` sends sign-ups to Klaviyo when `KLAVIYO_PRIVATE_KEY` and `KLAVIYO_LIST_ID` are set in Vercel. Without them it accepts the sign-up and only logs it.
+- Each sign-up is tagged with where it came from and which style was showing, so styles can be compared.
+- `src/lib/site.ts` holds the Kickstarter link (buttons appear once it is set) and the launch wording.
