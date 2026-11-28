@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/buy-box";
 import { SlotImage } from "@/components/slot-image";
-import { BoxContents, SagaLid, SectionHead } from "@/components/sections";
+import { BoxContents, SagaLid, SagaPoster, SectionHead } from "@/components/sections";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +49,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <div className="shell grid gap-10 py-8 md:grid-cols-[1.1fr_1fr] md:items-start">
             {/* Gallery */}
             <div className="flex min-w-0 flex-col gap-3 md:sticky md:top-24">
-              {live ? <SlotImage slot="spread" className="rounded-none" fallback={<SlotImage slot="heroBox" fallback={<SagaLid saga={product} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" /> : <SagaLid saga={product} priority sizes="(min-width: 768px) 55vw, 100vw" />}
+              {live ? <SlotImage slot="spread" className="rounded-none" fallback={<SlotImage slot="heroBox" fallback={<SagaLid saga={product} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" /> : <div className="mx-auto w-full max-w-[480px]"><SagaPoster saga={product} priority sizes="(min-width: 768px) 40vw, 100vw" /></div>}
               {live && <ul className="grid grid-cols-3 gap-3">
                 {GALLERY.map((g) => (
                   <li key={g.label} className="flex flex-col gap-1">
@@ -58,7 +58,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                   </li>
                 ))}
               </ul>}
-              <p className="text-xs text-muted-foreground">{live ? "Concept render, not the final product." : "Concept lid. Final art comes later."}</p>
+              <p className="text-xs text-muted-foreground">{live ? "Concept render, not the final product." : "Concept poster, not the final art."}</p>
             </div>
 
             {/* Details + buy box */}

@@ -118,11 +118,11 @@ export const SAGA_III: Product = {
   handle: "nine-days-dead",
   number: "003",
   title: "Nine Days Dead",
-  theme: "Afterlife",
-  hook: "You all died. Climb the roots of the world tree back to life, one trial a day for nine days.",
-  tagline: "The party wakes at the bottom of the world. Above them, the roots of Yggdrasil climb toward the light. Nine trials stand between them and the living.",
+  theme: "Underworld",
+  hook: "You all died. Fight your way up out of the underworld before the ninth day, or stay below forever.",
+  tagline: "The party wakes in the underworld, among fire and chains. Somewhere above is the way back to the living, and the demons already know you are coming.",
   description: [
-    "A one-shot about getting back from the dead, for 3–6 players and one Game Master, on 5th edition rules. Each day is a trial: a riddle, a fight, a bargain, a choice.",
+    "A one-shot about breaking out of the underworld, for 3–6 players and one Game Master, on 5th edition rules. Each day is a trial: a riddle, a fight, a bargain, a choice.",
     "Nine days, nine trials, one way up. Bring everyone you can.",
   ],
   status: "next",
@@ -132,7 +132,7 @@ export const SAGA_III: Product = {
   poster: "posterNineDaysDead",
   cast: "Hero",
   editions: EDITIONS("Hero"),
-  specs: SPECS("The roots of Yggdrasil"),
+  specs: SPECS("The underworld"),
 };
 
 export const PRODUCTS = [SAGA_I, SAGA_II, SAGA_III];

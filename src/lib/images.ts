@@ -19,12 +19,14 @@ export const IMAGES = {
   /** Flat, front-on lid art for each one-shot (square). Until set, the drawn lid is shown. */
   lidDayZero: slot("lid-day-zero.jpg", 1200, 1200, "Box lid for Day Zero, the Copenhagen skyline at night"),
   lidMjolnir: slot("lid-stealing-mjolnir.jpg", 1200, 1200, "Box lid for Stealing Mjölnir, a giant's hall in the mountains"),
-  lidNineDaysDead: slot("lid-nine-days-dead.jpg", 1200, 1200, "Box lid for Nine Days Dead, the roots of the world tree"),
+  lidNineDaysDead: slot("lid-nine-days-dead.jpg", 1200, 1200, "Box lid for Nine Days Dead, the underworld"),
   /** 4:5 posters for the one-shot cards. One shared system: title on top, emblem in a sunburst, skyline at the bottom. */
   // AI PLACEHOLDER (Magnus's generated poster). Replace with final key art.
   posterDayZero: { ...slot("poster-day-zero-v2.jpg", 1122, 1402, "Day Zero poster: a zombie hand inside a green sun over a dark city skyline"), src: "/images/poster-day-zero-v2.jpg" },
-  posterMjolnir: slot("poster-stealing-mjolnir.jpg", 1122, 1402, "Stealing Mjölnir poster"),
-  posterNineDaysDead: slot("poster-nine-days-dead.jpg", 1122, 1402, "Nine Days Dead poster"),
+  // AI PLACEHOLDER (Magnus's generated poster). Replace with final key art.
+  posterMjolnir: { ...slot("poster-stealing-mjolnir.jpg", 1122, 1402, "Stealing Mjölnir poster: Thor's hammer in a pale blue sun over a snowy Norse longhouse"), src: "/images/poster-stealing-mjolnir.jpg" },
+  // AI PLACEHOLDER (Magnus's generated poster). Replace with final key art.
+  posterNineDaysDead: { ...slot("poster-nine-days-dead.jpg", 1122, 1402, "Nine Days Dead poster: a horned, burning skull in an orange sun over heroes climbing out of a lava-filled underworld"), src: "/images/poster-nine-days-dead.jpg" },
   /** Hero: everything in the box fanned out, cut out on a transparent background (PNG). Until set, a drawn spread is shown. */
   // AI PLACEHOLDER (generated concept render, background removed). Replace with a photo of the real prototype.
   spread: { ...slot("spread-day-zero-v3.png", 1518, 1011, "Everything in the Day Zero box: the box, GM manual, GM screen, city battle map, token tray, six survivor sheets (nurse, electrician, courier, bouncer, police officer, chef), green dice and a dice bag"), src: "/images/spread-day-zero-v3.png" },

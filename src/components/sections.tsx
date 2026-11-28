@@ -108,6 +108,19 @@ export function SagaLid({ saga, priority, sizes }: { saga: Product; priority?: b
   return <SlotImage slot={saga.slot} priority={priority} sizes={sizes} fallback={<BoxLid title={saga.title} art={saga.lid} />} />;
 }
 
+/** 4:5 poster for a one-shot; falls back to the drawn lid until the poster is set. */
+export function SagaPoster({ saga, priority, sizes }: { saga: Product; priority?: boolean; sizes?: string }) {
+  return (
+    <div className="flex aspect-[4/5] items-center bg-[oklch(0.17_0_0)]">
+      {IMAGES[saga.poster].src ? (
+        <SlotImage slot={saga.poster} priority={priority} sizes={sizes} className="h-full rounded-none" />
+      ) : (
+        <SagaLid saga={saga} priority={priority} sizes={sizes} />
+      )}
+    </div>
+  );
+}
+
 /** The line-up as shop tiles: lid, promo strip, theme, price, "See one-shot". */
 export function SagaGrid() {
   return (
@@ -115,12 +128,8 @@ export function SagaGrid() {
       {SAGAS.map((saga) => (
         <li key={saga.handle} className="surface flex min-w-0 flex-col overflow-hidden">
           <Link href={`/one-shots/${saga.handle}`} className="group relative block overflow-hidden" aria-label={`See ${saga.title}`}>
-            <div className="flex aspect-[4/5] items-center bg-[oklch(0.17_0_0)] transition-transform duration-300 group-hover:scale-[1.03]">
-              {IMAGES[saga.poster].src ? (
-                <SlotImage slot={saga.poster} sizes="(min-width: 768px) 33vw, 100vw" className="h-full rounded-none" />
-              ) : (
-                <SagaLid saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
-              )}
+            <div className="transition-transform duration-300 group-hover:scale-[1.03]">
+              <SagaPoster saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
             </div>
           </Link>
           <p className={`label px-4 py-2.5 text-center text-xs ${saga.status === "pre-order" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
