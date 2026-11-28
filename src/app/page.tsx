@@ -106,7 +106,7 @@ export default function Home() {
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <h2 className="display text-5xl sm:text-6xl">
-                  What players <span className="text-transparent [-webkit-text-stroke:1.5px_var(--primary)]">say.</span>
+                  What players <span className="text-primary">say.</span>
                 </h2>
                 {PROOF.rating && (
                   <div className="flex items-center gap-3">
@@ -127,7 +127,7 @@ export default function Home() {
         <section id="faq" className="doodles gutter scroll-mt-24 bg-muted/40">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
             <h2 className="display text-5xl sm:text-6xl">
-              Quick <span className="text-transparent [-webkit-text-stroke:1.5px_var(--primary)]">answers.</span>
+              Quick <span className="text-primary">answers.</span>
             </h2>
             <FaqGrid />
           </div>
