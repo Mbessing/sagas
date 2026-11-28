@@ -98,7 +98,7 @@ export function TokenCode() {
 export function StyleCards() {
   const { style, setStyle } = useSagaStyle();
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {STYLES.map((s) => (
         <button
           key={s.id}

@@ -78,7 +78,7 @@ export default function DesignSystem() {
             </nav>
           </header>
 
-          <Block id="styles" title="Styles" intro="Five complete looks built on one set of token names. Raw Saga is the default.">
+          <Block id="styles" title="Styles" intro="Eleven complete looks built on one set of token names. Raw Saga is the default.">
             <StyleCards />
           </Block>
 
@@ -94,13 +94,13 @@ export default function DesignSystem() {
                     <p className="label">{name}</p>
                     <p className="text-xs text-muted-foreground">{use}</p>
                   </div>
-                  <p className={`${cls} min-w-0 break-words`}>The bell under the lake rings again</p>
+                  <p className={`${cls} min-w-0 break-words`}>Get to Kastellet before six</p>
                 </div>
               ))}
             </div>
           </Block>
 
-          <Block id="shape" title="Shape" intro="Corner radius, borders and shadow come from the style, so a card is sharp in Raw Saga and soft in Hearthlight.">
+          <Block id="shape" title="Shape" intro="Corner radius, borders and shadow come from the style, so a card is sharp in Raw Saga and rounded in Elven Grove.">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <div className="flex flex-col gap-2"><div className="h-20 rounded-sm border-2 border-foreground" /><p className="label">radius-sm</p></div>
               <div className="flex flex-col gap-2"><div className="h-20 rounded-lg border-2 border-foreground" /><p className="label">radius</p></div>
@@ -109,9 +109,37 @@ export default function DesignSystem() {
             </div>
           </Block>
 
+          <Block id="sections" title="Sections" intro="One rule for page backgrounds, so every page has the same rhythm.">
+            <div className="flex flex-col gap-4">
+              <ol className="flex flex-col overflow-hidden rounded-md border text-sm">
+                {[
+                  ["Hero", "The only gradient on the page.", "bg-[radial-gradient(ellipse_at_top,var(--primary)_-60%,transparent_70%)]"],
+                  ["Section", "Base: bg-background.", "bg-background"],
+                  ["Section", "Raised: bg-muted/40.", "bg-muted/40"],
+                  ["Section", "Base again, and so on.", "bg-background"],
+                  ["Signup band", "The only accent band: bg-primary. Always last before the footer.", "bg-primary text-primary-foreground"],
+                ].map(([name, rule, cls], i) => (
+                  <li key={i} className={`flex items-baseline justify-between gap-4 px-4 py-4 ${cls}`}>
+                    <span className="label">{name}</span>
+                    <span className="opacity-80">{rule}</span>
+                  </li>
+                ))}
+              </ol>
+              <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
+                <li>After the hero, sections alternate base and raised. Never two raised in a row.</li>
+                <li>No hairline borders between sections. The background change is the divider.</li>
+                <li>A strip that belongs to a section (like the quick facts under the hero) takes that section&apos;s background.</li>
+              </ul>
+              <div className="doodles grid h-40 place-items-center overflow-hidden rounded-md border bg-muted/40">
+                <span className="label text-xs text-muted-foreground">.doodles: faint fantasy line icons, 3% of the text colour</span>
+              </div>
+              <p className="text-sm text-muted-foreground">Add <code>.doodles</code> to the raised sections and the footer, so it alternates with the plain ones. Never on the hero or the red signup band.</p>
+            </div>
+          </Block>
+
           <Block id="buttons" title="Buttons" intro="Six variants in four sizes. Use one primary button per view; everything else steps down.">
             <Spec label="Default (primary)">
-              <Button>Back Saga I</Button>
+              <Button>Back Day Zero</Button>
               <Button>Add to basket <ShoppingBag /></Button>
             </Spec>
             <Spec label="Secondary"><Button variant="secondary">What&apos;s inside</Button></Spec>
@@ -163,7 +191,7 @@ export default function DesignSystem() {
               </div>
               <label className="flex items-center gap-3 md:col-span-2">
                 <input type="checkbox" defaultChecked className="size-5 accent-[var(--primary)]" />
-                <span>Email me when Saga II is announced</span>
+                <span>Email me when Stealing Mjölnir is announced</span>
               </label>
             </div>
           </Block>
@@ -182,10 +210,10 @@ export default function DesignSystem() {
             <div className="grid gap-5 md:grid-cols-3">
               <Card>
                 <div className="flex items-start justify-between gap-3">
-                  <CardTitle className="text-3xl">Saga I box</CardTitle>
+                  <CardTitle className="text-3xl">Day Zero box</CardTitle>
                   <Badge>Kickstarter</Badge>
                 </div>
-                <CardDescription>Everything for one complete night, for 3–5 players and one GM.</CardDescription>
+                <CardDescription>Everything for one complete night, for 3–6 players and one GM.</CardDescription>
                 <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
                   <p className="display text-3xl tabular-nums">DKK 599</p>
                   <Button size="sm">Reserve</Button>
@@ -202,13 +230,13 @@ export default function DesignSystem() {
               <Card className="bg-primary text-primary-foreground">
                 <p className="label opacity-80">Notice</p>
                 <CardTitle>Kickstarter opens soon</CardTitle>
-                <p className="opacity-85">Early backers save DKK 100 on Saga I.</p>
+                <p className="opacity-85">Early backers save DKK 100 on Day Zero. (Live pages show the visitor’s currency.)</p>
                 <Button variant="secondary" className="mt-auto self-start">Join the list</Button>
               </Card>
             </div>
           </Block>
 
-          <Block id="packaging" title="Packaging" intro="The box lid reads the same tokens as the website. Each new Saga swaps its title and, later, its own spot colour.">
+          <Block id="packaging" title="Packaging" intro="The box lid reads the same tokens as the website. Each new one-shot swaps its title and, later, its own spot colour.">
             <div className="grid items-start gap-8 md:grid-cols-[minmax(0,320px)_1fr]">
               <BoxLid />
               <div className="flex min-w-0 flex-col gap-6">
@@ -216,10 +244,10 @@ export default function DesignSystem() {
                 <div className="flex flex-col gap-2">
                   <p className="label">Spines on a shelf</p>
                   <div className="flex gap-1.5">
-                    {["I", "II", "III", "IV"].map((n) => (
-                      <div key={n} className="flex h-40 w-12 flex-col items-center justify-between py-3" style={{ background: "var(--lid-bg)", color: "var(--lid-text)", boxShadow: "inset 0 0 0 1px var(--border)" }}>
+                    {["Day Zero", "Stealing Mjölnir", "Nine Days Dead"].map((n) => (
+                      <div key={n} className="flex h-56 w-12 flex-col items-center justify-between py-3" style={{ background: "var(--lid-bg)", color: "var(--lid-text)", boxShadow: "inset 0 0 0 1px var(--border)" }}>
                         <span className="display text-lg">S</span>
-                        <span className="display text-xl [writing-mode:vertical-rl]">Saga {n}</span>
+                        <span className="display text-xl [writing-mode:vertical-rl]">{n}</span>
                         <span className="h-2 w-6" style={{ background: "var(--lid-band)" }} />
                       </div>
                     ))}
@@ -236,7 +264,7 @@ export default function DesignSystem() {
               <Card>
                 <p className="label text-primary">Say it like this</p>
                 <ul className="flex list-disc flex-col gap-2 pl-5">
-                  <li>&ldquo;Open it at seven, finish the saga by midnight.&rdquo;</li>
+                  <li>&ldquo;Open it at seven, finish by midnight.&rdquo;</li>
                   <li>&ldquo;Everyone takes a ready-made hero. No homework.&rdquo;</li>
                   <li>Short sentences. Plain words. Talk to the person holding the box.</li>
                 </ul>

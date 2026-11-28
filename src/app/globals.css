@@ -39,7 +39,11 @@
     background: var(--background);
   }
   body {
-    background: var(--background);
+    background-color: var(--background);
+    /* Optional per-style texture (wood grain, stars, halftone...) */
+    background-image: var(--texture, none);
+    background-size: var(--texture-size, auto);
+    background-attachment: fixed;
     color: var(--foreground);
     font-family: var(--ff-body);
     font-size: var(--body-size);
@@ -105,4 +109,42 @@
     border-radius: var(--radius);
     box-shadow: var(--shadow);
   }
+}
+@keyframes scroll-cue {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(230%);
+    opacity: 0;
+  }
+}
+.animate-scroll-cue {
+  animation: scroll-cue 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+
+/* Doodles: a faint tile of hand-drawn fantasy icons (d20, sword, shield,
+   potion, scroll, skull, compass, rune, dragon). The SVG is a mask, so the
+   colour follows --foreground in every style. Use on non-hero sections only. */
+.doodles {
+  position: relative;
+  isolation: isolate;
+}
+.doodles::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--foreground);
+  opacity: 0.03;
+  -webkit-mask-image: url("/textures/doodles.svg");
+  mask-image: url("/textures/doodles.svg");
+  -webkit-mask-size: 360px 360px;
+  mask-size: 360px 360px;
 }

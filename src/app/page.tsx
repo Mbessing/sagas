@@ -1,22 +1,17 @@
-import { ArrowDown, Check } from "lucide-react";
-import { BoxLid } from "@/components/box-lid";
+import { Check, Star } from "lucide-react";
+import { ContentsSpread } from "@/components/contents-spread";
+import { HeroMedia, HeroProof } from "@/components/home-blocks";
+import { AccentTitle, FaqGrid, PosterFan, SagaGrid, TablePhotos, Testimonials, UspRow } from "@/components/sections";
+import { Zoom } from "@/components/lightbox";
 import { SignupForm } from "@/components/signup-form";
+import { hasImage, SlotImage } from "@/components/slot-image";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { BOX_CONTENTS, EDITIONS, FAQ, NIGHT_STEPS, OUTFITTER } from "@/lib/content";
-
-function SectionHead({ eyebrow, title, intro }: { eyebrow: string; title: string; intro?: string }) {
-  return (
-    <div className="flex max-w-2xl flex-col gap-3">
-      <p className="label text-primary">{eyebrow}</p>
-      <h2 className="display text-4xl sm:text-5xl">{title}</h2>
-      {intro && <p className="text-muted-foreground">{intro}</p>}
-    </div>
-  );
-}
+import { SIGNUP_PERKS, TESTIMONIALS } from "@/lib/content";
+import { SAGA_I } from "@/lib/products";
+import { PROOF, SITE } from "@/lib/site";
 
 export default function Home() {
   return (
@@ -24,155 +19,122 @@ export default function Home() {
       <SiteHeader />
       <main>
         {/* Hero */}
-        <section className="gutter">
-          <div className="shell grid items-center gap-10 py-12 md:grid-cols-[1.1fr_1fr] md:py-20">
-            <div className="flex min-w-0 flex-col gap-6">
-              <Badge variant="outline" className="self-start">Saga I · The Drowned Bell</Badge>
-              <h1 className="display text-5xl sm:text-7xl">A whole adventure in one box.</h1>
-              <p className="max-w-xl text-lg text-muted-foreground">
-                A complete fantasy one-shot for 3–5 players and one Game Master. Maps, heroes, tokens, dice and a GM
-                screen. Open it at seven, finish the saga by midnight.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Button asChild size="lg">
-                  <a href="#signup">Join the Kickstarter list</a>
+        <section className="gutter relative isolate overflow-hidden">
+          {hasImage("heroBackdrop") ? (
+            <div className="absolute inset-0 -z-10" aria-hidden>
+              <SlotImage slot="heroBackdrop" priority sizes="100vw" className="h-full rounded-none" />
+              <div className="absolute inset-0 bg-background/80" />
+            </div>
+          ) : (
+            <div
+              className="absolute inset-0 -z-10"
+              aria-hidden
+              style={{ background: "linear-gradient(to bottom, transparent 70%, var(--background)), radial-gradient(circle at 76% 48%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 52%), radial-gradient(circle at 10% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%)" }}
+            />
+          )}
+          <div className="shell grid items-center gap-5 pt-7 pb-12 md:grid-cols-2 md:gap-10 md:pt-20 md:pb-24">
+            {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
+            <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
+              <h1 className="display order-2 text-[2.6rem] leading-[1.05] sm:text-7xl">
+                {/* Blackletter ampersands are hard to read, so "&" uses the body face */}
+                {SITE.headline.split("&").map((part, i) => (
+                  <span key={i}>{i > 0 && <span className="align-[0.05em] font-sans text-[0.8em] font-semibold">&amp;</span>}{part}</span>
+                ))}
+              </h1>
+              <p className="order-4 max-w-md text-lg text-muted-foreground">Premium one-shots in a collector&apos;s box.<span className="hidden sm:inline"> Maps, heroes, props, screen and soundtrack.</span> Everything your table needs. Nothing left to print.</p>
+              <div className="order-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                <Button asChild size="lg" className="w-full sm:w-auto">
+                  <a href="#one-shots">Pick a one-shot</a>
                 </Button>
-                <Button asChild size="lg" variant="outline">
-                  <a href="#inside">
-                    What&apos;s inside <ArrowDown />
-                  </a>
+                <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
+                  <a href="#signup">Get launch news</a>
                 </Button>
               </div>
-              <ul className="label flex flex-wrap gap-x-5 gap-y-2 text-muted-foreground">
-                <li>5e compatible</li>
-                <li>3–5 players</li>
-                <li>4–5 hours</li>
-                <li>Ages 14+</li>
-              </ul>
+              <div className="order-6"><HeroProof /></div>
             </div>
-            <BoxLid className="mx-auto max-w-[440px]" />
+            <div className="order-3 mx-auto w-full max-w-[620px] md:order-none">
+              <HeroMedia fallback={<Zoom slots={["spread"]}><SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} /></Zoom>} />
+            </div>
+          </div>
+
+          {/* Scroll cue, as on Countdown: tells you there is more below the fold.
+              Phones get only the short animated line; it stops for reduced motion. */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center md:bottom-6" aria-hidden>
+            <span className="flex flex-col items-center gap-2.5 text-muted-foreground">
+              <span className="label hidden text-[10px] tracking-[0.35em] md:block">Scroll</span>
+              <span className="relative block h-6 w-px overflow-hidden bg-foreground/15 md:h-9">
+                <span className="animate-scroll-cue absolute inset-x-0 top-0 block h-1/3 bg-primary motion-reduce:hidden" />
+              </span>
+            </span>
           </div>
         </section>
 
-        {/* Inside */}
-        <section id="inside" className="gutter scroll-mt-20 border-t bg-muted/40">
-          <div className="shell flex flex-col gap-10 py-16">
-            <SectionHead
-              eyebrow="What's inside"
-              title="Everything on the table. Nothing to prepare."
-              intro="Seven things in one square box, under a kilo. Open the lid and you have the whole night."
-            />
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {BOX_CONTENTS.map((item) => (
-                <li key={item.name} className="surface flex flex-col gap-2 p-5">
-                  <Check className="size-5 text-primary" aria-hidden />
-                  <h3 className="display text-2xl">{item.name}</h3>
-                  <p className="text-[0.95rem] text-muted-foreground">{item.detail}</p>
-                </li>
-              ))}
-              <li className="flex flex-col justify-center gap-2 rounded-lg bg-primary p-5 text-primary-foreground">
-                <p className="display text-3xl">Under 1 kg</p>
-                <p className="text-[0.95rem] opacity-85">Square two-piece box, about 23 cm. Fits on any shelf.</p>
-              </li>
-            </ul>
+        {/* Section rhythm (see /design-system#sections): hero is the only gradient,
+            then base and raised alternate with no rules between them; only the signup band uses the accent. */}
+        <div className="gutter">
+          <div className="shell pt-8 md:pt-10"><UspRow /></div>
+        </div>
+
+        {/* The one-shots */}
+        <section id="one-shots" className="gutter scroll-mt-24">
+          <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-16">
+            <AccentTitle title="Choose your adventure." />
+            <SagaGrid />
           </div>
         </section>
 
-        {/* Night */}
-        <section className="gutter border-t">
-          <div className="shell flex flex-col gap-10 py-16">
-            <SectionHead eyebrow="How a night goes" title="Three steps from closed box to final roll." />
-            <ol className="grid gap-6 md:grid-cols-3">
-              {NIGHT_STEPS.map((step, i) => (
-                <li key={step.title} className="flex flex-col gap-3 border-t-2 border-foreground pt-4">
-                  <span className="display text-5xl text-primary">{i + 1}</span>
-                  <h3 className="display text-2xl">{step.title}</h3>
-                  <p className="text-muted-foreground">{step.detail}</p>
-                </li>
-              ))}
-            </ol>
+        {/* At the table: AI concept images, kept apart from the (sample) reviews */}
+        <section id="at-the-table" className="doodles gutter scroll-mt-24 bg-muted/40">
+          <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
+            <AccentTitle title="Made for real tables." />
+            <TablePhotos />
           </div>
         </section>
 
-        {/* Editions */}
-        <section id="editions" className="gutter scroll-mt-20 border-t bg-muted/40">
-          <div className="shell flex flex-col gap-10 py-16">
-            <SectionHead eyebrow="Editions" title="Pick your box." intro="Planned prices. Kickstarter backers get the early-bird price." />
-            <div className="grid gap-5 md:grid-cols-2">
-              {EDITIONS.map((ed, i) => (
-                <Card key={ed.name} className={i === 1 ? "border-primary" : undefined}>
-                  <div className="flex items-start justify-between gap-3">
-                    <CardTitle className="text-3xl">{ed.name}</CardTitle>
-                    <Badge variant={i === 1 ? "default" : "secondary"}>{ed.badge}</Badge>
-                  </div>
-                  <CardDescription>{ed.body}</CardDescription>
-                  <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t pt-4">
-                    <div>
-                      <p className="display text-4xl tabular-nums">{ed.price}</p>
-                      <p className="text-sm text-muted-foreground">{ed.note}</p>
+        {/* Reviews */}
+        {TESTIMONIALS.length > 0 && (
+          <section id="reviews" className="gutter scroll-mt-24">
+            <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
+              <div className="flex flex-wrap items-end justify-between gap-6">
+                <AccentTitle title="What players say." />
+                {PROOF.rating && (
+                  <div className="flex items-center gap-3">
+                    <span className="display text-5xl tabular-nums">{PROOF.rating.score.toLocaleString("en-GB", { maximumFractionDigits: 1 })}</span>
+                    <div className="flex flex-col gap-1">
+                      <span className="flex text-primary" aria-hidden>{Array.from({ length: 5 }, (_, i) => <Star key={i} className="size-4" fill="currentColor" />)}</span>
+                      <span className="label text-muted-foreground">{PROOF.rating.count} {PROOF.rating.label}</span>
                     </div>
-                    <Button asChild variant={i === 1 ? "default" : "outline"}>
-                      <a href="#signup">Reserve</a>
-                    </Button>
                   </div>
-                </Card>
-              ))}
+                )}
+              </div>
+              <Testimonials />
             </div>
-          </div>
-        </section>
-
-        {/* Outfitter */}
-        <section id="outfitter" className="gutter scroll-mt-20 border-t">
-          <div className="shell flex flex-col gap-10 py-16">
-            <SectionHead
-              eyebrow="The Outfitter"
-              title="Gear for the next night."
-              intro="Add-ons made from each Saga's own art. All four come together in the Host Edition."
-            />
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {OUTFITTER.map((p) => (
-                <li key={p.name} className="surface flex flex-col gap-3 p-5">
-                  <div className="aspect-[4/3] rounded-md bg-muted" style={{ background: "repeating-linear-gradient(135deg, var(--muted) 0 10px, var(--secondary) 10px 20px)" }} aria-hidden />
-                  <h3 className="display text-2xl">{p.name}</h3>
-                  <p className="text-[0.95rem] text-muted-foreground">{p.body}</p>
-                  <div className="mt-auto flex items-center justify-between gap-2">
-                    <span className="label tabular-nums">{p.price}</span>
-                    <Button size="sm" variant="secondary">Add</Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* FAQ */}
-        <section id="faq" className="gutter scroll-mt-20 border-t bg-muted/40">
-          <div className="shell grid gap-10 py-16 md:grid-cols-[1fr_1.4fr]">
-            <SectionHead eyebrow="Questions" title="Before you open the box." />
-            <div className="flex flex-col">
-              {FAQ.map((f) => (
-                <details key={f.q} className="group border-b py-4">
-                  <summary className="display flex cursor-pointer list-none items-center justify-between gap-4 text-2xl">
-                    {f.q}
-                    <span className="label shrink-0 text-primary group-open:rotate-45 transition-transform" aria-hidden>+</span>
-                  </summary>
-                  <p className="mt-3 max-w-prose text-muted-foreground">{f.a}</p>
-                </details>
-              ))}
-            </div>
+        <section id="faq" className="doodles gutter scroll-mt-24 bg-muted/40">
+          <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
+            <AccentTitle title="Quick answers." />
+            <FaqGrid />
           </div>
         </section>
 
-        {/* Signup */}
-        <section id="signup" className="gutter scroll-mt-20 border-t bg-primary text-primary-foreground">
-          <div className="shell flex flex-col items-start gap-6 py-16 md:flex-row md:items-end md:justify-between">
-            <div className="flex max-w-xl flex-col gap-3">
-              <p className="label opacity-80">Kickstarter · Saga I</p>
-              <h2 className="display text-4xl sm:text-5xl">Be first when the bell rings.</h2>
-              <p className="opacity-85">Early backers get Saga I for DKK 499 instead of 599.</p>
-            </div>
-            <div className="w-full max-w-md rounded-lg bg-background p-5 text-foreground">
-              <SignupForm />
+        {/* Signup: the only accent band (see /design-system#sections) */}
+        <section id="signup" className="gutter scroll-mt-24 overflow-hidden bg-primary text-primary-foreground">
+          <div className="shell grid items-center gap-8 py-10 md:grid-cols-2 md:gap-12 md:py-12">
+            <PosterFan />
+            <div className="flex flex-col gap-6">
+              <AccentTitle title="Be first at the table." stroke="var(--primary-foreground)" />
+              <ul className="flex flex-col gap-2.5">
+                {SIGNUP_PERKS.map((perk) => (
+                  <li key={perk} className="flex items-start gap-3">
+                    <Check className="mt-1 size-4 shrink-0" aria-hidden />
+                    <span>{perk}</span>
+                  </li>
+                ))}
+              </ul>
+              <SignupForm source="final-cta" cta="Count me in" note={null} variant="inverse" />
             </div>
           </div>
         </section>
@@ -181,3 +143,4 @@ export default function Home() {
     </>
   );
 }
+

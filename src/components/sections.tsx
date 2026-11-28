@@ -1,0 +1,366 @@
+import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { BOX_CONTENTS, FAQ, IN_THE_BOX, TESTIMONIALS } from "@/lib/content";
+import { SAGA_I, SAGAS, type Product } from "@/lib/products";
+import { ChevronDown, ChevronRight, Layers, MapPin, Package, Star } from "lucide-react";
+import { BoxLid } from "./box-lid";
+import { SlotImage } from "./slot-image";
+import { Zoom } from "./lightbox";
+import { IMAGES } from "@/lib/images";
+import { Price } from "./price";
+
+/** Section title: the last word is outlined in the accent colour. No eyebrow above titles. */
+export function AccentTitle({ title, className, stroke = "var(--primary)" }: { title: string; className?: string; stroke?: string }) {
+  const i = title.trimEnd().lastIndexOf(" ");
+  const head = i === -1 ? "" : title.slice(0, i + 1);
+  const last = i === -1 ? title : title.slice(i + 1);
+  return (
+    <h2 className={cn("display text-5xl sm:text-6xl", className)}>
+      {head}
+      <span className="text-transparent" style={{ WebkitTextStroke: `1.5px ${stroke}` }}>{last}</span>
+    </h2>
+  );
+}
+
+export function SectionHead({ title, intro }: { title: string; intro?: string }) {
+  return (
+    <div className="flex max-w-2xl flex-col gap-3">
+      <AccentTitle title={title} />
+      {intro && <p className="text-muted-foreground">{intro}</p>}
+    </div>
+  );
+}
+
+export function BoxContents() {
+  return (
+    <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+      {BOX_CONTENTS.map((item) => (
+        <li key={item.name} className="surface flex flex-col gap-2 p-5">
+          <Check className="size-5 text-primary" aria-hidden />
+          <h3 className="display text-2xl">{item.name}</h3>
+          <p className="text-[0.95rem] text-muted-foreground">{item.detail}</p>
+        </li>
+      ))}
+      <li className="flex flex-col justify-center gap-2 rounded-lg bg-primary p-5 text-primary-foreground">
+        <p className="display text-3xl">Under 1 kg</p>
+        <p className="text-[0.95rem] opacity-85">Square two-piece box, about 23 cm. Fits on any shelf.</p>
+      </li>
+    </ul>
+  );
+}
+
+export function EditionCards() {
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      {SAGA_I.editions.map((ed) => {
+        const featured = ed.id === "host";
+        return (
+          <Card key={ed.id} className={featured ? "border-2 border-primary" : undefined}>
+            <div className="flex items-start justify-between gap-3">
+              <CardTitle className="text-3xl">{ed.name}</CardTitle>
+              <Badge variant={featured ? "default" : "secondary"}>{featured ? "Best value" : "Kickstarter"}</Badge>
+            </div>
+            <CardDescription>{ed.summary}</CardDescription>
+            <ul className="flex flex-col gap-1.5 text-[0.95rem]">
+              {ed.includes.map((i) => (
+                <li key={i} className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" aria-hidden />{i}</li>
+              ))}
+            </ul>
+            <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t pt-4">
+              <div>
+                <p className="label text-muted-foreground">Early bird</p>
+                <p className="display text-4xl tabular-nums"><Price dkk={ed.earlyBird ?? ed.price} /></p>
+                {ed.earlyBird && <p className="text-sm text-muted-foreground"><s><Price dkk={ed.price} /></s> after launch</p>}
+              </div>
+              <Button asChild variant={featured ? "default" : "outline"}>
+                <Link href={`/one-shots/${SAGA_I.handle}?edition=${ed.id}`}>Choose {ed.name}</Link>
+              </Button>
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Review cards in the Countdown layout: stars, quote, initial avatar, name and context. */
+export function Testimonials() {
+  if (TESTIMONIALS.length === 0) return null;
+  return (
+    <ul className="grid gap-4 md:grid-cols-3 md:gap-5">
+      {TESTIMONIALS.map((t) => (
+        <li key={t.name} className="flex flex-col gap-5 rounded-lg border bg-card p-6 md:p-7">
+          <span className="flex gap-1 text-primary" aria-label="5 out of 5 stars">
+            {Array.from({ length: 5 }, (_, i) => <Star key={i} className="size-4" fill="currentColor" aria-hidden />)}
+          </span>
+          <p className="text-[1.05rem] leading-relaxed">{t.quote}</p>
+          <div className="mt-auto flex items-center gap-3">
+            <span className="display grid size-11 shrink-0 place-items-center rounded-full bg-primary text-xl text-primary-foreground" aria-hidden>{t.name[0]}</span>
+            <div className="flex flex-col">
+              <span className="label text-sm">{t.name}</span>
+              <span className="label text-xs text-muted-foreground">{t.context}</span>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function FaqList({ limit }: { limit?: number }) {
+  return (
+    <div className="flex flex-col">
+      {FAQ.slice(0, limit).map((f) => (
+        <details key={f.q} className="group border-b py-4">
+          <summary className="display flex cursor-pointer list-none items-center justify-between gap-4 text-2xl">
+            {f.q}
+            <span className="label shrink-0 text-primary transition-transform group-open:rotate-45" aria-hidden>+</span>
+          </summary>
+          <p className="mt-3 max-w-prose text-muted-foreground">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Homepage FAQ, the Countdown way: native <details> accordions in two
+ * independent columns (an open answer only pushes its own column). One column on phones.
+ */
+export function FaqGrid({ limit = 6 }: { limit?: number }) {
+  const items = FAQ.slice(0, limit);
+  const half = Math.ceil(items.length / 2);
+  const item = (f: (typeof FAQ)[number]) => (
+    <details key={f.q} className="group border-b">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 [&::-webkit-details-marker]:hidden">
+        <span className="display text-xl leading-tight sm:text-2xl">{f.q}</span>
+        <ChevronDown className="size-5 shrink-0 text-primary transition-transform duration-300 group-open:rotate-180" aria-hidden />
+      </summary>
+      <p className="pb-5 leading-relaxed text-muted-foreground">{f.a}</p>
+    </details>
+  );
+  return (
+    <div className="grid gap-x-12 sm:grid-cols-2 sm:items-start">
+      <div>{items.slice(0, half).map(item)}</div>
+      <div>{items.slice(half).map(item)}</div>
+    </div>
+  );
+}
+
+/** The three posters fanned out, for the signup band. */
+export function PosterFan() {
+  const fan = [
+    { saga: SAGAS[1], cls: "-rotate-[9deg] -translate-x-[58%] translate-y-[4%]" },
+    { saga: SAGAS[2], cls: "rotate-[9deg] translate-x-[58%] translate-y-[4%]" },
+    { saga: SAGAS[0], cls: "z-10 -translate-y-[2%]" },
+  ];
+  return (
+    <div className="relative mx-auto my-6 aspect-[8/5] w-full max-w-[18rem] sm:max-w-sm md:translate-x-6 lg:max-w-[26rem]" aria-hidden>
+      {fan.map(({ saga, cls }) => (
+        <div key={saga.handle} className={`absolute top-0 left-1/2 w-[50%] -ml-[25%] overflow-hidden rounded-md shadow-2xl ring-1 ring-black/40 ${cls}`}>
+          <SagaPoster saga={saga} sizes="(min-width: 768px) 220px, 45vw" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A one-shot's lid: the lid image once one is set, otherwise the drawn lid. */
+export function SagaLid({ saga, priority, sizes }: { saga: Product; priority?: boolean; sizes?: string }) {
+  return <SlotImage slot={saga.slot} priority={priority} sizes={sizes} fallback={<BoxLid title={saga.title} art={saga.lid} />} />;
+}
+
+/** 4:5 poster for a one-shot; falls back to the drawn lid until the poster is set. */
+export function SagaPoster({ saga, priority, sizes, crop }: { saga: Product; priority?: boolean; sizes?: string; crop?: boolean }) {
+  // crop: a square cut that keeps the title and emblem and drops the skyline, for the shop cards.
+  return (
+    <div className={`flex items-center bg-[oklch(0.17_0_0)] ${crop ? "aspect-square" : "aspect-[4/5]"}`}>
+      {IMAGES[saga.poster].src ? (
+        <SlotImage slot={saga.poster} priority={priority} sizes={sizes} className={`h-full rounded-none ${crop ? "object-top" : ""}`} />
+      ) : (
+        <SagaLid saga={saga} priority={priority} sizes={sizes} />
+      )}
+    </div>
+  );
+}
+
+/** The line-up as shop tiles: poster, theme, play style, price, "See one-shot". */
+export function SagaGrid() {
+  return (
+    // Phones: a swipeable row (the next card peeks in). Desktop: three columns.
+    <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0">
+      {SAGAS.map((saga) => (
+        <li key={saga.handle} className="surface flex w-[80%] min-w-0 shrink-0 snap-center flex-col overflow-hidden md:w-auto">
+          <Link href={`/one-shots/${saga.handle}`} className="group relative block overflow-hidden" aria-label={`See ${saga.title}`}>
+            <div className="transition-transform duration-300 group-hover:scale-[1.03]">
+              <SagaPoster saga={saga} crop sizes="(min-width: 768px) 33vw, 80vw" />
+            </div>
+          </Link>
+          <div className="flex flex-1 flex-col gap-1.5 p-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="label text-xs text-primary">{saga.theme}</span>
+              <span className="label whitespace-nowrap text-sm tabular-nums">
+                <Price dkk={saga.editions[0].earlyBird ?? saga.editions[0].price} />
+              </span>
+            </div>
+            <h3 className="display text-3xl leading-none">{saga.title}</h3>
+            <p className="text-sm text-muted-foreground">{saga.hook}</p>
+            <PlayStyle ratings={saga.ratings} compact className="mt-2 mb-4" />
+            <Button asChild className="mt-auto w-full">
+              <Link href={`/one-shots/${saga.handle}`}>See one-shot <ChevronRight /></Link>
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Three quick facts under the hero. */
+export function UspRow() {
+  const items = [
+    { icon: MapPin, title: "Designed in Denmark", body: "Written and playtested in Copenhagen." },
+    { icon: Layers, title: "Seven parts, zero gaps", body: "Maps, heroes, props, dice, screen, manual, soundtrack." },
+    { icon: Package, title: <Price dkk={499} />, body: "The whole adventure. Nothing else to buy." },
+  ];
+  return (
+    <ul className="grid gap-4 md:grid-cols-3">
+      {items.map(({ icon: Icon, title, body }, i) => (
+        <li key={i} className="surface flex items-start gap-4 p-5">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Icon className="size-5" aria-hidden /></span>
+          <div className="flex flex-col gap-1">
+            <p className="display text-2xl leading-tight">{title}</p>
+            <p className="text-sm text-muted-foreground">{body}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Real groups playing. Placeholders until playtest photos exist (never stock or AI people). */
+/**
+ * Phones: 2×2. Desktop: a bento. The big group shot (sharpest file) takes the
+ * left half, the wide GM shot sits top right, and the two smaller, lower-res
+ * photos share the bottom right so they never show big enough to look soft.
+ */
+const TABLE_LAYOUT = [
+  { slot: "tablePhoto1", cell: "lg:relative lg:col-span-2 lg:row-span-2", fill: true, img: "lg:aspect-auto lg:h-full", sizes: "(min-width: 1024px) 50vw, 50vw" },
+  { slot: "tablePhoto2", cell: "lg:relative lg:col-span-2", fill: true, img: "lg:aspect-auto lg:h-full", sizes: "(min-width: 1024px) 50vw, 50vw" },
+  { slot: "tablePhoto3", cell: "", fill: false, img: "", sizes: "(min-width: 1024px) 25vw, 50vw" },
+  { slot: "tablePhoto4", cell: "", fill: false, img: "", sizes: "(min-width: 1024px) 25vw, 50vw" },
+] as const;
+
+export function TablePhotos() {
+  const slots = TABLE_LAYOUT.map((t) => t.slot);
+  return (
+    <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4 lg:grid-rows-2">
+      {TABLE_LAYOUT.map((t, i) => (
+        <li key={t.slot} className={t.cell}>
+          {/* Big cells fill whatever height the small 3:2 photos give the rows. */}
+          <Zoom slots={slots} index={i} className={t.fill ? "h-full lg:absolute lg:inset-0" : "h-full"}>
+            <SlotImage
+              slot={t.slot}
+              sizes={t.sizes}
+              className={`aspect-[3/2] ${t.img}`}
+              fallback={
+                <div className="grid aspect-[3/2] h-full place-items-center rounded-md border border-dashed p-4 text-center" style={{ background: "repeating-linear-gradient(135deg, var(--muted) 0 10px, transparent 10px 20px)" }}>
+                  <span className="label text-muted-foreground">Playtest photo coming</span>
+                </div>
+              }
+            />
+          </Zoom>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const PILLARS = [
+  ["combat", "Combat"],
+  ["exploration", "Exploration"],
+  ["social", "Social"],
+] as const;
+
+/** Combat / Exploration / Social, each as five pips. */
+export function PlayStyle({ ratings, className, compact }: { ratings: Product["ratings"]; className?: string; compact?: boolean }) {
+  if (compact) {
+    // Cards: three columns, label over bars.
+    return (
+      <dl className={`grid grid-cols-3 gap-3 ${className ?? ""}`}>
+        {PILLARS.map(([key, name]) => (
+          <div key={key} className="flex flex-col gap-1">
+            <dt className="label text-[0.65rem] text-muted-foreground">{name}</dt>
+            <dd className="flex gap-0.5" aria-label={`${ratings[key]} of 5`}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <span key={n} aria-hidden className={`block h-1.5 flex-1 -skew-x-12 rounded-[1px] ${n <= ratings[key] ? "bg-primary" : "bg-foreground/15"}`} />
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  return (
+    <dl className={`flex flex-col gap-1.5 ${className ?? ""}`}>
+      {PILLARS.map(([key, name]) => (
+        <div key={key} className="flex items-center justify-between gap-4">
+          <dt className="label text-xs text-muted-foreground">{name}</dt>
+          <dd className="flex gap-1" aria-label={`${ratings[key]} of 5`}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <span key={n} aria-hidden className={`block h-2 w-5 -skew-x-12 rounded-[1px] ${n <= ratings[key] ? "bg-primary" : "bg-foreground/15"}`} />
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * "In the box": the full spread with numbered pins on each part, and a
+ * matching list. Asymmetric on desktop: big image left, text right.
+ */
+export function InTheBox() {
+  return (
+    <div className="grid gap-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-6">
+      <div className="lg:col-span-4 lg:col-start-9 lg:row-start-1">
+        <SectionHead title="Built to be opened." />
+      </div>
+      <div className="relative self-center lg:col-span-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:-ml-6">
+        {/* Soft glow so the cut-out spread sits on something. */}
+        <div className="absolute inset-[8%] -z-10 rounded-full bg-primary/15 blur-3xl" aria-hidden />
+        <SlotImage slot="spread" sizes="(min-width: 1024px) 66vw, 100vw" className="rounded-none" />
+        <ol aria-hidden>
+          {IN_THE_BOX.map((item, i) => (
+            <li
+              key={item.name}
+              className="display absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-primary text-sm leading-none text-primary-foreground shadow-lg ring-4 ring-background/50 sm:size-8 sm:text-lg"
+              style={{ left: `${item.x}%`, top: `${item.y}%` }}
+            >
+              {i + 1}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="flex flex-col gap-6 lg:col-span-4 lg:col-start-9 lg:row-start-2">
+        <ol className="grid gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-1">
+          {IN_THE_BOX.map((item, i) => (
+            <li key={item.name} className="grid grid-cols-[1.75rem_1fr] gap-x-3 border-t pt-2.5">
+              <span className="display text-2xl leading-none text-primary">{i + 1}</span>
+              <div>
+                <h3 className="display text-xl leading-tight">{item.name}</h3>
+                <p className="text-sm text-muted-foreground">{item.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="label text-xs text-muted-foreground">Plus a QR soundtrack card. Break the seal, read the brief, run the table.</p>
+      </div>
+    </div>
+  );
+}

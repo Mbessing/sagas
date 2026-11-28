@@ -1,54 +1,76 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
+import { Palette } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { STYLES } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { useSagaStyle } from "./style-provider";
 
-/** Floating lab bar for trying the five styles. Remove before launch. */
+/** Floating lab bar for trying the styles. Remove before launch. */
 export function StyleSwitcher() {
   const { style, setStyle } = useSagaStyle();
   const path = usePathname();
   const onSystem = path.startsWith("/design-system");
+  const [open, setOpen] = React.useState(false);
+  const current = STYLES.find((s) => s.id === style)?.name ?? "Style";
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="fixed z-50 grid size-10 place-items-center rounded-full border border-white/15 bg-[#111]/90 font-[system-ui] text-[13px] text-white opacity-80 shadow-2xl backdrop-blur hover:opacity-100 sm:flex sm:size-auto sm:px-4 sm:py-2 sm:opacity-100"
+        style={{ left: "max(0.75rem, env(safe-area-inset-left, 0px))", bottom: "calc(var(--switcher-lift, 0px) + max(0.75rem, env(safe-area-inset-bottom, 0px)))" }}
+        aria-expanded={false}
+        aria-label={`Style: ${current}`}
+      >
+        {/* Phones get a small icon so it never covers content. */}
+        <Palette className="size-4 sm:hidden" aria-hidden />
+        <span className="hidden sm:inline">Style: {current}</span>
+      </button>
+    );
+  }
 
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-50 flex justify-center"
-      style={{
-        paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))",
-        paddingLeft: "max(0.75rem, env(safe-area-inset-left, 0px))",
-        paddingRight: "max(0.75rem, env(safe-area-inset-right, 0px))",
-      }}
+      role="dialog"
+      aria-label="Try a style"
+      className="fixed z-50 w-[min(26rem,calc(100vw-1.5rem))] rounded-2xl border border-white/15 bg-[#111]/95 p-3 font-[system-ui] text-[13px] text-white shadow-2xl backdrop-blur"
+      style={{ left: "max(0.75rem, env(safe-area-inset-left, 0px))", bottom: "calc(var(--switcher-lift, 0px) + max(0.75rem, env(safe-area-inset-bottom, 0px)))" }}
     >
-      <div
-        role="group"
-        aria-label="Try a style"
-        className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/15 bg-[#111]/90 p-1 font-[system-ui] text-[13px] text-white shadow-2xl backdrop-blur"
-      >
-        <span className="hidden px-3 text-white/60 sm:inline">Style</span>
+      <div className="mb-2 flex items-center justify-between px-1">
+        <span className="text-white/60">Try a style ({STYLES.length})</span>
+        <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-full px-2 py-1 text-white/60 hover:bg-white/10">✕</button>
+      </div>
+      <div className="grid max-h-[55vh] grid-cols-2 gap-1 overflow-y-auto">
         {STYLES.map((s) => (
           <button
             key={s.id}
             type="button"
             onClick={() => setStyle(s.id)}
             aria-pressed={style === s.id}
+            title={s.summary}
             className={cn(
-              "shrink-0 rounded-full px-3 py-1.5 transition-colors",
-              style === s.id ? "bg-white text-black" : "text-white/80 hover:bg-white/10",
+              "flex items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors",
+              style === s.id ? "bg-white text-black" : "text-white/85 hover:bg-white/10",
             )}
           >
-            {s.name}
+            <span className="flex shrink-0 overflow-hidden rounded-full ring-1 ring-white/30" aria-hidden>
+              {s.swatch.map((c) => <span key={c} className="block h-4 w-2" style={{ background: c }} />)}
+            </span>
+            <span className="truncate">{s.name}</span>
           </button>
         ))}
-        <span className="mx-1 h-5 w-px shrink-0 bg-white/20" aria-hidden />
-        <Link
-          href={onSystem ? "/" : "/design-system"}
-          className="shrink-0 rounded-full px-3 py-1.5 text-white/80 hover:bg-white/10"
-        >
-          {onSystem ? "Website" : "Design system"}
-        </Link>
       </div>
+      <Link
+        onClick={() => setOpen(false)}
+        href={onSystem ? "/" : "/design-system"}
+        className="mt-2 block rounded-lg px-2.5 py-2 text-center text-white/70 hover:bg-white/10"
+      >
+        {onSystem ? "Back to the website" : "Open the design system"}
+      </Link>
     </div>
   );
 }

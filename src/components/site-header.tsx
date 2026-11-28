@@ -1,32 +1,38 @@
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
+import { SITE } from "@/lib/site";
+import { CartButton } from "./cart";
+
+export function AnnouncementBar() {
+  return (
+    <div className="gutter bg-primary text-primary-foreground">
+      <Link href="/#signup" className="shell label flex min-h-9 items-center justify-center gap-2 py-2 text-center text-[0.7rem] hover:underline">
+        <span>{SITE.launchLabel}</span> <ArrowRight className="size-3.5 shrink-0" />
+      </Link>
+    </div>
+  );
+}
 
 export function SiteHeader() {
   return (
-    <header
-      className="sticky z-40 border-b bg-background/90 backdrop-blur"
-      style={{ top: "env(safe-area-inset-top, 0px)" }}
-    >
-      <div className="shell gutter flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="display text-3xl" aria-label="Sagas home">
-          Sagas
-        </Link>
-        <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
-          <Link href="/#inside" className="label hover:text-primary">What&apos;s inside</Link>
-          <Link href="/#editions" className="label hover:text-primary">Editions</Link>
-          <Link href="/#outfitter" className="label hover:text-primary">Outfitter</Link>
-          <Link href="/#faq" className="label hover:text-primary">FAQ</Link>
-        </nav>
-        <div className="flex items-center gap-2">
-          <Button asChild size="sm" className="hidden sm:inline-flex">
-            <Link href="/#signup">Join the list</Link>
-          </Button>
-          <Button variant="ghost" size="icon" aria-label="Basket (empty)">
-            <ShoppingBag />
-          </Button>
+    <>
+      <AnnouncementBar />
+      <header className="sticky z-40 border-b bg-background/90 backdrop-blur" style={{ top: "env(safe-area-inset-top, 0px)" }}>
+        <div className="shell gutter flex h-16 items-center justify-between gap-4">
+          <Link href="/" className="display text-3xl" aria-label="Sagas home">
+            Sagas
+          </Link>
+          <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
+            <Link href="/#one-shots" className="label hover:text-primary">One-shots</Link>
+            <Link href="/#at-the-table" className="label hover:text-primary">At the table</Link>
+            <Link href="/#reviews" className="label hover:text-primary">Reviews</Link>
+            <Link href="/#faq" className="label hover:text-primary">FAQ</Link>
+          </nav>
+          <div className="flex items-center gap-1">
+            <CartButton />
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }
