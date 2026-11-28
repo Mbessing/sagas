@@ -33,9 +33,11 @@ export const IMAGES = {
   /** Dark, moody full-width photo behind the hero text (a table at night, a map wall). Darkened automatically. */
   heroBackdrop: slot("hero-backdrop.jpg", 2400, 1350, ""),
   /** Real groups playing a one-shot. Use real playtest photos only. */
-  tablePhoto1: slot("table-1.jpg", 1500, 1000, "A group playing Day Zero around a kitchen table"),
-  tablePhoto2: slot("table-2.jpg", 1500, 1000, "Players leaning over the battle map"),
-  tablePhoto3: slot("table-3.jpg", 1500, 1000, "A Game Master behind the screen reading aloud"),
+  // AI PLACEHOLDER: generated "in action" concept images, not real playtests. Replace with real photos.
+  tablePhoto1: { ...slot("table-1-kitchen.jpg", 1536, 1024, "Concept image: eight friends playing Day Zero around a kitchen table at night"), src: "/images/table-1-kitchen.jpg" },
+  tablePhoto2: { ...slot("table-2-gm.jpg", 825, 550, "Concept image: a Game Master grinning behind the Day Zero screen"), src: "/images/table-2-gm.jpg" },
+  tablePhoto3: { ...slot("table-3-close.jpg", 699, 466, "Concept image: a player moving a token on the Day Zero battle map"), src: "/images/table-3-close.jpg" },
+  tablePhoto4: { ...slot("table-4-garden.jpg", 699, 466, "Concept image: friends playing Day Zero at a garden table in summer"), src: "/images/table-4-garden.jpg" },
   flatlay: slot("flatlay.jpg", 2400, 1600, "Everything in the box laid out: GM manual, battle maps, tokens, hero sheets, dice, GM screen and soundtrack card"),
   tableNight: slot("table-night.jpg", 2400, 1350, "Friends around a table at night playing Day Zero, maps and dice spread out"),
   gmScreen: { ...slot("gm-screen-v3.jpg", 800, 800, "The Day Zero box"), src: "/images/gm-screen-v3.jpg" }, // AI PLACEHOLDER crop of the concept render

@@ -176,14 +176,14 @@ export function UspRow() {
 
 /** Real groups playing. Placeholders until playtest photos exist (never stock or AI people). */
 export function TablePhotos() {
-  const slots = ["tablePhoto1", "tablePhoto2", "tablePhoto3"] as const;
+  const slots = ["tablePhoto1", "tablePhoto2", "tablePhoto3", "tablePhoto4"] as const;
   return (
-    <ul className="grid gap-4 md:grid-cols-3">
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {slots.map((slot) => (
         <li key={slot}>
           <SlotImage
             slot={slot}
-            sizes="(min-width: 768px) 33vw, 100vw"
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
             className="aspect-[3/2]"
             fallback={
               <div className="grid aspect-[3/2] place-items-center rounded-md border border-dashed p-4 text-center" style={{ background: "repeating-linear-gradient(135deg, var(--muted) 0 10px, transparent 10px 20px)" }}>

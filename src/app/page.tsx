@@ -94,12 +94,21 @@ export default function Home() {
           </div>
         </section>
 
+        {/* At the table: AI concept images, kept apart from the (sample) reviews */}
+        <section id="at-the-table" className="gutter scroll-mt-24 border-t">
+          <div className="shell flex flex-col gap-8 py-16">
+            <Head eyebrow="At the table" title="Made for real tables." />
+            <TablePhotos />
+            <p className="text-xs text-muted-foreground">Concept images made with AI, not real playtests.</p>
+          </div>
+        </section>
+
         {/* Reviews */}
         {TESTIMONIALS.length > 0 && (
           <section id="reviews" className="gutter scroll-mt-24 border-t">
             <div className="shell flex flex-col gap-10 py-16">
               <div className="flex flex-wrap items-end justify-between gap-6">
-                <Head eyebrow="Reviews" title="From real tables." />
+                <Head eyebrow="Reviews" title="What players say." />
                 {PROOF.rating && (
                   <div className="flex items-center gap-3">
                     <span className="display text-5xl tabular-nums">{PROOF.rating.score.toLocaleString("en-GB", { maximumFractionDigits: 1 })}</span>
@@ -111,7 +120,6 @@ export default function Home() {
                 )}
               </div>
               <Testimonials />
-              <TablePhotos />
             </div>
           </section>
         )}
