@@ -3,9 +3,9 @@ import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { BOX_CONTENTS, FAQ, TESTIMONIALS } from "@/lib/content";
+import { BOX_CONTENTS, FAQ, IN_THE_BOX, TESTIMONIALS } from "@/lib/content";
 import { SAGA_I, SAGAS, type Product } from "@/lib/products";
-import { ChevronRight, Layers, MapPin, Package } from "lucide-react";
+import { ChevronDown, ChevronRight, Layers, MapPin, Package, Star } from "lucide-react";
 import { BoxLid } from "./box-lid";
 import { SlotImage } from "./slot-image";
 import { Zoom } from "./lightbox";
@@ -74,14 +74,24 @@ export function EditionCards() {
   );
 }
 
+/** Review cards in the Countdown layout: stars, quote, initial avatar, name and context. */
 export function Testimonials() {
   if (TESTIMONIALS.length === 0) return null;
   return (
-    <ul className="grid gap-5 md:grid-cols-3">
+    <ul className="grid gap-4 md:grid-cols-3 md:gap-5">
       {TESTIMONIALS.map((t) => (
-        <li key={t.quote} className="surface flex flex-col gap-4 p-6">
-          <p className="display text-2xl">&ldquo;{t.quote}&rdquo;</p>
-          <p className="label mt-auto text-muted-foreground">{t.name} · {t.context}</p>
+        <li key={t.name} className="flex flex-col gap-5 rounded-lg border bg-card p-6 md:p-7">
+          <span className="flex gap-1 text-primary" aria-label="5 out of 5 stars">
+            {Array.from({ length: 5 }, (_, i) => <Star key={i} className="size-4" fill="currentColor" aria-hidden />)}
+          </span>
+          <p className="text-[1.05rem] leading-relaxed">{t.quote}</p>
+          <div className="mt-auto flex items-center gap-3">
+            <span className="display grid size-11 shrink-0 place-items-center rounded-full bg-primary text-xl text-primary-foreground" aria-hidden>{t.name[0]}</span>
+            <div className="flex flex-col">
+              <span className="label text-sm">{t.name}</span>
+              <span className="label text-xs text-muted-foreground">{t.context}</span>
+            </div>
+          </div>
         </li>
       ))}
     </ul>
@@ -100,6 +110,30 @@ export function FaqList({ limit }: { limit?: number }) {
           <p className="mt-3 max-w-prose text-muted-foreground">{f.a}</p>
         </details>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Homepage FAQ, the Countdown way: native <details> accordions in two
+ * independent columns (an open answer only pushes its own column). One column on phones.
+ */
+export function FaqGrid({ limit = 6 }: { limit?: number }) {
+  const items = FAQ.slice(0, limit);
+  const half = Math.ceil(items.length / 2);
+  const item = (f: (typeof FAQ)[number]) => (
+    <details key={f.q} className="group border-b">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 [&::-webkit-details-marker]:hidden">
+        <span className="display text-xl leading-tight sm:text-2xl">{f.q}</span>
+        <ChevronDown className="size-5 shrink-0 text-primary transition-transform duration-300 group-open:rotate-180" aria-hidden />
+      </summary>
+      <p className="pb-5 leading-relaxed text-muted-foreground">{f.a}</p>
+    </details>
+  );
+  return (
+    <div className="grid gap-x-12 sm:grid-cols-2 sm:items-start">
+      <div>{items.slice(0, half).map(item)}</div>
+      <div>{items.slice(half).map(item)}</div>
     </div>
   );
 }
@@ -253,5 +287,49 @@ export function PlayStyle({ ratings, className, compact }: { ratings: Product["r
         </div>
       ))}
     </dl>
+  );
+}
+
+/**
+ * "In the box": the full spread with numbered pins on each part, and a
+ * matching list. Asymmetric on desktop: big image left, text right.
+ */
+export function InTheBox() {
+  return (
+    <div className="grid gap-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-6">
+      <div className="lg:col-span-4 lg:col-start-9 lg:row-start-1">
+        <SectionHead eyebrow="In the box" title="Built to be opened." />
+      </div>
+      <div className="relative self-center lg:col-span-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:-ml-6">
+        {/* Soft glow so the cut-out spread sits on something. */}
+        <div className="absolute inset-[8%] -z-10 rounded-full bg-primary/15 blur-3xl" aria-hidden />
+        <SlotImage slot="spread" sizes="(min-width: 1024px) 66vw, 100vw" className="rounded-none" />
+        <ol aria-hidden>
+          {IN_THE_BOX.map((item, i) => (
+            <li
+              key={item.name}
+              className="display absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-primary text-sm leading-none text-primary-foreground shadow-lg ring-4 ring-background/50 sm:size-8 sm:text-lg"
+              style={{ left: `${item.x}%`, top: `${item.y}%` }}
+            >
+              {i + 1}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="flex flex-col gap-6 lg:col-span-4 lg:col-start-9 lg:row-start-2">
+        <ol className="grid gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-1">
+          {IN_THE_BOX.map((item, i) => (
+            <li key={item.name} className="grid grid-cols-[1.75rem_1fr] gap-x-3 border-t pt-2.5">
+              <span className="display text-2xl leading-none text-primary">{i + 1}</span>
+              <div>
+                <h3 className="display text-xl leading-tight">{item.name}</h3>
+                <p className="text-sm text-muted-foreground">{item.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="label text-xs text-muted-foreground">Plus a QR soundtrack card. Break the seal, read the brief, run the table.</p>
+      </div>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import { ChevronRight, Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
-import { FaqList, SagaGrid, TablePhotos, Testimonials, UspRow } from "@/components/sections";
+import { FaqGrid, InTheBox, SagaGrid, TablePhotos, Testimonials, UspRow } from "@/components/sections";
 import { Zoom } from "@/components/lightbox";
 import { SignupForm } from "@/components/signup-form";
 import { hasImage, SlotImage } from "@/components/slot-image";
@@ -9,7 +9,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PLAY_STEPS, TESTIMONIALS } from "@/lib/content";
+import { TESTIMONIALS } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
 import { PROOF, SITE } from "@/lib/site";
 
@@ -90,19 +90,10 @@ export default function Home() {
           </div>
         </section>
 
-        {/* How it works */}
-        <section id="how" className="gutter scroll-mt-24 border-t bg-muted/40">
-          <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-16">
-            <Head eyebrow="How it works" title="Built to be opened." />
-            <ol className="grid gap-5 md:grid-cols-3 md:gap-6">
-              {PLAY_STEPS.map((step, i) => (
-                <li key={step.title} className="grid grid-cols-[2.5rem_1fr] items-baseline gap-x-3 border-t-2 border-foreground pt-4 md:flex md:flex-col md:gap-2">
-                  <span className="display row-span-2 text-5xl text-primary md:text-6xl">{i + 1}</span>
-                  <h3 className="display text-2xl md:text-3xl">{step.title}</h3>
-                  <p className="text-muted-foreground">{step.detail}</p>
-                </li>
-              ))}
-            </ol>
+        {/* In the box (anchor kept as #how for the nav) */}
+        <section id="how" className="gutter scroll-mt-24 overflow-hidden bg-muted/40">
+          <div className="shell py-12 md:py-20">
+            <InTheBox />
           </div>
         </section>
 
@@ -118,9 +109,11 @@ export default function Home() {
         {/* Reviews */}
         {TESTIMONIALS.length > 0 && (
           <section id="reviews" className="gutter scroll-mt-24 border-t">
-            <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-16">
+            <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
-                <Head eyebrow="Reviews" title="What players say." />
+                <h2 className="display text-5xl sm:text-6xl">
+                  What players <span className="text-transparent [-webkit-text-stroke:1.5px_var(--primary)]">say.</span>
+                </h2>
                 {PROOF.rating && (
                   <div className="flex items-center gap-3">
                     <span className="display text-5xl tabular-nums">{PROOF.rating.score.toLocaleString("en-GB", { maximumFractionDigits: 1 })}</span>
@@ -132,15 +125,18 @@ export default function Home() {
                 )}
               </div>
               <Testimonials />
+              {PROOF.sample && <p className="label text-xs text-muted-foreground">Sample reviews for the concept. Real ones come from playtests.</p>}
             </div>
           </section>
         )}
 
         {/* FAQ */}
         <section id="faq" className="gutter scroll-mt-24 border-t">
-          <div className="shell grid gap-6 py-12 md:gap-8 md:py-16 md:grid-cols-[1fr_1.4fr]">
-            <Head eyebrow="FAQ" title="Quick answers." />
-            <FaqList limit={4} />
+          <div className="shell flex max-w-5xl flex-col gap-8 py-12 md:gap-10 md:py-20">
+            <h2 className="display text-center text-5xl sm:text-6xl">
+              Quick <span className="text-transparent [-webkit-text-stroke:1.5px_var(--primary)]">answers.</span>
+            </h2>
+            <FaqGrid />
           </div>
         </section>
 

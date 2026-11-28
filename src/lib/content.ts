@@ -14,6 +14,17 @@ export const PLAY_STEPS = [
   { title: "Run the table", detail: "Hand out heroes, start the soundtrack, roll." },
 ] as const;
 
+/** "In the box" callouts. x/y are % positions of each pin on the spread image. */
+export const IN_THE_BOX = [
+  { name: "GM manual", detail: "Every scene, secret and twist. About an hour to read.", x: 27, y: 33 },
+  { name: "GM screen", detail: "Rules on your side, the burning city on theirs.", x: 84, y: 17 },
+  { name: "Battle map", detail: "The streets of Copenhagen on a 1-inch grid.", x: 7, y: 50 },
+  { name: "Survivor sheets", detail: "Six ready heroes, from the nurse to the bouncer.", x: 22, y: 64 },
+  { name: "Tokens", detail: "Thick tokens for survivors and the dead, in a fitted tray.", x: 74, y: 38 },
+  { name: "Dice and bag", detail: "A seven-dice set in Day Zero green, with its own bag.", x: 87, y: 86 },
+  { name: "The box", detail: "Square, two-piece, made to live on the shelf after.", x: 57, y: 5 },
+] as const;
+
 export const PAINS = [
   { before: "Hours of prep before anyone rolls a die.", after: "Fifteen minutes of reading. The manual tells you what to say, scene by scene." },
   { before: "Three rulebooks and a stack of printouts.", after: "One box. Maps, heroes, tokens, dice and a GM screen, all in it." },
@@ -58,9 +69,9 @@ export const OUTFITTER = [
  * playtest quotes, with permission, before launch.
  */
 export const TESTIMONIALS: { quote: string; name: string; context: string }[] = [
-  { quote: "First time GM-ing. Nobody noticed.", name: "Jonas", context: "Day Zero, 4 players" },
-  { quote: "We missed the helicopter by one round. Still talking about it.", name: "Sofie", context: "Day Zero, 5 players" },
-  { quote: "The box alone got a gasp. Then the maps came out.", name: "Mads", context: "Day Zero, 3 players" },
+  { quote: "First time GM-ing and nobody noticed. The manual told me exactly what to say and when, and the screen had every rule I needed. We played until two.", name: "Jonas", context: "Day Zero, 4 players" },
+  { quote: "We missed the helicopter by one round. One round! The map, the tokens, the soundtrack on the speaker. We're still talking about it a week later.", name: "Sofie", context: "Day Zero, 5 players" },
+  { quote: "The box alone got a gasp. Then the maps came out, then the survivor sheets, and suddenly six grown adults were arguing about who got to be the nurse.", name: "Mads", context: "Day Zero, 6 players" },
 ];
 
 export const FAQ = [
