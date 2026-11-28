@@ -110,11 +110,12 @@ export function SagaLid({ saga, priority, sizes }: { saga: Product; priority?: b
 }
 
 /** 4:5 poster for a one-shot; falls back to the drawn lid until the poster is set. */
-export function SagaPoster({ saga, priority, sizes }: { saga: Product; priority?: boolean; sizes?: string }) {
+export function SagaPoster({ saga, priority, sizes, crop }: { saga: Product; priority?: boolean; sizes?: string; crop?: boolean }) {
+  // crop: a square cut that keeps the title and emblem and drops the skyline, for the shop cards.
   return (
-    <div className="flex aspect-[4/5] items-center bg-[oklch(0.17_0_0)]">
+    <div className={`flex items-center bg-[oklch(0.17_0_0)] ${crop ? "aspect-square" : "aspect-[4/5]"}`}>
       {IMAGES[saga.poster].src ? (
-        <SlotImage slot={saga.poster} priority={priority} sizes={sizes} className="h-full rounded-none" />
+        <SlotImage slot={saga.poster} priority={priority} sizes={sizes} className={`h-full rounded-none ${crop ? "object-top" : ""}`} />
       ) : (
         <SagaLid saga={saga} priority={priority} sizes={sizes} />
       )}
@@ -131,20 +132,22 @@ export function SagaGrid() {
         <li key={saga.handle} className="surface flex w-[80%] min-w-0 shrink-0 snap-center flex-col overflow-hidden md:w-auto">
           <Link href={`/one-shots/${saga.handle}`} className="group relative block overflow-hidden" aria-label={`See ${saga.title}`}>
             <div className="transition-transform duration-300 group-hover:scale-[1.03]">
-              <SagaPoster saga={saga} sizes="(min-width: 768px) 33vw, 100vw" />
+              <SagaPoster saga={saga} crop sizes="(min-width: 768px) 33vw, 80vw" />
             </div>
           </Link>
-          <div className="flex flex-1 flex-col gap-2 p-5">
-            <span className="label text-primary">{saga.theme}</span>
-            <h3 className="display text-3xl">{saga.title}</h3>
-            <p className="text-[0.95rem] text-muted-foreground">{saga.hook}</p>
-            <PlayStyle ratings={saga.ratings} className="my-2" />
-            <p className="label mt-1 tabular-nums">
-              {saga.status === "pre-order" ? <>From <Price dkk={saga.editions[0].earlyBird ?? saga.editions[0].price} /></> : <>Planned <Price dkk={saga.editions[0].price} /></>}
-            </p>
-            <Button asChild className="mt-auto w-full" variant={saga.status === "pre-order" ? "default" : "outline"}>
-              <Link href={`/one-shots/${saga.handle}`}>See one-shot <ChevronRight /></Link>
-            </Button>
+          <div className="flex flex-1 flex-col gap-1.5 p-4">
+            <span className="label text-xs text-primary">{saga.theme}</span>
+            <h3 className="display text-3xl leading-none">{saga.title}</h3>
+            <p className="line-clamp-2 text-sm text-muted-foreground">{saga.hook}</p>
+            <PlayStyle ratings={saga.ratings} compact className="my-2" />
+            <div className="mt-auto flex items-center justify-between gap-3 border-t pt-3">
+              <p className="label whitespace-nowrap text-sm tabular-nums">
+                {saga.status === "pre-order" ? <>From <Price dkk={saga.editions[0].earlyBird ?? saga.editions[0].price} /></> : <>Planned <Price dkk={saga.editions[0].price} /></>}
+              </p>
+              <Button asChild size="sm">
+                <Link href={`/one-shots/${saga.handle}`}>See one-shot <ChevronRight /></Link>
+              </Button>
+            </div>
           </div>
         </li>
       ))}
@@ -219,7 +222,24 @@ const PILLARS = [
 ] as const;
 
 /** Combat / Exploration / Social, each as five pips. */
-export function PlayStyle({ ratings, className }: { ratings: Product["ratings"]; className?: string }) {
+export function PlayStyle({ ratings, className, compact }: { ratings: Product["ratings"]; className?: string; compact?: boolean }) {
+  if (compact) {
+    // Cards: three columns, label over bars.
+    return (
+      <dl className={`grid grid-cols-3 gap-3 ${className ?? ""}`}>
+        {PILLARS.map(([key, name]) => (
+          <div key={key} className="flex flex-col gap-1">
+            <dt className="label text-[0.65rem] text-muted-foreground">{name}</dt>
+            <dd className="flex gap-0.5" aria-label={`${ratings[key]} of 5`}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <span key={n} aria-hidden className={`block h-1.5 flex-1 -skew-x-12 rounded-[1px] ${n <= ratings[key] ? "bg-primary" : "bg-foreground/15"}`} />
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
   return (
     <dl className={`flex flex-col gap-1.5 ${className ?? ""}`}>
       {PILLARS.map(([key, name]) => (
