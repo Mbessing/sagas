@@ -39,7 +39,11 @@
     background: var(--background);
   }
   body {
-    background: var(--background);
+    background-color: var(--background);
+    /* Optional per-style texture (wood grain, stars, halftone...) */
+    background-image: var(--texture, none);
+    background-size: var(--texture-size, auto);
+    background-attachment: fixed;
     color: var(--foreground);
     font-family: var(--ff-body);
     font-size: var(--body-size);
