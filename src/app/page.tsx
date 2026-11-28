@@ -41,7 +41,7 @@ export default function Home() {
               style={{ background: "radial-gradient(circle at 76% 48%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 52%), radial-gradient(circle at 10% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%)" }}
             />
           )}
-          <div className="shell grid items-center gap-10 py-12 md:grid-cols-2 md:py-20">
+          <div className="shell grid items-center gap-10 pt-12 pb-14 md:grid-cols-2 md:pt-20 md:pb-24">
             <div className="flex min-w-0 flex-col gap-6">
               <Badge variant="outline" className="self-start">{SAGA_I.title} · {SAGA_I.theme}</Badge>
               <h1 className="display text-5xl sm:text-7xl">
@@ -64,6 +64,17 @@ export default function Home() {
             <div className="mx-auto w-full max-w-[620px]">
               <HeroMedia fallback={<Zoom slots={["spread"]}><SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} /></Zoom>} />
             </div>
+          </div>
+
+          {/* Scroll cue, as on Countdown: tells you there is more below the fold.
+              Phones get only the short animated line; it stops for reduced motion. */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center md:bottom-6" aria-hidden>
+            <span className="flex flex-col items-center gap-2.5 text-muted-foreground">
+              <span className="label hidden text-[10px] tracking-[0.35em] md:block">Scroll</span>
+              <span className="relative block h-6 w-px overflow-hidden bg-foreground/15 md:h-9">
+                <span className="animate-scroll-cue absolute inset-x-0 top-0 block h-1/3 bg-primary motion-reduce:hidden" />
+              </span>
+            </span>
           </div>
         </section>
 

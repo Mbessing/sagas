@@ -110,3 +110,20 @@
     box-shadow: var(--shadow);
   }
 }
+@keyframes scroll-cue {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(230%);
+    opacity: 0;
+  }
+}
+.animate-scroll-cue {
+  animation: scroll-cue 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
