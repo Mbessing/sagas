@@ -37,7 +37,7 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="gutter pb-20 md:pb-0">
+    <footer className="doodles gutter pb-20 md:pb-0">
       <div className="shell grid grid-cols-2 gap-10 pt-12 pb-10 md:grid-cols-3 md:gap-8">
         <div className="col-span-2 flex flex-col gap-4 md:col-span-1">
           <p className="text-sm leading-relaxed text-muted-foreground">
