@@ -44,7 +44,6 @@ export default function Home() {
           <div className="shell grid items-center gap-5 pt-7 pb-12 md:grid-cols-2 md:gap-10 md:pt-20 md:pb-24">
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
-              <p className="label order-1 text-xs text-primary">Now featuring · {SAGA_I.title}</p>
               <h1 className="display order-2 text-[2.6rem] leading-[1.05] sm:text-7xl">
                 {/* Blackletter ampersands are hard to read, so "&" uses the body face */}
                 {SITE.headline.split("&").map((part, i) => (
