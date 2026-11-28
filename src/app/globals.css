@@ -127,3 +127,24 @@
   animation: scroll-cue 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+
+/* Doodles: a faint tile of hand-drawn fantasy icons (d20, sword, shield,
+   potion, scroll, skull, compass, rune, dragon). The SVG is a mask, so the
+   colour follows --foreground in every style. Use on non-hero sections only. */
+.doodles {
+  position: relative;
+  isolation: isolate;
+}
+.doodles::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--foreground);
+  opacity: 0.045;
+  -webkit-mask-image: url("/textures/doodles.svg");
+  mask-image: url("/textures/doodles.svg");
+  -webkit-mask-size: 360px 360px;
+  mask-size: 360px 360px;
+}

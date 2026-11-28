@@ -85,7 +85,7 @@ export default function Home() {
         </div>
 
         {/* The one-shots */}
-        <section id="one-shots" className="gutter scroll-mt-24">
+        <section id="one-shots" className="doodles gutter scroll-mt-24">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-16">
             <Head eyebrow="The one-shots" title="Choose your adventure." />
             <SagaGrid />
@@ -93,7 +93,7 @@ export default function Home() {
         </section>
 
         {/* At the table: AI concept images, kept apart from the (sample) reviews */}
-        <section id="at-the-table" className="gutter scroll-mt-24 bg-muted/40">
+        <section id="at-the-table" className="doodles gutter scroll-mt-24 bg-muted/40">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <Head eyebrow="At the table" title="Made for real tables." />
             <TablePhotos />
@@ -102,7 +102,7 @@ export default function Home() {
 
         {/* Reviews */}
         {TESTIMONIALS.length > 0 && (
-          <section id="reviews" className="gutter scroll-mt-24">
+          <section id="reviews" className="doodles gutter scroll-mt-24">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <h2 className="display text-5xl sm:text-6xl">
@@ -124,7 +124,7 @@ export default function Home() {
         )}
 
         {/* FAQ */}
-        <section id="faq" className="gutter scroll-mt-24 bg-muted/40">
+        <section id="faq" className="doodles gutter scroll-mt-24 bg-muted/40">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
             <h2 className="display text-5xl sm:text-6xl">
               Quick <span className="text-transparent [-webkit-text-stroke:1.5px_var(--primary)]">answers.</span>

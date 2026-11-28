@@ -130,6 +130,10 @@ export default function DesignSystem() {
                 <li>No hairline borders between sections. The background change is the divider.</li>
                 <li>A strip that belongs to a section (like the quick facts under the hero) takes that section&apos;s background.</li>
               </ul>
+              <div className="doodles grid h-40 place-items-center overflow-hidden rounded-md border bg-muted/40">
+                <span className="label text-xs text-muted-foreground">.doodles: faint fantasy line icons, 4.5% of the text colour</span>
+              </div>
+              <p className="text-sm text-muted-foreground">Add <code>.doodles</code> to every section after the hero. Never on the hero or the red signup band.</p>
             </div>
           </Block>
 
