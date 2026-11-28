@@ -132,8 +132,8 @@ export default function Home() {
 
         {/* FAQ */}
         <section id="faq" className="gutter scroll-mt-24 border-t">
-          <div className="shell flex max-w-5xl flex-col gap-8 py-12 md:gap-10 md:py-20">
-            <h2 className="display text-center text-5xl sm:text-6xl">
+          <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
+            <h2 className="display text-5xl sm:text-6xl">
               Quick <span className="text-transparent [-webkit-text-stroke:1.5px_var(--primary)]">answers.</span>
             </h2>
             <FaqGrid />
