@@ -2,13 +2,12 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { CartButton } from "./cart";
-import { Saving } from "./price";
 
 export function AnnouncementBar() {
   return (
     <div className="gutter bg-primary text-primary-foreground">
       <Link href="/#signup" className="shell label flex min-h-9 items-center justify-center gap-2 py-2 text-center text-[0.7rem] hover:underline">
-        <span><span className="hidden sm:inline">{SITE.launchLabel}. </span>Early birds save <Saving from={599} to={499} /> on Day Zero</span> <ArrowRight className="size-3.5 shrink-0" />
+        <span>{SITE.launchLabel}</span> <ArrowRight className="size-3.5 shrink-0" />
       </Link>
     </div>
   );
