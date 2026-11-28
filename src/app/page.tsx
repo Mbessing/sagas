@@ -85,7 +85,7 @@ export default function Home() {
         </div>
 
         {/* The one-shots */}
-        <section id="one-shots" className="doodles gutter scroll-mt-24">
+        <section id="one-shots" className="gutter scroll-mt-24">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-16">
             <Head eyebrow="The one-shots" title="Choose your adventure." />
             <SagaGrid />
@@ -102,7 +102,7 @@ export default function Home() {
 
         {/* Reviews */}
         {TESTIMONIALS.length > 0 && (
-          <section id="reviews" className="doodles gutter scroll-mt-24">
+          <section id="reviews" className="gutter scroll-mt-24">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <h2 className="display text-5xl sm:text-6xl">

@@ -142,7 +142,7 @@
   z-index: -1;
   pointer-events: none;
   background-color: var(--foreground);
-  opacity: 0.045;
+  opacity: 0.03;
   -webkit-mask-image: url("/textures/doodles.svg");
   mask-image: url("/textures/doodles.svg");
   -webkit-mask-size: 360px 360px;
