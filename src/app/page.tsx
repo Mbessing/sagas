@@ -59,7 +59,7 @@ export default function Home() {
                   <a href="#how">How it works <ChevronRight /></a>
                 </Button>
               </div>
-              <div className="order-6 border-y py-3"><HeroProof /></div>
+              <div className="order-6"><HeroProof /></div>
             </div>
             <div className="order-3 mx-auto w-full max-w-[620px] md:order-none">
               <HeroMedia fallback={<Zoom slots={["spread"]}><SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} /></Zoom>} />

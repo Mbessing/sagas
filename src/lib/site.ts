@@ -6,7 +6,7 @@ export const SITE = {
   kickstarterUrl: null as string | null,
   launchLabel: "Kickstarter launching soon",
   /** No "D&D" here: it is a trademark, and the blackletter & reads badly. */
-  headline: "Adventure, fully loaded.",
+  headline: "Ready-to-play one-shots.",
   /** Contact shown on the privacy page. Add a real address before sharing the site. */
   contactEmail: null as string | null,
   privacyController: "Magnus Bessing (Sagas, working name), Denmark",
