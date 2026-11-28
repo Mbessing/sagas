@@ -146,7 +146,7 @@ export function PosterFan() {
     { saga: SAGAS[0], cls: "z-10 -translate-y-[2%]" },
   ];
   return (
-    <div className="relative mx-auto my-6 aspect-[8/5] w-full max-w-[20rem] sm:max-w-md lg:max-w-lg" aria-hidden>
+    <div className="relative mx-auto my-6 aspect-[8/5] w-full max-w-[18rem] sm:max-w-sm md:translate-x-6 lg:max-w-[26rem]" aria-hidden>
       {fan.map(({ saga, cls }) => (
         <div key={saga.handle} className={`absolute top-0 left-1/2 w-[50%] -ml-[25%] overflow-hidden rounded-md shadow-2xl ring-1 ring-black/40 ${cls}`}>
           <SagaPoster saga={saga} sizes="(min-width: 768px) 220px, 45vw" />
