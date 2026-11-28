@@ -49,7 +49,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <div className="shell grid gap-10 py-8 md:grid-cols-[1.1fr_1fr] md:items-start">
             {/* Gallery */}
             <div className="flex min-w-0 flex-col gap-3 md:sticky md:top-24">
-              {live ? <SlotImage slot="heroBox" fallback={<SagaLid saga={product} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" /> : <SagaLid saga={product} priority sizes="(min-width: 768px) 55vw, 100vw" />}
+              {live ? <SlotImage slot="spread" className="rounded-none" fallback={<SlotImage slot="heroBox" fallback={<SagaLid saga={product} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" /> : <SagaLid saga={product} priority sizes="(min-width: 768px) 55vw, 100vw" />}
               {live && <ul className="grid grid-cols-3 gap-3">
                 {GALLERY.map((g) => (
                   <li key={g.label} className="flex flex-col gap-1">
@@ -58,7 +58,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                   </li>
                 ))}
               </ul>}
-              <p className="text-xs text-muted-foreground">{live ? "Prototype art. Photos of the finished box come with the Kickstarter." : "Concept lid. Final art comes later."}</p>
+              <p className="text-xs text-muted-foreground">{live ? "Concept render, not the final product." : "Concept lid. Final art comes later."}</p>
             </div>
 
             {/* Details + buy box */}

@@ -60,8 +60,8 @@ export default function Home() {
               </div>
               <div className="border-y py-3"><HeroProof /></div>
             </div>
-            <div className="mx-auto w-full max-w-[540px]">
-              <HeroMedia fallback={<SlotImage slot="spread" priority sizes="(min-width: 768px) 540px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} />} />
+            <div className="mx-auto w-full max-w-[620px]">
+              <HeroMedia fallback={<SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} />} />
             </div>
           </div>
         </section>

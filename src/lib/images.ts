@@ -21,7 +21,8 @@ export const IMAGES = {
   lidMjolnir: slot("lid-stealing-mjolnir.jpg", 1200, 1200, "Box lid for Stealing Mjölnir, a giant's hall in the mountains"),
   lidNineDaysDead: slot("lid-nine-days-dead.jpg", 1200, 1200, "Box lid for Nine Days Dead, the roots of the world tree"),
   /** Hero: everything in the box fanned out, cut out on a transparent background (PNG). Until set, a drawn spread is shown. */
-  spread: slot("spread.png", 1400, 1400, "Everything in the Day Zero box fanned out: survivor sheets, battle map, GM manual, GM screen, soundtrack card, tokens and dice"),
+  // AI PLACEHOLDER (generated concept render, background removed). Replace with a photo of the real prototype.
+  spread: { ...slot("spread-day-zero.png", 1519, 999, "Everything in the Day Zero box: the box, GM manual, GM screen, battle map, survivor cards, token sheets, soundtrack card and red dice"), src: "/images/spread-day-zero.png" },
   /** Dark, moody full-width photo behind the hero text (a table at night, a map wall). Darkened automatically. */
   heroBackdrop: slot("hero-backdrop.jpg", 2400, 1350, ""),
   /** Real groups playing a one-shot. Use real playtest photos only. */
@@ -30,9 +31,9 @@ export const IMAGES = {
   tablePhoto3: slot("table-3.jpg", 1500, 1000, "A Game Master behind the screen reading aloud"),
   flatlay: slot("flatlay.jpg", 2400, 1600, "Everything in the box laid out: GM manual, battle maps, tokens, hero sheets, dice, GM screen and soundtrack card"),
   tableNight: slot("table-night.jpg", 2400, 1350, "Friends around a table at night playing Day Zero, maps and dice spread out"),
-  gmScreen: slot("gm-screen.jpg", 1200, 1200, "The GM screen standing on the table"),
-  mapsTokens: slot("maps-tokens.jpg", 1200, 1200, "Battle map of a Copenhagen metro station with tokens on it"),
-  heroSheets: slot("hero-sheets.jpg", 1200, 1200, "Survivor sheets, each with a sealed secret"),
+  gmScreen: { ...slot("gm-screen.jpg", 800, 800, "The Day Zero GM screen"), src: "/images/gm-screen.jpg" }, // AI PLACEHOLDER crop of the concept render
+  mapsTokens: { ...slot("maps-tokens.jpg", 800, 800, "Day Zero battle map and token sheets"), src: "/images/maps-tokens.jpg" }, // AI PLACEHOLDER crop of the concept render
+  heroSheets: { ...slot("hero-sheets.jpg", 800, 800, "Day Zero survivor cards"), src: "/images/hero-sheets.jpg" }, // AI PLACEHOLDER crop of the concept render
   gift: slot("gift.jpg", 1600, 1200, "The Sagas box wrapped as a gift"),
   dicePack: slot("dice-pack.jpg", 1200, 900, "Party dice pack: five dice sets"),
   mapPack: slot("map-pack.jpg", 1200, 900, "Map and token pack"),
