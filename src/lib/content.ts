@@ -14,6 +14,13 @@ export const PLAY_STEPS = [
   { title: "Run the table", detail: "Hand out heroes, start the soundtrack, roll." },
 ] as const;
 
+/** What joining the list gets you (signup band). */
+export const SIGNUP_PERKS = [
+  "48 hours of early access before the Kickstarter opens to everyone",
+  "The early-bird price, the lowest Day Zero will ever be",
+  "A free printable survivor sheet to try at your table now",
+] as const;
+
 /** "In the box" callouts. x/y are % positions of each pin on the spread image. */
 export const IN_THE_BOX = [
   { name: "GM manual", detail: "Every scene, secret and twist. About an hour to read.", x: 27, y: 33 },

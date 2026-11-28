@@ -1,7 +1,7 @@
-import { Star } from "lucide-react";
+import { Check, Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
-import { FaqGrid, InTheBox, SagaGrid, TablePhotos, Testimonials, UspRow } from "@/components/sections";
+import { FaqGrid, PosterFan, SagaGrid, TablePhotos, Testimonials, UspRow } from "@/components/sections";
 import { Zoom } from "@/components/lightbox";
 import { SignupForm } from "@/components/signup-form";
 import { hasImage, SlotImage } from "@/components/slot-image";
@@ -9,7 +9,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { TESTIMONIALS } from "@/lib/content";
+import { SIGNUP_PERKS, TESTIMONIALS } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
 import { PROOF, SITE } from "@/lib/site";
 
@@ -56,7 +56,7 @@ export default function Home() {
                   <a href="#one-shots">Pick a one-shot</a>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
-                  <a href="#how">How it works</a>
+                  <a href="#signup">Get launch news</a>
                 </Button>
               </div>
               <div className="order-6"><HeroProof /></div>
@@ -92,15 +92,8 @@ export default function Home() {
           </div>
         </section>
 
-        {/* In the box (anchor kept as #how for the nav) */}
-        <section id="how" className="gutter scroll-mt-24 overflow-hidden bg-muted/40">
-          <div className="shell py-12 md:py-20">
-            <InTheBox />
-          </div>
-        </section>
-
         {/* At the table: AI concept images, kept apart from the (sample) reviews */}
-        <section id="at-the-table" className="gutter scroll-mt-24">
+        <section id="at-the-table" className="gutter scroll-mt-24 bg-muted/40">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <Head eyebrow="At the table" title="Made for real tables." />
             <TablePhotos />
@@ -109,7 +102,7 @@ export default function Home() {
 
         {/* Reviews */}
         {TESTIMONIALS.length > 0 && (
-          <section id="reviews" className="gutter scroll-mt-24 bg-muted/40">
+          <section id="reviews" className="gutter scroll-mt-24">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <h2 className="display text-5xl sm:text-6xl">
@@ -131,7 +124,7 @@ export default function Home() {
         )}
 
         {/* FAQ */}
-        <section id="faq" className="gutter scroll-mt-24">
+        <section id="faq" className="gutter scroll-mt-24 bg-muted/40">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
             <h2 className="display text-5xl sm:text-6xl">
               Quick <span className="text-transparent [-webkit-text-stroke:1.5px_var(--primary)]">answers.</span>
@@ -140,15 +133,24 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Final CTA */}
-        <section className="gutter bg-primary text-primary-foreground">
-          <div className="shell flex flex-col items-start gap-6 py-12 md:py-16 md:flex-row md:items-center md:justify-between">
-            <div className="flex max-w-xl flex-col gap-3">
-              <h2 className="display text-4xl sm:text-5xl">Be first at the table.</h2>
-              <p className="opacity-85">One email when Day Zero opens. Nothing else.</p>
-            </div>
-            <div id="signup" className="w-full max-w-md scroll-mt-28 rounded-lg bg-background p-5 text-foreground">
-              <SignupForm source="final-cta" cta="Count me in" />
+        {/* Signup: the only accent band (see /design-system#sections) */}
+        <section id="signup" className="gutter scroll-mt-24 overflow-hidden bg-primary text-primary-foreground">
+          <div className="shell grid items-center gap-10 py-14 md:grid-cols-2 md:gap-12 md:py-20">
+            <PosterFan />
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-3">
+                <p className="label text-sm opacity-80">Founding tables</p>
+                <h2 className="display text-5xl sm:text-6xl">Be first at the table.</h2>
+              </div>
+              <ul className="flex flex-col gap-2.5">
+                {SIGNUP_PERKS.map((perk) => (
+                  <li key={perk} className="flex items-start gap-3">
+                    <Check className="mt-1 size-4 shrink-0" aria-hidden />
+                    <span>{perk}</span>
+                  </li>
+                ))}
+              </ul>
+              <SignupForm source="final-cta" cta="Count me in" note={null} variant="inverse" />
             </div>
           </div>
         </section>

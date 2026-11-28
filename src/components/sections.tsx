@@ -138,6 +138,24 @@ export function FaqGrid({ limit = 6 }: { limit?: number }) {
   );
 }
 
+/** The three posters fanned out, for the signup band. */
+export function PosterFan() {
+  const fan = [
+    { saga: SAGAS[1], cls: "-rotate-[9deg] -translate-x-[58%] translate-y-[4%]" },
+    { saga: SAGAS[2], cls: "rotate-[9deg] translate-x-[58%] translate-y-[4%]" },
+    { saga: SAGAS[0], cls: "z-10 -translate-y-[2%]" },
+  ];
+  return (
+    <div className="relative mx-auto aspect-[5/4] w-full max-w-md" aria-hidden>
+      {fan.map(({ saga, cls }) => (
+        <div key={saga.handle} className={`absolute top-0 left-1/2 w-[46%] -ml-[23%] overflow-hidden rounded-md shadow-2xl ring-1 ring-black/40 ${cls}`}>
+          <SagaPoster saga={saga} sizes="(min-width: 768px) 220px, 45vw" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** A one-shot's lid: the lid image once one is set, otherwise the drawn lid. */
 export function SagaLid({ saga, priority, sizes }: { saga: Product; priority?: boolean; sizes?: string }) {
   return <SlotImage slot={saga.slot} priority={priority} sizes={sizes} fallback={<BoxLid title={saga.title} art={saga.lid} />} />;

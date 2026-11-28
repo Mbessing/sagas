@@ -24,7 +24,7 @@ export function SiteHeader() {
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
             <Link href="/#one-shots" className="label hover:text-primary">One-shots</Link>
-            <Link href="/#how" className="label hover:text-primary">How it works</Link>
+            <Link href="/#at-the-table" className="label hover:text-primary">At the table</Link>
             <Link href="/#reviews" className="label hover:text-primary">Reviews</Link>
             <Link href="/#faq" className="label hover:text-primary">FAQ</Link>
           </nav>

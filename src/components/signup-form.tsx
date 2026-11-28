@@ -14,12 +14,16 @@ type Props = {
   source: string;
   edition?: string;
   cta?: string;
-  note?: string;
+  /** Line under the field. null hides it. */
+  note?: string | null;
+  /** inverse: for the accent band (light field, dark button). */
+  variant?: "default" | "inverse";
   compact?: boolean;
   className?: string;
 };
 
-export function SignupForm({ source, edition, cta = "Get the early-bird price", note = "One email when the Kickstarter opens. Unsubscribe any time.", compact, className }: Props) {
+export function SignupForm({ source, edition, cta = "Get the early-bird price", note = "One email when the Kickstarter opens. Unsubscribe any time.", variant = "default", compact, className }: Props) {
+  const inverse = variant === "inverse";
   const { style } = useSagaStyle();
   const id = React.useId();
   const [state, setState] = React.useState<"idle" | "sending" | "error" | "done">("idle");
@@ -53,10 +57,10 @@ export function SignupForm({ source, edition, cta = "Get the early-bird price", 
   if (state === "done") {
     return (
       <div className={cn("flex items-start gap-3", className)} role="status">
-        <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-4" /></span>
+        <span className={cn("mt-0.5 grid size-7 shrink-0 place-items-center rounded-full", inverse ? "bg-background text-foreground" : "bg-primary text-primary-foreground")}><Check className="size-4" /></span>
         <div>
           <p className="display text-2xl">You&apos;re on the list.</p>
-          <p className="text-sm text-muted-foreground">We&apos;ll email you the moment Day Zero goes live, with your early-bird link.</p>
+          <p className={cn("text-sm", inverse ? "opacity-85" : "text-muted-foreground")}>We&apos;ll email you the moment Day Zero goes live, with your early-bird link.</p>
         </div>
       </div>
     );
@@ -64,18 +68,20 @@ export function SignupForm({ source, edition, cta = "Get the early-bird price", 
 
   return (
     <form noValidate onSubmit={onSubmit} className={cn("flex w-full flex-col gap-2", className)}>
-      <Label htmlFor={`${id}-email`} className={compact ? "sr-only" : undefined}>Email</Label>
+      <Label htmlFor={`${id}-email`} className={compact || inverse ? "sr-only" : undefined}>Email</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Input id={`${id}-email`} name="email" type="email" inputMode="email" placeholder="you@example.com" autoComplete="email" aria-invalid={state === "error" || undefined} aria-describedby={`${id}-msg`} />
-        <Button type="submit" className="shrink-0" loading={state === "sending"}>
+        <Input id={`${id}-email`} name="email" type="email" inputMode="email" placeholder="you@example.com" autoComplete="email" aria-invalid={state === "error" || undefined} aria-describedby={`${id}-msg`} className={inverse ? "h-12 border-0 bg-background text-foreground" : undefined} />
+        <Button type="submit" className={cn("shrink-0", inverse && "h-12 bg-foreground text-background hover:bg-foreground/90")} loading={state === "sending"}>
           {cta} <ArrowRight />
         </Button>
       </div>
-      <p id={`${id}-msg`} className="min-h-5 text-sm text-muted-foreground" aria-live="polite">
-        {state === "error" ? <span className="text-destructive">{error}</span> : note}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        We only use your email for Sagas news. <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">Privacy policy</Link>
+      {(note !== null || state === "error") && (
+        <p id={`${id}-msg`} className={cn("min-h-5 text-sm", inverse ? "opacity-85" : "text-muted-foreground")} aria-live="polite">
+          {state === "error" ? <span className={inverse ? "font-semibold" : "text-destructive"}>{error}</span> : note}
+        </p>
+      )}
+      <p className={cn("text-xs", inverse ? "opacity-75" : "text-muted-foreground")}>
+        We only use your email for Sagas news. <Link href="/privacy" className="underline underline-offset-2 hover:opacity-100">Privacy policy</Link>
       </p>
     </form>
   );
