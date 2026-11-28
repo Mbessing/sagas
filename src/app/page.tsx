@@ -135,11 +135,11 @@ export default function Home() {
 
         {/* Signup: the only accent band (see /design-system#sections) */}
         <section id="signup" className="gutter scroll-mt-24 overflow-hidden bg-primary text-primary-foreground">
-          <div className="shell grid items-center gap-10 py-14 md:grid-cols-2 md:gap-12 md:py-20">
+          <div className="shell grid items-center gap-8 py-10 md:grid-cols-2 md:gap-12 md:py-12">
             <PosterFan />
             <div className="flex flex-col gap-6">
               <div className="flex flex-col gap-3">
-                <p className="label text-sm opacity-80">Founding tables</p>
+                <p className="label text-sm opacity-80">Early access</p>
                 <h2 className="display text-5xl sm:text-6xl">Be first at the table.</h2>
               </div>
               <ul className="flex flex-col gap-2.5">
