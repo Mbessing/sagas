@@ -26,9 +26,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 const GALLERY = [
-  { slot: "gmScreen", label: "GM screen", pattern: "repeating-linear-gradient(90deg, var(--card) 0 30%, var(--muted) 30% 33%)" },
-  { slot: "mapsTokens", label: "Battle map", pattern: "repeating-linear-gradient(0deg, var(--muted) 0 23px, var(--border) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, var(--border) 23px 24px)" },
-  { slot: "heroSheets", label: "Heroes", pattern: "radial-gradient(circle at 30% 40%, var(--primary) 0 14%, transparent 15%), radial-gradient(circle at 65% 60%, var(--accent) 0 14%, transparent 15%), var(--muted)" },
+  { slot: "gmScreen", label: "The box", pattern: "repeating-linear-gradient(90deg, var(--card) 0 30%, var(--muted) 30% 33%)" },
+  { slot: "mapsTokens", label: "Tokens", pattern: "repeating-linear-gradient(0deg, var(--muted) 0 23px, var(--border) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, var(--border) 23px 24px)" },
+  { slot: "heroSheets", label: "Survivors", pattern: "radial-gradient(circle at 30% 40%, var(--primary) 0 14%, transparent 15%), radial-gradient(circle at 65% 60%, var(--accent) 0 14%, transparent 15%), var(--muted)" },
 ] as const;
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<{ edition?: string }> }) {
