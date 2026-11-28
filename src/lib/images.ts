@@ -35,7 +35,7 @@ export const IMAGES = {
   /** Real groups playing a one-shot. Use real playtest photos only. */
   // AI PLACEHOLDER: generated "in action" concept images, not real playtests. Replace with real photos.
   tablePhoto1: { ...slot("table-1-kitchen.jpg", 1536, 1024, "Concept image: eight friends playing Day Zero around a kitchen table at night"), src: "/images/table-1-kitchen.jpg" },
-  tablePhoto2: { ...slot("table-2-gm.jpg", 825, 550, "Concept image: a Game Master grinning behind the Day Zero screen"), src: "/images/table-2-gm.jpg" },
+  tablePhoto2: { ...slot("table-2-gm-wide.jpg", 1536, 550, "Concept image: a Game Master grinning behind the Day Zero screen"), src: "/images/table-2-gm-wide.jpg" },
   tablePhoto3: { ...slot("table-3-close.jpg", 699, 466, "Concept image: a player moving a token on the Day Zero battle map"), src: "/images/table-3-close.jpg" },
   tablePhoto4: { ...slot("table-4-garden.jpg", 699, 466, "Concept image: friends playing Day Zero at a garden table in summer"), src: "/images/table-4-garden.jpg" },
   flatlay: slot("flatlay.jpg", 2400, 1600, "Everything in the box laid out: GM manual, battle maps, tokens, hero sheets, dice, GM screen and soundtrack card"),

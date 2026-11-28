@@ -177,23 +177,36 @@ export function UspRow() {
 }
 
 /** Real groups playing. Placeholders until playtest photos exist (never stock or AI people). */
+/**
+ * Phones: 2×2. Desktop: a bento. The big group shot (sharpest file) takes the
+ * left half, the wide GM shot sits top right, and the two smaller, lower-res
+ * photos share the bottom right so they never show big enough to look soft.
+ */
+const TABLE_LAYOUT = [
+  { slot: "tablePhoto1", cell: "lg:relative lg:col-span-2 lg:row-span-2", fill: true, img: "lg:aspect-auto lg:h-full", sizes: "(min-width: 1024px) 50vw, 50vw" },
+  { slot: "tablePhoto2", cell: "lg:relative lg:col-span-2", fill: true, img: "lg:aspect-auto lg:h-full", sizes: "(min-width: 1024px) 50vw, 50vw" },
+  { slot: "tablePhoto3", cell: "", fill: false, img: "", sizes: "(min-width: 1024px) 25vw, 50vw" },
+  { slot: "tablePhoto4", cell: "", fill: false, img: "", sizes: "(min-width: 1024px) 25vw, 50vw" },
+] as const;
+
 export function TablePhotos() {
-  const slots = ["tablePhoto1", "tablePhoto2", "tablePhoto3", "tablePhoto4"] as const;
+  const slots = TABLE_LAYOUT.map((t) => t.slot);
   return (
-    <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-      {slots.map((slot, i) => (
-        <li key={slot}>
-          <Zoom slots={slots} index={i}>
-          <SlotImage
-            slot={slot}
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-            className="aspect-[3/2]"
-            fallback={
-              <div className="grid aspect-[3/2] place-items-center rounded-md border border-dashed p-4 text-center" style={{ background: "repeating-linear-gradient(135deg, var(--muted) 0 10px, transparent 10px 20px)" }}>
-                <span className="label text-muted-foreground">Playtest photo coming</span>
-              </div>
-            }
-          />
+    <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4 lg:grid-rows-2">
+      {TABLE_LAYOUT.map((t, i) => (
+        <li key={t.slot} className={t.cell}>
+          {/* Big cells fill whatever height the small 3:2 photos give the rows. */}
+          <Zoom slots={slots} index={i} className={t.fill ? "h-full lg:absolute lg:inset-0" : "h-full"}>
+            <SlotImage
+              slot={t.slot}
+              sizes={t.sizes}
+              className={`aspect-[3/2] ${t.img}`}
+              fallback={
+                <div className="grid aspect-[3/2] h-full place-items-center rounded-md border border-dashed p-4 text-center" style={{ background: "repeating-linear-gradient(135deg, var(--muted) 0 10px, transparent 10px 20px)" }}>
+                  <span className="label text-muted-foreground">Playtest photo coming</span>
+                </div>
+              }
+            />
           </Zoom>
         </li>
       ))}
