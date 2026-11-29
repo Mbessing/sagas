@@ -6,12 +6,15 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { Button } from "./ui/button";
 import { NAV } from "@/lib/nav";
+import { STYLES } from "@/lib/styles";
+import { useSagaStyle } from "./style-provider";
 
 /** Phone-only menu: full-screen sheet, closes on link tap or Escape.
  *  Portaled to body: the header's backdrop-blur would otherwise trap the fixed overlay. */
 export function MobileMenu() {
   const [open, setOpen] = React.useState(false);
   const close = () => setOpen(false);
+  const { style, setStyle } = useSagaStyle();
 
   React.useEffect(() => {
     if (!open) return;
@@ -44,14 +47,37 @@ export function MobileMenu() {
               <X className="size-5" />
             </button>
           </div>
-          <nav aria-label="Mobile" className="gutter flex flex-1 flex-col justify-center gap-2">
+          <nav aria-label="Mobile" className="gutter flex flex-1 flex-col justify-center gap-1">
             {NAV.map((item, i) => (
-              <Link key={item.href} href={item.href} onClick={close} className="group flex items-baseline gap-4 border-b py-4">
+              <Link key={item.href} href={item.href} onClick={close} className="group flex items-baseline gap-4 border-b py-3">
                 <span className="label text-xs text-primary">0{i + 1}</span>
                 <span className="display text-4xl group-hover:text-primary">{item.label}</span>
               </Link>
             ))}
           </nav>
+          {/* Style lab: phones have no floating switcher, so the styles live here. Remove before launch. */}
+          <div className="gutter flex flex-col gap-2 pb-4">
+            <span className="label text-xs text-muted-foreground">Try a style ({STYLES.length})</span>
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+              {STYLES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setStyle(s.id)}
+                  aria-pressed={style === s.id}
+                  ref={style === s.id ? (el) => el?.scrollIntoView({ inline: "center", block: "nearest" }) : undefined}
+                  className="flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 font-[system-ui] text-[13px] aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+                >
+                  <span className="flex overflow-hidden rounded-full ring-1 ring-current/30" aria-hidden>
+                    {s.swatch.map((c) => (
+                      <span key={c} className="size-2.5" style={{ background: c }} />
+                    ))}
+                  </span>
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="gutter pb-8" style={{ paddingBottom: "max(2rem, env(safe-area-inset-bottom, 0px))" }}>
             <Button asChild size="lg" className="w-full">
               <Link href="/#signup" onClick={close}>Get launch news</Link>

@@ -1,4 +1,4 @@
-export type StyleId = "raw" | "tome" | "dragon" | "dungeon" | "grove" | "tavern" | "astral" | "illuminated" | "heroic" | "module" | "runestone";
+export type StyleId = "raw" | "tome" | "dragon" | "dungeon" | "grove" | "tavern" | "astral" | "illuminated" | "heroic" | "module" | "runestone" | "gilded" | "chart" | "neon" | "brutal" | "grimdark" | "pulp" | "nordic" | "woodcut";
 
 export type SagaStyle = {
   id: StyleId;
@@ -89,6 +89,62 @@ export const STYLES: SagaStyle[] = [
     name: "Runestone",
     summary: "Carved Norse stone. Granite grey, rust-red paint and chiselled capitals.",
     fonts: { display: "Germania One", body: "Karla", label: "Germania One" },
+  },
+  {
+    id: "gilded",
+    swatch: ["#0b0a08", "#c9a24a", "#e3c77a"],
+    name: "Gilded",
+    summary: "Black-tie luxury. Jet black, warm gold and high-contrast serif capitals, like a collector's edition.",
+    fonts: { display: "Playfair Display", body: "Cormorant Garamond", label: "Montserrat" },
+  },
+  {
+    id: "chart",
+    swatch: ["#efe4cb", "#1f5f63", "#a5532a"],
+    name: "Explorer's Chart",
+    summary: "An old sea chart. Cream paper, sepia ink and a deep teal sea, set in rough hand-cut type.",
+    fonts: { display: "IM Fell English SC", body: "IM Fell English", label: "IM Fell English SC" },
+  },
+  {
+    id: "neon",
+    swatch: ["#0b0618", "#ff2bd6", "#22e1ff"],
+    name: "Neon Arcane",
+    summary: "Synthwave sorcery. Midnight purple, hot magenta and electric cyan.",
+    fonts: { display: "Audiowide", body: "Space Grotesk", label: "Share Tech Mono" },
+  },
+  {
+    id: "brutal",
+    swatch: ["#f2f2ee", "#ff3b00", "#0a0a0a"],
+    name: "Brutalist",
+    summary: "Raw and loud. Off-white paper, pure black, one safety orange and heavy grotesque type.",
+    fonts: { display: "Archivo Black", body: "JetBrains Mono", label: "JetBrains Mono" },
+  },
+  {
+    id: "grimdark",
+    swatch: ["#0a0a09", "#7a1414", "#6b6a5c"],
+    name: "Grimdark",
+    summary: "Mud, iron and old blood. Near-black, ash grey and a dried-blood red. No heroes here.",
+    fonts: { display: "Texturina", body: "Spectral", label: "Spectral SC" },
+  },
+  {
+    id: "pulp",
+    swatch: ["#fff1cc", "#e3262f", "#1e5bd8"],
+    name: "Pulp Comic",
+    summary: "A 1970s comic cover. Yellowed newsprint, punchy red and blue, and shouty display type.",
+    fonts: { display: "Bangers", body: "Comic Neue", label: "Bangers" },
+  },
+  {
+    id: "nordic",
+    swatch: ["#f4f1ec", "#2f4a5a", "#b08a5a"],
+    name: "Nordic",
+    summary: "Scandinavian calm. Birch white, fjord slate and oiled oak, with one clean serif.",
+    fonts: { display: "DM Serif Display", body: "Inter", label: "Inter" },
+  },
+  {
+    id: "woodcut",
+    swatch: ["#e9dfc9", "#a2341e", "#1a1410"],
+    name: "Woodcut",
+    summary: "A medieval print. Rag paper, thick black ink and a single red block, with chunky carved letters.",
+    fonts: { display: "Rye", body: "Old Standard TT", label: "Old Standard TT" },
   },
 ];
 
