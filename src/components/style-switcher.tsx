@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Palette } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { STYLES } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -21,14 +20,13 @@ export function StyleSwitcher() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed z-50 grid size-10 place-items-center rounded-full border border-white/15 bg-[#111]/90 font-[system-ui] text-[13px] text-white opacity-80 shadow-2xl backdrop-blur hover:opacity-100 sm:flex sm:size-auto sm:px-4 sm:py-2 sm:opacity-100"
+        className="fixed z-50 hidden place-items-center rounded-full border border-white/15 bg-[#111]/90 font-[system-ui] text-[13px] text-white opacity-80 shadow-2xl backdrop-blur hover:opacity-100 sm:flex sm:size-auto sm:px-4 sm:py-2 sm:opacity-100"
         style={{ left: "max(0.75rem, env(safe-area-inset-left, 0px))", bottom: "calc(var(--switcher-lift, 0px) + max(0.75rem, env(safe-area-inset-bottom, 0px)))" }}
         aria-expanded={false}
         aria-label={`Style: ${current}`}
       >
-        {/* Phones get a small icon so it never covers content. */}
-        <Palette className="size-4 sm:hidden" aria-hidden />
-        <span className="hidden sm:inline">Style: {current}</span>
+        {/* Hidden on phones so it never covers content. */}
+        <span>Style: {current}</span>
       </button>
     );
   }

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { CartButton } from "./cart";
+import { MobileMenu } from "./mobile-menu";
+import { NAV } from "@/lib/nav";
 
 export function AnnouncementBar() {
   return (
@@ -23,13 +25,13 @@ export function SiteHeader() {
             Sagas
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
-            <Link href="/#one-shots" className="label hover:text-primary">One-shots</Link>
-            <Link href="/#at-the-table" className="label hover:text-primary">At the table</Link>
-            <Link href="/#reviews" className="label hover:text-primary">Reviews</Link>
-            <Link href="/#faq" className="label hover:text-primary">FAQ</Link>
+            {NAV.map((item) => (
+              <Link key={item.href} href={item.href} className="label hover:text-primary">{item.label}</Link>
+            ))}
           </nav>
           <div className="flex items-center gap-1">
             <CartButton />
+            <MobileMenu />
           </div>
         </div>
       </header>
