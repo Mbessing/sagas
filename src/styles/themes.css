@@ -518,3 +518,371 @@
   --lid-text: #dad6cc;
   --lid-band-text: #f3eee4;
 }
+
+/* Gilded: Black-tie luxury. Jet black, warm gold and high-contrast serif capitals, like a collector's edition. */
+[data-style="gilded"] {
+  color-scheme: dark;
+  --background: #0b0a08;
+  --foreground: #efe6d2;
+  --card: #15130f;
+  --card-foreground: #efe6d2;
+  --popover: #15130f;
+  --popover-foreground: #efe6d2;
+  --primary: #c9a24a;
+  --primary-foreground: #0b0a08;
+  --secondary: #1d1a15;
+  --secondary-foreground: #efe6d2;
+  --muted: #13110e;
+  --muted-foreground: #a39a86;
+  --accent: #e3c77a;
+  --accent-foreground: #0b0a08;
+  --destructive: #e5484d;
+  --border: #3b3326;
+  --input: #4d4433;
+  --ring: #c9a24a;
+  --radius: 0px;
+
+  --ff-display: "Playfair Display", Georgia, serif;
+  --ff-body: "Cormorant Garamond", Georgia, serif;
+  --ff-label: "Montserrat", system-ui, sans-serif;
+  --display-case: uppercase;
+  --display-tracking: 0.06em;
+  --display-weight: 700;
+  --display-leading: 1;
+  --label-case: uppercase;
+  --label-tracking: 0.22em;
+  --label-weight: 500;
+  --body-size: 18px;
+  --shadow: 0 0 0 1px #c9a24a44, 0 24px 48px -28px #000;
+  --grain: 0.05;
+
+  --lid-bg: #0b0a08;
+  --lid-ink: #1d1a15;
+  --lid-line: #c9a24a;
+  --lid-sun: #c9a24a;
+  --lid-band: #c9a24a;
+  --lid-text: #efe6d2;
+  --lid-band-text: #0b0a08;
+}
+
+/* Explorer's Chart: An old sea chart. Cream paper, sepia ink and a deep teal sea, set in rough hand-cut type. */
+[data-style="chart"] {
+  color-scheme: light;
+  --background: #efe4cb;
+  --foreground: #2b2116;
+  --card: #f6eedb;
+  --card-foreground: #2b2116;
+  --popover: #f6eedb;
+  --popover-foreground: #2b2116;
+  --primary: #1f5f63;
+  --primary-foreground: #f6eedb;
+  --secondary: #e4d6b6;
+  --secondary-foreground: #2b2116;
+  --muted: #e8dcbf;
+  --muted-foreground: #6a5a44;
+  --accent: #a5532a;
+  --accent-foreground: #f6eedb;
+  --destructive: #e5484d;
+  --border: #c9b48c;
+  --input: #a89571;
+  --ring: #1f5f63;
+  --radius: 2px;
+
+  --ff-display: "IM Fell English SC", Georgia, serif;
+  --ff-body: "IM Fell English", Georgia, serif;
+  --ff-label: "IM Fell English SC", Georgia, serif;
+  --display-case: none;
+  --display-tracking: 0.01em;
+  --display-weight: 400;
+  --display-leading: 1;
+  --label-case: none;
+  --label-tracking: 0.06em;
+  --label-weight: 400;
+  --body-size: 18px;
+  --shadow: 0 0 0 1px var(--border), 0 10px 24px -18px #4a341888;
+  --grain: 0.16;
+
+  --lid-bg: #1f5f63;
+  --lid-ink: #174a4d;
+  --lid-line: #efe4cb;
+  --lid-sun: #efe4cb;
+  --lid-band: #a5532a;
+  --lid-text: #efe4cb;
+  --lid-band-text: #f6eedb;
+}
+
+/* Neon Arcane: Synthwave sorcery. Midnight purple, hot magenta and electric cyan. */
+[data-style="neon"] {
+  color-scheme: dark;
+  --background: #0b0618;
+  --foreground: #f1e9ff;
+  --card: #140c26;
+  --card-foreground: #f1e9ff;
+  --popover: #140c26;
+  --popover-foreground: #f1e9ff;
+  --primary: #ff2bd6;
+  --primary-foreground: #0b0618;
+  --secondary: #1d1235;
+  --secondary-foreground: #f1e9ff;
+  --muted: #120a22;
+  --muted-foreground: #a99bc9;
+  --accent: #22e1ff;
+  --accent-foreground: #0b0618;
+  --destructive: #e5484d;
+  --border: #3a2a62;
+  --input: #4d3a80;
+  --ring: #ff2bd6;
+  --radius: 6px;
+
+  --ff-display: "Audiowide", system-ui, sans-serif;
+  --ff-body: "Space Grotesk", system-ui, sans-serif;
+  --ff-label: "Share Tech Mono", ui-monospace, monospace;
+  --display-case: uppercase;
+  --display-tracking: 0.03em;
+  --display-weight: 400;
+  --display-leading: 1;
+  --label-case: uppercase;
+  --label-tracking: 0.14em;
+  --label-weight: 400;
+  --body-size: 16px;
+  --shadow: 0 0 0 1px #ff2bd655, 0 0 32px -8px #ff2bd666;
+  --grain: 0.04;
+
+  --lid-bg: #140c26;
+  --lid-ink: #0b0618;
+  --lid-line: #22e1ff;
+  --lid-sun: #ff2bd6;
+  --lid-band: #ff2bd6;
+  --lid-text: #f1e9ff;
+  --lid-band-text: #0b0618;
+}
+
+/* Brutalist: Raw and loud. Off-white paper, pure black, one safety orange and heavy grotesque type. */
+[data-style="brutal"] {
+  color-scheme: light;
+  --background: #f2f2ee;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --primary: #ff3b00;
+  --primary-foreground: #ffffff;
+  --secondary: #e6e6e0;
+  --secondary-foreground: #0a0a0a;
+  --muted: #e9e9e3;
+  --muted-foreground: #55554f;
+  --accent: #0a0a0a;
+  --accent-foreground: #f2f2ee;
+  --destructive: #e5484d;
+  --border: #0a0a0a;
+  --input: #0a0a0a;
+  --ring: #ff3b00;
+  --radius: 0px;
+
+  --ff-display: "Archivo Black", system-ui, sans-serif;
+  --ff-body: "JetBrains Mono", ui-monospace, monospace;
+  --ff-label: "JetBrains Mono", ui-monospace, monospace;
+  --display-case: uppercase;
+  --display-tracking: -0.01em;
+  --display-weight: 400;
+  --display-leading: 0.92;
+  --label-case: uppercase;
+  --label-tracking: 0.04em;
+  --label-weight: 700;
+  --body-size: 15px;
+  --shadow: 4px 4px 0 #0a0a0a;
+  --grain: 0;
+
+  --lid-bg: #ff3b00;
+  --lid-ink: #d43100;
+  --lid-line: #0a0a0a;
+  --lid-sun: #0a0a0a;
+  --lid-band: #0a0a0a;
+  --lid-text: #0a0a0a;
+  --lid-band-text: #ff3b00;
+}
+
+/* Grimdark: Mud, iron and old blood. Near-black, ash grey and a dried-blood red. No heroes here. */
+[data-style="grimdark"] {
+  color-scheme: dark;
+  --background: #0a0a09;
+  --foreground: #bdb7aa;
+  --card: #131311;
+  --card-foreground: #bdb7aa;
+  --popover: #131311;
+  --popover-foreground: #bdb7aa;
+  --primary: #9b2222;
+  --primary-foreground: #e8e2d4;
+  --secondary: #1b1b18;
+  --secondary-foreground: #bdb7aa;
+  --muted: #111110;
+  --muted-foreground: #827d72;
+  --accent: #6b6a5c;
+  --accent-foreground: #0a0a09;
+  --destructive: #e5484d;
+  --border: #2c2b26;
+  --input: #3a3933;
+  --ring: #9b2222;
+  --radius: 0px;
+
+  --ff-display: "Texturina", Georgia, serif;
+  --ff-body: "Spectral", Georgia, serif;
+  --ff-label: "Spectral SC", Georgia, serif;
+  --display-case: none;
+  --display-tracking: 0;
+  --display-weight: 700;
+  --display-leading: 1;
+  --label-case: none;
+  --label-tracking: 0.1em;
+  --label-weight: 600;
+  --body-size: 17px;
+  --shadow: 0 0 0 1px #2c2b26, 0 20px 40px -20px #000;
+  --grain: 0.22;
+
+  --lid-bg: #131311;
+  --lid-ink: #0a0a09;
+  --lid-line: #6b6a5c;
+  --lid-sun: #9b2222;
+  --lid-band: #9b2222;
+  --lid-text: #bdb7aa;
+  --lid-band-text: #e8e2d4;
+}
+
+/* Pulp Comic: A 1970s comic cover. Yellowed newsprint, punchy red and blue, and shouty display type. */
+[data-style="pulp"] {
+  color-scheme: light;
+  --background: #fff1cc;
+  --foreground: #141210;
+  --card: #fffaf0;
+  --card-foreground: #141210;
+  --popover: #fffaf0;
+  --popover-foreground: #141210;
+  --primary: #e3262f;
+  --primary-foreground: #fffaf0;
+  --secondary: #ffe49a;
+  --secondary-foreground: #141210;
+  --muted: #fbe7b4;
+  --muted-foreground: #5a4b33;
+  --accent: #1e5bd8;
+  --accent-foreground: #fffaf0;
+  --destructive: #e5484d;
+  --border: #141210;
+  --input: #141210;
+  --ring: #e3262f;
+  --radius: 4px;
+
+  --ff-display: "Bangers", system-ui, sans-serif;
+  --ff-body: "Comic Neue", system-ui, sans-serif;
+  --ff-label: "Bangers", system-ui, sans-serif;
+  --display-case: uppercase;
+  --display-tracking: 0.04em;
+  --display-weight: 400;
+  --display-leading: 0.95;
+  --label-case: uppercase;
+  --label-tracking: 0.08em;
+  --label-weight: 400;
+  --body-size: 17px;
+  --shadow: 3px 3px 0 #141210;
+  --grain: 0.1;
+
+  --lid-bg: #1e5bd8;
+  --lid-ink: #163f99;
+  --lid-line: #fff1cc;
+  --lid-sun: #ffd23f;
+  --lid-band: #e3262f;
+  --lid-text: #fff1cc;
+  --lid-band-text: #fffaf0;
+}
+
+/* Nordic: Scandinavian calm. Birch white, fjord slate and oiled oak, with one clean serif. */
+[data-style="nordic"] {
+  color-scheme: light;
+  --background: #f4f1ec;
+  --foreground: #1e2428;
+  --card: #fbfaf7;
+  --card-foreground: #1e2428;
+  --popover: #fbfaf7;
+  --popover-foreground: #1e2428;
+  --primary: #2f4a5a;
+  --primary-foreground: #fbfaf7;
+  --secondary: #e9e5dd;
+  --secondary-foreground: #1e2428;
+  --muted: #ece8e0;
+  --muted-foreground: #5f676b;
+  --accent: #b08a5a;
+  --accent-foreground: #fbfaf7;
+  --destructive: #e5484d;
+  --border: #d8d2c6;
+  --input: #bdb6a8;
+  --ring: #2f4a5a;
+  --radius: 8px;
+
+  --ff-display: "DM Serif Display", Georgia, serif;
+  --ff-body: "Inter", system-ui, sans-serif;
+  --ff-label: "Inter", system-ui, sans-serif;
+  --display-case: none;
+  --display-tracking: -0.01em;
+  --display-weight: 400;
+  --display-leading: 1.02;
+  --label-case: uppercase;
+  --label-tracking: 0.12em;
+  --label-weight: 600;
+  --body-size: 16px;
+  --shadow: 0 1px 2px #1e242814, 0 12px 32px -20px #1e242840;
+  --grain: 0;
+
+  --lid-bg: #2f4a5a;
+  --lid-ink: #243946;
+  --lid-line: #f4f1ec;
+  --lid-sun: #b08a5a;
+  --lid-band: #b08a5a;
+  --lid-text: #f4f1ec;
+  --lid-band-text: #1e2428;
+}
+
+/* Woodcut: A medieval print. Rag paper, thick black ink and a single red block, with chunky carved letters. */
+[data-style="woodcut"] {
+  color-scheme: light;
+  --background: #e9dfc9;
+  --foreground: #1a1410;
+  --card: #f1e9d6;
+  --card-foreground: #1a1410;
+  --popover: #f1e9d6;
+  --popover-foreground: #1a1410;
+  --primary: #a2341e;
+  --primary-foreground: #f1e9d6;
+  --secondary: #ddd0b3;
+  --secondary-foreground: #1a1410;
+  --muted: #e2d6bb;
+  --muted-foreground: #5b4d3c;
+  --accent: #1a1410;
+  --accent-foreground: #e9dfc9;
+  --destructive: #e5484d;
+  --border: #1a1410;
+  --input: #1a1410;
+  --ring: #a2341e;
+  --radius: 0px;
+
+  --ff-display: "Rye", Georgia, serif;
+  --ff-body: "Old Standard TT", Georgia, serif;
+  --ff-label: "Old Standard TT", Georgia, serif;
+  --display-case: uppercase;
+  --display-tracking: 0.02em;
+  --display-weight: 400;
+  --display-leading: 1;
+  --label-case: uppercase;
+  --label-tracking: 0.14em;
+  --label-weight: 700;
+  --body-size: 17px;
+  --shadow: 0 0 0 2px #1a1410;
+  --grain: 0.2;
+
+  --lid-bg: #1a1410;
+  --lid-ink: #000000;
+  --lid-line: #e9dfc9;
+  --lid-sun: #a2341e;
+  --lid-band: #a2341e;
+  --lid-text: #e9dfc9;
+  --lid-band-text: #f1e9d6;
+}
