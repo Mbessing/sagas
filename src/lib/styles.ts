@@ -1,4 +1,4 @@
-export type StyleId = "raw" | "tome" | "dragon" | "dungeon" | "grove" | "tavern" | "astral" | "illuminated" | "heroic" | "module" | "runestone" | "gilded" | "chart" | "neon" | "brutal" | "grimdark" | "pulp" | "nordic" | "woodcut" | "herald" | "vanguard";
+export type StyleId = "raw" | "tome" | "dragon" | "dungeon" | "grove" | "tavern" | "astral" | "illuminated" | "heroic" | "module" | "runestone" | "gilded" | "chart" | "neon" | "brutal" | "grimdark" | "pulp" | "nordic" | "woodcut" | "herald" | "vanguard" | "fimbul" | "longship" | "codex" | "jarl";
 
 export type SagaStyle = {
   id: StyleId;
@@ -159,6 +159,34 @@ export const STYLES: SagaStyle[] = [
     name: "Vanguard",
     summary: "Bold and modern. White, black and crimson with tall condensed headlines, like a game box from today.",
     fonts: { display: "Barlow Condensed", body: "Inter", label: "Barlow Condensed" },
+  },
+  {
+    id: "fimbul",
+    swatch: ["#0c1620", "#6cb8d8", "#c9e4f0"],
+    name: "Fimbulwinter",
+    summary: "The long northern winter. Night-blue ice, frost white and glacier blue, with carved capitals.",
+    fonts: { display: "Almendra SC", body: "Spectral", label: "Almendra SC" },
+  },
+  {
+    id: "longship",
+    swatch: ["#1b1410", "#b8322a", "#e2cfa6"],
+    name: "Longship",
+    summary: "Tarred oak and a striped sail. Dark wood, sailcloth cream and raider red.",
+    fonts: { display: "New Rocker", body: "Alegreya", label: "Alegreya Sans SC" },
+  },
+  {
+    id: "codex",
+    swatch: ["#ece0c4", "#8e2a1a", "#3d5a44"],
+    name: "Codex Regius",
+    summary: "An Icelandic saga manuscript. Calfskin vellum, brown ink, red rubrics and moss green.",
+    fonts: { display: "MedievalSharp", body: "EB Garamond", label: "MedievalSharp" },
+  },
+  {
+    id: "jarl",
+    swatch: ["#0f0e0c", "#c99a3e", "#9c3022"],
+    name: "Jarl",
+    summary: "A chieftain's hall. Black iron, burnished gold and ember red, with angular rune-like letters.",
+    fonts: { display: "Metamorphous", body: "Karla", label: "Metamorphous" },
   },
 ];
 
