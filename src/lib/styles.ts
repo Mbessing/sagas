@@ -1,4 +1,4 @@
-export type StyleId = "raw" | "tome" | "dragon" | "dungeon" | "grove" | "tavern" | "astral" | "illuminated" | "heroic" | "module" | "runestone" | "gilded" | "chart" | "neon" | "brutal" | "grimdark" | "pulp" | "nordic" | "woodcut";
+export type StyleId = "raw" | "tome" | "dragon" | "dungeon" | "grove" | "tavern" | "astral" | "illuminated" | "heroic" | "module" | "runestone" | "gilded" | "chart" | "neon" | "brutal" | "grimdark" | "pulp" | "nordic" | "woodcut" | "herald" | "vanguard";
 
 export type SagaStyle = {
   id: StyleId;
@@ -145,6 +145,20 @@ export const STYLES: SagaStyle[] = [
     name: "Woodcut",
     summary: "A medieval print. Rag paper, thick black ink and a single red block, with chunky carved letters.",
     fonts: { display: "Rye", body: "Old Standard TT", label: "Old Standard TT" },
+  },
+  {
+    id: "herald",
+    swatch: ["#ffffff", "#c8102e", "#111111"],
+    name: "Herald",
+    summary: "Modern and clean, still a quest. White, black and one crimson, with sharp Roman capitals over a clean sans.",
+    fonts: { display: "Marcellus", body: "Manrope", label: "Manrope" },
+  },
+  {
+    id: "vanguard",
+    swatch: ["#ffffff", "#c8102e", "#111111"],
+    name: "Vanguard",
+    summary: "Bold and modern. White, black and crimson with tall condensed headlines, like a game box from today.",
+    fonts: { display: "Barlow Condensed", body: "Inter", label: "Barlow Condensed" },
   },
 ];
 
