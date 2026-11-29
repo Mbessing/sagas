@@ -886,3 +886,95 @@
   --lid-text: #e9dfc9;
   --lid-band-text: #f1e9d6;
 }
+
+/* Herald: Modern and clean, still a quest. White, black and one crimson, with sharp Roman capitals over a clean sans. */
+[data-style="herald"] {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #111111;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --primary: #c8102e;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f1ef;
+  --secondary-foreground: #111111;
+  --muted: #f5f4f2;
+  --muted-foreground: #5c5c5c;
+  --accent: #111111;
+  --accent-foreground: #ffffff;
+  --destructive: #c8102e;
+  --border: #e3e1de;
+  --input: #c9c6c1;
+  --ring: #c8102e;
+  --radius: 4px;
+
+  --ff-display: "Marcellus", "Cinzel", Georgia, serif;
+  --ff-body: "Manrope", system-ui, sans-serif;
+  --ff-label: "Manrope", system-ui, sans-serif;
+  --display-case: uppercase;
+  --display-tracking: 0.04em;
+  --display-weight: 400;
+  --display-leading: 1.05;
+  --label-case: uppercase;
+  --label-tracking: 0.14em;
+  --label-weight: 600;
+  --body-size: 16px;
+  --shadow: 0 0 0 1px var(--border), 0 12px 28px -20px #11111133;
+  --grain: 0;
+
+  --lid-bg: #111111;
+  --lid-ink: #000000;
+  --lid-line: #ffffff;
+  --lid-sun: #c8102e;
+  --lid-band: #c8102e;
+  --lid-text: #ffffff;
+  --lid-band-text: #ffffff;
+}
+
+/* Vanguard: Bold and modern. White, black and crimson with tall condensed headlines, like a game box from today. */
+[data-style="vanguard"] {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #111111;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --primary: #c8102e;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f1ef;
+  --secondary-foreground: #111111;
+  --muted: #f5f4f2;
+  --muted-foreground: #5c5c5c;
+  --accent: #111111;
+  --accent-foreground: #ffffff;
+  --destructive: #c8102e;
+  --border: #e3e1de;
+  --input: #c9c6c1;
+  --ring: #c8102e;
+  --radius: 2px;
+
+  --ff-display: "Barlow Condensed", system-ui, sans-serif;
+  --ff-body: "Inter", system-ui, sans-serif;
+  --ff-label: "Barlow Condensed", system-ui, sans-serif;
+  --display-case: uppercase;
+  --display-tracking: 0.01em;
+  --display-weight: 700;
+  --display-leading: 0.95;
+  --label-case: uppercase;
+  --label-tracking: 0.1em;
+  --label-weight: 600;
+  --body-size: 16px;
+  --shadow: 0 0 0 1px var(--border), 0 12px 28px -20px #11111133;
+  --grain: 0;
+
+  --lid-bg: #111111;
+  --lid-ink: #000000;
+  --lid-line: #ffffff;
+  --lid-sun: #c8102e;
+  --lid-band: #c8102e;
+  --lid-text: #ffffff;
+  --lid-band-text: #ffffff;
+}
