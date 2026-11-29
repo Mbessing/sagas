@@ -148,3 +148,14 @@
   -webkit-mask-size: 360px 360px;
   mask-size: 360px 360px;
 }
+
+/* Nordic styles swap the fantasy doodles for carved runes and knots. */
+[data-style="fimbul"] .doodles::before,
+[data-style="longship"] .doodles::before,
+[data-style="codex"] .doodles::before,
+[data-style="jarl"] .doodles::before,
+[data-style="runestone"] .doodles::before {
+  -webkit-mask-image: url("/textures/runes.svg");
+  mask-image: url("/textures/runes.svg");
+  opacity: 0.05;
+}
