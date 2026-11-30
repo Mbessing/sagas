@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SITE } from "@/lib/site";
-import { CartButton } from "./cart";
 import { MobileMenu } from "./mobile-menu";
 import { NAV } from "@/lib/nav";
 
@@ -30,7 +29,6 @@ export function SiteHeader() {
             ))}
           </nav>
           <div className="flex items-center gap-1">
-            <CartButton />
             <MobileMenu />
           </div>
         </div>

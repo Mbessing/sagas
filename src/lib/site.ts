@@ -5,6 +5,8 @@ export const SITE = {
   /** Set to the Kickstarter pre-launch page once it exists; buttons appear automatically. */
   kickstarterUrl: null as string | null,
   launchLabel: "Kickstarter launching soon",
+  /** Main call to action until the campaign is live. */
+  notifyCta: "Notify me on Kickstarter",
   /** No "D&D" here: it is a trademark, and the blackletter & reads badly. */
   headline: "Ready-to-play one-shots.",
   /** Contact shown on the privacy page. Add a real address before sharing the site. */
@@ -22,7 +24,7 @@ export const SITE = {
  */
 export const PROOF = {
   sample: true,
-  rating: { score: 4.8, count: 127, label: "tables" } as null | { score: number; count: number; label: string; url?: string },
+  rating: null as null | { score: number; count: number; label: string; url?: string },
   listSize: null as null | number,
 };
 
@@ -32,3 +34,6 @@ export const FREE_SAMPLE = {
   title: "Read the first scene free",
   body: "The opening scene of Day Zero and one ready-to-play survivor, as a printable PDF. Run it tonight and see if Sagas is for your table.",
 };
+
+/** Where "Notify me on Kickstarter" goes: the pre-launch page once it exists, otherwise the email signup. */
+export const notifyHref = SITE.kickstarterUrl ?? "/#signup";

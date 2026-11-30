@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { Button } from "./ui/button";
 import { NAV } from "@/lib/nav";
+import { SITE, notifyHref } from "@/lib/site";
 import { STYLES } from "@/lib/styles";
 import { useSagaStyle } from "./style-provider";
 
@@ -80,7 +81,7 @@ export function MobileMenu() {
           </div>
           <div className="gutter pb-8" style={{ paddingBottom: "max(2rem, env(safe-area-inset-bottom, 0px))" }}>
             <Button asChild size="lg" className="w-full">
-              <Link href="/#signup" onClick={close}>Get launch news</Link>
+              <Link href={notifyHref} onClick={close}>{SITE.notifyCta}</Link>
             </Button>
           </div>
         </div>,

@@ -1,21 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { Check, Package, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { Check, Package, ShieldCheck, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type Edition, type Product } from "@/lib/products";
-import { useCart } from "./cart";
+import { SITE } from "@/lib/site";
 import { useCurrency } from "./price";
 import { SignupForm } from "./signup-form";
 
 export function BuyBox({ product, initialEdition }: { product: Product; initialEdition?: string }) {
   const start = product.editions.find((e) => e.id === initialEdition) ?? product.editions[0];
   const [edition, setEdition] = React.useState<Edition>(start);
-  const [reserving, setReserving] = React.useState(false);
   const boxRef = React.useRef<HTMLDivElement>(null);
   const { format: formatPrice } = useCurrency();
-  const { add } = useCart();
 
   // Lift the floating style switcher above the sticky buy bar on this page.
   React.useEffect(() => {
@@ -65,15 +63,10 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
         </ul>
 
         <div className="surface flex flex-col gap-3 p-4">
-          {reserving ? (
-            <SignupForm source="product" edition={edition.id} cta="Reserve my price" note={`We'll email your ${formatPrice(price)} early-bird link on launch day. No payment now.`} />
+          {SITE.kickstarterUrl ? (
+            <Button asChild size="lg"><a href={SITE.kickstarterUrl} target="_blank" rel="noopener">{SITE.notifyCta}</a></Button>
           ) : (
-            <>
-              <Button size="lg" onClick={() => add(product.handle, edition.id)}><ShoppingBag /> Add to basket · {formatPrice(price)}</Button>
-              <button type="button" onClick={() => setReserving(true)} className="text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-                Or reserve the early-bird price by email. No payment now.
-              </button>
-            </>
+            <SignupForm source="product" edition={edition.id} cta={SITE.notifyCta} note={`Early bird ${formatPrice(price)} on Kickstarter. One email when it opens. No payment now.`} />
           )}
         </div>
 
@@ -94,11 +87,11 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
         }}
       >
         <div className="min-w-0">
-          <p className="label truncate">{edition.name}</p>
+          <p className="label truncate">Early bird · {edition.name}</p>
           <p className="display text-xl tabular-nums">{formatPrice(price)}</p>
         </div>
-        <Button onClick={() => add(product.handle, edition.id)}>
-          <ShoppingBag /> Add to basket
+        <Button asChild>
+          <a href={SITE.kickstarterUrl ?? "#buy"}>Notify me</a>
         </Button>
       </div>
     </>
