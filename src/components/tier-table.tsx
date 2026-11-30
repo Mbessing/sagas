@@ -16,7 +16,7 @@ const ICONS: LucideIcon[] = [BookOpen, Users, Earth, Grid3x3, Coins, Music, Map,
 /** Kickstarter tiers: the same adventure as a download, a box, or a collector's box. Prices in DKK incl. VAT. */
 const TIERS = [
   { id: "digital", name: "Digital", price: 199, earlyBird: 149, desc: "Print it or play it online.", slot: null },
-  { id: "core", name: "Core", price: 549, earlyBird: 449, desc: "Unbox it, play it tonight.", slot: "boxCore" },
+  { id: "core", name: "Core", price: 549, earlyBird: 449, desc: "Everything for one epic night.", slot: "boxCore" },
   { id: "collectors", name: "Collector's", price: 1199, earlyBird: 999, desc: "A shelf piece worth showing off.", slot: "boxCollectors" },
 ] as const satisfies readonly { id: string; name: string; price: number; earlyBird: number; desc: string; slot: SlotName | null }[];
 
@@ -32,15 +32,15 @@ const LOOK = [
 
 
 const ROWS: [string, string, string, string][] = [
-  ["DM's manual", "DM manual, digital", "DM manual, softcover", "DM manual, hardcover"],
+  ["DM's manual", "1× DM manual, digital", "1× DM manual, softcover", "1× DM manual, hardcover"],
   ["Characters: pre-made, ready to play", "6× A5 character sheets, printable", "6× A5 character sheets, paper", "6× A5 character sheets, paper"],
   ["World map: the setting at a glance", "1× A2 world map, printable", "1× A2 world map, heavy paper", "1× A2 world map, cloth"],
   ["Battle maps: gridded maps for combat", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, linen board"],
   ["Tokens", "Tokens, printable", "Tokens, punch-out card", "Metal heroes + punch-out monsters"],
   ["Music: composed by pro musicians for each scene", "Original soundtrack, streamed online", "Original soundtrack, streamed online", "Original soundtrack, streamed online"],
-  ["DM screen", "No DM screen", "3-panel DM screen, sturdy card", "4-panel DM screen, foil-stamped"],
+  ["DM screen", "No DM screen", "1× 3-panel DM screen, sturdy card", "1× 4-panel DM screen, foil-stamped"],
   ["Dice", "No dice", "7× themed dice, acrylic", "7× themed dice, engraved resin"],
-  ["Dice bag", "No dice bag", "Dice bag, drawstring", "Dice bag, velvet"],
+  ["Dice bag", "No dice bag", "1× dice bag, drawstring", "1× dice bag, velvet"],
   ["Box", "No box", "Illustrated card box", "Collectible book-style box"],
   ["Bonus", "No bonus", "No bonus", "3D-print files of the heroes"],
 ];
