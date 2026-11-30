@@ -50,7 +50,6 @@ export const IMAGES = {
   hostRefill: slot("host-refill.jpg", 1200, 900, "Host refill pack of hero sheets and handouts"),
   /** Tier table thumbnails, square. Until set, a marked placeholder shows. */
   boxCore: slot("box-core.jpg", 800, 800, "The Core box: a full-art mailer box"),
-  boxDeluxe: slot("box-deluxe.jpg", 800, 800, "The Deluxe box: a rigid lid-and-base box"),
   boxCollectors: slot("box-collectors.jpg", 800, 800, "The Collector's box: a magnetic book box"),
   social: slot("social.jpg", 1200, 630, "Sagas: a whole adventure in one box"),
 } satisfies Record<string, Slot>;

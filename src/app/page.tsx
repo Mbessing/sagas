@@ -52,7 +52,7 @@ export default function Home() {
                   <a href="#whats-in-the-box">See what&apos;s in the box</a>
                 </Button>
               </div>
-              <p className="label order-6 text-xs text-muted-foreground">From <Price dkk={499} className="text-foreground" /> on Kickstarter</p>
+              <p className="label order-6 text-xs text-muted-foreground">Boxed from <Price dkk={449} className="text-foreground" /> on Kickstarter</p>
               <div className="order-7"><HeroProof /></div>
             </div>
             <div className="order-3 mx-auto w-full max-w-[620px] md:order-none">
@@ -81,7 +81,7 @@ export default function Home() {
           <div className="shell flex flex-col gap-5 py-10 md:gap-6 md:py-10">
             <div className="flex flex-col gap-3">
               <AccentTitle title="What's in the box." />
-              <p className="max-w-3xl text-muted-foreground">Same adventure in every box. Each tier makes the ten parts finer. <span className="text-foreground">Early-bird prices.</span></p>
+              <p className="max-w-3xl text-muted-foreground">Same adventure in every tier. Download it, or get it boxed. <span className="text-foreground">Early-bird prices.</span></p>
             </div>
             <TierTable />
           </div>

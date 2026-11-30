@@ -8,43 +8,58 @@ import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { type SlotName } from "@/lib/images";
 import { SlotImage, hasImage } from "./slot-image";
-import { Backpack, BookOpen, Coins, Columns3, Dices, Grid3x3, Layers, Map, Package, Users, type LucideIcon } from "lucide-react";
+import { Backpack, BookOpen, Coins, Columns3, Dices, Download, Grid3x3, Layers, Map, Music, Package, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
-const ICONS: LucideIcon[] = [Package, BookOpen, Columns3, Map, Grid3x3, Coins, Users, Dices, Backpack, Layers];
+const ICONS: LucideIcon[] = [Package, BookOpen, Columns3, Map, Grid3x3, Coins, Users, Dices, Backpack, Layers, Music];
 
-/** Box tiers for the Kickstarter. Same parts in every box; each tier makes them finer. Prices in DKK incl. VAT. */
+/** Kickstarter tiers: the same adventure as a download, a box, or a collector's box. Prices in DKK incl. VAT. */
 const TIERS = [
-  { id: "core", name: "Core", price: 599, earlyBird: 499, desc: "Unbox it, play it tonight.", slot: "boxCore" },
-  { id: "deluxe", name: "Deluxe", price: 899, earlyBird: 799, desc: "Built for your regular group.", slot: "boxDeluxe" },
-  { id: "collectors", name: "Collector's", price: 1399, earlyBird: 1199, desc: "A shelf piece worth showing off.", slot: "boxCollectors" },
-] as const satisfies readonly { id: string; name: string; price: number; earlyBird: number; desc: string; slot: SlotName }[];
+  { id: "digital", name: "Digital", price: 199, earlyBird: 149, desc: "Print it or play it on a VTT.", slot: null },
+  { id: "core", name: "Core", price: 549, earlyBird: 449, desc: "Unbox it, play it tonight.", slot: "boxCore" },
+  { id: "collectors", name: "Collector's", price: 1199, earlyBird: 999, desc: "A shelf piece worth showing off.", slot: "boxCollectors" },
+] as const satisfies readonly { id: string; name: string; price: number; earlyBird: number; desc: string; slot: SlotName | null }[];
 
 /** The tier we point most people to. */
 const PICK = 1;
 
-/** Each tier is a filled card on top (grey, red, bone) with a faint matching tint down its column. */
+/** Digital is a light outlined card; Core is the red one; Collector's is bone. Each column gets a faint matching tint. */
 const LOOK = [
-  { head: "bg-muted text-foreground", cell: "bg-muted/40", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
+  { head: "border-b-2 border-dashed border-foreground/25 text-foreground", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
   { head: "bg-primary text-primary-foreground", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground" },
   { head: "bg-foreground/85 text-background", cell: "bg-foreground/[0.06]", btn: "border-foreground bg-foreground text-background" },
 ];
 
+
 const ROWS: [string, string, string, string][] = [
-  ["Box", "Full-art mailer box", "Lid-and-base box", "Magnetic book box"],
-  ["DM's manual", "48-page full-colour manual", "64-page softcover manual", "64-page hardcover manual"],
-  ["DM screen", "3-panel DM screen", "4-panel linen DM screen", "4-panel foil DM screen"],
-  ["Region map", "Fold-out region map", "Heavyweight region map", "Cloth region map"],
-  ["3 battle maps", "3 fold-out battle maps", "3 folding board battle maps", "3 linen board battle maps"],
-  ["Tokens", "Punch-out tokens", "Tokens with stands", "Acrylic hero tokens"],
-  ["6 characters", "6 full-colour character sheets", "6 thick character sheets", "6 character boards"],
-  ["Dice", "Branded dice set", "Marbled dice", "Resin dice"],
-  ["Dice bag", "Drawstring dice bag", "Cotton dice bag", "Velvet dice bag"],
-  ["Insert", "Fitted card insert", "Insert with dice well", "Moulded tray insert"],
+  ["Box", "Instant download", "Full-art mailer box", "Magnetic book box"],
+  ["DM's manual", "64-page PDF manual", "64-page full-colour manual", "64-page hardcover manual"],
+  ["DM screen", "Printable DM screen", "3-panel DM screen", "4-panel foil DM screen"],
+  ["Region map", "Printable region map", "Fold-out region map", "Cloth region map"],
+  ["3 battle maps", "3 printable + VTT battle maps", "3 fold-out battle maps", "3 linen board battle maps"],
+  ["Tokens", "Printable + VTT tokens", "Punch-out tokens", "Acrylic hero tokens"],
+  ["6 characters", "6 PDF character sheets", "6 full-colour character sheets", "6 character boards"],
+  ["Dice", "Use your own dice", "Branded dice set", "Resin dice"],
+  ["Dice bag", "No dice bag", "Drawstring dice bag", "Velvet dice bag"],
+  ["Insert", "No insert", "Fitted card insert", "Moulded tray insert"],
+  ["Soundtrack", "Soundtrack playlist", "Soundtrack playlist", "Soundtrack playlist"],
 ];
 
+/** A cell value; parts a tier lacks are dimmed and read as "not included". */
+function Value({ v }: { v: string }) {
+  if (v.startsWith("No ")) return <span className="opacity-40">{v}</span>;
+  return <span>{v}</span>;
+}
+
 /** Square box photo; until one is set, a hatched tile marked as a placeholder. */
-function BoxThumb({ slot, label }: { slot: SlotName; label: string }) {
+function BoxThumb({ slot, label }: { slot: SlotName | null; label: string }) {
+  if (!slot) {
+    return (
+      <div className="grid size-[4.5rem] shrink-0 place-items-center border-2 border-dashed border-current/30" aria-hidden>
+        <Download className="size-7 opacity-70" strokeWidth={1.5} />
+      </div>
+    );
+  }
   if (hasImage(slot)) return <SlotImage slot={slot} sizes="80px" className="size-[4.5rem] shrink-0 rounded-none" />;
   return (
     <div
@@ -98,7 +113,7 @@ export function TierTable() {
     <div className="flex flex-col gap-3">
       {/* Phones */}
       <div className="flex flex-col gap-3 md:hidden">
-        <div role="tablist" aria-label="Box tier" className="grid grid-cols-3 border-2 border-foreground bg-background">
+        <div role="tablist" aria-label="Tier" className="grid grid-cols-3 border-2 border-foreground bg-background">
           {TIERS.map((t, i) => (
             <button
               key={t.name}
@@ -120,7 +135,7 @@ export function TierTable() {
                 <dt className="sr-only">{row[0]}</dt>
                 <dd className="flex items-center gap-3 text-sm">
                   {React.createElement(ICONS[r], { className: "size-4 shrink-0 text-muted-foreground", strokeWidth: 1.5, "aria-hidden": true })}
-                  {row[active + 1]}
+                  <Value v={row[active + 1]} />
                 </dd>
               </div>
             ))}
@@ -132,7 +147,7 @@ export function TierTable() {
       </div>
 
       {/* Laptop and up: three cards side by side. Subgrid keeps every part on the same line across cards. */}
-      <div className="hidden grid-cols-[2.5rem_repeat(3,1fr)] grid-rows-[repeat(12,auto)] gap-x-3 md:grid lg:-ml-[3.25rem]">
+      <div className="hidden grid-cols-[2.5rem_repeat(3,1fr)] gap-x-3 md:grid lg:-ml-[3.25rem]" style={{ gridTemplateRows: `repeat(${ROWS.length + 2}, auto)` }}>
         {/* Icon rail: only beside the part rows, not the coloured headers. */}
         {ROWS.map((row, r) => {
           const Icon = ICONS[r];
@@ -145,12 +160,12 @@ export function TierTable() {
           );
         })}
         {TIERS.map((t, i) => (
-          <section key={t.id} aria-label={`${t.name} box`} style={{ gridColumn: i + 2 }} className="row-span-12 row-start-1 grid grid-rows-subgrid bg-card">
+          <section key={t.id} aria-label={`${t.name} tier`} style={{ gridColumn: i + 2, gridRow: `1 / span ${ROWS.length + 2}` }} className="grid grid-rows-subgrid bg-card">
             <TierCard i={i} />
             {ROWS.map((row, r) => (
               <div key={row[0]} className={cn("flex flex-col justify-center px-5 py-2", LOOK[i].cell, r > 0 && "border-t")}>
                 <span className="sr-only">{row[0]}: </span>
-                <span>{row[i + 1]}</span>
+                <Value v={row[i + 1]} />
               </div>
             ))}
             <div className={cn("border-t px-5 py-3", LOOK[i].cell)}>

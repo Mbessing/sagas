@@ -23,7 +23,7 @@ type Props = {
   className?: string;
 };
 
-const TIER_NAMES: Record<string, string> = { core: "Core", deluxe: "Deluxe", collectors: "Collector's" };
+const TIER_NAMES: Record<string, string> = { digital: "Digital", core: "Core box", collectors: "Collector's box" };
 
 export function SignupForm({ source, edition: editionProp, cta = "Get the early-bird price", note = "One email when the Kickstarter opens. Unsubscribe any time.", variant = "default", compact, className }: Props) {
   const inverse = variant === "inverse";
@@ -75,7 +75,7 @@ export function SignupForm({ source, edition: editionProp, cta = "Get the early-
   return (
     <form noValidate onSubmit={onSubmit} className={cn("flex w-full flex-col gap-2", className)}>
       {!editionProp && picked && TIER_NAMES[picked] && (
-        <p className="label text-xs">Your pick: {TIER_NAMES[picked]} box</p>
+        <p className="label text-xs">Your pick: {TIER_NAMES[picked]}</p>
       )}
       <Label htmlFor={`${id}-email`} className={compact || inverse ? "sr-only" : undefined}>Email</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
