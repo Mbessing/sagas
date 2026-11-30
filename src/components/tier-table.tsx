@@ -33,13 +33,13 @@ const LOOK = [
 
 const ROWS: [string, string, string, string][] = [
   ["Box", "Instant download", "Full-art mailer box", "Magnetic book box"],
-  ["DM's manual", "64-page PDF manual", "64-page full-colour manual", "64-page hardcover manual"],
+  ["DM's manual", "64-page digital manual", "64-page full-colour manual", "64-page hardcover manual"],
   ["DM screen", "Printable DM screen", "3-panel DM screen", "4-panel foil DM screen"],
   ["Region map", "Printable region map", "Fold-out region map", "Cloth region map"],
-  ["3 battle maps", "3 printable + VTT battle maps", "3 fold-out battle maps", "3 linen board battle maps"],
+  ["Battle maps", "3× printable + VTT battle maps", "3× fold-out battle maps", "3× linen board battle maps"],
   ["Tokens", "Printable + VTT tokens", "Punch-out tokens", "Acrylic hero tokens"],
-  ["6 characters", "6 PDF character sheets", "6 full-colour character sheets", "6 character boards"],
-  ["Dice", "Use your own dice", "Branded dice set", "Resin dice"],
+  ["Characters", "6× printable character sheets", "6× full-colour character sheets", "6× character boards"],
+  ["Dice", "No dice", "7× branded dice", "7× resin dice"],
   ["Dice bag", "No dice bag", "Drawstring dice bag", "Velvet dice bag"],
   ["Insert", "No insert", "Fitted card insert", "Moulded tray insert"],
   ["Soundtrack", "Soundtrack playlist", "Soundtrack playlist", "Soundtrack playlist"],
@@ -48,6 +48,8 @@ const ROWS: [string, string, string, string][] = [
 /** A cell value; parts a tier lacks are dimmed and read as "not included". */
 function Value({ v }: { v: string }) {
   if (v.startsWith("No ")) return <span className="opacity-40">{v}</span>;
+  const m = v.match(/^(\d+)× (.*)$/);
+  if (m) return <span><span className="mr-1.5 font-semibold tabular-nums text-primary">{m[1]}×</span>{m[2]}</span>;
   return <span>{v}</span>;
 }
 

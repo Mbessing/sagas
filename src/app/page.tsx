@@ -34,10 +34,10 @@ export default function Home() {
               style={{ background: "linear-gradient(to bottom, transparent 70%, var(--background)), radial-gradient(circle at 76% 48%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 52%), radial-gradient(circle at 10% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%)" }}
             />
           )}
-          <div className="shell grid items-center gap-5 pt-7 pb-12 md:grid-cols-2 md:gap-10 md:pt-20 md:pb-24">
+          <div className="shell grid items-center gap-5 pt-7 pb-12 md:grid-cols-2 md:gap-10 md:pt-10 md:pb-10">
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
-              <h1 className="display order-2 text-[2.6rem] leading-[1.05] sm:text-7xl">
+              <h1 className="display order-2 text-[2.6rem] leading-[1.05] sm:text-6xl xl:text-7xl">
                 {/* Blackletter ampersands are hard to read, so "&" uses the body face */}
                 {SITE.headline.split("&").map((part, i) => (
                   <span key={i}>{i > 0 && <span className="align-[0.05em] font-sans text-[0.8em] font-semibold">&amp;</span>}{part}</span>
@@ -65,7 +65,7 @@ export default function Home() {
         {/* Section rhythm (see /design-system#sections): hero is the only gradient,
             then base and raised alternate with no rules between them; only the signup band uses the accent. */}
         <div className="gutter">
-          <div className="shell pt-8 md:pt-10"><UspRow /></div>
+          <div className="shell pt-8 md:pt-0"><UspRow /></div>
         </div>
 
         {/* The one-shots */}
