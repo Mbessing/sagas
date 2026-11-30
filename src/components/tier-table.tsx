@@ -11,7 +11,7 @@ import { SlotImage, hasImage } from "./slot-image";
 import { Backpack, BookOpen, Coins, Columns3, Dices, Download, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
-const ICONS: LucideIcon[] = [BookOpen, Users, Grid3x3, Coins, Music, Map, Columns3, Dices, Backpack, Package, Sparkles];
+const ICONS: LucideIcon[] = [BookOpen, Users, Map, Grid3x3, Coins, Music, Columns3, Dices, Backpack, Package, Sparkles];
 
 /** Kickstarter tiers: the same adventure as a download, a box, or a collector's box. Prices in DKK incl. VAT. */
 const TIERS = [
@@ -34,10 +34,10 @@ const LOOK = [
 const ROWS: [string, string, string, string][] = [
   ["DM's manual", "Digital DM manual", "Full-colour DM manual", "Hardcover DM manual"],
   ["Heroes: ready to play", "6× printable ready-made heroes", "6× ready-made A5 hero sheets", "6× ready-made A5 hero boards"],
-  ["Battle maps: gridded maps for combat", "3× printable gridded battle maps", "3× A2 gridded battle maps", "3× A2 gridded board battle maps"],
+  ["World map: the setting at a glance", "Printable A2 world map", "A2 paper world map", "A2 cloth world map"],
+  ["Battle maps: gridded maps for combat", "3× A2 gridded maps, printable", "3× A2 gridded maps, heavy paper", "3× A2 gridded maps, linen board"],
   ["Tokens", "Printable tokens", "Punch-out tokens", "Metal heroes + punch-out monsters"],
   ["Soundtrack", "Original music by pro musicians", "Original music by pro musicians", "Original music by pro musicians"],
-  ["World map: the setting at a glance", "Printable A2 world map", "A2 paper world map", "A2 cloth world map"],
   ["DM screen", "No DM screen", "3-panel DM screen", "4-panel foil DM screen"],
   ["Dice", "No dice", "7× themed acrylic dice", "7× themed engraved resin dice"],
   ["Dice bag", "No dice bag", "Drawstring dice bag", "Velvet dice bag"],
