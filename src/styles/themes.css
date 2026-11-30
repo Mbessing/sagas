@@ -1164,9 +1164,9 @@
   --lid-band-text: #ebe3cf;
 }
 
-/* Vanguard Gothic: Vanguard exactly, with a clean blackletter wordmark. */
+/* Vanguard Gothic: Vanguard exactly, with a classic fantasy wordmark. */
 [data-style="vanguardgothic"] {
-  --ff-logo: "Grenze Gotisch", "UnifrakturCook", Georgia, serif;
+  --ff-logo: "Cinzel Decorative", "Cinzel", Georgia, serif;
   --logo-case: none;
   --logo-tracking: 0;
   --logo-weight: 700;

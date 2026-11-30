@@ -164,7 +164,7 @@ export const STYLES: SagaStyle[] = [
     id: "vanguardgothic",
     swatch: ["#ffffff", "#c8102e", "#111111"],
     name: "Vanguard Gothic",
-    summary: "Vanguard with a saga mark. The same white, black and crimson and tall condensed headlines, signed with a clean blackletter wordmark.",
+    summary: "Vanguard with a saga mark. The same white, black and crimson and tall condensed headlines, signed with a classic fantasy wordmark.",
     fonts: { display: "Barlow Condensed", body: "Inter", label: "Barlow Condensed" },
   },
   {
