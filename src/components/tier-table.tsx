@@ -9,9 +9,9 @@ import { setTierPick } from "@/lib/tier-pick";
 
 /** Box tiers for the Kickstarter. Same parts in every box; each tier makes them finer. Prices in DKK incl. VAT. */
 const TIERS = [
-  { id: "core", name: "Core", price: 599, earlyBird: 499 },
-  { id: "deluxe", name: "Deluxe", price: 899, earlyBird: 799 },
-  { id: "collectors", name: "Collector's", price: 1399, earlyBird: 1199 },
+  { id: "core", name: "Core", price: 599, earlyBird: 499, desc: "Everything you need to run the night. Simple and ready to play." },
+  { id: "deluxe", name: "Deluxe", price: 899, earlyBird: 799, desc: "Sturdier pieces for groups who play again and again." },
+  { id: "collectors", name: "Collector's", price: 1399, earlyBird: 1199, desc: "The finest version of every part, made to keep on the shelf." },
 ] as const;
 
 /** The tier we point most people to. */
@@ -41,20 +41,22 @@ function PickTab({ className }: { className?: string }) {
   return <span className={cn("label absolute top-0 bg-primary px-2.5 py-1 text-[0.6rem] text-primary-foreground", className)}>Our pick</span>;
 }
 
-/** Strict three rows, left-aligned, same spacing in every tier: name / price + saving / button. */
-function TierHead({ i }: { i: number }) {
+function TierPrice({ i }: { i: number }) {
   const t = TIERS[i];
   return (
-    <div className="grid grid-rows-[auto_auto_auto] gap-4 text-left">
-      <span className="display text-2xl leading-none">{t.name}</span>
-      <div className="flex flex-col gap-1">
-        <span className="display text-4xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
-        <span className="text-xs opacity-70">Early bird, save <Saving from={t.price} to={t.earlyBird} /></span>
-      </div>
-      <Button asChild className={cn("h-12 w-full border-2", LOOK[i].btn)}>
-        <a href={notifyHref} onClick={() => setTierPick(t.id)}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Get the early bird"}</a>
-      </Button>
+    <div className="flex flex-col gap-1">
+      <span className="display text-4xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
+      <span className="text-xs opacity-70">Early bird, save <Saving from={t.price} to={t.earlyBird} /></span>
     </div>
+  );
+}
+
+function TierButton({ i }: { i: number }) {
+  const t = TIERS[i];
+  return (
+    <Button asChild className={cn("h-12 w-full border-2", LOOK[i].btn)}>
+      <a href={notifyHref} onClick={() => setTierPick(t.id)}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Get the early bird"}</a>
+    </Button>
   );
 }
 
@@ -64,7 +66,7 @@ export function TierTable() {
   /** Deluxe framed in red, Collector's in bone, so each column reads as one piece. */
   const edge = (i: number) => ["", "border-x-2 border-l-primary border-r-primary", "border-x-2 border-l-foreground border-r-foreground"][i];
   const top = ["border-t-2 border-t-transparent", "border-t-2 border-t-primary", "border-t-2 border-t-foreground"];
-  const bottom = ["", "border-b-2 border-b-primary", "border-b-2 border-b-foreground"];
+  const bottom = ["border-b-2 border-b-transparent", "border-b-2 border-b-primary", "border-b-2 border-b-foreground"];
 
   return (
     <div className="flex flex-col gap-3">
@@ -87,7 +89,8 @@ export function TierTable() {
         <div role="tabpanel" className={cn("surface flex flex-col overflow-hidden", active === PICK && "border-2 border-primary", active === 2 && "border-2 border-foreground")}>
           <div className={cn("relative px-4 pt-9 pb-4", LOOK[active].cell)}>
             {active === PICK && <PickTab className="left-4" />}
-            <TierHead i={active} />
+            <span className="display text-2xl leading-none">{TIERS[active].name}</span>
+            <p className="mt-2 text-sm text-muted-foreground">{TIERS[active].desc}</p>
           </div>
           <dl className={LOOK[active].cell}>
             {ROWS.map((row) => (
@@ -97,6 +100,10 @@ export function TierTable() {
               </div>
             ))}
           </dl>
+          <div className={cn("flex flex-col gap-4 border-t-2 border-t-foreground/40 p-4", LOOK[active].cell)}>
+            <TierPrice i={active} />
+            <TierButton i={active} />
+          </div>
         </div>
       </div>
 
@@ -114,21 +121,22 @@ export function TierTable() {
             <tr>
               <td className="border-r" />
               {TIERS.map((t, i) => (
-                <th key={t.name} scope="col" className={cn("relative px-5 pt-10 pb-5 align-top font-normal", LOOK[i].cell, edge(i), top[i])}>
+                <th key={t.name} scope="col" className={cn("relative px-5 pt-10 pb-5 text-left align-top font-normal", LOOK[i].cell, edge(i), top[i])}>
                   {i === PICK && <PickTab className="left-5" />}
-                  <TierHead i={i} />
+                  <span className="display block text-2xl leading-none">{t.name}</span>
+                  <p className="mt-2 max-w-[30ch] text-sm text-muted-foreground">{t.desc}</p>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {ROWS.map((row, r) => (
+            {ROWS.map((row) => (
               <tr key={row[0]}>
                 <th scope="row" className="label border-t border-r px-5 py-3 text-xs font-normal text-muted-foreground">{row[0]}</th>
                 {[0, 1, 2].map((i) => (
                   <td
                     key={i}
-                    className={cn("border-t px-5 py-3", LOOK[i].cell, edge(i), r === ROWS.length - 1 && bottom[i])}
+                    className={cn("border-t px-5 py-3", LOOK[i].cell, edge(i))}
                   >
                     {row[i + 1]}
                   </td>
@@ -136,6 +144,24 @@ export function TierTable() {
               </tr>
             ))}
           </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" className="label border-t-2 border-t-foreground/40 border-r px-5 py-5 align-top text-xs font-normal text-foreground">Price</th>
+              {[0, 1, 2].map((i) => (
+                <td key={i} className={cn("border-t-2 border-t-foreground/40 px-5 pt-5 pb-3 align-top", LOOK[i].cell, edge(i))}>
+                  <TierPrice i={i} />
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <td className="border-r" />
+              {[0, 1, 2].map((i) => (
+                <td key={i} className={cn("px-5 pt-3 pb-5", LOOK[i].cell, edge(i), bottom[i])}>
+                  <TierButton i={i} />
+                </td>
+              ))}
+            </tr>
+          </tfoot>
         </table>
       </div>
       <p className="text-sm text-muted-foreground">No payment now. One email when the Kickstarter opens.</p>
