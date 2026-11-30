@@ -8,10 +8,10 @@ import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { type SlotName } from "@/lib/images";
 import { SlotImage, hasImage } from "./slot-image";
-import { Backpack, BookOpen, Coins, Columns3, Dices, Download, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { Backpack, BookOpen, Coins, Dices, Download, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
-const ICONS: LucideIcon[] = [BookOpen, Users, Map, Grid3x3, Coins, Music, Columns3, Dices, Backpack, Package, Sparkles];
+const ICONS: LucideIcon[] = [BookOpen, Users, Earth, Grid3x3, Coins, Music, Map, Dices, Backpack, Package, Sparkles];
 
 /** Kickstarter tiers: the same adventure as a download, a box, or a collector's box. Prices in DKK incl. VAT. */
 const TIERS = [
@@ -37,7 +37,7 @@ const ROWS: [string, string, string, string][] = [
   ["World map: the setting at a glance", "A2 world map, printable", "A2 world map, heavy paper", "A2 world map, cloth"],
   ["Battle maps: gridded maps for combat", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, linen board"],
   ["Tokens", "Tokens, printable", "Tokens, punch-out card", "Metal heroes + punch-out monsters"],
-  ["Music: composed by pro musicians for each scene", "Original music, streamed online", "Original music, streamed online", "Original music, streamed online"],
+  ["Music: composed by pro musicians for each scene", "Original soundtrack, streamed online", "Original soundtrack, streamed online", "Original soundtrack, streamed online"],
   ["DM screen", "No DM screen", "3-panel DM screen, card", "4-panel DM screen, foil"],
   ["Dice", "No dice", "7× themed dice, acrylic", "7× themed dice, engraved resin"],
   ["Dice bag", "No dice bag", "Dice bag, drawstring", "Dice bag, velvet"],
@@ -165,7 +165,7 @@ export function TierTable() {
           <section key={t.id} aria-label={`${t.name} tier`} style={{ gridColumn: i + 2, gridRow: `1 / span ${ROWS.length + 2}` }} className="grid grid-rows-subgrid bg-card">
             <TierCard i={i} />
             {ROWS.map((row, r) => (
-              <div key={row[0]} className={cn("flex flex-col justify-center px-5 py-2 md:max-xl:text-sm", LOOK[i].cell, r > 0 && "border-t")}>
+              <div key={row[0]} className={cn("flex flex-col justify-center px-5 py-2 md:max-xl:text-[0.8125rem]", LOOK[i].cell, r > 0 && "border-t")}>
                 <span className="sr-only">{row[0]}: </span>
                 <Value v={row[i + 1]} />
               </div>
