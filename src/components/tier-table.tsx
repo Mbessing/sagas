@@ -32,15 +32,15 @@ const LOOK = [
 
 
 const ROWS: [string, string, string, string][] = [
-  ["DM's manual", "Digital DM manual", "Full-colour DM manual", "Hardcover DM manual"],
-  ["Heroes: ready to play", "6× printable ready-made heroes", "6× ready-made A5 hero sheets", "6× ready-made A5 hero boards"],
-  ["World map: the setting at a glance", "Printable A2 world map", "A2 paper world map", "A2 cloth world map"],
+  ["DM's manual", "DM manual, digital", "DM manual, softcover", "DM manual, hardcover"],
+  ["Heroes: ready-made, ready to play", "6× A5 heroes, printable", "6× A5 heroes, thick card", "6× A5 heroes, board"],
+  ["World map: the setting at a glance", "A2 world map, printable", "A2 world map, heavy paper", "A2 world map, cloth"],
   ["Battle maps: gridded maps for combat", "3× A2 gridded maps, printable", "3× A2 gridded maps, heavy paper", "3× A2 gridded maps, linen board"],
-  ["Tokens", "Printable tokens", "Punch-out tokens", "Metal heroes + punch-out monsters"],
+  ["Tokens", "Tokens, printable", "Tokens, punch-out card", "Metal heroes + punch-out monsters"],
   ["Soundtrack", "Original music by pro musicians", "Original music by pro musicians", "Original music by pro musicians"],
-  ["DM screen", "No DM screen", "3-panel DM screen", "4-panel foil DM screen"],
-  ["Dice", "No dice", "7× themed acrylic dice", "7× themed engraved resin dice"],
-  ["Dice bag", "No dice bag", "Drawstring dice bag", "Velvet dice bag"],
+  ["DM screen", "No DM screen", "3-panel DM screen, card", "4-panel DM screen, foil"],
+  ["Dice", "No dice", "7× themed dice, acrylic", "7× themed dice, engraved resin"],
+  ["Dice bag", "No dice bag", "Dice bag, drawstring", "Dice bag, velvet"],
   ["Box", "Instant download, nothing shipped", "Illustrated card box", "Collectible book-style box"],
   ["Bonus", "No bonus", "No bonus", "3D-print files of the heroes"],
 ];
