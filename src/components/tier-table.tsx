@@ -15,7 +15,7 @@ const ICONS: LucideIcon[] = [Package, BookOpen, Columns3, Map, Grid3x3, Coins, U
 
 /** Kickstarter tiers: the same adventure as a download, a box, or a collector's box. Prices in DKK incl. VAT. */
 const TIERS = [
-  { id: "digital", name: "Digital", price: 199, earlyBird: 149, desc: "Print it or play it on a VTT.", slot: null },
+  { id: "digital", name: "Digital", price: 199, earlyBird: 149, desc: "Print it or play it online.", slot: null },
   { id: "core", name: "Core", price: 549, earlyBird: 449, desc: "Unbox it, play it tonight.", slot: "boxCore" },
   { id: "collectors", name: "Collector's", price: 1199, earlyBird: 999, desc: "A shelf piece worth showing off.", slot: "boxCollectors" },
 ] as const satisfies readonly { id: string; name: string; price: number; earlyBird: number; desc: string; slot: SlotName | null }[];
@@ -36,10 +36,10 @@ const ROWS: [string, string, string, string][] = [
   ["DM's manual", "64-page digital manual", "64-page full-colour manual", "64-page hardcover manual"],
   ["DM screen", "Printable DM screen", "3-panel DM screen", "4-panel foil DM screen"],
   ["Region map", "Printable region map", "Fold-out region map", "Cloth region map"],
-  ["Battle maps", "3× printable + VTT battle maps", "3× fold-out battle maps", "3× linen board battle maps"],
-  ["Tokens", "Printable + VTT tokens", "Punch-out tokens", "Acrylic hero tokens"],
+  ["Battle maps", "3× printable + online battle maps", "3× battle maps on heavy paper", "3× linen board battle maps"],
+  ["Tokens", "Printable + online tokens", "Punch-out tokens", "Acrylic hero tokens"],
   ["Characters", "6× printable character sheets", "6× full-colour character sheets", "6× character boards"],
-  ["Dice", "No dice", "7× branded dice", "7× resin dice"],
+  ["Dice", "No dice", "7× branded dice", "7× engraved resin dice"],
   ["Dice bag", "No dice bag", "Drawstring dice bag", "Velvet dice bag"],
   ["Insert", "No insert", "Fitted card insert", "Moulded tray insert"],
   ["Soundtrack", "Soundtrack playlist", "Soundtrack playlist", "Soundtrack playlist"],
@@ -49,7 +49,7 @@ const ROWS: [string, string, string, string][] = [
 function Value({ v }: { v: string }) {
   if (v.startsWith("No ")) return <span className="opacity-40">{v}</span>;
   const m = v.match(/^(\d+)× (.*)$/);
-  if (m) return <span><span className="mr-1.5 font-semibold tabular-nums text-primary">{m[1]}×</span>{m[2]}</span>;
+  if (m) return <span><span className="mr-1.5 font-light tabular-nums opacity-60">{m[1]}×</span>{m[2]}</span>;
   return <span>{v}</span>;
 }
 
