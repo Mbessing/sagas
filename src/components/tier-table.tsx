@@ -26,8 +26,8 @@ const PICK = 1;
 /** Digital is a light outlined card; Core is the red one; Collector's is bone. Each column gets a faint matching tint. */
 const LOOK = [
   { head: "border-b-2 border-dashed border-foreground/25 text-foreground", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
-  { head: "bg-primary text-primary-foreground", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground hover:brightness-90" },
-  { head: "bg-foreground/85 text-background", cell: "bg-foreground/[0.06]", btn: "border-foreground bg-foreground text-background hover:brightness-90" },
+  { head: "bg-primary text-primary-foreground", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground" },
+  { head: "bg-foreground/85 text-background", cell: "bg-foreground/[0.06]", btn: "border-foreground bg-foreground text-background" },
 ];
 
 
@@ -102,7 +102,7 @@ function TierCard({ i, className }: { i: number; className?: string }) {
 function TierButton({ i }: { i: number }) {
   const t = TIERS[i];
   return (
-    <Button asChild className={cn("h-11 w-full border-2 cursor-[url(/cursors/d20.svg)_14_14,pointer]", LOOK[i].btn)}>
+    <Button asChild className={cn("h-11 w-full border-2", LOOK[i].btn)}>
       <a href={notifyHref} onClick={() => setTierPick(t.id)}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Get the early bird"}</a>
     </Button>
   );
@@ -162,7 +162,7 @@ export function TierTable() {
           );
         })}
         {TIERS.map((t, i) => (
-          <section key={t.id} aria-label={`${t.name} tier`} style={{ gridColumn: i + 2, gridRow: `1 / span ${ROWS.length + 2}` }} className="grid grid-rows-subgrid bg-card outline-1 outline-transparent transition-[translate,outline-color] duration-200 hover:-translate-y-1 hover:outline-foreground/40 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+          <section key={t.id} aria-label={`${t.name} tier`} style={{ gridColumn: i + 2, gridRow: `1 / span ${ROWS.length + 2}` }} className="grid grid-rows-subgrid bg-card">
             <TierCard i={i} />
             {ROWS.map((row, r) => (
               <div key={row[0]} className={cn("flex flex-col justify-center px-5 py-2", LOOK[i].cell, r > 0 && "border-t")}>
