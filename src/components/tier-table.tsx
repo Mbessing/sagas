@@ -11,7 +11,7 @@ import { SlotImage, hasImage } from "./slot-image";
 import { Backpack, BookOpen, Coins, Columns3, Dices, Download, Grid3x3, Map, Music, Package, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
-const ICONS: LucideIcon[] = [Package, BookOpen, Columns3, Map, Grid3x3, Coins, Users, Dices, Backpack, Music];
+const ICONS: LucideIcon[] = [BookOpen, Users, Grid3x3, Coins, Music, Map, Columns3, Dices, Backpack, Package];
 
 /** Kickstarter tiers: the same adventure as a download, a box, or a collector's box. Prices in DKK incl. VAT. */
 const TIERS = [
@@ -32,16 +32,16 @@ const LOOK = [
 
 
 const ROWS: [string, string, string, string][] = [
-  ["Box", "Instant download, nothing shipped", "Illustrated card box", "Collectible book-style box"],
   ["DM's manual", "Digital DM manual", "Full-colour DM manual", "Hardcover DM manual"],
-  ["DM screen", "No DM screen", "3-panel DM screen", "4-panel foil DM screen"],
-  ["Region map", "Printable A2 region map", "A2 paper region map", "A2 cloth region map"],
+  ["Characters", "6× printable character sheets", "6× full-colour character sheets", "6× character boards"],
   ["Battle maps", "3× printable A2 battle maps", "3× A2 battle maps on heavy paper", "3× A2 linen board battle maps"],
   ["Tokens", "Printable + online tokens", "Punch-out tokens", "Metal heroes + punch-out foes"],
-  ["Characters", "6× printable character sheets", "6× full-colour character sheets", "6× character boards"],
+  ["Soundtrack", "Original music by pro musicians", "Original music by pro musicians", "Original music by pro musicians"],
+  ["Region map", "Printable A2 region map", "A2 paper region map", "A2 cloth region map"],
+  ["DM screen", "No DM screen", "3-panel DM screen", "4-panel foil DM screen"],
   ["Dice", "No dice", "7× themed acrylic dice", "7× themed engraved resin dice"],
   ["Dice bag", "No dice bag", "Drawstring dice bag", "Velvet dice bag"],
-  ["Soundtrack", "Original music by pro musicians", "Original music by pro musicians", "Original music by pro musicians"],
+  ["Box", "Instant download, nothing shipped", "Illustrated card box", "Collectible book-style box"],
 ];
 
 /** A cell value; parts a tier lacks are dimmed and read as "not included". */
