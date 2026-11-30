@@ -1,5 +1,6 @@
 "use client";
 
+import { RavenMark } from "./raven-mark";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -43,7 +44,7 @@ export function MobileMenu() {
       {open && createPortal(
         <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-[60] flex flex-col bg-background md:hidden">
           <div className="gutter flex h-16 items-center justify-between border-b" style={{ marginTop: "env(safe-area-inset-top, 0px)" }}>
-            <Link href="/" onClick={close} className="logo text-3xl" aria-label="Sagas home">Sagas</Link>
+            <Link href="/" onClick={close} className="logo flex items-center gap-2 text-3xl" aria-label="Sagas home"><RavenMark className="size-[1.05em] shrink-0 text-primary" />Sagas</Link>
             <button type="button" onClick={close} className="grid size-10 place-items-center rounded-full hover:bg-muted" aria-label="Close menu">
               <X className="size-5" />
             </button>
