@@ -23,11 +23,11 @@ const TIERS = [
 /** The tier we point most people to. */
 const PICK = 1;
 
-/** Digital is a quiet tinted card; Core is the brand red; Collector's is the style's accent (gold/brass). Each column gets a faint matching tint. */
+/** Digital is a quiet tinted card; Core is the brand red; Collector's is the style's premium tone (see useTierPalette). Each column gets a faint matching tint. */
 const LOOK = [
-  { head: "border-b border-foreground/20 bg-foreground/[0.06] text-foreground", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
+  { head: "bg-foreground/[0.06] text-foreground", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
   { head: "bg-primary text-primary-foreground", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground" },
-  { head: "bg-accent text-accent-foreground", cell: "bg-accent/[0.08]", btn: "border-accent bg-accent text-accent-foreground" },
+  { head: "bg-[var(--premium,var(--accent))] text-[var(--premium-fg,var(--accent-foreground))]", cell: "bg-[color-mix(in_oklab,var(--premium,var(--accent))_8%,transparent)]", btn: "border-[var(--premium,var(--accent))] bg-[var(--premium,var(--accent))] text-[var(--premium-fg,var(--accent-foreground))]" },
 ];
 
 
@@ -38,7 +38,7 @@ const ROWS: [string, string, string, string][] = [
   ["Battle maps", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, heavy paper"],
   ["Tokens", "Tokens, printable", "Tokens, punch-out", "Tokens, punch-out + 6 metal heroes"],
   ["Music", "Original composed soundtrack", "Original composed soundtrack", "Original composed soundtrack"],
-  ["DM screen", "No DM screen", "1× 3-panel DM screen, sturdy card", "1× 3-panel DM screen, sturdy card"],
+  ["DM screen", "No DM screen", "1× 4-panel DM screen, sturdy card", "1× 4-panel DM screen, sturdy card"],
   ["Dice", "No dice", "1× themed 7-piece dice set, acrylic", "1× themed 7-piece dice set, resin"],
   ["Dice bag", "No dice bag", "1× dice bag, cotton", "1× dice bag, cotton"],
   ["Box", "No box, download", "Printed cardboard box", "Book-style box, magnetic"],
@@ -148,43 +148,53 @@ function contrast(a: string, b: string) {
   return Number.isNaN(la) || Number.isNaN(lb) ? 0 : (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-/** The token that stands out best against every colour in `against` (highest worst-case contrast). */
-function bestOf(cands: string[], against: string[]) {
-  let best = "", score = -1;
-  for (const c of cands) {
-    const sc = Math.min(...against.map((x) => contrast(c, x)));
-    if (sc > score) [best, score] = [c, sc];
-  }
-  return score > 0 ? best : "";
-}
-
-const TOKENS = ["background", "foreground", "primary", "primary-foreground", "accent", "accent-foreground"] as const;
+const TOKENS = ["background", "foreground", "primary", "accent", "card"] as const;
 type Ribbon = { background: string; color: string } | undefined;
+/** Fallback premium tones (deep gold, then royal purple, then deep green) for styles whose accent can't carry the Collector's card. */
+const PREMIUM_FALLBACKS = ["#a8842f", "#5b3f8c", "#2f5d50"];
+
+const rgb = (hex: string) => {
+  const h = hex.replace("#", "").replace(/^(.)(.)(.)$/, "$1$1$2$2$3$3");
+  return [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16));
+};
+const isReddish = (hex: string) => { const [r, g, b] = rgb(hex); return r > 140 && r > g * 1.8 && r > b * 1.8; };
+const near = (a: string, b: string, d = 90) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < d; };
 
 /**
- * Ribbon colours for Core and Collector's, picked per style from its own tokens so the ribbon
- * always stands out from its card AND from the page above the card (styles differ a lot:
- * in some the accent is black, in others it is pale). Digital keeps its quiet tint.
+ * One rule for every style:
+ * - Ribbons are "paper" (the lighter of the style's text/background colours), so Core and Collector's
+ *   read as one family of markers. Only if the card itself is paper-pale does the ribbon flip to ink.
+ * - Red is only ever Core's card. Collector's uses the style's accent as its premium tone, unless that
+ *   accent is black/near-text, red, or too close to paper; then it gets a deep gold.
+ * Returns CSS variables for the table plus the two ribbon colour sets.
  */
-function useRibbons(): Ribbon[] {
+function useTierPalette(): { vars: React.CSSProperties; ribbons: Ribbon[] } {
   const v = useCssVars(TOKENS);
   return React.useMemo(() => {
-    const pal = TOKENS.map((t) => v[t]).filter(Boolean);
-    const make = (card: string): Ribbon => {
-      const bg = bestOf(pal.filter((c) => c !== card), [card, v.background]);
-      const fg = bg && bestOf([card, v.background, v.foreground], [bg]);
-      return bg && fg ? { background: bg, color: fg } : undefined;
+    if (!TOKENS.every((t) => /^#[0-9a-f]{3,6}$/i.test(v[t] ?? ""))) return { vars: {}, ribbons: [] };
+    const [paper, ink] = contrast(v.foreground, "#000") > contrast(v.background, "#000") ? [v.foreground, v.background] : [v.background, v.foreground];
+    const a = v.accent;
+    const accentOk = contrast(a, paper) >= 1.5 && contrast(a, ink) >= 1.8 && !isReddish(a) && !near(a, v.primary);
+    const premium = accentOk ? a : PREMIUM_FALLBACKS.find((c) => !near(c, v.primary, 110) && contrast(c, paper) >= 1.8) ?? PREMIUM_FALLBACKS[0];
+    const premiumFg = contrast(ink, premium) >= contrast(paper, premium) ? ink : paper;
+    const ribbon = (card: string): Ribbon => {
+      const bg = contrast(paper, card) >= 1.5 ? paper : ink;
+      const color = contrast(card, bg) >= 3 ? card : bg === paper ? ink : paper;
+      return { background: bg, color };
     };
-    return [undefined, make(v.primary), make(v.accent)];
+    return {
+      vars: { "--premium": premium, "--premium-fg": premiumFg } as React.CSSProperties,
+      ribbons: [ribbon(v.card), ribbon(v.primary), ribbon(premium)],
+    };
   }, [v]);
 }
 
 /** Desktop: one comparison table. Phones: pick a tier, see its card. */
 export function TierTable() {
   const [active, setActive] = React.useState(PICK);
-  const ribbons = useRibbons();
+  const { vars, ribbons } = useTierPalette();
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" style={vars}>
       {/* Phones */}
       <div className="flex flex-col gap-3 md:hidden">
         <div role="tablist" aria-label="Tier" className="grid grid-cols-3 border-2 border-foreground bg-background">
