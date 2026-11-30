@@ -8,10 +8,10 @@ import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { type SlotName } from "@/lib/images";
 import { SlotImage, hasImage } from "./slot-image";
-import { Backpack, BookOpen, Coins, Columns3, Dices, Download, Grid3x3, Layers, Map, Music, Package, Users, type LucideIcon } from "lucide-react";
+import { Backpack, BookOpen, Coins, Columns3, Dices, Download, Grid3x3, Map, Music, Package, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
-const ICONS: LucideIcon[] = [Package, BookOpen, Columns3, Map, Grid3x3, Coins, Users, Dices, Backpack, Layers, Music];
+const ICONS: LucideIcon[] = [Package, BookOpen, Columns3, Map, Grid3x3, Coins, Users, Dices, Backpack, Music];
 
 /** Kickstarter tiers: the same adventure as a download, a box, or a collector's box. Prices in DKK incl. VAT. */
 const TIERS = [
@@ -32,17 +32,16 @@ const LOOK = [
 
 
 const ROWS: [string, string, string, string][] = [
-  ["Box", "Digital only, no box", "Full-art mailer box", "Magnetic book box"],
-  ["DM's manual", "64-page digital manual", "64-page full-colour manual", "64-page hardcover manual"],
+  ["Box", "Instant download, nothing shipped", "Full-art mailer box", "Magnetic book box"],
+  ["DM's manual", "Digital DM manual", "Full-colour DM manual", "Hardcover DM manual"],
   ["DM screen", "No DM screen", "3-panel DM screen", "4-panel foil DM screen"],
   ["Region map", "Printable A2 region map", "A2 paper region map", "A2 cloth region map"],
   ["Battle maps", "3× printable A2 battle maps", "3× A2 battle maps on heavy paper", "3× A2 linen board battle maps"],
-  ["Tokens", "Printable + online tokens", "Punch-out tokens", "Acrylic hero tokens"],
+  ["Tokens", "Printable + online tokens", "Punch-out tokens", "Metal hero tokens"],
   ["Characters", "6× printable character sheets", "6× full-colour character sheets", "6× character boards"],
-  ["Dice", "No dice", "7× branded dice", "7× engraved resin dice"],
+  ["Dice", "No dice", "7× themed acrylic dice", "7× themed engraved resin dice"],
   ["Dice bag", "No dice bag", "Drawstring dice bag", "Velvet dice bag"],
-  ["Insert", "No insert", "Fitted card insert", "Moulded tray insert"],
-  ["Soundtrack", "Soundtrack playlist", "Soundtrack playlist", "Soundtrack playlist"],
+  ["Soundtrack", "Soundtrack by real musicians", "Soundtrack by real musicians", "Soundtrack by real musicians"],
 ];
 
 /** A cell value; parts a tier lacks are dimmed and read as "not included". */
