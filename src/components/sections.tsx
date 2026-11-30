@@ -290,8 +290,9 @@ export function PlayStyle({ ratings, className, compact }: { ratings: Product["r
     return (
       <dl className={`grid grid-cols-3 gap-3 ${className ?? ""}`}>
         {PILLARS.map(([key, name]) => (
-          <div key={key} className="flex flex-col gap-1">
-            <dt className="label text-[0.65rem] text-muted-foreground">{name}</dt>
+          <div key={key} className="@container flex flex-col gap-1">
+            {/* Centred over its bar; shrinks with the column so long labels like "Exploration" never touch the next one. */}
+            <dt className="label overflow-hidden text-center text-[min(0.65rem,10cqi)] whitespace-nowrap text-muted-foreground max-sm:tracking-[0.05em]">{name}</dt>
             <dd className="flex gap-0.5" aria-label={`${ratings[key]} of 5`}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <span key={n} aria-hidden className={`block h-1.5 flex-1 -skew-x-12 rounded-[1px] ${n <= ratings[key] ? "bg-primary" : "bg-foreground/15"}`} />
