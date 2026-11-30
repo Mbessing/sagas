@@ -33,12 +33,12 @@ const LOOK = [
 
 const ROWS: [string, string, string, string][] = [
   ["DM's manual", "DM manual, digital", "DM manual, softcover", "DM manual, hardcover"],
-  ["Characters: pre-made, ready to play", "6× pre-made characters, printable", "6× pre-made characters, A5 card", "6× pre-made characters, A5 card"],
-  ["World map: the setting at a glance", "A2 world map, printable", "A2 world map, heavy paper", "A2 world map, cloth"],
+  ["Characters: pre-made, ready to play", "6× A5 character sheets, printable", "6× A5 character sheets, paper", "6× A5 character sheets, paper"],
+  ["World map: the setting at a glance", "1× A2 world map, printable", "1× A2 world map, heavy paper", "1× A2 world map, cloth"],
   ["Battle maps: gridded maps for combat", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, linen board"],
   ["Tokens", "Tokens, printable", "Tokens, punch-out card", "Metal heroes + punch-out monsters"],
   ["Music: composed by pro musicians for each scene", "Original soundtrack, streamed online", "Original soundtrack, streamed online", "Original soundtrack, streamed online"],
-  ["DM screen", "No DM screen", "3-panel DM screen, card", "4-panel DM screen, foil"],
+  ["DM screen", "No DM screen", "3-panel DM screen, sturdy card", "4-panel DM screen, foil-stamped"],
   ["Dice", "No dice", "7× themed dice, acrylic", "7× themed dice, engraved resin"],
   ["Dice bag", "No dice bag", "Dice bag, drawstring", "Dice bag, velvet"],
   ["Box", "No box", "Illustrated card box", "Collectible book-style box"],
