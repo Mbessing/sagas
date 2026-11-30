@@ -33,7 +33,7 @@ const LOOK = [
 
 const ROWS: [string, string, string, string][] = [
   ["DM's manual", "Digital DM manual", "Full-colour DM manual", "Hardcover DM manual"],
-  ["Characters", "6× printable character sheets", "6× full-colour character sheets", "6× character boards"],
+  ["Characters", "6× printable A5 hero sheets", "6× full-colour A5 hero sheets", "6× A5 hero boards"],
   ["Battle maps", "3× printable A2 battle maps", "3× A2 battle maps on heavy paper", "3× A2 linen board battle maps"],
   ["Tokens", "Printable + online tokens", "Punch-out tokens", "Metal heroes + punch-out foes"],
   ["Soundtrack", "Original music by pro musicians", "Original music by pro musicians", "Original music by pro musicians"],
