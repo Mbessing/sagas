@@ -22,11 +22,11 @@ const TIERS = [
 /** The tier we point most people to. */
 const PICK = 1;
 
-/** Digital is a light outlined card; Core is the red one; Collector's is bone. Each column gets a faint matching tint. */
+/** Digital is a light outlined card; Core is the brand red; Collector's is the style's accent (gold/brass). Each column gets a faint matching tint. */
 const LOOK = [
   { head: "border-b-2 border-dashed border-foreground/25 text-foreground", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
   { head: "bg-primary text-primary-foreground", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground" },
-  { head: "bg-foreground/85 text-background", cell: "bg-foreground/[0.06]", btn: "border-foreground bg-foreground text-background" },
+  { head: "bg-accent text-accent-foreground", cell: "bg-accent/[0.08]", btn: "border-accent bg-accent text-accent-foreground" },
 ];
 
 
@@ -46,7 +46,7 @@ const ROWS: [string, string, string, string][] = [
 
 /** A cell value; parts a tier lacks are dimmed and read as "not included". */
 function Value({ v }: { v: string }) {
-  if (v.startsWith("No ")) return <span className="opacity-40">{v}</span>;
+  if (v.startsWith("No ")) return <span className="opacity-55">{v}</span>;
   const m = v.match(/^(\d+)× (.*)$/);
   if (m) return <span><span className="mr-1.5 font-light tabular-nums opacity-60">{m[1]}×</span>{m[2]}</span>;
   return <span>{v}</span>;
@@ -54,7 +54,8 @@ function Value({ v }: { v: string }) {
 
 /** One symbol per tier, on a bookmark ribbon in the card's colours flipped. The badge spot can take the box photo later. */
 const TIER_ICONS: LucideIcon[] = [ScrollText, Swords, Crown];
-const BADGE = ["bg-foreground text-background", "bg-primary-foreground text-primary", "bg-background text-foreground"];
+/** Ribbons: Digital quiet, Core bone on red, Collector's in the text colour so it shows above the accent card on any page. */
+const BADGE = ["bg-foreground/15 text-foreground", "bg-primary-foreground text-primary", "bg-foreground text-background"];
 
 /** The coloured tier card: symbol, name, early-bird price with the later price struck through, then one line on who it is for. */
 function TierCard({ i, className }: { i: number; className?: string }) {
@@ -64,7 +65,7 @@ function TierCard({ i, className }: { i: number; className?: string }) {
     <div className={cn("flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
       {/* Bookmark ribbon poking 6px above the card's top edge, like a real bookmark (-mt = card's py-3.5 + 6px). */}
       <div
-        className={cn("-mt-5 flex h-[6.75rem] w-16 shrink-0 justify-center self-start pt-5", BADGE[i])}
+        className={cn("-mt-5 flex h-[6.75rem] w-16 shrink-0 justify-center self-start pt-7", BADGE[i])}
         style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)" }}
         aria-hidden
       >
@@ -76,7 +77,7 @@ function TierCard({ i, className }: { i: number; className?: string }) {
           {i === PICK && <span className="opacity-80">Most popular</span>}
         </div>
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <span className="display text-5xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
+          <span className="display text-5xl leading-none tabular-nums [[data-style=dragon]_&]:text-4xl"><Price dkk={t.earlyBird} /></span>
           <span className="text-sm tabular-nums opacity-60">
             <span className="sr-only">later </span>
             <s><Price dkk={t.price} /></s>
