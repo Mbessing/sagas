@@ -3,6 +3,7 @@ import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
 import { AccentTitle, FaqGrid, PosterFan, SagaGrid, TablePhotos, Testimonials, UspRow } from "@/components/sections";
 import { Zoom } from "@/components/lightbox";
+import { TierTable } from "@/components/tier-table";
 import { SignupForm } from "@/components/signup-form";
 import { hasImage, SlotImage } from "@/components/slot-image";
 import { SiteFooter } from "@/components/site-footer";
@@ -47,7 +48,7 @@ export default function Home() {
                   <a href={notifyHref}>{SITE.notifyCta}</a>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
-                  <a href="#at-the-table">See what&apos;s in the box</a>
+                  <a href="#whats-in-the-box">See what&apos;s in the box</a>
                 </Button>
               </div>
               <div className="order-6"><HeroProof /></div>
@@ -83,8 +84,22 @@ export default function Home() {
           </div>
         </section>
 
+        {/* What's in the box: the hero's second button scrolls here */}
+        <section id="whats-in-the-box" className="doodles gutter scroll-mt-24 bg-muted/40">
+          <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
+            <div className="flex flex-col gap-3">
+              <AccentTitle title="What's in the box." />
+              <p className="max-w-xl text-muted-foreground">Every box holds the same ten parts. Each step up makes them sturdier and finer. Early-bird prices are for Kickstarter backers.</p>
+            </div>
+            <TierTable />
+            <Button asChild size="lg" className="w-full sm:w-auto sm:self-start">
+              <a href={notifyHref}>{SITE.notifyCta}</a>
+            </Button>
+          </div>
+        </section>
+
         {/* At the table: AI concept images, kept apart from the (sample) reviews */}
-        <section id="at-the-table" className="doodles gutter scroll-mt-24 bg-muted/40">
+        <section id="at-the-table" className="gutter scroll-mt-24">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <AccentTitle title="Made for real tables." />
             <TablePhotos />
@@ -93,7 +108,7 @@ export default function Home() {
 
         {/* Reviews */}
         {TESTIMONIALS.length > 0 && (
-          <section id="reviews" className="gutter scroll-mt-24">
+          <section id="reviews" className="doodles gutter scroll-mt-24 bg-muted/40">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <AccentTitle title="What players say." />
@@ -113,7 +128,7 @@ export default function Home() {
         )}
 
         {/* FAQ */}
-        <section id="faq" className="doodles gutter scroll-mt-24 bg-muted/40">
+        <section id="faq" className="gutter scroll-mt-24">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
             <AccentTitle title="Quick answers." />
             <FaqGrid />
