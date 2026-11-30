@@ -32,11 +32,11 @@ const LOOK = [
 
 const ROWS: [string, string, string, string][] = [
   ["DM's manual", "1× DM manual, PDF", "1× DM manual, softcover", "1× DM manual, hardcover"],
-  ["Characters: pre-made, ready to play", "6× A5 character sheets, printable", "6× A5 character sheets, paper", "6× A5 character sheets, paper"],
-  ["World map: the setting at a glance", "1× A2 world map, printable", "1× A2 world map, heavy paper", "1× A2 world map, cloth"],
-  ["Battle maps: gridded maps for combat", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, heavy paper"],
+  ["Characters", "6× A5 character sheets, printable", "6× A5 character sheets, paper", "6× A5 character sheets, paper"],
+  ["World map", "1× A2 world map, printable", "1× A2 world map, heavy paper", "1× A2 world map, cloth"],
+  ["Battle maps", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, heavy paper"],
   ["Tokens", "Tokens, printable", "Tokens, punch-out", "Tokens, punch-out + 6 metal heroes"],
-  ["Music: by pro musicians, streamed online", "Original composed soundtrack", "Original composed soundtrack", "Original composed soundtrack"],
+  ["Music", "Original composed soundtrack", "Original composed soundtrack", "Original composed soundtrack"],
   ["DM screen", "1× DM screen, printable", "1× 3-panel DM screen, sturdy card", "1× 3-panel DM screen, sturdy card"],
   ["Dice", "No dice", "1× themed 7-piece dice set, acrylic", "1× themed 7-piece dice set, resin"],
   ["Dice bag", "No dice bag", "1× dice bag, cotton", "1× dice bag, cotton"],
