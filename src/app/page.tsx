@@ -85,8 +85,8 @@ export default function Home() {
         </section>
 
         {/* What's in the box: the hero's second button scrolls here */}
-        <section id="whats-in-the-box" className="doodles gutter scroll-mt-24 bg-muted/40">
-          <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
+        <section id="whats-in-the-box" className="doodles gutter scroll-mt-16 bg-muted/40">
+          <div className="shell flex flex-col gap-5 py-10 md:gap-6 md:py-10">
             <div className="flex flex-col gap-3">
               <AccentTitle title="What's in the box." />
               <p className="max-w-xl text-muted-foreground">Same ten parts in every box. Each tier makes them finer.</p>

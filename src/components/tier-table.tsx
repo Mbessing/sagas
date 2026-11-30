@@ -6,6 +6,10 @@ import { notifyHref, SITE } from "@/lib/site";
 import { Button } from "./ui/button";
 import { Price, Saving } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
+import { Backpack, BookOpen, Coins, Columns3, Dices, Grid3x3, Layers, Map, Package, Users, type LucideIcon } from "lucide-react";
+
+/** One icon per part, same order as ROWS. */
+const ICONS: LucideIcon[] = [Package, BookOpen, Columns3, Map, Grid3x3, Coins, Users, Dices, Backpack, Layers];
 
 /** Box tiers for the Kickstarter. Same parts in every box; each tier makes them finer. Prices in DKK incl. VAT. */
 const TIERS = [
@@ -41,13 +45,13 @@ const ROWS: [string, string, string, string][] = [
 function TierCard({ i, className }: { i: number; className?: string }) {
   const t = TIERS[i];
   return (
-    <div className={cn("flex h-full flex-col gap-3 p-5 text-left", LOOK[i].head, className)}>
+    <div className={cn("flex h-full flex-col gap-2 px-5 py-4 text-left", LOOK[i].head, className)}>
       <span className="label block text-xs">{t.name}</span>
       <div className="flex items-baseline gap-2.5">
         <span className="display text-5xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
         <span className="text-xs opacity-75">save <Saving from={t.price} to={t.earlyBird} /></span>
       </div>
-      <p className="text-sm opacity-75">{t.desc}</p>
+      <p className="text-xs leading-relaxed opacity-75">{t.desc}</p>
     </div>
   );
 }
@@ -55,7 +59,7 @@ function TierCard({ i, className }: { i: number; className?: string }) {
 function TierButton({ i }: { i: number }) {
   const t = TIERS[i];
   return (
-    <Button asChild className={cn("h-12 w-full border-2", LOOK[i].btn)}>
+    <Button asChild className={cn("h-11 w-full border-2", LOOK[i].btn)}>
       <a href={notifyHref} onClick={() => setTierPick(t.id)}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Get the early bird"}</a>
     </Button>
   );
@@ -87,7 +91,10 @@ export function TierTable() {
           <dl className={LOOK[active].cell}>
             {ROWS.map((row, r) => (
               <div key={row[0]} className={cn("flex flex-col gap-0.5 px-4 py-2", r > 0 && "border-t")}>
-                <dt className="label text-[0.6rem] text-muted-foreground">{row[0]}</dt>
+                <dt className="label flex items-center gap-1.5 text-[0.6rem] text-muted-foreground">
+                  {React.createElement(ICONS[r], { className: "size-3.5", strokeWidth: 1.5, "aria-hidden": true })}
+                  {row[0]}
+                </dt>
                 <dd className="text-sm">{row[active + 1]}</dd>
               </div>
             ))}
@@ -100,18 +107,27 @@ export function TierTable() {
       </div>
 
       {/* Laptop and up: three cards side by side. Subgrid keeps every part on the same line across cards. */}
-      <div className="hidden grid-cols-3 grid-rows-[repeat(12,auto)] gap-x-3 md:grid">
+      <div className="hidden grid-cols-[8.5rem_repeat(3,1fr)] grid-rows-[repeat(12,auto)] gap-x-3 md:grid">
+        {/* Icon rail: only beside the part rows, not the coloured headers. */}
+        {ROWS.map((row, r) => {
+          const Icon = ICONS[r];
+          return (
+            <div key={row[0]} style={{ gridRow: r + 2 }} className="col-start-1 flex items-center gap-2.5 text-muted-foreground" title={row[0]}>
+              <Icon className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
+              <span className="label text-[0.6rem] leading-tight">{row[0]}</span>
+            </div>
+          );
+        })}
         {TIERS.map((t, i) => (
-          <section key={t.id} aria-label={`${t.name} box`} className={cn("row-span-12 grid grid-rows-subgrid bg-card")}>
+          <section key={t.id} aria-label={`${t.name} box`} style={{ gridColumn: i + 2 }} className="row-span-12 row-start-1 grid grid-rows-subgrid bg-card">
             <TierCard i={i} />
             {ROWS.map((row, r) => (
-              <div key={row[0]} className={cn("flex flex-col justify-end gap-0.5 px-5 py-2.5", LOOK[i].cell, r > 0 && "border-t")}>
-                {/* Only the first card names the part; the others line up beside it. */}
-                {i === 0 ? <span className="label text-[0.6rem] text-muted-foreground">{row[0]}</span> : <span className="sr-only">{row[0]}: </span>}
+              <div key={row[0]} className={cn("flex flex-col justify-center px-5 py-2", LOOK[i].cell, r > 0 && "border-t")}>
+                <span className="sr-only">{row[0]}: </span>
                 <span>{row[i + 1]}</span>
               </div>
             ))}
-            <div className={cn("border-t px-5 pt-4 pb-5", LOOK[i].cell)}>
+            <div className={cn("border-t px-5 py-3", LOOK[i].cell)}>
               <TierButton i={i} />
             </div>
           </section>
