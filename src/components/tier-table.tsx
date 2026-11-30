@@ -103,11 +103,11 @@ function TierCard({ i, className, ribbon }: { i: number; className?: string; rib
   const t = TIERS[i];
   const Icon = TIER_ICONS[i];
   return (
-    <div className={cn("relative flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
+    <div className={cn("relative flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)} style={ribbon?.card}>
       {/* Bookmark ribbon poking 6px above the card's top edge, like a real bookmark (-mt = card's py-3.5 + 6px). */}
       <div
         className={cn("-mt-5 flex h-[6.75rem] w-16 shrink-0 justify-center self-start pt-7", LOOK[i].ribbon)}
-        style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)", ...ribbon }}
+        style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)", ...ribbon?.style }}
         aria-hidden
       >
         <Icon className="size-9" strokeWidth={1.5} />
@@ -154,7 +154,13 @@ function contrast(a: string, b: string) {
 }
 
 const TOKENS = ["background", "foreground", "card", "muted", "muted-foreground", "primary", "primary-foreground", "accent", "accent-foreground", "lid-bg", "lid-line", "lid-band"] as const;
-type Ribbon = { background: string; color: string } | undefined;
+type Ribbon = { style: React.CSSProperties; card?: React.CSSProperties } | undefined;
+/**
+ * Black-and-red styles where the card/bookmark colour swap read as a checkerboard: every bookmark is
+ * paper white with the icon in its card's colour, hanging flush from the card's top edge (a white tab
+ * would vanish on the light page), and Digital's card steps down to the style's own border grey.
+ */
+const PAPER_BOOKMARK_STYLES = ["vanguard", "herald"];
 /** Minimum contrast between the bookmark and both its card and the page behind the part that sticks up. */
 const MIN_SEPARATION = 2;
 
@@ -172,13 +178,21 @@ function useRibbons(): Ribbon[] {
     const sep = (c: string, card: string) => Math.min(contrast(c, card), contrast(c, page));
     const best = (list: string[], card: string) => list.reduce((a, b) => (sep(b, card) > sep(a, card) ? b : a));
     const pairs: [string, string][] = [[mix(v.card, v.foreground, 0.06), v.foreground], [v.primary, v["primary-foreground"]], [v.accent, v["accent-foreground"]]];
+    const style = typeof document === "undefined" ? "" : document.documentElement.dataset.style ?? "";
+    if (PAPER_BOOKMARK_STYLES.includes(style)) {
+      const flush: React.CSSProperties = { marginTop: "-0.875rem", height: "calc(6.75rem - 6px)", paddingTop: "1.375rem" };
+      return [v.foreground, v.primary, v.accent].map((icon, i) => ({
+        style: { background: v.card, color: icon, ...flush },
+        card: i === 0 ? { background: "var(--border)" } : undefined,
+      }));
+    }
     return pairs.map(([card, fg]) => {
       const cands = [fg, v.foreground, v.background, v.primary, v.accent, v["muted-foreground"], v["lid-bg"], v["lid-line"], v["lid-band"]];
       let bg = cands.find((c) => sep(c, card) >= MIN_SEPARATION);
       if (!bg) bg = best([v.foreground, v.background].flatMap((e) => Array.from({ length: 17 }, (_, k) => mix(card, e, 0.1 + k * 0.05))), card);
       const icons = [card, v.foreground, v.background];
       const color = icons.find((c) => contrast(c, bg) >= 3) ?? icons.reduce((a, b) => (contrast(b, bg) > contrast(a, bg) ? b : a));
-      return { background: bg, color };
+      return { style: { background: bg, color } };
     });
   }, [v]);
 }
