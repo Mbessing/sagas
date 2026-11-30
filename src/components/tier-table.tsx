@@ -22,7 +22,7 @@ const PICK = 1;
 const LOOK = [
   { head: "", cell: "", button: "outline" as const, btn: "" },
   { head: "bg-primary/[0.08]", cell: "bg-primary/[0.06]", button: "default" as const, btn: "" },
-  { head: "bg-foreground text-background", cell: "bg-foreground/[0.05]", button: "default" as const, btn: "bg-background text-foreground hover:brightness-100 hover:bg-background/85" },
+  { head: "bg-foreground text-background", cell: "bg-foreground/[0.07]", button: "default" as const, btn: "bg-background text-foreground hover:brightness-100 hover:bg-background/85" },
 ];
 
 const ROWS: [string, string, string, string][] = [
@@ -51,10 +51,12 @@ function TierHead({ i }: { i: number }) {
         <span className="display text-3xl">{t.name}</span>
         <span className="text-sm opacity-70">{t.tagline}</span>
       </div>
-      <div className="mt-auto flex flex-wrap items-baseline gap-x-2">
-        <span className="display text-3xl tabular-nums"><Price dkk={t.earlyBird} /></span>
-        <s className="text-sm opacity-60"><Price dkk={t.price} /></s>
-        <span className="label text-[0.6rem] text-primary">Save <Saving from={t.price} to={t.earlyBird} /></span>
+      <div className="mt-auto flex flex-col gap-1">
+        <span className="flex items-baseline gap-2 whitespace-nowrap">
+          <span className="display text-3xl tabular-nums"><Price dkk={t.earlyBird} /></span>
+          <s className="text-sm opacity-60"><Price dkk={t.price} /></s>
+        </span>
+        <span className="label text-[0.65rem] text-primary">Early bird · save <Saving from={t.price} to={t.earlyBird} /></span>
       </div>
       <Button asChild variant={LOOK[i].button} className={cn("w-full", LOOK[i].btn)}>
         <a href={notifyHref} onClick={() => setTierPick(t.id)}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Get the early bird"}</a>
@@ -66,7 +68,10 @@ function TierHead({ i }: { i: number }) {
 /** Desktop: one comparison table. Phones: pick a tier, see its card. */
 export function TierTable() {
   const [active, setActive] = React.useState(PICK);
-  const edge = (i: number) => (i === PICK ? "border-x-2 border-l-primary border-r-primary" : "");
+  /** Deluxe framed in red, Collector's in bone, so each column reads as one piece. */
+  const edge = (i: number) => ["", "border-x-2 border-l-primary border-r-primary", "border-x-2 border-l-foreground border-r-foreground"][i];
+  const top = ["", "border-t-2 border-t-primary", "border-t-2 border-t-foreground"];
+  const bottom = ["", "border-b-2 border-b-primary", "border-b-2 border-b-foreground"];
 
   return (
     <div className="flex flex-col gap-3">
@@ -102,14 +107,20 @@ export function TierTable() {
       </div>
 
       {/* Laptop and up */}
-      <div className="surface hidden overflow-hidden md:block">
+      <div className="surface hidden overflow-hidden bg-card md:block">
         <table className="w-full table-fixed border-collapse text-left text-sm">
           <caption className="sr-only">What each box tier contains</caption>
+          <colgroup>
+            <col className="w-[15%]" />
+            <col className="w-[28.33%]" />
+            <col className="w-[28.33%]" />
+            <col className="w-[28.33%]" />
+          </colgroup>
           <thead>
             <tr>
-              <td className="w-[19%]" />
+              <td className="border-r" />
               {TIERS.map((t, i) => (
-                <th key={t.name} scope="col" className={cn("p-5 align-top font-normal", LOOK[i].head, edge(i), i === PICK && "border-t-2 border-t-primary")}>
+                <th key={t.name} scope="col" className={cn("p-5 align-top font-normal", LOOK[i].head, edge(i), top[i])}>
                   <TierHead i={i} />
                 </th>
               ))}
@@ -118,11 +129,11 @@ export function TierTable() {
           <tbody>
             {ROWS.map((row, r) => (
               <tr key={row[0]}>
-                <th scope="row" className="label border-t px-5 py-3 text-xs font-normal text-muted-foreground">{row[0]}</th>
+                <th scope="row" className="label border-t border-r px-5 py-3 text-xs font-normal text-muted-foreground">{row[0]}</th>
                 {[0, 1, 2].map((i) => (
                   <td
                     key={i}
-                    className={cn("border-t px-5 py-3", LOOK[i].cell, edge(i), i === PICK && r === ROWS.length - 1 && "border-b-2 border-b-primary")}
+                    className={cn("border-t px-5 py-3", LOOK[i].cell, edge(i), r === ROWS.length - 1 && bottom[i])}
                   >
                     {row[i + 1]}
                   </td>
