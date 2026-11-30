@@ -934,7 +934,8 @@
 }
 
 /* Vanguard: Bold and modern. White, black and crimson with tall condensed headlines, like a game box from today. */
-[data-style="vanguard"] {
+[data-style="vanguard"],
+[data-style="vanguardgothic"] {
   color-scheme: light;
   --background: #ffffff;
   --foreground: #111111;
@@ -1161,4 +1162,12 @@
   --lid-band: #9c3022;
   --lid-text: #ebe3cf;
   --lid-band-text: #ebe3cf;
+}
+
+/* Vanguard Gothic: Vanguard exactly, with a classic fantasy wordmark. */
+[data-style="vanguardgothic"] {
+  --ff-logo: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  --logo-case: none;
+  --logo-tracking: 0;
+  --logo-weight: 700;
 }

@@ -1,4 +1,4 @@
-export type StyleId = "raw" | "tome" | "dragon" | "dungeon" | "grove" | "tavern" | "astral" | "illuminated" | "heroic" | "module" | "runestone" | "gilded" | "chart" | "neon" | "brutal" | "grimdark" | "pulp" | "nordic" | "woodcut" | "herald" | "vanguard" | "fimbul" | "longship" | "codex" | "jarl";
+export type StyleId = "raw" | "tome" | "dragon" | "dungeon" | "grove" | "tavern" | "astral" | "illuminated" | "heroic" | "module" | "runestone" | "gilded" | "chart" | "neon" | "brutal" | "grimdark" | "pulp" | "nordic" | "woodcut" | "herald" | "vanguard" | "vanguardgothic" | "fimbul" | "longship" | "codex" | "jarl";
 
 export type SagaStyle = {
   id: StyleId;
@@ -9,7 +9,7 @@ export type SagaStyle = {
   swatch: [string, string, string];
 };
 
-export const DEFAULT_STYLE: StyleId = "raw";
+export const DEFAULT_STYLE: StyleId = "vanguardgothic";
 export const STYLE_STORAGE_KEY = "sagas-style";
 
 export const STYLES: SagaStyle[] = [
@@ -158,6 +158,13 @@ export const STYLES: SagaStyle[] = [
     swatch: ["#ffffff", "#c8102e", "#111111"],
     name: "Vanguard",
     summary: "Bold and modern. White, black and crimson with tall condensed headlines, like a game box from today.",
+    fonts: { display: "Barlow Condensed", body: "Inter", label: "Barlow Condensed" },
+  },
+  {
+    id: "vanguardgothic",
+    swatch: ["#ffffff", "#c8102e", "#111111"],
+    name: "Vanguard Gothic",
+    summary: "Vanguard with a saga mark. The same white, black and crimson and tall condensed headlines, signed with a classic fantasy wordmark.",
     fonts: { display: "Barlow Condensed", body: "Inter", label: "Barlow Condensed" },
   },
   {

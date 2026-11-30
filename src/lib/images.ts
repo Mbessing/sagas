@@ -48,6 +48,9 @@ export const IMAGES = {
   mapPack: slot("map-pack.jpg", 1200, 900, "Map and token pack"),
   diceTray: slot("dice-tray.jpg", 1200, 900, "Fold-flat dice tray"),
   hostRefill: slot("host-refill.jpg", 1200, 900, "Host refill pack of hero sheets and handouts"),
+  /** Tier table thumbnails, square. Until set, a marked placeholder shows. */
+  boxCore: slot("box-core.jpg", 800, 800, "The Core box: a full-art mailer box"),
+  boxCollectors: slot("box-collectors.jpg", 800, 800, "The Collector's box: a magnetic book box"),
   social: slot("social.jpg", 1200, 630, "Sagas: a whole adventure in one box"),
 } satisfies Record<string, Slot>;
 

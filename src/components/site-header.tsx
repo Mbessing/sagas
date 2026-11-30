@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RavenMark } from "./raven-mark";
 import { ArrowRight } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { MobileMenu } from "./mobile-menu";
@@ -20,7 +21,8 @@ export function SiteHeader() {
       <AnnouncementBar />
       <header className="sticky z-40 border-b bg-background/90 backdrop-blur" style={{ top: "env(safe-area-inset-top, 0px)" }}>
         <div className="shell gutter flex h-16 items-center justify-between gap-4">
-          <Link href="/" className="display text-3xl" aria-label="Sagas home">
+          <Link href="/" className="logo flex items-center gap-2 text-3xl" aria-label="Sagas home">
+            <RavenMark className="size-[1.05em] shrink-0 text-primary" />
             Sagas
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
