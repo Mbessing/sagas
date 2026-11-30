@@ -33,11 +33,11 @@ const LOOK = [
 
 const ROWS: [string, string, string, string][] = [
   ["DM's manual", "Digital DM manual", "Full-colour DM manual", "Hardcover DM manual"],
-  ["Characters", "6× printable A5 hero sheets", "6× full-colour A5 hero sheets", "6× A5 hero boards"],
-  ["Battle maps", "3× printable A2 battle maps", "3× A2 battle maps on heavy paper", "3× A2 linen board battle maps"],
+  ["Heroes: ready to play", "6× printable ready-made heroes", "6× ready-made A5 hero sheets", "6× ready-made A5 hero boards"],
+  ["Battle maps: gridded maps for combat", "3× printable gridded battle maps", "3× A2 gridded battle maps", "3× A2 gridded board battle maps"],
   ["Tokens", "Printable + online tokens", "Punch-out tokens", "Metal heroes + punch-out foes"],
   ["Soundtrack", "Original music by pro musicians", "Original music by pro musicians", "Original music by pro musicians"],
-  ["Region map", "Printable A2 region map", "A2 paper region map", "A2 cloth region map"],
+  ["World map: the setting at a glance", "Printable A2 world map", "A2 paper world map", "A2 cloth world map"],
   ["DM screen", "No DM screen", "3-panel DM screen", "4-panel foil DM screen"],
   ["Dice", "No dice", "7× themed acrylic dice", "7× themed engraved resin dice"],
   ["Dice bag", "No dice bag", "Drawstring dice bag", "Velvet dice bag"],
@@ -93,7 +93,7 @@ function TierCard({ i, className }: { i: number; className?: string }) {
           </span>
         </div>
         <p className="text-xs leading-snug opacity-75">{t.desc}</p>
-        {t.id !== "digital" && <p className="label text-[0.6rem] opacity-75">+ all digital files</p>}
+        {t.id !== "digital" && <p className="label text-[0.6rem] opacity-75">{t.id === "collectors" ? "+ digital files & 3D-print heroes" : "+ all digital files"}</p>}
       </div>
     </div>
   );
