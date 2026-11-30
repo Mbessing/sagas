@@ -32,7 +32,7 @@ const LOOK = [
 
 
 const ROWS: [string, string, string, string][] = [
-  ["Box", "Instant download, nothing shipped", "Full-art mailer box", "Magnetic book box"],
+  ["Box", "Instant download, nothing shipped", "Illustrated card box", "Collectible book-style box"],
   ["DM's manual", "Digital DM manual", "Full-colour DM manual", "Hardcover DM manual"],
   ["DM screen", "No DM screen", "3-panel DM screen", "4-panel foil DM screen"],
   ["Region map", "Printable A2 region map", "A2 paper region map", "A2 cloth region map"],
@@ -41,7 +41,7 @@ const ROWS: [string, string, string, string][] = [
   ["Characters", "6× printable character sheets", "6× full-colour character sheets", "6× character boards"],
   ["Dice", "No dice", "7× themed acrylic dice", "7× themed engraved resin dice"],
   ["Dice bag", "No dice bag", "Drawstring dice bag", "Velvet dice bag"],
-  ["Soundtrack", "Original score by pro musicians", "Original score by pro musicians", "Original score by pro musicians"],
+  ["Soundtrack", "Original music by pro musicians", "Original music by pro musicians", "Original music by pro musicians"],
 ];
 
 /** A cell value; parts a tier lacks are dimmed and read as "not included". */
