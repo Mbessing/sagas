@@ -35,7 +35,7 @@ const ROWS: [string, string, string, string][] = [
   ["DM's manual", "DM manual, digital", "DM manual, softcover", "DM manual, hardcover"],
   ["Heroes: ready-made, ready to play", "6× hero sheets, printable", "6× A5 hero sheets, card", "6× A5 hero boards"],
   ["World map: the setting at a glance", "A2 world map, printable", "A2 world map, heavy paper", "A2 world map, cloth"],
-  ["Battle maps: gridded maps for combat", "3× A2 gridded maps, printable", "3× A2 gridded maps, heavy paper", "3× A2 gridded maps, linen board"],
+  ["Battle maps: gridded maps for combat", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, linen board"],
   ["Tokens", "Tokens, printable", "Tokens, punch-out card", "Metal heroes + punch-out monsters"],
   ["Music: composed by pro musicians for each scene", "Original music, streamed online", "Original music, streamed online", "Original music, streamed online"],
   ["DM screen", "No DM screen", "3-panel DM screen, card", "4-panel DM screen, foil"],
