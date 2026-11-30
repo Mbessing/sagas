@@ -32,11 +32,11 @@ const LOOK = [
 
 
 const ROWS: [string, string, string, string][] = [
-  ["Box", "Instant download", "Full-art mailer box", "Magnetic book box"],
+  ["Box", "Digital only, no box", "Full-art mailer box", "Magnetic book box"],
   ["DM's manual", "64-page digital manual", "64-page full-colour manual", "64-page hardcover manual"],
-  ["DM screen", "Printable DM screen", "3-panel DM screen", "4-panel foil DM screen"],
-  ["Region map", "Printable region map", "Fold-out region map", "Cloth region map"],
-  ["Battle maps", "3× printable + online battle maps", "3× battle maps on heavy paper", "3× linen board battle maps"],
+  ["DM screen", "No DM screen", "3-panel DM screen", "4-panel foil DM screen"],
+  ["Region map", "Printable A2 region map", "A2 paper region map", "A2 cloth region map"],
+  ["Battle maps", "3× printable A2 battle maps", "3× A2 battle maps on heavy paper", "3× A2 linen board battle maps"],
   ["Tokens", "Printable + online tokens", "Punch-out tokens", "Acrylic hero tokens"],
   ["Characters", "6× printable character sheets", "6× full-colour character sheets", "6× character boards"],
   ["Dice", "No dice", "7× branded dice", "7× engraved resin dice"],
@@ -79,9 +79,9 @@ function BoxThumb({ slot, label }: { slot: SlotName | null; label: string }) {
 function TierCard({ i, className }: { i: number; className?: string }) {
   const t = TIERS[i];
   return (
-    <div className={cn("flex h-full items-center gap-4 px-5 py-4 text-left", LOOK[i].head, className)}>
+    <div className={cn("flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
       <BoxThumb slot={t.slot} label={ROWS[0][i + 1]} />
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="label flex items-baseline justify-between gap-2 text-xs">
           <span>{t.name}</span>
           {i === PICK && <span className="opacity-80">Most popular</span>}
@@ -94,6 +94,7 @@ function TierCard({ i, className }: { i: number; className?: string }) {
           </span>
         </div>
         <p className="text-xs leading-snug opacity-75">{t.desc}</p>
+        {t.id !== "digital" && <p className="label text-[0.6rem] opacity-75">+ all digital files</p>}
       </div>
     </div>
   );
@@ -165,7 +166,7 @@ export function TierTable() {
           <section key={t.id} aria-label={`${t.name} tier`} style={{ gridColumn: i + 2, gridRow: `1 / span ${ROWS.length + 2}` }} className="grid grid-rows-subgrid bg-card">
             <TierCard i={i} />
             {ROWS.map((row, r) => (
-              <div key={row[0]} className={cn("flex flex-col justify-center px-5 py-2", LOOK[i].cell, r > 0 && "border-t")}>
+              <div key={row[0]} className={cn("flex flex-col justify-center px-5 py-2 md:max-xl:text-sm", LOOK[i].cell, r > 0 && "border-t")}>
                 <span className="sr-only">{row[0]}: </span>
                 <Value v={row[i + 1]} />
               </div>
