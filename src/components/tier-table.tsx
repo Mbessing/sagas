@@ -17,11 +17,11 @@ const TIERS = [
 /** The tier we point most people to. */
 const PICK = 1;
 
-/** Each tier has its own look: Core plain, Deluxe in red, Collector's in bone. Only the frame, tint and button fill change. */
+/** Each tier is a filled card on top (grey, red, bone) with a faint matching tint down its column. */
 const LOOK = [
-  { cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
-  { cell: "bg-primary/[0.06]", btn: "border-primary bg-primary text-primary-foreground" },
-  { cell: "bg-foreground/[0.06]", btn: "border-foreground bg-foreground text-background" },
+  { head: "bg-muted text-foreground", cell: "bg-muted/40", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
+  { head: "bg-primary text-primary-foreground", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground" },
+  { head: "bg-foreground text-background", cell: "bg-foreground/[0.06]", btn: "border-foreground bg-foreground text-background" },
 ];
 
 const ROWS: [string, string, string, string][] = [
@@ -37,12 +37,17 @@ const ROWS: [string, string, string, string][] = [
   ["Insert", "Card divider", "Dice well", "Moulded tray"],
 ];
 
-function TierPrice({ i }: { i: number }) {
+/** The coloured tier card: name, price and saving, then one line on who it is for. */
+function TierCard({ i, className }: { i: number; className?: string }) {
   const t = TIERS[i];
   return (
-    <div className="flex items-baseline gap-2.5">
-      <span className="display text-3xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
-      <span className="text-xs text-muted-foreground">save <Saving from={t.price} to={t.earlyBird} /></span>
+    <div className={cn("flex h-full flex-col gap-3 p-5 text-left", LOOK[i].head, className)}>
+      <span className="display block text-2xl leading-none">{t.name}</span>
+      <div className="flex items-baseline gap-2.5">
+        <span className="display text-4xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
+        <span className="text-xs opacity-75">save <Saving from={t.price} to={t.earlyBird} /></span>
+      </div>
+      <p className="text-sm opacity-75">{t.desc}</p>
     </div>
   );
 }
@@ -59,11 +64,6 @@ function TierButton({ i }: { i: number }) {
 /** Desktop: one comparison table. Phones: pick a tier, see its card. */
 export function TierTable() {
   const [active, setActive] = React.useState(PICK);
-  /** Deluxe framed in red, Collector's in bone, so each column reads as one piece. */
-  const edge = (i: number) => ["", "border-x-2 border-l-primary border-r-primary", "border-x-2 border-l-foreground border-r-foreground"][i];
-  const top = ["border-t-2 border-t-transparent", "border-t-2 border-t-primary", "border-t-2 border-t-foreground"];
-  const bottom = ["border-b-2 border-b-transparent", "border-b-2 border-b-primary", "border-b-2 border-b-foreground"];
-
   return (
     <div className="flex flex-col gap-3">
       {/* Phones */}
@@ -82,81 +82,63 @@ export function TierTable() {
             </button>
           ))}
         </div>
-        <div role="tabpanel" className={cn("surface flex flex-col overflow-hidden", active === PICK && "border-2 border-primary", active === 2 && "border-2 border-foreground")}>
-          <div className={cn("px-4 pt-4 pb-3", LOOK[active].cell)}>
-            <span className="display block text-2xl leading-none">{TIERS[active].name}</span>
-            <p className="mt-1.5 text-sm text-muted-foreground">{TIERS[active].desc}</p>
-          </div>
+        <div role="tabpanel" className="surface flex flex-col overflow-hidden">
+          <TierCard i={active} className="p-4" />
           <dl className={LOOK[active].cell}>
-            {ROWS.map((row) => (
-              <div key={row[0]} className="grid grid-cols-[7rem_1fr] items-baseline gap-3 border-t px-4 py-2">
-                <dt className="label text-[0.7rem] text-muted-foreground">{row[0]}</dt>
+            {ROWS.map((row, r) => (
+              <div key={row[0]} className={cn("grid grid-cols-[7rem_1fr] items-baseline gap-3 px-4 py-2", r > 0 && "border-t")}>
+                <dt className="text-xs text-muted-foreground">{row[0]}</dt>
                 <dd className="text-sm">{row[active + 1]}</dd>
               </div>
             ))}
           </dl>
-          <div className={cn("flex flex-col gap-3 border-t px-4 pt-4 pb-3", LOOK[active].cell)}>
-            <TierPrice i={active} />
+          <div className={cn("flex flex-col gap-2 border-t px-4 pt-4 pb-3", LOOK[active].cell)}>
             <TierButton i={active} />
-            <p className="text-xs text-muted-foreground">Kickstarter price. No payment now.</p>
+            <p className="text-xs text-muted-foreground">Early-bird price on Kickstarter. No payment now.</p>
           </div>
         </div>
       </div>
 
       {/* Laptop and up */}
-      <div className="surface hidden overflow-hidden bg-card md:block">
-        <table className="w-full table-fixed border-collapse text-left text-sm">
+      <div className="hidden md:block">
+        <table className="w-full table-fixed border-separate border-spacing-x-2 border-spacing-y-0 text-left text-sm -mx-2 w-[calc(100%+1rem)]">
           <caption className="sr-only">What each box tier contains</caption>
           <colgroup>
-            <col className="w-[15%]" />
-            <col className="w-[28.33%]" />
-            <col className="w-[28.33%]" />
-            <col className="w-[28.33%]" />
+            <col className="w-[13%]" />
+            <col className="w-[29%]" />
+            <col className="w-[29%]" />
+            <col className="w-[29%]" />
           </colgroup>
           <thead>
             <tr>
-              <td className="border-r" />
+              <td />
               {TIERS.map((t, i) => (
-                <th key={t.name} scope="col" className={cn("px-5 py-5 text-left align-top font-normal", LOOK[i].cell, edge(i), top[i])}>
-                  <span className="display block text-2xl leading-none">{t.name}</span>
-                  <p className="mt-2 max-w-[30ch] text-sm text-muted-foreground">{t.desc}</p>
+                <th key={t.name} scope="col" className="p-0 pb-2 align-top font-normal">
+                  <TierCard i={i} />
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {ROWS.map((row) => (
+            {ROWS.map((row, r) => (
               <tr key={row[0]}>
-                <th scope="row" className="label border-t border-r px-5 py-3 text-xs font-normal text-muted-foreground">{row[0]}</th>
+                <th scope="row" className={cn("pr-4 py-3 align-top text-xs font-normal text-muted-foreground", r > 0 && "border-t")}>{row[0]}</th>
                 {[0, 1, 2].map((i) => (
-                  <td
-                    key={i}
-                    className={cn("border-t px-5 py-3", LOOK[i].cell, edge(i))}
-                  >
+                  <td key={i} className={cn("px-5 py-3", LOOK[i].cell, r > 0 && "border-t",)}>
                     {row[i + 1]}
                   </td>
                 ))}
               </tr>
             ))}
-          </tbody>
-          <tfoot>
             <tr>
-              <th scope="row" className="label border-t border-r px-5 py-5 align-top text-xs font-normal text-foreground">Early bird</th>
+              <td />
               {[0, 1, 2].map((i) => (
-                <td key={i} className={cn("border-t px-5 pt-5 pb-3 align-top", LOOK[i].cell, edge(i))}>
-                  <TierPrice i={i} />
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <td className="border-r" />
-              {[0, 1, 2].map((i) => (
-                <td key={i} className={cn("px-5 pt-3 pb-5", LOOK[i].cell, edge(i), bottom[i])}>
+                <td key={i} className={cn("border-t px-5 pt-4 pb-5", LOOK[i].cell,)}>
                   <TierButton i={i} />
                 </td>
               ))}
             </tr>
-          </tfoot>
+          </tbody>
         </table>
       </div>
       <p className="hidden text-sm text-muted-foreground md:block">Early-bird prices on Kickstarter. No payment now, one email when it opens.</p>
