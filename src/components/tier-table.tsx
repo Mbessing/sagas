@@ -5,15 +5,14 @@ import { cn } from "@/lib/utils";
 import { notifyHref, SITE } from "@/lib/site";
 import { Button } from "./ui/button";
 import { Price, Saving } from "./price";
-import { Crown, Gem, Package, type LucideIcon } from "lucide-react";
 import { setTierPick } from "@/lib/tier-pick";
 
 /** Box tiers for the Kickstarter. Same parts in every box; each tier makes them finer. Prices in DKK incl. VAT. */
 const TIERS = [
-  { id: "core", name: "Core", price: 599, earlyBird: 499, tagline: "Play it tonight", Icon: Package },
-  { id: "deluxe", name: "Deluxe", price: 899, earlyBird: 799, tagline: "Built for the table", Icon: Gem },
-  { id: "collectors", name: "Collector's", price: 1399, earlyBird: 1199, tagline: "Made to keep", Icon: Crown },
-] as const satisfies readonly { Icon: LucideIcon; [k: string]: unknown }[];
+  { id: "core", name: "Core", price: 599, earlyBird: 499 },
+  { id: "deluxe", name: "Deluxe", price: 899, earlyBird: 799 },
+  { id: "collectors", name: "Collector's", price: 1399, earlyBird: 1199 },
+] as const;
 
 /** The tier we point most people to. */
 const PICK = 1;
@@ -38,25 +37,18 @@ const ROWS: [string, string, string, string][] = [
   ["Insert", "Card divider", "Dice well", "Moulded tray"],
 ];
 
-/** Icon, name, price, button. Shared by the phone card and the desktop column head. */
+/** Name, price, one line, button. Shared by the phone card and the desktop column head. */
 function TierHead({ i }: { i: number }) {
   const t = TIERS[i];
   return (
-    <div className="flex h-full flex-col gap-3">
-      <div className="flex items-start justify-between gap-2">
-        <span className={cn("grid size-11 place-items-center border-2 border-current", i === PICK && "text-primary")}><t.Icon className="size-5" strokeWidth={1.75} aria-hidden /></span>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="display text-2xl">{t.name}</span>
         {i === PICK && <span className="label bg-primary px-2 py-1 text-[0.6rem] text-primary-foreground">Our pick</span>}
       </div>
-      <div className="flex flex-col">
-        <span className="display text-3xl">{t.name}</span>
-        <span className="text-sm opacity-70">{t.tagline}</span>
-      </div>
-      <div className="mt-auto flex flex-col gap-1">
-        <span className="flex items-baseline gap-2 whitespace-nowrap">
-          <span className="display text-3xl tabular-nums"><Price dkk={t.earlyBird} /></span>
-          <s className="text-sm opacity-60"><Price dkk={t.price} /></s>
-        </span>
-        <span className="label text-[0.65rem] text-primary">Early bird · save <Saving from={t.price} to={t.earlyBird} /></span>
+      <div className="flex flex-col gap-1">
+        <span className="display text-4xl tabular-nums"><Price dkk={t.earlyBird} /></span>
+        <span className="text-xs opacity-70">Early bird, save <Saving from={t.price} to={t.earlyBird} /></span>
       </div>
       <Button asChild variant={LOOK[i].button} className={cn("w-full", LOOK[i].btn)}>
         <a href={notifyHref} onClick={() => setTierPick(t.id)}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Get the early bird"}</a>
