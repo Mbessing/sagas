@@ -43,11 +43,11 @@ export default function Home() {
                 ))}
               </h1>
               <p className="order-4 max-w-md text-lg text-muted-foreground">Premium one-shots in a collector&apos;s box.<span className="hidden sm:inline"> Maps, heroes, props, screen and soundtrack.</span> Everything your table needs. Nothing left to print.</p>
-              <div className="order-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-                <Button asChild size="lg" className="w-full sm:w-auto">
+              <div className="order-5 grid gap-2 sm:w-fit sm:gap-3 xl:grid-flow-col xl:auto-cols-fr">
+                <Button asChild size="lg" className="w-full">
                   <a href={notifyHref}>{SITE.notifyCta}</a>
                 </Button>
-                <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
+                <Button asChild size="lg" variant="outline" className="w-full">
                   <a href="#whats-in-the-box">See what&apos;s in the box</a>
                 </Button>
               </div>
