@@ -29,16 +29,16 @@ const LOOK = [
 ];
 
 const ROWS: [string, string, string, string][] = [
-  ["Box", "Printed mailer", "Lid and base", "Magnetic book box"],
-  ["DM's manual", "Stapled, 48 pp", "Softcover, 64 pp", "Hardcover, 64 pp"],
-  ["DM screen", "3 panels", "4 panels, linen", "4 panels, foil"],
-  ["Region map", "Paper", "Heavy paper", "Cloth"],
-  ["3 battle maps", "Folded paper", "Folding boards", "Linen boards"],
-  ["Tokens", "Cardboard", "With stands", "Acrylic heroes"],
-  ["6 characters", "Paper", "Heavy paper", "Board"],
-  ["Dice", "Solid colour", "Marbled", "Resin"],
-  ["Dice bag", "Plastic", "Cotton", "Velvet"],
-  ["Insert", "Card divider", "Dice well", "Moulded tray"],
+  ["Box", "Printed mailer box", "Lid-and-base box", "Magnetic book box"],
+  ["DM's manual", "48-page stapled manual", "64-page softcover manual", "64-page hardcover manual"],
+  ["DM screen", "3-panel DM screen", "4-panel linen DM screen", "4-panel foil DM screen"],
+  ["Region map", "Paper region map", "Heavy paper region map", "Cloth region map"],
+  ["3 battle maps", "3 folded paper battle maps", "3 folding board battle maps", "3 linen board battle maps"],
+  ["Tokens", "Cardboard tokens", "Tokens with stands", "Acrylic hero tokens"],
+  ["6 characters", "6 paper character sheets", "6 thick character sheets", "6 character boards"],
+  ["Dice", "Solid-colour dice", "Marbled dice", "Resin dice"],
+  ["Dice bag", "Plastic dice bag", "Cotton dice bag", "Velvet dice bag"],
+  ["Insert", "Card divider insert", "Insert with dice well", "Moulded tray insert"],
 ];
 
 /** The coloured tier card: name, price and saving, then one line on who it is for. */
@@ -91,17 +91,16 @@ export function TierTable() {
           <dl className={LOOK[active].cell}>
             {ROWS.map((row, r) => (
               <div key={row[0]} className={cn("flex flex-col gap-0.5 px-4 py-2", r > 0 && "border-t")}>
-                <dt className="label flex items-center gap-1.5 text-[0.6rem] text-muted-foreground">
-                  {React.createElement(ICONS[r], { className: "size-3.5", strokeWidth: 1.5, "aria-hidden": true })}
-                  {row[0]}
-                </dt>
-                <dd className="text-sm">{row[active + 1]}</dd>
+                <dt className="sr-only">{row[0]}</dt>
+                <dd className="flex items-center gap-3 text-sm">
+                  {React.createElement(ICONS[r], { className: "size-4 shrink-0 text-muted-foreground", strokeWidth: 1.5, "aria-hidden": true })}
+                  {row[active + 1]}
+                </dd>
               </div>
             ))}
           </dl>
           <div className={cn("flex flex-col gap-2 border-t px-4 pt-4 pb-3", LOOK[active].cell)}>
             <TierButton i={active} />
-            <p className="text-xs text-muted-foreground">Early-bird price on Kickstarter. No payment now.</p>
           </div>
         </div>
       </div>
@@ -112,8 +111,10 @@ export function TierTable() {
         {ROWS.map((row, r) => {
           const Icon = ICONS[r];
           return (
-            <div key={row[0]} style={{ gridRow: r + 2 }} className="col-start-1 flex items-center justify-center text-muted-foreground" title={row[0]} aria-label={row[0]} role="img" tabIndex={0}>
+            <div key={row[0]} style={{ gridRow: r + 2 }} className="group relative col-start-1 flex cursor-help items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground" aria-label={row[0]} role="img" tabIndex={0}>
               <Icon className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
+              {/* Styled tooltip: shows the part name on hover or keyboard focus. */}
+              <span className="label pointer-events-none absolute bottom-full left-1/2 z-20 mb-0.5 hidden -translate-x-1/2 whitespace-nowrap bg-foreground px-2 py-1 text-[0.65rem] text-background group-hover:block group-focus-visible:block">{row[0]}</span>
             </div>
           );
         })}
@@ -132,7 +133,6 @@ export function TierTable() {
           </section>
         ))}
       </div>
-      <p className="hidden text-sm text-muted-foreground md:block">Early-bird prices on Kickstarter. No payment now, one email when it opens.</p>
     </div>
   );
 }
