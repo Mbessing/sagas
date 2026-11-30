@@ -40,9 +40,9 @@ const ROWS: [string, string, string, string][] = [
 function TierPrice({ i }: { i: number }) {
   const t = TIERS[i];
   return (
-    <div className="flex flex-col gap-1">
-      <span className="display text-4xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
-      <span className="text-xs opacity-70">Early bird, save <Saving from={t.price} to={t.earlyBird} /></span>
+    <div className="flex items-baseline gap-2.5">
+      <span className="display text-3xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
+      <span className="text-xs text-muted-foreground">save <Saving from={t.price} to={t.earlyBird} /></span>
     </div>
   );
 }
@@ -83,21 +83,22 @@ export function TierTable() {
           ))}
         </div>
         <div role="tabpanel" className={cn("surface flex flex-col overflow-hidden", active === PICK && "border-2 border-primary", active === 2 && "border-2 border-foreground")}>
-          <div className={cn("px-4 py-4", LOOK[active].cell)}>
-            <span className="display text-2xl leading-none">{TIERS[active].name}</span>
-            <p className="mt-2 text-sm text-muted-foreground">{TIERS[active].desc}</p>
+          <div className={cn("px-4 pt-4 pb-3", LOOK[active].cell)}>
+            <span className="display block text-2xl leading-none">{TIERS[active].name}</span>
+            <p className="mt-1.5 text-sm text-muted-foreground">{TIERS[active].desc}</p>
           </div>
           <dl className={LOOK[active].cell}>
             {ROWS.map((row) => (
-              <div key={row[0]} className="grid grid-cols-[7rem_1fr] gap-3 border-t px-4 py-2.5">
+              <div key={row[0]} className="grid grid-cols-[7rem_1fr] items-baseline gap-3 border-t px-4 py-2">
                 <dt className="label text-[0.7rem] text-muted-foreground">{row[0]}</dt>
                 <dd className="text-sm">{row[active + 1]}</dd>
               </div>
             ))}
           </dl>
-          <div className={cn("flex flex-col gap-4 border-t-2 border-t-foreground/40 p-4", LOOK[active].cell)}>
+          <div className={cn("flex flex-col gap-3 border-t px-4 pt-4 pb-3", LOOK[active].cell)}>
             <TierPrice i={active} />
             <TierButton i={active} />
+            <p className="text-xs text-muted-foreground">Kickstarter price. No payment now.</p>
           </div>
         </div>
       </div>
@@ -140,9 +141,9 @@ export function TierTable() {
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" className="label border-t-2 border-t-foreground/40 border-r px-5 py-5 align-top text-xs font-normal text-foreground">Price</th>
+              <th scope="row" className="label border-t border-r px-5 py-5 align-top text-xs font-normal text-foreground">Early bird</th>
               {[0, 1, 2].map((i) => (
-                <td key={i} className={cn("border-t-2 border-t-foreground/40 px-5 pt-5 pb-3 align-top", LOOK[i].cell, edge(i))}>
+                <td key={i} className={cn("border-t px-5 pt-5 pb-3 align-top", LOOK[i].cell, edge(i))}>
                   <TierPrice i={i} />
                 </td>
               ))}
@@ -158,7 +159,7 @@ export function TierTable() {
           </tfoot>
         </table>
       </div>
-      <p className="text-sm text-muted-foreground">No payment now. One email when the Kickstarter opens.</p>
+      <p className="hidden text-sm text-muted-foreground md:block">Early-bird prices on Kickstarter. No payment now, one email when it opens.</p>
     </div>
   );
 }
