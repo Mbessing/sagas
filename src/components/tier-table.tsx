@@ -56,7 +56,7 @@ function Value({ v }: { v: string }) {
 /** One symbol per tier, on a bookmark ribbon in the card's colours flipped. The badge spot can take the box photo later. */
 const TIER_ICONS: LucideIcon[] = [ScrollText, Swords, Crown];
 /** Ribbons: Digital quiet, Core bone on red, Collector's in the text colour so it shows above the accent card on any page. */
-const BADGE = ["bg-foreground/15 text-foreground", "bg-primary-foreground text-primary", "bg-foreground text-background"];
+const BADGE = ["bg-foreground/25 text-foreground", "bg-primary-foreground text-primary", "bg-foreground text-background"];
 
 /**
  * Early-bird price with the later price struck through beside it. Display fonts differ a lot in
