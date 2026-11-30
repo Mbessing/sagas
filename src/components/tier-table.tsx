@@ -219,21 +219,24 @@ export function TierTable() {
             </button>
           ))}
         </div>
-        <div role="tabpanel" className="surface flex flex-col">
-          <TierCard i={active} className="px-4" ribbon={ribbons[active]} />
-          <dl className={LOOK[active].cell}>
-            {ROWS.map((row, r) => (
-              <div key={row[0]} className={cn("flex flex-col gap-0.5 px-4 py-2", r > 0 && "border-t")}>
-                <dt className="sr-only">{row[0]}</dt>
-                <dd className="flex items-center gap-3 text-sm">
-                  {React.createElement(ICONS[r], { className: "size-4 shrink-0 text-muted-foreground", strokeWidth: 1.5, "aria-hidden": true })}
-                  <Value v={row[active + 1]} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div className={cn("flex flex-col gap-2 border-t px-4 pt-4 pb-3", LOOK[active].cell)}>
-            <TierButton i={active} />
+        <div role="tabpanel" className="flex flex-col">
+          {/* The coloured card runs edge to edge with the frame's corner radius; the frame only wraps the parts below it, so no light rim shows around the colour. */}
+          <TierCard i={active} className="rounded-t-[var(--radius)] px-4" ribbon={ribbons[active]} />
+          <div className="surface rounded-t-none border-t-0 shadow-none">
+            <dl className={LOOK[active].cell}>
+              {ROWS.map((row, r) => (
+                <div key={row[0]} className={cn("flex flex-col gap-0.5 px-4 py-2", r > 0 && "border-t")}>
+                  <dt className="sr-only">{row[0]}</dt>
+                  <dd className="flex items-center gap-3 text-sm">
+                    {React.createElement(ICONS[r], { className: "size-4 shrink-0 text-muted-foreground", strokeWidth: 1.5, "aria-hidden": true })}
+                    <Value v={row[active + 1]} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className={cn("flex flex-col gap-2 border-t px-4 pt-4 pb-3", LOOK[active].cell)}>
+              <TierButton i={active} />
+            </div>
           </div>
         </div>
       </div>
