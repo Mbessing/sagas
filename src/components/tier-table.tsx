@@ -8,80 +8,50 @@ import { Price, Saving } from "./price";
 
 /** Box tiers for the Kickstarter. Same parts in every box; each tier makes them finer. Prices in DKK incl. VAT. */
 const TIERS = [
-  { name: "Core", price: 599, earlyBird: 499, forWho: "Play it tonight.", pitch: "Everything you need to run the night, in a printed mailer box." },
-  { name: "Deluxe", price: 899, earlyBird: 799, forWho: "Built for the table.", pitch: "A real book, folding boards and tokens that stand up." },
-  { name: "Collector's", price: 1399, earlyBird: 1199, forWho: "A shelf piece to keep.", pitch: "Hardcover, a cloth map, acrylic heroes and a magnetic box." },
+  { name: "Core", price: 599, earlyBird: 499, tagline: "Play it tonight" },
+  { name: "Deluxe", price: 899, earlyBird: 799, tagline: "Built for the table" },
+  { name: "Collector's", price: 1399, earlyBird: 1199, tagline: "Made to keep" },
 ] as const;
 
 /** The tier we point most people to. */
 const PICK = 1;
 
-type Row = [string, string, string, string];
-
-/** The same ten parts, grouped the way you meet them at the table. */
-const GROUPS: { name: string; rows: Row[] }[] = [
-  {
-    name: "For the DM",
-    rows: [
-      ["DM's manual", "Stapled, 48 pages", "Softcover book, 64 pages", "Hardcover book, 64 pages"],
-      ["DM screen", "3 panels", "4 panels, linen finish", "4 panels, linen and foil"],
-    ],
-  },
-  {
-    name: "On the table",
-    rows: [
-      ["Regional map", "Paper poster", "Heavier paper, art on the back", "Printed on cloth"],
-      ["3 battle maps", "Paper, folded", "Folding boards", "Folding boards, linen finish"],
-      ["Tokens", "Cardboard tokens", "Cardboard tokens with plastic stands", "Plus acrylic heroes and boss"],
-      ["6 characters", "Paper sheets", "Heavier paper", "Printed on board"],
-    ],
-  },
-  {
-    name: "Dice",
-    rows: [
-      ["Dice", "Solid-colour set", "Marbled, logo on the d20", "Resin, engraved d20"],
-      ["Dice bag", "Plastic bag", "Cotton bag, printed logo", "Velvet bag, embroidered logo"],
-    ],
-  },
-  {
-    name: "The box",
-    rows: [
-      ["Box", "Printed cardboard mailer", "Sturdy lid-and-base box, foil title", "Magnetic book-style box, foil and emboss"],
-      ["Insert", "Card divider", "Card insert with dice well", "Moulded tray"],
-    ],
-  },
+/** Each tier has its own look: Core plain, Deluxe in red, Collector's in solid bone. */
+const LOOK = [
+  { head: "", cell: "", button: "outline" as const, btn: "" },
+  { head: "bg-primary/[0.08]", cell: "bg-primary/[0.06]", button: "default" as const, btn: "" },
+  { head: "bg-foreground text-background", cell: "bg-foreground/[0.05]", button: "default" as const, btn: "bg-background text-foreground hover:brightness-100 hover:bg-background/85" },
 ];
 
-/** Three filled marks for the finest version, one for the plainest. */
-function Grade({ level, className }: { level: number; className?: string }) {
-  return (
-    <span className={cn("inline-flex gap-1", className)} aria-label={`Grade ${level + 1} of 3`} role="img">
-      {[0, 1, 2].map((i) => (
-        <span key={i} className={cn("size-1.5 rotate-45", i <= level ? "bg-primary" : "border border-foreground/30")} />
-      ))}
-    </span>
-  );
-}
+const ROWS: [string, string, string, string][] = [
+  ["Box", "Printed mailer", "Lid and base, foil", "Magnetic book box"],
+  ["DM's manual", "Stapled, 48 pp", "Softcover, 64 pp", "Hardcover, 64 pp"],
+  ["DM screen", "3 panels", "4 panels, linen", "4 panels, linen + foil"],
+  ["Region map", "Paper", "Heavy paper, two-sided", "Cloth"],
+  ["3 battle maps", "Folded paper", "Folding boards", "Linen boards"],
+  ["Tokens", "Cardboard", "Cardboard + stands", "Acrylic heroes"],
+  ["6 characters", "Paper", "Heavy paper", "Board"],
+  ["Dice", "Solid colour", "Marbled", "Resin, engraved"],
+  ["Dice bag", "Plastic", "Cotton", "Velvet, embroidered"],
+  ["Insert", "Card divider", "Dice well", "Moulded tray"],
+];
 
 /** Line drawings of each box: mailer, lid and base, magnetic book box. */
 function BoxArt({ tier, className }: { tier: number; className?: string }) {
   const ink = { stroke: "currentColor", strokeWidth: 2, fill: "none", strokeLinejoin: "round" as const };
   const foil = { fill: "var(--primary)" };
   return (
-    <svg viewBox="0 0 120 80" className={cn("h-16 w-auto text-foreground", className)} aria-hidden>
+    <svg viewBox="0 0 120 80" className={cn("h-14 w-auto", className)} aria-hidden>
       {tier === 0 && (
         <g>
-          {/* mailer: box with tuck lid and dust flaps */}
           <path d="M20 30 L60 20 L100 30 L60 40Z" {...ink} />
           <path d="M20 30 V62 L60 72 V40" {...ink} />
           <path d="M100 30 V62 L60 72" {...ink} />
-          <path d="M60 40 L60 72" {...ink} />
           <path d="M28 38 L52 44" {...ink} strokeDasharray="3 3" strokeWidth={1.5} />
         </g>
       )}
       {tier === 1 && (
         <g>
-          {/* lid and base: base shows below a deeper lid, foil title on top */}
           <path d="M18 34 L60 22 L102 34 L60 46Z" {...ink} />
           <path d="M18 34 V48 L60 60 V46" {...ink} />
           <path d="M102 34 V48 L60 60" {...ink} />
@@ -91,7 +61,6 @@ function BoxArt({ tier, className }: { tier: number; className?: string }) {
       )}
       {tier === 2 && (
         <g>
-          {/* book box: spine on the left, front cover flap with magnetic closure */}
           <path d="M24 24 L72 14 L104 26 L56 36Z" {...ink} />
           <path d="M24 24 V60 L56 72 V36" {...ink} />
           <path d="M104 26 V62 L56 72" {...ink} />
@@ -105,41 +74,25 @@ function BoxArt({ tier, className }: { tier: number; className?: string }) {
   );
 }
 
-function SaveBadge({ tier }: { tier: (typeof TIERS)[number] }) {
-  return (
-    <span className="label inline-flex w-fit items-center bg-foreground px-2 py-1 text-[0.6rem] text-background">
-      Save&nbsp;<Saving from={tier.price} to={tier.earlyBird} />
-    </span>
-  );
-}
-
-function PickRibbon() {
-  return <span className="label bg-primary px-2 py-1 text-[0.6rem] text-primary-foreground">Our pick</span>;
-}
-
-/** Name, who it is for, price and the button. Shared by the phone card and the desktop column head. */
-function TierHead({ i, compact }: { i: number; compact?: boolean }) {
+/** Box, name, price, button. Shared by the phone card and the desktop column head. */
+function TierHead({ i }: { i: number }) {
   const t = TIERS[i];
   return (
     <div className="flex h-full flex-col gap-3">
-      <div className="flex min-h-6 items-center gap-2">
-        {i === PICK && <PickRibbon />}
-        <SaveBadge tier={t} />
+      <div className="flex items-start justify-between gap-2">
+        <BoxArt tier={i} />
+        {i === PICK && <span className="label bg-primary px-2 py-1 text-[0.6rem] text-primary-foreground">Our pick</span>}
       </div>
-      <BoxArt tier={i} className={compact ? "h-14" : undefined} />
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col">
         <span className="display text-3xl">{t.name}</span>
-        <span className="font-medium">{t.forWho}</span>
-        <span className="text-sm text-muted-foreground">{t.pitch}</span>
+        <span className="text-sm opacity-70">{t.tagline}</span>
       </div>
-      <div className="mt-auto flex flex-col gap-0.5 pt-1">
-        <span className="label text-[0.65rem] text-primary">Kickstarter early bird</span>
-        <span className="flex items-baseline gap-2">
-          <span className="display text-3xl tabular-nums"><Price dkk={t.earlyBird} /></span>
-          <s className="text-sm text-muted-foreground"><Price dkk={t.price} /></s>
-        </span>
+      <div className="mt-auto flex flex-wrap items-baseline gap-x-2">
+        <span className="display text-3xl tabular-nums"><Price dkk={t.earlyBird} /></span>
+        <s className="text-sm opacity-60"><Price dkk={t.price} /></s>
+        <span className="label text-[0.6rem] text-primary">Save <Saving from={t.price} to={t.earlyBird} /></span>
       </div>
-      <Button asChild variant={i === PICK ? "default" : "outline"} className="w-full">
+      <Button asChild variant={LOOK[i].button} className={cn("w-full", LOOK[i].btn)}>
         <a href={notifyHref}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Notify me"}</a>
       </Button>
     </div>
@@ -149,10 +102,10 @@ function TierHead({ i, compact }: { i: number; compact?: boolean }) {
 /** Desktop: one comparison table. Phones: pick a tier, see its card. */
 export function TierTable() {
   const [active, setActive] = React.useState(PICK);
-  const pick = (i: number) => (i === PICK ? "border-x-2 border-primary bg-primary/[0.05]" : "");
+  const edge = (i: number) => (i === PICK ? "border-x-2 border-l-primary border-r-primary" : "");
 
   return (
-    <>
+    <div className="flex flex-col gap-3">
       {/* Phones */}
       <div className="flex flex-col gap-3 md:hidden">
         <div role="tablist" aria-label="Box tier" className="grid grid-cols-3 border-2 border-foreground">
@@ -163,95 +116,59 @@ export function TierTable() {
               type="button"
               aria-selected={active === i}
               onClick={() => setActive(i)}
-              className={cn(
-                "label flex flex-col items-center gap-0.5 py-2.5 text-xs transition-colors",
-                active === i ? "bg-foreground text-background" : "hover:bg-muted",
-              )}
+              className={cn("label py-3 text-xs transition-colors", active === i ? "bg-foreground text-background" : "hover:bg-muted")}
             >
               {t.name}
-              <span className={cn("text-[0.6rem] tabular-nums", active === i ? "opacity-80" : "text-muted-foreground")}>
-                <Price dkk={t.earlyBird} />
-              </span>
             </button>
           ))}
         </div>
-        <div role="tabpanel" className={cn("surface flex flex-col", active === PICK && "border-2 border-primary")}>
-          <div className="border-b p-4">
-            <TierHead i={active} compact />
+        <div role="tabpanel" className={cn("surface flex flex-col overflow-hidden", active === PICK && "border-2 border-primary")}>
+          <div className={cn("p-4", LOOK[active].head)}>
+            <TierHead i={active} />
           </div>
-          {GROUPS.map((g) => (
-            <div key={g.name} className="border-b last:border-b-0">
-              <div className="label bg-muted/60 px-4 py-2 text-[0.65rem] text-muted-foreground">{g.name}</div>
-              <dl>
-                {g.rows.map((row) => (
-                  <div key={row[0]} className="grid grid-cols-[6.5rem_1fr_auto] items-baseline gap-3 px-4 py-2.5">
-                    <dt className="label text-[0.7rem] text-muted-foreground">{row[0]}</dt>
-                    <dd className="text-sm">{row[active + 1]}</dd>
-                    <Grade level={active} />
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ))}
+          <dl className={LOOK[active].cell}>
+            {ROWS.map((row) => (
+              <div key={row[0]} className="grid grid-cols-[7rem_1fr] gap-3 border-t px-4 py-2.5">
+                <dt className="label text-[0.7rem] text-muted-foreground">{row[0]}</dt>
+                <dd className="text-sm">{row[active + 1]}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
 
       {/* Laptop and up */}
       <div className="surface hidden overflow-hidden md:block">
-        <table className="w-full border-collapse text-left text-sm">
+        <table className="w-full table-fixed border-collapse text-left text-sm">
           <caption className="sr-only">What each box tier contains</caption>
           <thead>
-            <tr className="border-b-2 border-foreground">
-              <th scope="col" className="w-[19%] p-5 align-bottom">
-                <span className="flex flex-col gap-2 text-left">
-                  <span className="label text-xs text-muted-foreground">Same ten parts in every box</span>
-                  <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground"><Grade level={2} /> finest</span>
-                  <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground"><Grade level={0} /> plainest</span>
-                </span>
-              </th>
+            <tr>
+              <td className="w-[19%]" />
               {TIERS.map((t, i) => (
-                <th key={t.name} scope="col" className={cn("w-[27%] p-5 align-top font-normal", pick(i), i === PICK && "border-t-2")}>
+                <th key={t.name} scope="col" className={cn("p-5 align-top font-normal", LOOK[i].head, edge(i), i === PICK && "border-t-2 border-t-primary")}>
                   <TierHead i={i} />
                 </th>
               ))}
             </tr>
           </thead>
-          {GROUPS.map((g) => (
-            <tbody key={g.name}>
-              <tr className="bg-muted/60">
-                <th scope="colgroup" colSpan={1} className="label px-5 pt-4 pb-2 text-[0.7rem] font-normal text-foreground">{g.name}</th>
-                {[0, 1, 2].map((i) => <td key={i} className={pick(i)} />)}
+          <tbody>
+            {ROWS.map((row, r) => (
+              <tr key={row[0]}>
+                <th scope="row" className="label border-t px-5 py-3 text-xs font-normal text-muted-foreground">{row[0]}</th>
+                {[0, 1, 2].map((i) => (
+                  <td
+                    key={i}
+                    className={cn("border-t px-5 py-3", LOOK[i].cell, edge(i), i === PICK && r === ROWS.length - 1 && "border-b-2 border-b-primary")}
+                  >
+                    {row[i + 1]}
+                  </td>
+                ))}
               </tr>
-              {g.rows.map((row) => (
-                <tr key={row[0]} className="border-b border-border/60">
-                  <th scope="row" className="label px-5 py-3 align-top text-xs font-normal text-muted-foreground">{row[0]}</th>
-                  {[0, 1, 2].map((i) => (
-                    <td key={i} className={cn("px-5 py-3 align-top", pick(i))}>
-                      <span className="flex items-baseline justify-between gap-3">
-                        {row[i + 1]}
-                        <Grade level={i} className="shrink-0" />
-                      </span>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          ))}
-          <tfoot>
-            <tr>
-              <td className="p-5 text-xs text-muted-foreground">No payment now. One email when the Kickstarter opens.</td>
-              {[0, 1, 2].map((i) => (
-                <td key={i} className={cn("p-5", pick(i), i === PICK && "border-b-2")}>
-                  <Button asChild variant={i === PICK ? "default" : "outline"} size="sm" className="w-full">
-                    <a href={notifyHref}>{SITE.kickstarterUrl ? `Back ${TIERS[i].name}` : "Notify me"}</a>
-                  </Button>
-                </td>
-              ))}
-            </tr>
-          </tfoot>
+            ))}
+          </tbody>
         </table>
       </div>
-      <p className="text-sm text-muted-foreground md:hidden">No payment now. One email when the Kickstarter opens.</p>
-    </>
+      <p className="text-sm text-muted-foreground">No payment now. One email when the Kickstarter opens.</p>
+    </div>
   );
 }

@@ -89,7 +89,7 @@ export default function Home() {
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <div className="flex flex-col gap-3">
               <AccentTitle title="What's in the box." />
-              <p className="max-w-xl text-muted-foreground">Every box holds the same ten parts, enough to run the whole night. Pick how fine you want them. Early-bird prices are for Kickstarter backers.</p>
+              <p className="max-w-xl text-muted-foreground">Same ten parts in every box. Each tier makes them finer.</p>
             </div>
             <TierTable />
           </div>
