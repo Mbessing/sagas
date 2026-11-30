@@ -86,8 +86,8 @@ export function TierTable() {
           <TierCard i={active} className="p-4" />
           <dl className={LOOK[active].cell}>
             {ROWS.map((row, r) => (
-              <div key={row[0]} className={cn("grid grid-cols-[7rem_1fr] items-baseline gap-3 px-4 py-2", r > 0 && "border-t")}>
-                <dt className="text-xs text-muted-foreground">{row[0]}</dt>
+              <div key={row[0]} className={cn("flex flex-col gap-0.5 px-4 py-2", r > 0 && "border-t")}>
+                <dt className="label text-[0.6rem] text-muted-foreground">{row[0]}</dt>
                 <dd className="text-sm">{row[active + 1]}</dd>
               </div>
             ))}
@@ -99,47 +99,22 @@ export function TierTable() {
         </div>
       </div>
 
-      {/* Laptop and up */}
-      <div className="hidden bg-card py-2 md:block">
-        <table className="w-full table-fixed border-separate border-spacing-x-2 border-spacing-y-0 text-left text-sm">
-          <caption className="sr-only">What each box tier contains</caption>
-          <colgroup>
-            <col className="w-[13%]" />
-            <col className="w-[29%]" />
-            <col className="w-[29%]" />
-            <col className="w-[29%]" />
-          </colgroup>
-          <thead>
-            <tr>
-              <td />
-              {TIERS.map((t, i) => (
-                <th key={t.name} scope="col" className="p-0 pb-2 align-top font-normal">
-                  <TierCard i={i} />
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
+      {/* Laptop and up: three cards side by side. Subgrid keeps every part on the same line across cards. */}
+      <div className="hidden grid-cols-3 grid-rows-[repeat(12,auto)] gap-x-3 md:grid">
+        {TIERS.map((t, i) => (
+          <section key={t.id} aria-label={`${t.name} box`} className={cn("row-span-12 grid grid-rows-subgrid bg-card")}>
+            <TierCard i={i} />
             {ROWS.map((row, r) => (
-              <tr key={row[0]}>
-                <th scope="row" className={cn("px-3 py-3 align-top text-xs font-normal text-muted-foreground", r > 0 && "border-t")}>{row[0]}</th>
-                {[0, 1, 2].map((i) => (
-                  <td key={i} className={cn("px-5 py-3", LOOK[i].cell, r > 0 && "border-t",)}>
-                    {row[i + 1]}
-                  </td>
-                ))}
-              </tr>
+              <div key={row[0]} className={cn("flex flex-col gap-0.5 px-5 py-2.5", LOOK[i].cell, r > 0 && "border-t")}>
+                <span className="label text-[0.6rem] text-muted-foreground">{row[0]}</span>
+                <span>{row[i + 1]}</span>
+              </div>
             ))}
-            <tr>
-              <td />
-              {[0, 1, 2].map((i) => (
-                <td key={i} className={cn("border-t px-5 pt-4 pb-5", LOOK[i].cell,)}>
-                  <TierButton i={i} />
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
+            <div className={cn("border-t px-5 pt-4 pb-5", LOOK[i].cell)}>
+              <TierButton i={i} />
+            </div>
+          </section>
+        ))}
       </div>
       <p className="hidden text-sm text-muted-foreground md:block">Early-bird prices on Kickstarter. No payment now, one email when it opens.</p>
     </div>
