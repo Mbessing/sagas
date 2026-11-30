@@ -9,7 +9,7 @@ export type SagaStyle = {
   swatch: [string, string, string];
 };
 
-export const DEFAULT_STYLE: StyleId = "raw";
+export const DEFAULT_STYLE: StyleId = "vanguardgothic";
 export const STYLE_STORAGE_KEY = "sagas-style";
 
 export const STYLES: SagaStyle[] = [
