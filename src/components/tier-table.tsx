@@ -25,15 +25,15 @@ const LOOK = [
 ];
 
 const ROWS: [string, string, string, string][] = [
-  ["Box", "Printed mailer", "Lid and base, foil", "Magnetic book box"],
+  ["Box", "Printed mailer", "Lid and base", "Magnetic book box"],
   ["DM's manual", "Stapled, 48 pp", "Softcover, 64 pp", "Hardcover, 64 pp"],
-  ["DM screen", "3 panels", "4 panels, linen", "4 panels, linen + foil"],
-  ["Region map", "Paper", "Heavy paper, two-sided", "Cloth"],
+  ["DM screen", "3 panels", "4 panels, linen", "4 panels, foil"],
+  ["Region map", "Paper", "Heavy paper", "Cloth"],
   ["3 battle maps", "Folded paper", "Folding boards", "Linen boards"],
-  ["Tokens", "Cardboard", "Cardboard + stands", "Acrylic heroes"],
+  ["Tokens", "Cardboard", "With stands", "Acrylic heroes"],
   ["6 characters", "Paper", "Heavy paper", "Board"],
-  ["Dice", "Solid colour", "Marbled", "Resin, engraved"],
-  ["Dice bag", "Plastic", "Cotton", "Velvet, embroidered"],
+  ["Dice", "Solid colour", "Marbled", "Resin"],
+  ["Dice bag", "Plastic", "Cotton", "Velvet"],
   ["Insert", "Card divider", "Dice well", "Moulded tray"],
 ];
 
@@ -105,8 +105,9 @@ export function TierTable() {
           <section key={t.id} aria-label={`${t.name} box`} className={cn("row-span-12 grid grid-rows-subgrid bg-card")}>
             <TierCard i={i} />
             {ROWS.map((row, r) => (
-              <div key={row[0]} className={cn("flex flex-col gap-0.5 px-5 py-2.5", LOOK[i].cell, r > 0 && "border-t")}>
-                <span className="label text-[0.6rem] text-muted-foreground">{row[0]}</span>
+              <div key={row[0]} className={cn("flex flex-col justify-end gap-0.5 px-5 py-2.5", LOOK[i].cell, r > 0 && "border-t")}>
+                {/* Only the first card names the part; the others line up beside it. */}
+                {i === 0 ? <span className="label text-[0.6rem] text-muted-foreground">{row[0]}</span> : <span className="sr-only">{row[0]}: </span>}
                 <span>{row[i + 1]}</span>
               </div>
             ))}
