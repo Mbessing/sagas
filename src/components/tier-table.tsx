@@ -41,7 +41,7 @@ const ROWS: [string, string, string, string][] = [
   ["DM screen", "No DM screen", "3-panel DM screen, card", "4-panel DM screen, foil"],
   ["Dice", "No dice", "7× themed dice, acrylic", "7× themed dice, engraved resin"],
   ["Dice bag", "No dice bag", "Dice bag, drawstring", "Dice bag, velvet"],
-  ["Box", "Instant download, nothing shipped", "Illustrated card box", "Collectible book-style box"],
+  ["Box", "No box", "Illustrated card box", "Collectible book-style box"],
   ["Bonus", "No bonus", "No bonus", "3D-print files of the heroes"],
 ];
 
