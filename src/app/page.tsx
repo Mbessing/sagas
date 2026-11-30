@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SIGNUP_PERKS, TESTIMONIALS } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
-import { PROOF, SITE } from "@/lib/site";
+import { PROOF, SITE, notifyHref } from "@/lib/site";
 
 export default function Home() {
   return (
@@ -44,10 +44,10 @@ export default function Home() {
               <p className="order-4 max-w-md text-lg text-muted-foreground">Premium one-shots in a collector&apos;s box.<span className="hidden sm:inline"> Maps, heroes, props, screen and soundtrack.</span> Everything your table needs. Nothing left to print.</p>
               <div className="order-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <Button asChild size="lg" className="w-full sm:w-auto">
-                  <a href="#one-shots">Pick a one-shot</a>
+                  <a href={notifyHref}>{SITE.notifyCta}</a>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
-                  <a href="#signup">Get launch news</a>
+                  <a href="#at-the-table">See what&apos;s in the box</a>
                 </Button>
               </div>
               <div className="order-6"><HeroProof /></div>
@@ -134,7 +134,7 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-              <SignupForm source="final-cta" cta="Count me in" note={null} variant="inverse" />
+              <SignupForm source="final-cta" cta="Notify me" note={null} variant="inverse" />
             </div>
           </div>
         </section>

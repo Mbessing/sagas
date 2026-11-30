@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { BOX_CONTENTS, FAQ, IN_THE_BOX, TESTIMONIALS } from "@/lib/content";
 import { SAGA_I, SAGAS, type Product } from "@/lib/products";
-import { ChevronDown, ChevronRight, Layers, MapPin, Package, Star } from "lucide-react";
+import { ChevronDown, ChevronRight, Layers, MapPin, Package } from "lucide-react";
 import { BoxLid } from "./box-lid";
 import { SlotImage } from "./slot-image";
 import { Zoom } from "./lightbox";
@@ -94,9 +94,6 @@ export function Testimonials() {
     <ul className="grid gap-4 md:grid-cols-3 md:gap-5">
       {TESTIMONIALS.map((t) => (
         <li key={t.name} className="flex flex-col gap-5 rounded-lg border bg-card p-6 md:p-7">
-          <span className="flex gap-1 text-primary" aria-label="5 out of 5 stars">
-            {Array.from({ length: 5 }, (_, i) => <Star key={i} className="size-4" fill="currentColor" aria-hidden />)}
-          </span>
           <p className="text-[1.05rem] leading-relaxed">{t.quote}</p>
           <div className="mt-auto flex items-center gap-3">
             <span className="display grid size-11 shrink-0 place-items-center rounded-full bg-primary text-xl text-primary-foreground" aria-hidden>{t.name[0]}</span>
@@ -225,7 +222,7 @@ export function UspRow() {
   const items = [
     { icon: MapPin, title: "Designed in Denmark", body: "Written and playtested in Copenhagen." },
     { icon: Layers, title: "Seven parts, zero gaps", body: "Maps, heroes, props, dice, screen, manual, soundtrack." },
-    { icon: Package, title: <Price dkk={499} />, body: "The whole adventure. Nothing else to buy." },
+    { icon: Package, title: <>Early bird <Price dkk={499} /></>, body: "On Kickstarter. The whole adventure, nothing else to buy." },
   ];
   return (
     <ul className="grid gap-4 md:grid-cols-3">
