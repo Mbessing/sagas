@@ -23,9 +23,9 @@ const TIERS = [
 /** The tier we point most people to. */
 const PICK = 1;
 
-/** Digital is a light outlined card; Core is the brand red; Collector's is the style's accent (gold/brass). Each column gets a faint matching tint. */
+/** Digital is a quiet tinted card; Core is the brand red; Collector's is the style's accent (gold/brass). Each column gets a faint matching tint. */
 const LOOK = [
-  { head: "border-b-2 border-dashed border-foreground/25 text-foreground", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
+  { head: "border-b border-foreground/20 bg-foreground/[0.06] text-foreground", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
   { head: "bg-primary text-primary-foreground", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground" },
   { head: "bg-accent text-accent-foreground", cell: "bg-accent/[0.08]", btn: "border-accent bg-accent text-accent-foreground" },
 ];
