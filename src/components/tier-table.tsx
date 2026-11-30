@@ -107,14 +107,13 @@ export function TierTable() {
       </div>
 
       {/* Laptop and up: three cards side by side. Subgrid keeps every part on the same line across cards. */}
-      <div className="hidden grid-cols-[8.5rem_repeat(3,1fr)] grid-rows-[repeat(12,auto)] gap-x-3 md:grid">
+      <div className="hidden grid-cols-[2.5rem_repeat(3,1fr)] grid-rows-[repeat(12,auto)] gap-x-3 md:grid lg:-ml-[3.25rem]">
         {/* Icon rail: only beside the part rows, not the coloured headers. */}
         {ROWS.map((row, r) => {
           const Icon = ICONS[r];
           return (
-            <div key={row[0]} style={{ gridRow: r + 2 }} className="col-start-1 flex items-center gap-2.5 text-muted-foreground" title={row[0]}>
-              <Icon className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
-              <span className="label text-[0.6rem] leading-tight">{row[0]}</span>
+            <div key={row[0]} style={{ gridRow: r + 2 }} className="col-start-1 flex items-center justify-center text-muted-foreground" title={row[0]} aria-label={row[0]} role="img" tabIndex={0}>
+              <Icon className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
             </div>
           );
         })}
