@@ -20,7 +20,7 @@ export function SiteHeader() {
       <AnnouncementBar />
       <header className="sticky z-40 border-b bg-background/90 backdrop-blur" style={{ top: "env(safe-area-inset-top, 0px)" }}>
         <div className="shell gutter flex h-16 items-center justify-between gap-4">
-          <Link href="/" className="display text-3xl" aria-label="Sagas home">
+          <Link href="/" className="logo text-3xl" aria-label="Sagas home">
             Sagas
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-6 md:flex">

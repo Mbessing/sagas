@@ -85,6 +85,14 @@
     font-weight: var(--display-weight);
     line-height: var(--display-leading);
   }
+  /* The "Sagas" wordmark: the display face unless a style gives the logo its own. */
+  .logo {
+    font-family: var(--ff-logo, var(--ff-display));
+    text-transform: var(--logo-case, var(--display-case));
+    letter-spacing: var(--logo-tracking, var(--display-tracking));
+    font-weight: var(--logo-weight, var(--display-weight));
+    line-height: var(--display-leading);
+  }
   .label {
     font-family: var(--ff-label);
     text-transform: var(--label-case);

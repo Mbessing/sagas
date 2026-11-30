@@ -153,7 +153,7 @@ type Ribbon = { style: React.CSSProperties; card?: React.CSSProperties } | undef
  * paper white with the icon in its card's colour, hanging flush from the card's top edge (a white tab
  * would vanish on the light page), and Digital's card steps down to the style's own border grey.
  */
-const PAPER_BOOKMARK_STYLES = ["vanguard", "herald"];
+const PAPER_BOOKMARK_STYLES = ["vanguard", "vanguardgothic", "herald"];
 /** Minimum contrast between the bookmark and both its card and the page behind the part that sticks up. */
 const MIN_SEPARATION = 2;
 
