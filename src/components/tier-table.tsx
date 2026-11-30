@@ -7,8 +7,7 @@ import { Button } from "./ui/button";
 import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { type SlotName } from "@/lib/images";
-import { SlotImage, hasImage } from "./slot-image";
-import { Backpack, BookOpen, Coins, Dices, Download, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { Backpack, BookOpen, Coins, Crown, Dices, Download, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
 const ICONS: LucideIcon[] = [BookOpen, Users, Earth, Grid3x3, Coins, Music, Map, Dices, Backpack, Package, Sparkles];
@@ -32,16 +31,16 @@ const LOOK = [
 
 
 const ROWS: [string, string, string, string][] = [
-  ["DM's manual", "1× DM manual, digital", "1× DM manual, softcover", "1× DM manual, hardcover"],
+  ["DM's manual", "1× DM manual, PDF", "1× DM manual, softcover", "1× DM manual, hardcover"],
   ["Characters: pre-made, ready to play", "6× A5 character sheets, printable", "6× A5 character sheets, paper", "6× A5 character sheets, paper"],
   ["World map: the setting at a glance", "1× A2 world map, printable", "1× A2 world map, heavy paper", "1× A2 world map, cloth"],
-  ["Battle maps: gridded maps for combat", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, linen board"],
-  ["Tokens", "Tokens, printable", "Tokens, punch-out card", "Metal heroes + punch-out monsters"],
+  ["Battle maps: gridded maps for combat", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, heavy paper"],
+  ["Tokens", "Tokens, printable", "Tokens, punch-out", "Tokens, punch-out + 6 metal heroes"],
   ["Music: composed by pro musicians for each scene", "Original soundtrack, streamed online", "Original soundtrack, streamed online", "Original soundtrack, streamed online"],
-  ["DM screen", "No DM screen", "1× 3-panel DM screen, sturdy card", "1× 4-panel DM screen, foil-stamped"],
-  ["Dice", "No dice", "7× themed dice, acrylic", "7× themed dice, engraved resin"],
-  ["Dice bag", "No dice bag", "1× dice bag, drawstring", "1× dice bag, velvet"],
-  ["Box", "No box", "Illustrated card box", "Collectible book-style box"],
+  ["DM screen", "1× DM screen, printable", "1× 3-panel DM screen, sturdy card", "1× 3-panel DM screen, sturdy card"],
+  ["Dice", "No dice", "1× themed 7-piece dice set, acrylic", "1× themed 7-piece dice set, resin"],
+  ["Dice bag", "No dice bag", "1× dice bag, cotton", "1× dice bag, cotton"],
+  ["Box", "No box, download", "Printed cardboard box", "Book-style box, magnetic"],
   ["Bonus", "No bonus", "No bonus", "3D-print files of the heroes"],
 ];
 
@@ -53,24 +52,14 @@ function Value({ v }: { v: string }) {
   return <span>{v}</span>;
 }
 
-/** Square box photo; until one is set, a hatched tile marked as a placeholder. */
-function BoxThumb({ slot, label }: { slot: SlotName | null; label: string }) {
-  if (!slot) {
-    return (
-      <div className="grid size-[4.5rem] shrink-0 place-items-center border-2 border-dashed border-current/30" aria-hidden>
-        <Download className="size-7 opacity-70" strokeWidth={1.5} />
-      </div>
-    );
-  }
-  if (hasImage(slot)) return <SlotImage slot={slot} sizes="80px" className="size-[4.5rem] shrink-0 rounded-none" />;
+/** One icon per tier until box photos exist (photo slots stay in TIERS for later). */
+const TIER_ICONS: LucideIcon[] = [Download, Package, Crown];
+
+function TierIcon({ i }: { i: number }) {
+  const Icon = TIER_ICONS[i];
   return (
-    <div
-      role="img"
-      aria-label={`${label} (photo coming)`}
-      className="label grid size-[4.5rem] shrink-0 place-items-center border border-current/25 p-1 text-center text-[0.55rem] leading-tight opacity-60"
-      style={{ background: "repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in oklab, currentColor 10%, transparent) 6px 12px)" }}
-    >
-      Photo soon
+    <div className="grid size-[4.5rem] shrink-0 place-items-center border-2 border-dashed border-current/30" aria-hidden>
+      <Icon className="size-7 opacity-80" strokeWidth={1.5} />
     </div>
   );
 }
@@ -80,7 +69,7 @@ function TierCard({ i, className }: { i: number; className?: string }) {
   const t = TIERS[i];
   return (
     <div className={cn("flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
-      <BoxThumb slot={t.slot} label={ROWS[0][i + 1]} />
+      <TierIcon i={i} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="label flex items-baseline justify-between gap-2 text-xs">
           <span>{t.name}</span>
