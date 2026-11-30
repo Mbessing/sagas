@@ -4,10 +4,11 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { notifyHref, SITE } from "@/lib/site";
 import { Button } from "./ui/button";
+import { useCssVars } from "./style-provider";
 import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { type SlotName } from "@/lib/images";
-import { Backpack, BookOpen, Coins, Crown, Dices, Download, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { Backpack, BookOpen, Coins, Crown, Dices, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
 const ICONS: LucideIcon[] = [BookOpen, Users, Earth, Grid3x3, Coins, Music, Map, Dices, Backpack, Package, Sparkles];
@@ -37,7 +38,7 @@ const ROWS: [string, string, string, string][] = [
   ["Battle maps", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, heavy paper"],
   ["Tokens", "Tokens, printable", "Tokens, punch-out", "Tokens, punch-out + 6 metal heroes"],
   ["Music", "Original composed soundtrack", "Original composed soundtrack", "Original composed soundtrack"],
-  ["DM screen", "1× DM screen, printable", "1× 3-panel DM screen, sturdy card", "1× 3-panel DM screen, sturdy card"],
+  ["DM screen", "No DM screen", "1× 3-panel DM screen, sturdy card", "1× 3-panel DM screen, sturdy card"],
   ["Dice", "No dice", "1× themed 7-piece dice set, acrylic", "1× themed 7-piece dice set, resin"],
   ["Dice bag", "No dice bag", "1× dice bag, cotton", "1× dice bag, cotton"],
   ["Box", "No box, download", "Printed cardboard box", "Book-style box, magnetic"],
@@ -57,16 +58,53 @@ const TIER_ICONS: LucideIcon[] = [ScrollText, Swords, Crown];
 /** Ribbons: Digital quiet, Core bone on red, Collector's in the text colour so it shows above the accent card on any page. */
 const BADGE = ["bg-foreground/15 text-foreground", "bg-primary-foreground text-primary", "bg-foreground text-background"];
 
+/**
+ * Early-bird price with the later price struck through beside it. Display fonts differ a lot in
+ * width between styles, so the big price shrinks (in 2px steps) until both fit on one line.
+ */
+function FitPrice({ now, later }: { now: number; later: number }) {
+  const big = React.useRef<HTMLSpanElement>(null);
+  const small = React.useRef<HTMLSpanElement>(null);
+  React.useLayoutEffect(() => {
+    const a = big.current, b = small.current;
+    if (!a || !b) return;
+    const fit = () => {
+      a.style.fontSize = "";
+      let size = parseFloat(getComputedStyle(a).fontSize);
+      for (let n = 0; n < 16 && b.offsetTop > a.offsetTop + a.offsetHeight - 4 && size > 22; n++) {
+        size -= 2;
+        a.style.fontSize = `${size}px`;
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(a.parentElement!);
+    const mo = new MutationObserver(fit);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-style"] });
+    document.fonts?.ready.then(fit);
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, []);
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-2.5 whitespace-nowrap">
+      <span ref={big} className="display text-5xl leading-none tabular-nums"><Price dkk={now} /></span>
+      <span ref={small} className="text-sm tabular-nums opacity-60">
+        <span className="sr-only">later </span>
+        <s><Price dkk={later} /></s>
+      </span>
+    </div>
+  );
+}
+
 /** The coloured tier card: symbol, name, early-bird price with the later price struck through, then one line on who it is for. */
-function TierCard({ i, className }: { i: number; className?: string }) {
+function TierCard({ i, className, ribbon }: { i: number; className?: string; ribbon?: Ribbon }) {
   const t = TIERS[i];
   const Icon = TIER_ICONS[i];
   return (
     <div className={cn("relative flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
       {/* Bookmark ribbon poking 6px above the card's top edge, like a real bookmark (-mt = card's py-3.5 + 6px). */}
       <div
-        className={cn("-mt-5 flex h-[6.75rem] w-16 shrink-0 justify-center self-start pt-7", BADGE[i])}
-        style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)" }}
+        className={cn("-mt-5 flex h-[6.75rem] w-16 shrink-0 justify-center self-start pt-7", !ribbon && BADGE[i])}
+        style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)", ...ribbon }}
         aria-hidden
       >
         <Icon className="size-9" strokeWidth={1.5} />
@@ -77,13 +115,7 @@ function TierCard({ i, className }: { i: number; className?: string }) {
           {/* Phones keep it inline; from md up it sits above the card. */}
           {i === PICK && <span className="opacity-80 md:hidden">Most popular</span>}
         </div>
-        <div className="flex flex-nowrap items-baseline gap-x-2.5 whitespace-nowrap">
-          <span className="display text-5xl leading-none tabular-nums [[data-style=dragon]_&]:text-4xl"><Price dkk={t.earlyBird} /></span>
-          <span className="text-sm tabular-nums opacity-60">
-            <span className="sr-only">later </span>
-            <s><Price dkk={t.price} /></s>
-          </span>
-        </div>
+        <FitPrice now={t.earlyBird} later={t.price} />
         <p className="truncate text-xs leading-snug opacity-75">{t.desc}</p>
       </div>
       {i === PICK && <span className="label absolute -top-6 right-0 hidden text-xs text-primary md:block">★ Most popular</span>}
@@ -100,9 +132,57 @@ function TierButton({ i }: { i: number }) {
   );
 }
 
+/** WCAG contrast between two hex colours; 0 if either can't be parsed. */
+function contrast(a: string, b: string) {
+  const lum = (hex: string) => {
+    const m = hex.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!m) return NaN;
+    const h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1];
+    const [r, g, b2] = [0, 2, 4].map((k) => {
+      const c = parseInt(h.slice(k, k + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b2;
+  };
+  const [la, lb] = [lum(a), lum(b)];
+  return Number.isNaN(la) || Number.isNaN(lb) ? 0 : (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** The token that stands out best against every colour in `against` (highest worst-case contrast). */
+function bestOf(cands: string[], against: string[]) {
+  let best = "", score = -1;
+  for (const c of cands) {
+    const sc = Math.min(...against.map((x) => contrast(c, x)));
+    if (sc > score) [best, score] = [c, sc];
+  }
+  return score > 0 ? best : "";
+}
+
+const TOKENS = ["background", "foreground", "primary", "primary-foreground", "accent", "accent-foreground"] as const;
+type Ribbon = { background: string; color: string } | undefined;
+
+/**
+ * Ribbon colours for Core and Collector's, picked per style from its own tokens so the ribbon
+ * always stands out from its card AND from the page above the card (styles differ a lot:
+ * in some the accent is black, in others it is pale). Digital keeps its quiet tint.
+ */
+function useRibbons(): Ribbon[] {
+  const v = useCssVars(TOKENS);
+  return React.useMemo(() => {
+    const pal = TOKENS.map((t) => v[t]).filter(Boolean);
+    const make = (card: string): Ribbon => {
+      const bg = bestOf(pal.filter((c) => c !== card), [card, v.background]);
+      const fg = bg && bestOf([card, v.background, v.foreground], [bg]);
+      return bg && fg ? { background: bg, color: fg } : undefined;
+    };
+    return [undefined, make(v.primary), make(v.accent)];
+  }, [v]);
+}
+
 /** Desktop: one comparison table. Phones: pick a tier, see its card. */
 export function TierTable() {
   const [active, setActive] = React.useState(PICK);
+  const ribbons = useRibbons();
   return (
     <div className="flex flex-col gap-3">
       {/* Phones */}
@@ -122,7 +202,7 @@ export function TierTable() {
           ))}
         </div>
         <div role="tabpanel" className="surface flex flex-col">
-          <TierCard i={active} className="px-4" />
+          <TierCard i={active} className="px-4" ribbon={ribbons[active]} />
           <dl className={LOOK[active].cell}>
             {ROWS.map((row, r) => (
               <div key={row[0]} className={cn("flex flex-col gap-0.5 px-4 py-2", r > 0 && "border-t")}>
@@ -155,7 +235,7 @@ export function TierTable() {
         })}
         {TIERS.map((t, i) => (
           <section key={t.id} aria-label={`${t.name} tier`} style={{ gridColumn: i + 2, gridRow: `1 / span ${ROWS.length + 2}` }} className="grid grid-rows-subgrid bg-card">
-            <TierCard i={i} />
+            <TierCard i={i} ribbon={ribbons[i]} />
             {ROWS.map((row, r) => (
               <div key={row[0]} className={cn("flex flex-col justify-center px-5 py-2 md:max-xl:text-[0.8125rem]", LOOK[i].cell, r > 0 && "border-t")}>
                 <span className="sr-only">{row[0]}: </span>
