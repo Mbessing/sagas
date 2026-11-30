@@ -8,10 +8,10 @@ import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { type SlotName } from "@/lib/images";
 import { SlotImage, hasImage } from "./slot-image";
-import { Backpack, BookOpen, Coins, Columns3, Dices, Download, Grid3x3, Map, Music, Package, Users, type LucideIcon } from "lucide-react";
+import { Backpack, BookOpen, Coins, Columns3, Dices, Download, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
-const ICONS: LucideIcon[] = [BookOpen, Users, Grid3x3, Coins, Music, Map, Columns3, Dices, Backpack, Package];
+const ICONS: LucideIcon[] = [BookOpen, Users, Grid3x3, Coins, Music, Map, Columns3, Dices, Backpack, Package, Sparkles];
 
 /** Kickstarter tiers: the same adventure as a download, a box, or a collector's box. Prices in DKK incl. VAT. */
 const TIERS = [
@@ -35,13 +35,14 @@ const ROWS: [string, string, string, string][] = [
   ["DM's manual", "Digital DM manual", "Full-colour DM manual", "Hardcover DM manual"],
   ["Heroes: ready to play", "6× printable ready-made heroes", "6× ready-made A5 hero sheets", "6× ready-made A5 hero boards"],
   ["Battle maps: gridded maps for combat", "3× printable gridded battle maps", "3× A2 gridded battle maps", "3× A2 gridded board battle maps"],
-  ["Tokens", "Printable + online tokens", "Punch-out tokens", "Metal heroes + punch-out foes"],
+  ["Tokens", "Printable tokens", "Punch-out tokens", "Metal heroes + punch-out monsters"],
   ["Soundtrack", "Original music by pro musicians", "Original music by pro musicians", "Original music by pro musicians"],
   ["World map: the setting at a glance", "Printable A2 world map", "A2 paper world map", "A2 cloth world map"],
   ["DM screen", "No DM screen", "3-panel DM screen", "4-panel foil DM screen"],
   ["Dice", "No dice", "7× themed acrylic dice", "7× themed engraved resin dice"],
   ["Dice bag", "No dice bag", "Drawstring dice bag", "Velvet dice bag"],
   ["Box", "Instant download, nothing shipped", "Illustrated card box", "Collectible book-style box"],
+  ["Bonus", "No bonus", "No bonus", "3D-print files of the heroes"],
 ];
 
 /** A cell value; parts a tier lacks are dimmed and read as "not included". */
@@ -93,7 +94,6 @@ function TierCard({ i, className }: { i: number; className?: string }) {
           </span>
         </div>
         <p className="text-xs leading-snug opacity-75">{t.desc}</p>
-        {t.id !== "digital" && <p className="label text-[0.6rem] opacity-75">{t.id === "collectors" ? "+ digital files & 3D-print heroes" : "+ all digital files"}</p>}
       </div>
     </div>
   );
