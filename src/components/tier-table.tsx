@@ -52,7 +52,7 @@ function Value({ v }: { v: string }) {
   return <span>{v}</span>;
 }
 
-/** One symbol per tier, in a round badge with the card's colours flipped. The badge spot can take the box photo later. */
+/** One symbol per tier, on a bookmark ribbon in the card's colours flipped. The badge spot can take the box photo later. */
 const TIER_ICONS: LucideIcon[] = [ScrollText, Swords, Gem];
 const BADGE = ["bg-foreground text-background", "bg-primary-foreground text-primary", "bg-background text-foreground"];
 
@@ -62,7 +62,12 @@ function TierCard({ i, className }: { i: number; className?: string }) {
   const Icon = TIER_ICONS[i];
   return (
     <div className={cn("flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
-      <div className={cn("grid size-14 shrink-0 place-items-center rounded-full", BADGE[i])} aria-hidden>
+      {/* Bookmark ribbon hanging from the card's top edge (-mt matches the card's py-3.5). */}
+      <div
+        className={cn("-mt-3.5 flex h-[5.5rem] w-14 shrink-0 justify-center self-start pt-4", BADGE[i])}
+        style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)" }}
+        aria-hidden
+      >
         <Icon className="size-7" strokeWidth={1.5} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -114,7 +119,7 @@ export function TierTable() {
           ))}
         </div>
         <div role="tabpanel" className="surface flex flex-col overflow-hidden">
-          <TierCard i={active} className="p-4" />
+          <TierCard i={active} className="px-4" />
           <dl className={LOOK[active].cell}>
             {ROWS.map((row, r) => (
               <div key={row[0]} className={cn("flex flex-col gap-0.5 px-4 py-2", r > 0 && "border-t")}>
