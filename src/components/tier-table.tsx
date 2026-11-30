@@ -4,10 +4,10 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { notifyHref, SITE } from "@/lib/site";
 import { Button } from "./ui/button";
-import { useCssVars } from "./style-provider";
 import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { type SlotName } from "@/lib/images";
+import { useCssVars } from "./style-provider";
 import { Backpack, BookOpen, Coins, Crown, Dices, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
@@ -23,11 +23,16 @@ const TIERS = [
 /** The tier we point most people to. */
 const PICK = 1;
 
-/** Digital is a quiet tinted card; Core is the brand red; Collector's is the style's premium tone (see useTierPalette). Each column gets a faint matching tint. */
+/**
+ * Tier colours come straight from the style's own token pairs, no invented colours:
+ * Digital = the style's quiet surface (a faint wash of its text colour), Core = its action colour (primary, like its buttons),
+ * Collector's = its highlight (accent; in monochrome styles that is the ink, so the card inverts).
+ * Bookmarks: see useRibbons (the class here is only the first-paint default).
+ */
 const LOOK = [
-  { head: "bg-foreground/[0.06] text-foreground", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
-  { head: "bg-primary text-primary-foreground", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground" },
-  { head: "bg-[var(--premium,var(--accent))] text-[var(--premium-fg,var(--accent-foreground))]", cell: "bg-[color-mix(in_oklab,var(--premium,var(--accent))_8%,transparent)]", btn: "border-[var(--premium,var(--accent))] bg-[var(--premium,var(--accent))] text-[var(--premium-fg,var(--accent-foreground))]" },
+  { head: "bg-foreground/[0.06] text-foreground", ribbon: "bg-foreground text-background", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
+  { head: "bg-primary text-primary-foreground", ribbon: "bg-primary-foreground text-primary", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground" },
+  { head: "bg-accent text-accent-foreground", ribbon: "bg-accent-foreground text-accent", cell: "bg-accent/[0.08]", btn: "border-accent bg-accent text-accent-foreground" },
 ];
 
 
@@ -55,8 +60,6 @@ function Value({ v }: { v: string }) {
 
 /** One symbol per tier, on a bookmark ribbon in the card's colours flipped. The badge spot can take the box photo later. */
 const TIER_ICONS: LucideIcon[] = [ScrollText, Swords, Crown];
-/** Ribbons: Digital quiet, Core bone on red, Collector's in the text colour so it shows above the accent card on any page. */
-const BADGE = ["bg-foreground/25 text-foreground", "bg-primary-foreground text-primary", "bg-foreground text-background"];
 
 /**
  * Early-bird price with the later price struck through beside it. Display fonts differ a lot in
@@ -103,7 +106,7 @@ function TierCard({ i, className, ribbon }: { i: number; className?: string; rib
     <div className={cn("relative flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
       {/* Bookmark ribbon poking 6px above the card's top edge, like a real bookmark (-mt = card's py-3.5 + 6px). */}
       <div
-        className={cn("-mt-5 flex h-[6.75rem] w-16 shrink-0 justify-center self-start pt-7", !ribbon && BADGE[i])}
+        className={cn("-mt-5 flex h-[6.75rem] w-16 shrink-0 justify-center self-start pt-7", LOOK[i].ribbon)}
         style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)", ...ribbon }}
         aria-hidden
       >
@@ -132,69 +135,60 @@ function TierButton({ i }: { i: number }) {
   );
 }
 
-/** WCAG contrast between two hex colours; 0 if either can't be parsed. */
-function contrast(a: string, b: string) {
-  const lum = (hex: string) => {
-    const m = hex.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-    if (!m) return NaN;
-    const h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1];
-    const [r, g, b2] = [0, 2, 4].map((k) => {
-      const c = parseInt(h.slice(k, k + 2), 16) / 255;
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b2;
-  };
-  const [la, lb] = [lum(a), lum(b)];
-  return Number.isNaN(la) || Number.isNaN(lb) ? 0 : (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
-
-const TOKENS = ["background", "foreground", "primary", "accent", "card"] as const;
-type Ribbon = { background: string; color: string } | undefined;
-/** Fallback premium tones (deep gold, then royal purple, then deep green) for styles whose accent can't carry the Collector's card. */
-const PREMIUM_FALLBACKS = ["#a8842f", "#5b3f8c", "#2f5d50"];
+/* ---------- Bookmark colours: never blend into the card or the page ---------- */
 
 const rgb = (hex: string) => {
   const h = hex.replace("#", "").replace(/^(.)(.)(.)$/, "$1$1$2$2$3$3");
   return [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16));
 };
-const isReddish = (hex: string) => { const [r, g, b] = rgb(hex); return r > 140 && r > g * 1.8 && r > b * 1.8; };
-const near = (a: string, b: string, d = 90) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < d; };
+const toHex = (c: number[]) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+const mix = (a: string, b: string, t: number) => { const x = rgb(a), y = rgb(b); return toHex(x.map((v, i) => v * (1 - t) + y[i] * t)); };
+/** WCAG contrast between two hex colours. */
+function contrast(a: string, b: string) {
+  const lum = (hex: string) => {
+    const [r, g, b2] = rgb(hex).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b2;
+  };
+  const [la, lb] = [lum(a), lum(b)];
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+const TOKENS = ["background", "foreground", "card", "muted", "muted-foreground", "primary", "primary-foreground", "accent", "accent-foreground", "lid-bg", "lid-line", "lid-band"] as const;
+type Ribbon = { background: string; color: string } | undefined;
+/** Minimum contrast between the bookmark and both its card and the page behind the part that sticks up. */
+const MIN_SEPARATION = 2;
 
 /**
- * One rule for every style:
- * - Ribbons are "paper" (the lighter of the style's text/background colours), so Core and Collector's
- *   read as one family of markers. Only if the card itself is paper-pale does the ribbon flip to ink.
- * - Red is only ever Core's card. Collector's uses the style's accent as its premium tone, unless that
- *   accent is black/near-text, red, or too close to paper; then it gets a deep gold.
- * Returns CSS variables for the table plus the two ribbon colour sets.
+ * Each bookmark starts as its card's text colour. If that blends into the card or the page (the
+ * section background), it takes the next of the style's own colours that stands apart from both;
+ * if none does, a tint of the card's own colour picked for the best separation. The icon is the
+ * card colour when it reads on the bookmark, otherwise the style's text or background colour.
  */
-function useTierPalette(): { vars: React.CSSProperties; ribbons: Ribbon[] } {
+function useRibbons(): Ribbon[] {
   const v = useCssVars(TOKENS);
   return React.useMemo(() => {
-    if (!TOKENS.every((t) => /^#[0-9a-f]{3,6}$/i.test(v[t] ?? ""))) return { vars: {}, ribbons: [] };
-    const [paper, ink] = contrast(v.foreground, "#000") > contrast(v.background, "#000") ? [v.foreground, v.background] : [v.background, v.foreground];
-    const a = v.accent;
-    const accentOk = contrast(a, paper) >= 1.5 && contrast(a, ink) >= 1.8 && !isReddish(a) && !near(a, v.primary);
-    const premium = accentOk ? a : PREMIUM_FALLBACKS.find((c) => !near(c, v.primary, 110) && contrast(c, paper) >= 1.8) ?? PREMIUM_FALLBACKS[0];
-    const premiumFg = contrast(ink, premium) >= contrast(paper, premium) ? ink : paper;
-    const ribbon = (card: string): Ribbon => {
-      const bg = contrast(paper, card) >= 1.5 ? paper : ink;
-      const color = contrast(card, bg) >= 3 ? card : bg === paper ? ink : paper;
+    if (!TOKENS.every((t) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v[t] ?? ""))) return [];
+    const page = mix(v.background, v.muted, 0.4); // the section's bg-muted/40
+    const sep = (c: string, card: string) => Math.min(contrast(c, card), contrast(c, page));
+    const best = (list: string[], card: string) => list.reduce((a, b) => (sep(b, card) > sep(a, card) ? b : a));
+    const pairs: [string, string][] = [[mix(v.card, v.foreground, 0.06), v.foreground], [v.primary, v["primary-foreground"]], [v.accent, v["accent-foreground"]]];
+    return pairs.map(([card, fg]) => {
+      const cands = [fg, v.foreground, v.background, v.primary, v.accent, v["muted-foreground"], v["lid-bg"], v["lid-line"], v["lid-band"]];
+      let bg = cands.find((c) => sep(c, card) >= MIN_SEPARATION);
+      if (!bg) bg = best([v.foreground, v.background].flatMap((e) => Array.from({ length: 17 }, (_, k) => mix(card, e, 0.1 + k * 0.05))), card);
+      const icons = [card, v.foreground, v.background];
+      const color = icons.find((c) => contrast(c, bg) >= 3) ?? icons.reduce((a, b) => (contrast(b, bg) > contrast(a, bg) ? b : a));
       return { background: bg, color };
-    };
-    return {
-      vars: { "--premium": premium, "--premium-fg": premiumFg } as React.CSSProperties,
-      ribbons: [ribbon(v.card), ribbon(v.primary), ribbon(premium)],
-    };
+    });
   }, [v]);
 }
 
 /** Desktop: one comparison table. Phones: pick a tier, see its card. */
 export function TierTable() {
   const [active, setActive] = React.useState(PICK);
-  const { vars, ribbons } = useTierPalette();
+  const ribbons = useRibbons();
   return (
-    <div className="flex flex-col gap-3" style={vars}>
+    <div className="flex flex-col gap-3">
       {/* Phones */}
       <div className="flex flex-col gap-3 md:hidden">
         <div role="tablist" aria-label="Tier" className="grid grid-cols-3 border-2 border-foreground bg-background">
