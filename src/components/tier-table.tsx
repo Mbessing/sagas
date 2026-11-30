@@ -17,11 +17,11 @@ const TIERS = [
 /** The tier we point most people to. */
 const PICK = 1;
 
-/** Each tier has its own look: Core plain, Deluxe in red, Collector's in solid bone. */
+/** Each tier has its own look: Core plain, Deluxe in red, Collector's in bone. Only the frame, tint and button fill change. */
 const LOOK = [
-  { head: "", cell: "", button: "outline" as const, btn: "" },
-  { head: "bg-primary/[0.08]", cell: "bg-primary/[0.06]", button: "default" as const, btn: "" },
-  { head: "bg-foreground text-background", cell: "bg-foreground/[0.07]", button: "default" as const, btn: "bg-background text-foreground hover:brightness-100 hover:bg-background/85" },
+  { cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
+  { cell: "bg-primary/[0.06]", btn: "border-primary bg-primary text-primary-foreground" },
+  { cell: "bg-foreground/[0.06]", btn: "border-foreground bg-foreground text-background" },
 ];
 
 const ROWS: [string, string, string, string][] = [
@@ -37,20 +37,21 @@ const ROWS: [string, string, string, string][] = [
   ["Insert", "Card divider", "Dice well", "Moulded tray"],
 ];
 
-/** Name, price, one line, button. Shared by the phone card and the desktop column head. */
+function PickTab({ className }: { className?: string }) {
+  return <span className={cn("label absolute top-0 bg-primary px-2.5 py-1 text-[0.6rem] text-primary-foreground", className)}>Our pick</span>;
+}
+
+/** Strict three rows, left-aligned, same spacing in every tier: name / price + saving / button. */
 function TierHead({ i }: { i: number }) {
   const t = TIERS[i];
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="display text-2xl">{t.name}</span>
-        {i === PICK && <span className="label bg-primary px-2 py-1 text-[0.6rem] text-primary-foreground">Our pick</span>}
-      </div>
+    <div className="grid grid-rows-[auto_auto_auto] gap-4 text-left">
+      <span className="display text-2xl leading-none">{t.name}</span>
       <div className="flex flex-col gap-1">
-        <span className="display text-4xl tabular-nums"><Price dkk={t.earlyBird} /></span>
+        <span className="display text-4xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
         <span className="text-xs opacity-70">Early bird, save <Saving from={t.price} to={t.earlyBird} /></span>
       </div>
-      <Button asChild variant={LOOK[i].button} className={cn("w-full", LOOK[i].btn)}>
+      <Button asChild className={cn("h-12 w-full border-2", LOOK[i].btn)}>
         <a href={notifyHref} onClick={() => setTierPick(t.id)}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Get the early bird"}</a>
       </Button>
     </div>
@@ -62,7 +63,7 @@ export function TierTable() {
   const [active, setActive] = React.useState(PICK);
   /** Deluxe framed in red, Collector's in bone, so each column reads as one piece. */
   const edge = (i: number) => ["", "border-x-2 border-l-primary border-r-primary", "border-x-2 border-l-foreground border-r-foreground"][i];
-  const top = ["", "border-t-2 border-t-primary", "border-t-2 border-t-foreground"];
+  const top = ["border-t-2 border-t-transparent", "border-t-2 border-t-primary", "border-t-2 border-t-foreground"];
   const bottom = ["", "border-b-2 border-b-primary", "border-b-2 border-b-foreground"];
 
   return (
@@ -83,8 +84,9 @@ export function TierTable() {
             </button>
           ))}
         </div>
-        <div role="tabpanel" className={cn("surface flex flex-col overflow-hidden", active === PICK && "border-2 border-primary")}>
-          <div className={cn("p-4", LOOK[active].head)}>
+        <div role="tabpanel" className={cn("surface flex flex-col overflow-hidden", active === PICK && "border-2 border-primary", active === 2 && "border-2 border-foreground")}>
+          <div className={cn("relative px-4 pt-9 pb-4", LOOK[active].cell)}>
+            {active === PICK && <PickTab className="left-4" />}
             <TierHead i={active} />
           </div>
           <dl className={LOOK[active].cell}>
@@ -112,7 +114,8 @@ export function TierTable() {
             <tr>
               <td className="border-r" />
               {TIERS.map((t, i) => (
-                <th key={t.name} scope="col" className={cn("p-5 align-top font-normal", LOOK[i].head, edge(i), top[i])}>
+                <th key={t.name} scope="col" className={cn("relative px-5 pt-10 pb-5 align-top font-normal", LOOK[i].cell, edge(i), top[i])}>
+                  {i === PICK && <PickTab className="left-5" />}
                   <TierHead i={i} />
                 </th>
               ))}
