@@ -7,7 +7,7 @@ import { Button } from "./ui/button";
 import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { type SlotName } from "@/lib/images";
-import { Backpack, BookOpen, Coins, Dices, Download, Gem, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { Backpack, BookOpen, Coins, Crown, Dices, Download, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
 const ICONS: LucideIcon[] = [BookOpen, Users, Earth, Grid3x3, Coins, Music, Map, Dices, Backpack, Package, Sparkles];
@@ -53,7 +53,7 @@ function Value({ v }: { v: string }) {
 }
 
 /** One symbol per tier, on a bookmark ribbon in the card's colours flipped. The badge spot can take the box photo later. */
-const TIER_ICONS: LucideIcon[] = [ScrollText, Swords, Gem];
+const TIER_ICONS: LucideIcon[] = [ScrollText, Swords, Crown];
 const BADGE = ["bg-foreground text-background", "bg-primary-foreground text-primary", "bg-background text-foreground"];
 
 /** The coloured tier card: symbol, name, early-bird price with the later price struck through, then one line on who it is for. */
@@ -62,13 +62,13 @@ function TierCard({ i, className }: { i: number; className?: string }) {
   const Icon = TIER_ICONS[i];
   return (
     <div className={cn("flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
-      {/* Bookmark ribbon hanging from the card's top edge (-mt matches the card's py-3.5). */}
+      {/* Bookmark ribbon poking 6px above the card's top edge, like a real bookmark (-mt = card's py-3.5 + 6px). */}
       <div
-        className={cn("-mt-3.5 flex h-[5.5rem] w-14 shrink-0 justify-center self-start pt-4", BADGE[i])}
+        className={cn("-mt-5 flex h-[6.75rem] w-16 shrink-0 justify-center self-start pt-5", BADGE[i])}
         style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)" }}
         aria-hidden
       >
-        <Icon className="size-7" strokeWidth={1.5} />
+        <Icon className="size-9" strokeWidth={1.5} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="label flex items-baseline justify-between gap-2 text-xs">
@@ -118,7 +118,7 @@ export function TierTable() {
             </button>
           ))}
         </div>
-        <div role="tabpanel" className="surface flex flex-col overflow-hidden">
+        <div role="tabpanel" className="surface flex flex-col">
           <TierCard i={active} className="px-4" />
           <dl className={LOOK[active].cell}>
             {ROWS.map((row, r) => (
