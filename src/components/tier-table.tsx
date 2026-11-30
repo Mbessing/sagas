@@ -37,11 +37,11 @@ const ROWS: [string, string, string, string][] = [
   ["DM screen", "No DM screen", "3-panel DM screen", "4-panel foil DM screen"],
   ["Region map", "Printable A2 region map", "A2 paper region map", "A2 cloth region map"],
   ["Battle maps", "3× printable A2 battle maps", "3× A2 battle maps on heavy paper", "3× A2 linen board battle maps"],
-  ["Tokens", "Printable + online tokens", "Punch-out tokens", "Metal hero tokens"],
+  ["Tokens", "Printable + online tokens", "Punch-out tokens", "Metal heroes + punch-out foes"],
   ["Characters", "6× printable character sheets", "6× full-colour character sheets", "6× character boards"],
   ["Dice", "No dice", "7× themed acrylic dice", "7× themed engraved resin dice"],
   ["Dice bag", "No dice bag", "Drawstring dice bag", "Velvet dice bag"],
-  ["Soundtrack", "Soundtrack by real musicians", "Soundtrack by real musicians", "Soundtrack by real musicians"],
+  ["Soundtrack", "Original score by pro musicians", "Original score by pro musicians", "Original score by pro musicians"],
 ];
 
 /** A cell value; parts a tier lacks are dimmed and read as "not included". */
