@@ -185,7 +185,7 @@ export function SagaPoster({ saga, priority, sizes, crop }: { saga: Product; pri
   );
 }
 
-/** The line-up as shop tiles: poster, theme, play style, price, "See one-shot". */
+/** The line-up as shop tiles: poster, theme, play style, "See one-shot". */
 export function SagaGrid() {
   return (
     // Phones: a swipeable row (the next card peeks in). Desktop: three columns.
@@ -200,9 +200,6 @@ export function SagaGrid() {
           <div className="flex flex-1 flex-col gap-1.5 p-5">
             <div className="flex items-baseline justify-between gap-3">
               <span className="label text-xs text-primary">{saga.theme}</span>
-              <span className="label whitespace-nowrap text-sm tabular-nums">
-                <Price dkk={saga.editions[0].earlyBird ?? saga.editions[0].price} />
-              </span>
             </div>
             <h3 className="display text-3xl leading-none">{saga.title}</h3>
             <p className="text-sm text-muted-foreground">{saga.hook}</p>

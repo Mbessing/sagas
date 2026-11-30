@@ -6,19 +6,12 @@ import { notifyHref, SITE } from "@/lib/site";
 import { Button } from "./ui/button";
 import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
-import { type SlotName } from "@/lib/images";
+import { TIERS } from "@/lib/tiers";
 import { useCssVars } from "./style-provider";
 import { Backpack, BookOpen, Coins, Crown, Dices, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
 const ICONS: LucideIcon[] = [BookOpen, Users, Earth, Grid3x3, Coins, Music, Map, Dices, Backpack, Package, Sparkles];
-
-/** Kickstarter tiers: the same adventure as a download, a box, or a collector's box. Prices in DKK incl. VAT. */
-const TIERS = [
-  { id: "digital", name: "Digital", price: 199, earlyBird: 149, desc: "Print it or play it online.", slot: null },
-  { id: "core", name: "Core", price: 549, earlyBird: 449, desc: "Everything for one epic night.", slot: "boxCore" },
-  { id: "collectors", name: "Collector's", price: 1199, earlyBird: 999, desc: "A shelf piece worth showing off.", slot: "boxCollectors" },
-] as const satisfies readonly { id: string; name: string; price: number; earlyBird: number; desc: string; slot: SlotName | null }[];
 
 /** The tier we point most people to. */
 const PICK = 1;
