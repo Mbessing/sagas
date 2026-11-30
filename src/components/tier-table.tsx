@@ -54,6 +54,7 @@ function Value({ v }: { v: string }) {
 
 /** One symbol per tier, on a bookmark ribbon in the card's colours flipped. The badge spot can take the box photo later. */
 const TIER_ICONS: LucideIcon[] = [ScrollText, Swords, Crown];
+const OUTLINE = ["1.5px 0", "-1.5px 0", "0 1.5px", "0 -1.5px"].map((o) => `drop-shadow(${o} 0 var(--foreground))`).join(" ");
 const BADGE = ["bg-foreground text-background", "bg-primary-foreground text-primary", "bg-background text-foreground"];
 
 /** The coloured tier card: symbol, name, early-bird price with the later price struck through, then one line on who it is for. */
@@ -63,12 +64,14 @@ function TierCard({ i, className }: { i: number; className?: string }) {
   return (
     <div className={cn("flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
       {/* Bookmark ribbon poking 6px above the card's top edge, like a real bookmark (-mt = card's py-3.5 + 6px). */}
-      <div
-        className={cn("-mt-5 flex h-[6.75rem] w-16 shrink-0 justify-center self-start pt-5", BADGE[i])}
-        style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)" }}
-        aria-hidden
-      >
-        <Icon className="size-9" strokeWidth={1.5} />
+      {/* The dark Collector's ribbon gets a thin bone outline so the part above the card shows on the dark page. */}
+      <div className="-mt-5 shrink-0 self-start" style={i === 2 ? { filter: OUTLINE } : undefined} aria-hidden>
+        <div
+          className={cn("flex h-[6.75rem] w-16 justify-center pt-5", BADGE[i])}
+          style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)" }}
+        >
+          <Icon className="size-9" strokeWidth={1.5} />
+        </div>
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="label flex items-baseline justify-between gap-2 text-xs">
