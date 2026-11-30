@@ -42,9 +42,9 @@ function TierCard({ i, className }: { i: number; className?: string }) {
   const t = TIERS[i];
   return (
     <div className={cn("flex h-full flex-col gap-3 p-5 text-left", LOOK[i].head, className)}>
-      <span className="display block text-2xl leading-none">{t.name}</span>
+      <span className="label block text-xs">{t.name}</span>
       <div className="flex items-baseline gap-2.5">
-        <span className="display text-4xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
+        <span className="display text-5xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
         <span className="text-xs opacity-75">save <Saving from={t.price} to={t.earlyBird} /></span>
       </div>
       <p className="text-sm opacity-75">{t.desc}</p>
@@ -68,7 +68,7 @@ export function TierTable() {
     <div className="flex flex-col gap-3">
       {/* Phones */}
       <div className="flex flex-col gap-3 md:hidden">
-        <div role="tablist" aria-label="Box tier" className="grid grid-cols-3 border-2 border-foreground">
+        <div role="tablist" aria-label="Box tier" className="grid grid-cols-3 border-2 border-foreground bg-background">
           {TIERS.map((t, i) => (
             <button
               key={t.name}
@@ -100,8 +100,8 @@ export function TierTable() {
       </div>
 
       {/* Laptop and up */}
-      <div className="hidden md:block">
-        <table className="w-full table-fixed border-separate border-spacing-x-2 border-spacing-y-0 text-left text-sm -mx-2 w-[calc(100%+1rem)]">
+      <div className="hidden bg-card py-2 md:block">
+        <table className="w-full table-fixed border-separate border-spacing-x-2 border-spacing-y-0 text-left text-sm">
           <caption className="sr-only">What each box tier contains</caption>
           <colgroup>
             <col className="w-[13%]" />
@@ -122,7 +122,7 @@ export function TierTable() {
           <tbody>
             {ROWS.map((row, r) => (
               <tr key={row[0]}>
-                <th scope="row" className={cn("pr-4 py-3 align-top text-xs font-normal text-muted-foreground", r > 0 && "border-t")}>{row[0]}</th>
+                <th scope="row" className={cn("px-3 py-3 align-top text-xs font-normal text-muted-foreground", r > 0 && "border-t")}>{row[0]}</th>
                 {[0, 1, 2].map((i) => (
                   <td key={i} className={cn("px-5 py-3", LOOK[i].cell, r > 0 && "border-t",)}>
                     {row[i + 1]}
