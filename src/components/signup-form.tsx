@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useSagaStyle } from "./style-provider";
+import { useTierPick } from "@/lib/tier-pick";
 
 type Props = {
   /** Where on the site the form sits, sent with the sign-up for reporting. */
@@ -22,9 +23,14 @@ type Props = {
   className?: string;
 };
 
-export function SignupForm({ source, edition, cta = "Get the early-bird price", note = "One email when the Kickstarter opens. Unsubscribe any time.", variant = "default", compact, className }: Props) {
+const TIER_NAMES: Record<string, string> = { core: "Core", deluxe: "Deluxe", collectors: "Collector's" };
+
+export function SignupForm({ source, edition: editionProp, cta = "Get the early-bird price", note = "One email when the Kickstarter opens. Unsubscribe any time.", variant = "default", compact, className }: Props) {
   const inverse = variant === "inverse";
   const { style } = useSagaStyle();
+  const picked = useTierPick();
+  /** A product page passes its edition; elsewhere use the tier picked in the box table. */
+  const edition = editionProp ?? picked ?? undefined;
   const id = React.useId();
   const [state, setState] = React.useState<"idle" | "sending" | "error" | "done">("idle");
   const [error, setError] = React.useState("");
@@ -68,6 +74,9 @@ export function SignupForm({ source, edition, cta = "Get the early-bird price", 
 
   return (
     <form noValidate onSubmit={onSubmit} className={cn("flex w-full flex-col gap-2", className)}>
+      {!editionProp && picked && TIER_NAMES[picked] && (
+        <p className="label text-xs">Your pick: {TIER_NAMES[picked]} box</p>
+      )}
       <Label htmlFor={`${id}-email`} className={compact || inverse ? "sr-only" : undefined}>Email</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input id={`${id}-email`} name="email" type="email" inputMode="email" placeholder="you@example.com" autoComplete="email" aria-invalid={state === "error" || undefined} aria-describedby={`${id}-msg`} className={inverse ? "h-12 border-0 bg-background text-foreground" : undefined} />

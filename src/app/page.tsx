@@ -146,7 +146,7 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-              <SignupForm source="final-cta" cta="Notify me" note={null} variant="inverse" />
+              <SignupForm source="final-cta" cta="Get the early bird" note={null} variant="inverse" />
             </div>
           </div>
         </section>

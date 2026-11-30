@@ -5,13 +5,15 @@ import { cn } from "@/lib/utils";
 import { notifyHref, SITE } from "@/lib/site";
 import { Button } from "./ui/button";
 import { Price, Saving } from "./price";
+import { Crown, Gem, Package, type LucideIcon } from "lucide-react";
+import { setTierPick } from "@/lib/tier-pick";
 
 /** Box tiers for the Kickstarter. Same parts in every box; each tier makes them finer. Prices in DKK incl. VAT. */
 const TIERS = [
-  { name: "Core", price: 599, earlyBird: 499, tagline: "Play it tonight" },
-  { name: "Deluxe", price: 899, earlyBird: 799, tagline: "Built for the table" },
-  { name: "Collector's", price: 1399, earlyBird: 1199, tagline: "Made to keep" },
-] as const;
+  { id: "core", name: "Core", price: 599, earlyBird: 499, tagline: "Play it tonight", Icon: Package },
+  { id: "deluxe", name: "Deluxe", price: 899, earlyBird: 799, tagline: "Built for the table", Icon: Gem },
+  { id: "collectors", name: "Collector's", price: 1399, earlyBird: 1199, tagline: "Made to keep", Icon: Crown },
+] as const satisfies readonly { Icon: LucideIcon; [k: string]: unknown }[];
 
 /** The tier we point most people to. */
 const PICK = 1;
@@ -36,51 +38,13 @@ const ROWS: [string, string, string, string][] = [
   ["Insert", "Card divider", "Dice well", "Moulded tray"],
 ];
 
-/** Line drawings of each box: mailer, lid and base, magnetic book box. */
-function BoxArt({ tier, className }: { tier: number; className?: string }) {
-  const ink = { stroke: "currentColor", strokeWidth: 2, fill: "none", strokeLinejoin: "round" as const };
-  const foil = { fill: "var(--primary)" };
-  return (
-    <svg viewBox="0 0 120 80" className={cn("h-14 w-auto", className)} aria-hidden>
-      {tier === 0 && (
-        <g>
-          <path d="M20 30 L60 20 L100 30 L60 40Z" {...ink} />
-          <path d="M20 30 V62 L60 72 V40" {...ink} />
-          <path d="M100 30 V62 L60 72" {...ink} />
-          <path d="M28 38 L52 44" {...ink} strokeDasharray="3 3" strokeWidth={1.5} />
-        </g>
-      )}
-      {tier === 1 && (
-        <g>
-          <path d="M18 34 L60 22 L102 34 L60 46Z" {...ink} />
-          <path d="M18 34 V48 L60 60 V46" {...ink} />
-          <path d="M102 34 V48 L60 60" {...ink} />
-          <path d="M22 49 V60 L60 71 L98 60 V49" {...ink} />
-          <path d="M44 32 L60 28 L76 32 L60 36Z" style={foil} />
-        </g>
-      )}
-      {tier === 2 && (
-        <g>
-          <path d="M24 24 L72 14 L104 26 L56 36Z" {...ink} />
-          <path d="M24 24 V60 L56 72 V36" {...ink} />
-          <path d="M104 26 V62 L56 72" {...ink} />
-          <path d="M28 26 V61" {...ink} strokeWidth={1.5} />
-          <path d="M58 25 L72 22 L86 27 L72 30Z" style={foil} />
-          <circle cx="80" cy="49" r="3" style={foil} />
-          <path d="M60 15 L64 14 V4 L60 6Z" style={foil} />
-        </g>
-      )}
-    </svg>
-  );
-}
-
-/** Box, name, price, button. Shared by the phone card and the desktop column head. */
+/** Icon, name, price, button. Shared by the phone card and the desktop column head. */
 function TierHead({ i }: { i: number }) {
   const t = TIERS[i];
   return (
     <div className="flex h-full flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
-        <BoxArt tier={i} />
+        <span className={cn("grid size-11 place-items-center border-2 border-current", i === PICK && "text-primary")}><t.Icon className="size-5" strokeWidth={1.75} aria-hidden /></span>
         {i === PICK && <span className="label bg-primary px-2 py-1 text-[0.6rem] text-primary-foreground">Our pick</span>}
       </div>
       <div className="flex flex-col">
@@ -93,7 +57,7 @@ function TierHead({ i }: { i: number }) {
         <span className="label text-[0.6rem] text-primary">Save <Saving from={t.price} to={t.earlyBird} /></span>
       </div>
       <Button asChild variant={LOOK[i].button} className={cn("w-full", LOOK[i].btn)}>
-        <a href={notifyHref}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Notify me"}</a>
+        <a href={notifyHref} onClick={() => setTierPick(t.id)}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Get the early bird"}</a>
       </Button>
     </div>
   );
