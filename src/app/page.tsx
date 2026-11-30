@@ -83,10 +83,7 @@ export default function Home() {
               <AccentTitle title="What's in the box." />
               <p className="max-w-3xl text-muted-foreground">One adventure, three ways to play. Every box includes the digital files.</p>
             </div>
-            <div className="flex flex-col gap-2">
-              <p className="label text-[0.65rem] text-muted-foreground">Early-bird prices</p>
-              <TierTable />
-            </div>
+            <TierTable />
           </div>
         </section>
 
