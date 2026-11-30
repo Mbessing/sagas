@@ -37,10 +37,6 @@ const ROWS: [string, string, string, string][] = [
   ["Insert", "Card divider", "Dice well", "Moulded tray"],
 ];
 
-function PickTab({ className }: { className?: string }) {
-  return <span className={cn("label absolute top-0 bg-primary px-2.5 py-1 text-[0.6rem] text-primary-foreground", className)}>Our pick</span>;
-}
-
 function TierPrice({ i }: { i: number }) {
   const t = TIERS[i];
   return (
@@ -87,8 +83,7 @@ export function TierTable() {
           ))}
         </div>
         <div role="tabpanel" className={cn("surface flex flex-col overflow-hidden", active === PICK && "border-2 border-primary", active === 2 && "border-2 border-foreground")}>
-          <div className={cn("relative px-4 pt-9 pb-4", LOOK[active].cell)}>
-            {active === PICK && <PickTab className="left-4" />}
+          <div className={cn("px-4 py-4", LOOK[active].cell)}>
             <span className="display text-2xl leading-none">{TIERS[active].name}</span>
             <p className="mt-2 text-sm text-muted-foreground">{TIERS[active].desc}</p>
           </div>
@@ -121,8 +116,7 @@ export function TierTable() {
             <tr>
               <td className="border-r" />
               {TIERS.map((t, i) => (
-                <th key={t.name} scope="col" className={cn("relative px-5 pt-10 pb-5 text-left align-top font-normal", LOOK[i].cell, edge(i), top[i])}>
-                  {i === PICK && <PickTab className="left-5" />}
+                <th key={t.name} scope="col" className={cn("px-5 py-5 text-left align-top font-normal", LOOK[i].cell, edge(i), top[i])}>
                   <span className="display block text-2xl leading-none">{t.name}</span>
                   <p className="mt-2 max-w-[30ch] text-sm text-muted-foreground">{t.desc}</p>
                 </th>
