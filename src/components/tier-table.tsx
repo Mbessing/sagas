@@ -7,7 +7,7 @@ import { Button } from "./ui/button";
 import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { type SlotName } from "@/lib/images";
-import { Backpack, BookOpen, Coins, Crown, Dices, Download, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { Backpack, BookOpen, Coins, Dices, Download, Gem, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
 const ICONS: LucideIcon[] = [BookOpen, Users, Earth, Grid3x3, Coins, Music, Map, Dices, Backpack, Package, Sparkles];
@@ -52,24 +52,19 @@ function Value({ v }: { v: string }) {
   return <span>{v}</span>;
 }
 
-/** One icon per tier until box photos exist (photo slots stay in TIERS for later). */
-const TIER_ICONS: LucideIcon[] = [Download, Package, Crown];
+/** One symbol per tier, in a round badge with the card's colours flipped. The badge spot can take the box photo later. */
+const TIER_ICONS: LucideIcon[] = [ScrollText, Swords, Gem];
+const BADGE = ["bg-foreground text-background", "bg-primary-foreground text-primary", "bg-background text-foreground"];
 
-function TierIcon({ i }: { i: number }) {
-  const Icon = TIER_ICONS[i];
-  return (
-    <div className="grid size-[4.5rem] shrink-0 place-items-center border-2 border-dashed border-current/30" aria-hidden>
-      <Icon className="size-7 opacity-80" strokeWidth={1.5} />
-    </div>
-  );
-}
-
-/** The coloured tier card: name, early-bird price with the later price struck through, then one line on who it is for. */
+/** The coloured tier card: symbol, name, early-bird price with the later price struck through, then one line on who it is for. */
 function TierCard({ i, className }: { i: number; className?: string }) {
   const t = TIERS[i];
+  const Icon = TIER_ICONS[i];
   return (
     <div className={cn("flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
-      <TierIcon i={i} />
+      <div className={cn("grid size-14 shrink-0 place-items-center rounded-full", BADGE[i])} aria-hidden>
+        <Icon className="size-7" strokeWidth={1.5} />
+      </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="label flex items-baseline justify-between gap-2 text-xs">
           <span>{t.name}</span>
