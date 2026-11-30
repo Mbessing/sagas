@@ -62,7 +62,7 @@ function TierCard({ i, className }: { i: number; className?: string }) {
   const t = TIERS[i];
   const Icon = TIER_ICONS[i];
   return (
-    <div className={cn("flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
+    <div className={cn("relative flex h-full items-center gap-4 px-5 py-3.5 text-left", LOOK[i].head, className)}>
       {/* Bookmark ribbon poking 6px above the card's top edge, like a real bookmark (-mt = card's py-3.5 + 6px). */}
       <div
         className={cn("-mt-5 flex h-[6.75rem] w-16 shrink-0 justify-center self-start pt-7", BADGE[i])}
@@ -74,17 +74,19 @@ function TierCard({ i, className }: { i: number; className?: string }) {
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="label flex items-baseline justify-between gap-2 text-xs">
           <span>{t.name}</span>
-          {i === PICK && <span className="opacity-80">Most popular</span>}
+          {/* Phones keep it inline; from md up it sits above the card. */}
+          {i === PICK && <span className="opacity-80 md:hidden">Most popular</span>}
         </div>
-        <div className="flex flex-wrap items-baseline gap-x-3">
+        <div className="flex flex-nowrap items-baseline gap-x-2.5 whitespace-nowrap">
           <span className="display text-5xl leading-none tabular-nums [[data-style=dragon]_&]:text-4xl"><Price dkk={t.earlyBird} /></span>
           <span className="text-sm tabular-nums opacity-60">
             <span className="sr-only">later </span>
             <s><Price dkk={t.price} /></s>
           </span>
         </div>
-        <p className="text-xs leading-snug opacity-75">{t.desc}</p>
+        <p className="truncate text-xs leading-snug opacity-75">{t.desc}</p>
       </div>
+      {i === PICK && <span className="label absolute -top-6 right-0 hidden text-xs text-primary md:block">★ Most popular</span>}
     </div>
   );
 }
