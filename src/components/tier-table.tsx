@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { notifyHref, SITE } from "@/lib/site";
 import { Button } from "./ui/button";
-import { Price, Saving } from "./price";
+import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { Backpack, BookOpen, Coins, Columns3, Dices, Grid3x3, Layers, Map, Package, Users, type LucideIcon } from "lucide-react";
 
@@ -13,9 +13,9 @@ const ICONS: LucideIcon[] = [Package, BookOpen, Columns3, Map, Grid3x3, Coins, U
 
 /** Box tiers for the Kickstarter. Same parts in every box; each tier makes them finer. Prices in DKK incl. VAT. */
 const TIERS = [
-  { id: "core", name: "Core", price: 599, earlyBird: 499, desc: "Everything you need to run the night. Simple and ready to play." },
-  { id: "deluxe", name: "Deluxe", price: 899, earlyBird: 799, desc: "Sturdier pieces for groups who play again and again." },
-  { id: "collectors", name: "Collector's", price: 1399, earlyBird: 1199, desc: "The finest version of every part, made to keep on the shelf." },
+  { id: "core", name: "Core", price: 599, earlyBird: 499, desc: "Everything to run the night." },
+  { id: "deluxe", name: "Deluxe", price: 899, earlyBird: 799, desc: "Sturdier, for regular groups." },
+  { id: "collectors", name: "Collector's", price: 1399, earlyBird: 1199, desc: "The finest of every part." },
 ] as const;
 
 /** The tier we point most people to. */
@@ -25,7 +25,7 @@ const PICK = 1;
 const LOOK = [
   { head: "bg-muted text-foreground", cell: "bg-muted/40", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
   { head: "bg-primary text-primary-foreground", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground" },
-  { head: "bg-foreground text-background", cell: "bg-foreground/[0.06]", btn: "border-foreground bg-foreground text-background" },
+  { head: "bg-foreground/85 text-background", cell: "bg-foreground/[0.06]", btn: "border-foreground bg-foreground text-background" },
 ];
 
 const ROWS: [string, string, string, string][] = [
@@ -41,17 +41,23 @@ const ROWS: [string, string, string, string][] = [
   ["Insert", "Card divider insert", "Insert with dice well", "Moulded tray insert"],
 ];
 
-/** The coloured tier card: name, price and saving, then one line on who it is for. */
+/** The coloured tier card: name, early-bird price with the later price struck through, then one line on who it is for. */
 function TierCard({ i, className }: { i: number; className?: string }) {
   const t = TIERS[i];
   return (
-    <div className={cn("flex h-full flex-col gap-2 px-5 py-4 text-left", LOOK[i].head, className)}>
-      <span className="label block text-xs">{t.name}</span>
-      <div className="flex items-baseline gap-2.5">
-        <span className="display text-5xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
-        <span className="text-xs opacity-75">save <Saving from={t.price} to={t.earlyBird} /></span>
+    <div className={cn("flex h-full flex-col gap-3 px-5 py-5 text-left", LOOK[i].head, className)}>
+      <div className="label flex items-baseline justify-between gap-2 text-xs">
+        <span>{t.name}</span>
+        <span className="opacity-60">Early bird</span>
       </div>
-      <p className="text-xs leading-relaxed opacity-75">{t.desc}</p>
+      <div className="flex items-baseline gap-3">
+        <span className="display text-5xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
+        <span className="text-sm tabular-nums opacity-60">
+          <span className="sr-only">later </span>
+          <s><Price dkk={t.price} /></s>
+        </span>
+      </div>
+      <p className="text-sm opacity-75">{t.desc}</p>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Price } from "@/components/price";
 import { SIGNUP_PERKS, TESTIMONIALS } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
 import { PROOF, SITE, notifyHref } from "@/lib/site";
@@ -42,7 +43,7 @@ export default function Home() {
                   <span key={i}>{i > 0 && <span className="align-[0.05em] font-sans text-[0.8em] font-semibold">&amp;</span>}{part}</span>
                 ))}
               </h1>
-              <p className="order-4 max-w-md text-lg text-muted-foreground">Premium one-shots in a collector&apos;s box.<span className="hidden sm:inline"> Maps, heroes, props, screen and soundtrack.</span> Everything your table needs. Nothing left to print.</p>
+              <p className="order-4 max-w-md text-lg text-muted-foreground">A whole adventure in one box.<span className="hidden sm:inline"> Maps, heroes, dice, screen and soundtrack.</span> Everything your table needs, nothing left to print.</p>
               <div className="order-5 grid gap-2 sm:w-fit sm:gap-3 xl:grid-flow-col xl:auto-cols-fr">
                 <Button asChild size="lg" className="w-full">
                   <a href={notifyHref}>{SITE.notifyCta}</a>
@@ -51,23 +52,14 @@ export default function Home() {
                   <a href="#whats-in-the-box">See what&apos;s in the box</a>
                 </Button>
               </div>
-              <div className="order-6"><HeroProof /></div>
+              <p className="label order-6 text-xs text-muted-foreground">From <Price dkk={499} className="text-foreground" /> on Kickstarter</p>
+              <div className="order-7"><HeroProof /></div>
             </div>
             <div className="order-3 mx-auto w-full max-w-[620px] md:order-none">
               <HeroMedia fallback={<Zoom slots={["spread"]}><SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} /></Zoom>} />
             </div>
           </div>
 
-          {/* Scroll cue, as on Countdown: tells you there is more below the fold.
-              Phones get only the short animated line; it stops for reduced motion. */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center md:bottom-6" aria-hidden>
-            <span className="flex flex-col items-center gap-2.5 text-muted-foreground">
-              <span className="label hidden text-[10px] tracking-[0.35em] md:block">Scroll</span>
-              <span className="relative block h-6 w-px overflow-hidden bg-foreground/15 md:h-9">
-                <span className="animate-scroll-cue absolute inset-x-0 top-0 block h-1/3 bg-primary motion-reduce:hidden" />
-              </span>
-            </span>
-          </div>
         </section>
 
         {/* Section rhythm (see /design-system#sections): hero is the only gradient,

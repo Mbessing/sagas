@@ -221,8 +221,8 @@ export function SagaGrid() {
 export function UspRow() {
   const items = [
     { icon: MapPin, title: "Designed in Denmark", body: "Written and playtested in Copenhagen." },
-    { icon: Layers, title: "Seven parts, zero gaps", body: "Maps, heroes, props, dice, screen, manual, soundtrack." },
-    { icon: Package, title: <>Early bird <Price dkk={499} /></>, body: "On Kickstarter. The whole adventure, nothing else to buy." },
+    { icon: Layers, title: "Ten parts, zero gaps", body: "Manual, screen, maps, tokens, heroes, dice and more." },
+    { icon: Package, title: "Three tiers", body: "Core, Deluxe or Collector's. Same adventure, finer parts." },
   ];
   return (
     <ul className="grid gap-4 md:grid-cols-3">
