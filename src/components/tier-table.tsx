@@ -6,6 +6,8 @@ import { notifyHref, SITE } from "@/lib/site";
 import { Button } from "./ui/button";
 import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
+import { type SlotName } from "@/lib/images";
+import { SlotImage, hasImage } from "./slot-image";
 import { Backpack, BookOpen, Coins, Columns3, Dices, Grid3x3, Layers, Map, Package, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, same order as ROWS. */
@@ -13,10 +15,10 @@ const ICONS: LucideIcon[] = [Package, BookOpen, Columns3, Map, Grid3x3, Coins, U
 
 /** Box tiers for the Kickstarter. Same parts in every box; each tier makes them finer. Prices in DKK incl. VAT. */
 const TIERS = [
-  { id: "core", name: "Core", price: 599, earlyBird: 499, desc: "Everything to run the night." },
-  { id: "deluxe", name: "Deluxe", price: 899, earlyBird: 799, desc: "Sturdier, for regular groups." },
-  { id: "collectors", name: "Collector's", price: 1399, earlyBird: 1199, desc: "The finest of every part." },
-] as const;
+  { id: "core", name: "Core", price: 599, earlyBird: 499, desc: "Unbox it, play it tonight.", slot: "boxCore" },
+  { id: "deluxe", name: "Deluxe", price: 899, earlyBird: 799, desc: "Built for your regular group.", slot: "boxDeluxe" },
+  { id: "collectors", name: "Collector's", price: 1399, earlyBird: 1199, desc: "A shelf piece worth showing off.", slot: "boxCollectors" },
+] as const satisfies readonly { id: string; name: string; price: number; earlyBird: number; desc: string; slot: SlotName }[];
 
 /** The tier we point most people to. */
 const PICK = 1;
@@ -29,35 +31,53 @@ const LOOK = [
 ];
 
 const ROWS: [string, string, string, string][] = [
-  ["Box", "Printed mailer box", "Lid-and-base box", "Magnetic book box"],
-  ["DM's manual", "48-page stapled manual", "64-page softcover manual", "64-page hardcover manual"],
+  ["Box", "Full-art mailer box", "Lid-and-base box", "Magnetic book box"],
+  ["DM's manual", "48-page full-colour manual", "64-page softcover manual", "64-page hardcover manual"],
   ["DM screen", "3-panel DM screen", "4-panel linen DM screen", "4-panel foil DM screen"],
-  ["Region map", "Paper region map", "Heavy paper region map", "Cloth region map"],
-  ["3 battle maps", "3 folded paper battle maps", "3 folding board battle maps", "3 linen board battle maps"],
-  ["Tokens", "Cardboard tokens", "Tokens with stands", "Acrylic hero tokens"],
-  ["6 characters", "6 paper character sheets", "6 thick character sheets", "6 character boards"],
-  ["Dice", "Solid-colour dice", "Marbled dice", "Resin dice"],
-  ["Dice bag", "Plastic dice bag", "Cotton dice bag", "Velvet dice bag"],
-  ["Insert", "Card divider insert", "Insert with dice well", "Moulded tray insert"],
+  ["Region map", "Fold-out region map", "Heavyweight region map", "Cloth region map"],
+  ["3 battle maps", "3 fold-out battle maps", "3 folding board battle maps", "3 linen board battle maps"],
+  ["Tokens", "Punch-out tokens", "Tokens with stands", "Acrylic hero tokens"],
+  ["6 characters", "6 full-colour character sheets", "6 thick character sheets", "6 character boards"],
+  ["Dice", "Branded dice set", "Marbled dice", "Resin dice"],
+  ["Dice bag", "Drawstring dice bag", "Cotton dice bag", "Velvet dice bag"],
+  ["Insert", "Fitted card insert", "Insert with dice well", "Moulded tray insert"],
 ];
+
+/** Square box photo; until one is set, a hatched tile marked as a placeholder. */
+function BoxThumb({ slot, label }: { slot: SlotName; label: string }) {
+  if (hasImage(slot)) return <SlotImage slot={slot} sizes="80px" className="size-[4.5rem] shrink-0 rounded-none" />;
+  return (
+    <div
+      role="img"
+      aria-label={`${label} (photo coming)`}
+      className="label grid size-[4.5rem] shrink-0 place-items-center border border-current/25 p-1 text-center text-[0.55rem] leading-tight opacity-60"
+      style={{ background: "repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in oklab, currentColor 10%, transparent) 6px 12px)" }}
+    >
+      Photo soon
+    </div>
+  );
+}
 
 /** The coloured tier card: name, early-bird price with the later price struck through, then one line on who it is for. */
 function TierCard({ i, className }: { i: number; className?: string }) {
   const t = TIERS[i];
   return (
-    <div className={cn("flex h-full flex-col gap-3 px-5 py-5 text-left", LOOK[i].head, className)}>
-      <div className="label flex items-baseline justify-between gap-2 text-xs">
-        <span>{t.name}</span>
-        <span className="opacity-60">Early bird</span>
+    <div className={cn("flex h-full items-center gap-4 px-5 py-4 text-left", LOOK[i].head, className)}>
+      <BoxThumb slot={t.slot} label={ROWS[0][i + 1]} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="label flex items-baseline justify-between gap-2 text-xs">
+          <span>{t.name}</span>
+          {i === PICK && <span className="opacity-80">Most popular</span>}
+        </div>
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <span className="display text-5xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
+          <span className="text-sm tabular-nums opacity-60">
+            <span className="sr-only">later </span>
+            <s><Price dkk={t.price} /></s>
+          </span>
+        </div>
+        <p className="text-xs leading-snug opacity-75">{t.desc}</p>
       </div>
-      <div className="flex items-baseline gap-3">
-        <span className="display text-5xl leading-none tabular-nums"><Price dkk={t.earlyBird} /></span>
-        <span className="text-sm tabular-nums opacity-60">
-          <span className="sr-only">later </span>
-          <s><Price dkk={t.price} /></s>
-        </span>
-      </div>
-      <p className="text-sm opacity-75">{t.desc}</p>
     </div>
   );
 }
