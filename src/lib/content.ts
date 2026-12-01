@@ -29,8 +29,8 @@ export const SIGNUP = {
     title: "Join the table.",
     perks: [
       "First to hear when a new one-shot is out",
-      "Stories from our playtests, straight from the DM's chair",
-      "Free printable extras for your table",
+      "Stories and tips from other tables",
+      "Subscriber-only offers and discounts",
     ],
   },
   ks: {
