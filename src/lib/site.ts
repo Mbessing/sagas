@@ -2,7 +2,7 @@
  * LAUNCH STAGE: the one switch for the whole site.
  *   "prelaunch"   Notify me buttons, email signup, "Kickstarter launching soon" banner.
  *   "kickstarter" Every button and the banner go to the campaign; FAQ answers say it is live.
- *   "shop"        Stub for after the campaign (own shop). Not designed yet: behaves like "kickstarter".
+ *   "shop"        After the campaign: own shop with basket (mock checkout), regular prices, rating line.
  * Change the default below, or set NEXT_PUBLIC_LAUNCH_STAGE in Vercel and redeploy (no code change).
  * That is what every visitor sees. For previewing, the corner switcher (or ?stage=kickstarter in the URL)
  * changes the stage in your own browser only: both versions of each stage-dependent part are in the page
@@ -37,13 +37,23 @@ const STAGE_COPY = {
     launchAnswer: "Now. The campaign is live on Kickstarter, so back it before it ends.",
     earlyBirdAnswer: "Yes, for the first 48 hours of the campaign. After that the regular price applies.",
   },
+  shop: {
+    kickstarterUrl: null as string | null,
+    launchLabel: "Day Zero is out now",
+    bannerHref: "/one-shots/day-zero",
+    notifyCta: "Shop Day Zero",
+    ctaShort: "Shop",
+    launchAnswer: "Day Zero is out now. Stealing Mjölnir and Nine Days Dead are next, so sign up to hear first.",
+    earlyBirdAnswer: "The early-bird price was for Kickstarter backers. Sign up and you'll hear first about the next one-shot and its launch price.",
+  },
 };
-/** Copy for each stage, for <Staged pre={…} ks={…}>. "shop" uses KS until it is designed. */
+/** Copy for each stage, for <Staged pre={…} ks={…} shop={…}>. */
 export const PRE = STAGE_COPY.prelaunch;
 export const KS = STAGE_COPY.kickstarter;
+export const SHOP = STAGE_COPY.shop;
 export const KS_TARGET = { target: "_blank", rel: "noopener" };
 
-const COPY = LAUNCH_STAGE === "prelaunch" ? STAGE_COPY.prelaunch : STAGE_COPY.kickstarter; // "shop" is a stub
+const COPY = STAGE_COPY[LAUNCH_STAGE];
 
 /** Launch settings. Edit these as plans firm up. */
 export const SITE = {
@@ -57,6 +67,16 @@ export const SITE = {
    *  PLACEHOLDER: playsagas.com is not registered yet. Swap for a real inbox before sharing the site. */
   contactEmail: "hello@playsagas.com" as string | null,
   privacyController: "Magnus Bessing (Sagas, working name), Denmark",
+};
+
+/** The small line above the hero headline, one per stage. */
+export const HERO_LINE = {
+  prelaunch: "Launching on Kickstarter in 2027",
+  /** PLACEHOLDER: set to the real early-bird end (ISO time) when the campaign is live.
+   *  While null, the countdown demos 36 hours from when the page opens. */
+  earlyBirdEndsAt: null as string | null,
+  /** PLACEHOLDER rating for the shop stage. Must be the real Trustpilot score (and link) before the shop goes live. */
+  rating: { score: 4.8, count: 127, source: "Trustpilot", url: null as string | null },
 };
 
 /**

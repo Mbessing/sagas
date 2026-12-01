@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { RavenMark } from "./raven-mark";
 import { ArrowRight } from "lucide-react";
-import { KS, KS_TARGET, PRE } from "@/lib/site";
+import { KS, KS_TARGET, PRE, SHOP } from "@/lib/site";
+import { CartButton } from "@/components/cart";
 import { Staged } from "@/components/staged";
 import { MobileMenu } from "./mobile-menu";
 import { NavDropdown } from "./nav-dropdown";
@@ -18,6 +19,7 @@ export function AnnouncementBar() {
       <Staged
         pre={<Link href={PRE.bannerHref} className={BANNER}><span>{PRE.launchLabel}</span> <ArrowRight className="size-3.5 shrink-0" /></Link>}
         ks={<Link href={KS.bannerHref} {...KS_TARGET} className={BANNER}><span>{KS.launchLabel}</span> <ArrowRight className="size-3.5 shrink-0" /></Link>}
+        shop={<Link href={SHOP.bannerHref} className={BANNER}><span>{SHOP.launchLabel}</span> <ArrowRight className="size-3.5 shrink-0" /></Link>}
       />
     </div>
   );
@@ -85,6 +87,7 @@ export function SiteHeader() {
               <Staged
                 pre={<Button asChild size="sm" className="md:h-10 md:px-4"><Link href="/#signup">{PRE.ctaShort}</Link></Button>}
                 ks={<Button asChild size="sm" className="md:h-10 md:px-4"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.ctaShort}</a></Button>}
+                shop={<><CartButton /><Button asChild size="sm" className="md:h-10 md:px-4"><Link href="/#whats-in-the-box">{SHOP.ctaShort}</Link></Button></>}
               />
               <MobileMenu sagas={<SagasList />} />
             </div>

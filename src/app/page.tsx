@@ -12,11 +12,13 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SIGNUP, TESTIMONIALS } from "@/lib/content";
+import { PLAY_STEPS, SIGNUP, TESTIMONIALS } from "@/lib/content";
 import { Staged } from "@/components/staged";
+import { HeroLine } from "@/components/hero-line";
+import { ExplainerVideo } from "@/components/explainer-video";
 import { jsonLd } from "@/lib/seo";
 import { SAGA_I } from "@/lib/products";
-import { KS, KS_TARGET, PRE, PROOF, SITE } from "@/lib/site";
+import { KS, KS_TARGET, PRE, PROOF, SHOP, SITE } from "@/lib/site";
 
 export default function Home() {
   return (
@@ -49,6 +51,9 @@ export default function Home() {
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
               {/* Breaks only at the space ("Ready-to-play / one-shots."), never at a hyphen; .hero-title shrinks wide display faces to fit. */}
+              <div className="order-1 -mb-2 md:mb-0">
+                <HeroLine />
+              </div>
               <div className="order-2 @container">
                 <h1 className="display hero-title leading-[1.05]">
                   {SITE.headline.split(" ").map((word, i) => (
@@ -64,6 +69,7 @@ export default function Home() {
                 <Staged
                   pre={<Button asChild size="lg" className="w-full"><Link href="/#signup">{PRE.notifyCta}</Link></Button>}
                   ks={<Button asChild size="lg" className="w-full"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>}
+                  shop={<Button asChild size="lg" className="w-full"><Link href="/one-shots/day-zero">{SHOP.notifyCta}</Link></Button>}
                 />
                 <Button asChild size="lg" variant="outline" className="w-full">
                   <a href="#whats-in-the-box">See what&apos;s in the box</a>
@@ -114,8 +120,29 @@ export default function Home() {
           </div>
         </section>
 
+        {/* How it works: explainer video slot beside the three steps */}
+        <section id="how-it-works" className="gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px]">
+          <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
+            <div className="flex flex-col gap-3">
+              <AccentTitle title="How it works." />
+              <p className="max-w-3xl text-muted-foreground">No prep weekend, no printing. Open the box tonight and play.</p>
+            </div>
+            <div className="grid items-center gap-8 md:grid-cols-[3fr_2fr] md:gap-10">
+              <ExplainerVideo />
+              <ol className="flex flex-col gap-5">
+                {PLAY_STEPS.map((s, i) => (
+                  <li key={s.title} className="grid grid-cols-[3rem_1fr] gap-3">
+                    <span className="display text-4xl text-primary">{i + 1}</span>
+                    <div><h3 className="display text-2xl">{s.title}</h3><p className="text-muted-foreground">{s.detail}</p></div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+
         {/* At the table: AI concept images, kept apart from the (sample) reviews */}
-        <section id="at-the-table" className="gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px]">
+        <section id="at-the-table" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px] bg-muted/40">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <div className="flex flex-col gap-3">
               <AccentTitle title="Developed with DMs." />
@@ -127,7 +154,7 @@ export default function Home() {
 
         {/* Reviews */}
         {TESTIMONIALS.length > 0 && (
-          <section id="reviews" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px] bg-muted/40">
+          <section id="reviews" className="gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px]">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <AccentTitle title="Playtest verdicts." />
@@ -147,7 +174,7 @@ export default function Home() {
         )}
 
         {/* FAQ */}
-        <section id="faq" className="gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px]">
+        <section id="faq" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px] bg-muted/40">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
             <AccentTitle title="Quick answers." />
             <FaqGrid />
@@ -163,6 +190,7 @@ export default function Home() {
                 as="div"
                 pre={<SignupBody title={SIGNUP.pre.title} perks={SIGNUP.pre.perks} action={<SignupForm source="final-cta" cta="Get the early bird" note={null} variant="inverse" />} />}
                 ks={<SignupBody title={SIGNUP.ks.title} perks={SIGNUP.ks.perks} action={<Button asChild size="lg" variant="secondary" className="w-fit"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>} />}
+                shop={<SignupBody title={SIGNUP.shop.title} perks={SIGNUP.shop.perks} action={<SignupForm source="final-cta" cta="Sign up" note={null} variant="inverse" />} />}
               />
             </div>
           </div>

@@ -225,7 +225,8 @@
   font-kerning: none;
 }
 
-/* Launch stage (see src/lib/site.ts): every stage-dependent part is rendered twice by <Staged>,
-   and <html data-stage> hides the version for the other stage. "shop" shows the Kickstarter version for now. */
-[data-stage="prelaunch"] .stage-ks,
-:is([data-stage="kickstarter"], [data-stage="shop"]) .stage-pre { display: none !important; }
+/* Launch stage (see src/lib/site.ts): every stage-dependent part is rendered once per stage by <Staged>,
+   and <html data-stage> hides the others. Parts without a shop version show their Kickstarter version in the shop stage. */
+[data-stage="prelaunch"] :is(.stage-ks, .stage-shop),
+[data-stage="kickstarter"] :is(.stage-pre, .stage-shop),
+[data-stage="shop"] :is(.stage-pre, .stage-not-shop) { display: none !important; }

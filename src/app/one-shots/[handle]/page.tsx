@@ -13,6 +13,7 @@ import { PLAY_STEPS } from "@/lib/content";
 import { PRODUCTS } from "@/lib/products";
 import { IMAGES } from "@/lib/images";
 import { SITE } from "@/lib/site";
+import { Staged } from "@/components/staged";
 import { ContentsSpread } from "@/components/contents-spread";
 import { SignupForm } from "@/components/signup-form";
 
@@ -88,7 +89,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             {/* Details + buy box */}
             <div className="flex min-w-0 flex-col gap-6">
               <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2">{live ? <Badge>Kickstarter</Badge> : <Badge variant="secondary">In development</Badge>}<Badge variant="outline">5e compatible</Badge></div>
+                <div className="flex flex-wrap gap-2">{live ? <Staged pre={<Badge>Kickstarter</Badge>} ks={<Badge>Kickstarter</Badge>} shop={<Badge>In stock</Badge>} /> : <Badge variant="secondary">In development</Badge>}<Badge variant="outline">5e compatible</Badge></div>
                 <p className="label text-primary">{product.theme}</p>
                 <h1 className="display text-5xl sm:text-6xl">{product.title}</h1>
                 <p className="text-lg">{product.tagline}</p>

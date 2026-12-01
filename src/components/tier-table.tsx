@@ -5,6 +5,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { KS, KS_TARGET } from "@/lib/site";
 import { Staged } from "@/components/staged";
+import { useCart } from "@/components/cart";
 import { Button } from "./ui/button";
 import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
@@ -65,7 +66,7 @@ const TIER_ICONS: LucideIcon[] = [ScrollText, Swords, Crown];
  * Early-bird price with the later price struck through beside it. Display fonts differ a lot in
  * width between styles, so the big price shrinks (in 2px steps) until both fit on one line.
  */
-function FitPrice({ now, later }: { now: number; later: number }) {
+function FitPrice({ now, later }: { now: number; later?: number }) {
   const big = React.useRef<HTMLSpanElement>(null);
   const small = React.useRef<HTMLSpanElement>(null);
   React.useLayoutEffect(() => {
@@ -91,8 +92,12 @@ function FitPrice({ now, later }: { now: number; later: number }) {
     <div className="flex flex-wrap items-baseline gap-x-2.5 whitespace-nowrap">
       <span ref={big} className="display text-5xl leading-none tabular-nums"><Price dkk={now} /></span>
       <span ref={small} className="text-sm tabular-nums opacity-60">
-        <span className="sr-only">later </span>
-        <s><Price dkk={later} /></s>
+        {later !== undefined && (
+          <>
+            <span className="sr-only">later </span>
+            <s><Price dkk={later} /></s>
+          </>
+        )}
       </span>
     </div>
   );
@@ -118,7 +123,8 @@ function TierCard({ i, className, ribbon }: { i: number; className?: string; rib
           {/* Phones and tablets keep it inline; from lg up it sits above the card. */}
           {i === PICK && <span className="opacity-80 lg:hidden">Most popular</span>}
         </div>
-        <FitPrice now={t.earlyBird} later={t.price} />
+        {/* Early bird with the later price before and during the campaign; the regular price in the shop. */}
+        <Staged pre={<FitPrice now={t.earlyBird} later={t.price} />} ks={<FitPrice now={t.earlyBird} later={t.price} />} shop={<FitPrice now={t.price} />} />
         <p className="truncate text-xs leading-snug opacity-75">{t.desc}</p>
       </div>
       {i === PICK && <span className="label absolute -top-6 right-0 hidden text-xs text-primary lg:block">★ Most popular</span>}
@@ -128,10 +134,13 @@ function TierCard({ i, className, ribbon }: { i: number; className?: string; rib
 
 function TierButton({ i }: { i: number }) {
   const t = TIERS[i];
+  const { add } = useCart();
+  const cls = cn("h-11 w-full border-2", LOOK[i].btn);
   return (
     <Staged
-      pre={<Button asChild className={cn("h-11 w-full border-2", LOOK[i].btn)}><Link href="/#signup" onClick={() => setTierPick(t.id)}>Get the early bird</Link></Button>}
-      ks={<Button asChild className={cn("h-11 w-full border-2", LOOK[i].btn)}><a href={KS.kickstarterUrl!} {...KS_TARGET} onClick={() => setTierPick(t.id)}>{`Back ${t.name}`}</a></Button>}
+      pre={<Button asChild className={cls}><Link href="/#signup" onClick={() => setTierPick(t.id)}>Get the early bird</Link></Button>}
+      ks={<Button asChild className={cls}><a href={KS.kickstarterUrl!} {...KS_TARGET} onClick={() => setTierPick(t.id)}>{`Back ${t.name}`}</a></Button>}
+      shop={<Button className={cls} onClick={() => add("day-zero", t.id)}>Add to basket</Button>}
     />
   );
 }

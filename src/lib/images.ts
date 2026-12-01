@@ -59,5 +59,17 @@ export type SlotName = keyof typeof IMAGES;
 /** Looping, muted video for the homepage hero. Shown instead of the hero image once `src` is set (MP4, under ~4 MB, 6–12 s). */
 export const HERO_VIDEO = { src: null as string | null, poster: undefined as string | undefined };
 
+/**
+ * Illustrated explainer for "How it works" (16:9, MP4, ideally under 60 s, with captions burned in or a .vtt).
+ * While src is null the section shows a still with a "coming soon" play button. The video only
+ * downloads when someone presses play.
+ */
+export const EXPLAINER_VIDEO = {
+  src: null as string | null,
+  /** Still shown before play (16:9). Falls back to the kitchen-table concept image. */
+  poster: null as string | null,
+  title: "How a Saga works, in one minute",
+};
+
 /** Founder photo for the "who's behind Sagas" block (square, 800 × 800). */
 export const FOUNDER_PHOTO = { src: null as string | null, alt: "Magnus, founder of Sagas" };

@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Check, Package, ShieldCheck, Truck } from "lucide-react";
+import { Check, Package, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { useCart } from "./cart";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type Edition, type Product } from "@/lib/products";
@@ -15,6 +16,7 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
   const [edition, setEdition] = React.useState<Edition>(start);
   const boxRef = React.useRef<HTMLDivElement>(null);
   const { format: formatPrice } = useCurrency();
+  const { add } = useCart();
 
   // Lift the floating style switcher above the sticky buy bar on this page.
   React.useEffect(() => {
@@ -46,8 +48,11 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
                   <span className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="display text-2xl">{ed.name}</span>
                     <span className="label tabular-nums">
-                      {ed.earlyBird ? formatPrice(ed.earlyBird) : formatPrice(ed.price)}
-                      {ed.earlyBird && <s className="ml-2 font-normal opacity-60">{formatPrice(ed.price)}</s>}
+                      <Staged
+                        pre={<>{ed.earlyBird ? formatPrice(ed.earlyBird) : formatPrice(ed.price)}{ed.earlyBird && <s className="ml-2 font-normal opacity-60">{formatPrice(ed.price)}</s>}</>}
+                        ks={<>{ed.earlyBird ? formatPrice(ed.earlyBird) : formatPrice(ed.price)}{ed.earlyBird && <s className="ml-2 font-normal opacity-60">{formatPrice(ed.price)}</s>}</>}
+                        shop={formatPrice(ed.price)}
+                      />
                     </span>
                   </span>
                   <span className="text-sm text-muted-foreground">{ed.summary}</span>
@@ -68,12 +73,17 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
             as="div"
             pre={<SignupForm source="product" edition={edition.id} cta={PRE.notifyCta} note={`Early bird ${formatPrice(price)} on Kickstarter. One email when it opens. No payment now.`} />}
             ks={<Button asChild size="lg"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>}
+            shop={<Button size="lg" onClick={() => add(product.handle, edition.id)}><ShoppingBag className="size-4" aria-hidden />Add to basket · {formatPrice(edition.price)}</Button>}
           />
         </div>
 
         <ul className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
           <li className="flex gap-2"><Truck className="size-4 shrink-0" aria-hidden />Ships to the EU, UK and US</li>
-          <li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" aria-hidden />Not charged unless it funds</li>
+          <Staged
+            pre={<li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" aria-hidden />Not charged unless it funds</li>}
+            ks={<li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" aria-hidden />Not charged unless it funds</li>}
+            shop={<li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" aria-hidden />14-day right to return</li>}
+          />
           <li className="flex gap-2"><Package className="size-4 shrink-0" aria-hidden />Under 1 kg, letterbox-friendly mailer</li>
         </ul>
       </div>
@@ -88,12 +98,13 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
         }}
       >
         <div className="min-w-0">
-          <p className="label truncate">Early bird · {edition.name}</p>
-          <p className="display text-xl tabular-nums">{formatPrice(price)}</p>
+          <p className="label truncate"><Staged pre="Early bird" ks="Early bird" shop="Price" /> · {edition.name}</p>
+          <p className="display text-xl tabular-nums"><Staged pre={formatPrice(price)} ks={formatPrice(price)} shop={formatPrice(edition.price)} /></p>
         </div>
         <Staged
           pre={<Button asChild><a href="#buy">{PRE.ctaShort}</a></Button>}
           ks={<Button asChild><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.ctaShort}</a></Button>}
+          shop={<Button onClick={() => add(product.handle, edition.id)}>Add to basket</Button>}
         />
       </div>
     </>

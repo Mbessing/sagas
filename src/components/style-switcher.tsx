@@ -91,7 +91,6 @@ export function StyleSwitcher() {
             type="button"
             onClick={() => setStage(s)}
             aria-pressed={stage === s}
-            title={s === "shop" ? "Not designed yet: looks like Kickstarter" : undefined}
             className={cn("rounded-lg px-2.5 py-2 transition-colors", stage === s ? "bg-white text-black" : "text-white/85 hover:bg-white/10")}
           >
             {STAGE_NAMES[s]}

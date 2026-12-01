@@ -1,4 +1,4 @@
-import { KS, PRE, SITE } from "@/lib/site";
+import { KS, PRE, SHOP, SITE } from "@/lib/site";
 export const BOX_CONTENTS = [
   { name: "DM manual", detail: "Scene-by-scene guide with read-aloud text, so a first-time DM runs it with confidence." },
   { name: "Battle maps", detail: "Three A2 maps of the key locations, plus a world map." },
@@ -23,6 +23,14 @@ export const SIGNUP = {
       "48 hours of early access before the Kickstarter opens to everyone",
       "The early-bird price, the lowest Day Zero will ever be",
       "A free printable survivor sheet to try at your table now",
+    ],
+  },
+  shop: {
+    title: "Join the table.",
+    perks: [
+      "First to hear when a new one-shot is out",
+      "Stories from our playtests, straight from the DM's chair",
+      "Free printable extras for your table",
     ],
   },
   ks: {
@@ -108,15 +116,21 @@ export const PLAYTEST_POINTS = [
   { icon: "pencil", text: "Reworked after every test" },
 ] as const;
 
+const PRELAUNCH_SHIP = "About 6 months after the campaign ends. We'll post updates the whole way.";
+/** PLACEHOLDER: real dispatch times once the shop and fulfilment exist. */
+const SHOP_SHIP = "Orders leave our warehouse within 2–3 working days. You get a tracking link by email.";
+const PRELAUNCH_WHERE = "We ship across the EU, UK and US. Shipping is calculated after the campaign, based on your address.";
+const SHOP_WHERE = "We ship across the EU, UK and US. Shipping is calculated at checkout, based on your address.";
+
 export const FAQ = [
   { q: "What is a Saga?", a: "A complete, ready-to-play one-shot adventure for 5E in one box. Built for one evening with 3–6 players and a DM." },
   { q: "What's in the box?", a: "A DM manual, DM screen, battle maps, tokens, character sheets, dice with bag, and an original soundtrack. Everything you need for the night." },
   { q: "Do I need the D&D books?", a: "No. You don't need any books. The DM should know the basics of 5E, and if not, the manual includes a quick-start guide. Players need no experience at all. Sagas is 5E-compatible and not affiliated with Wizards of the Coast." },
   { q: "How do the tiers differ?", a: "Same adventure. Digital gives you the files and soundtrack to print and play. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
-  { q: "When is the launch?", a: SITE.launchAnswer, staged: { pre: PRE.launchAnswer, ks: KS.launchAnswer } },
-  { q: "Is there an early bird?", a: SITE.earlyBirdAnswer, staged: { pre: PRE.earlyBirdAnswer, ks: KS.earlyBirdAnswer } },
-  { q: "When will it ship?", a: "About 6 months after the campaign ends. We'll post updates the whole way." },
-  { q: "Where do you ship?", a: "We ship across the EU, UK and US. Shipping is calculated after the campaign, based on your address." },
+  { q: "When is the launch?", a: SITE.launchAnswer, staged: { pre: PRE.launchAnswer, ks: KS.launchAnswer, shop: SHOP.launchAnswer } },
+  { q: "Is there an early bird?", a: SITE.earlyBirdAnswer, staged: { pre: PRE.earlyBirdAnswer, ks: KS.earlyBirdAnswer, shop: SHOP.earlyBirdAnswer } },
+  { q: "When will it ship?", a: SITE.stage === "shop" ? SHOP_SHIP : PRELAUNCH_SHIP, staged: { pre: PRELAUNCH_SHIP, ks: PRELAUNCH_SHIP, shop: SHOP_SHIP } },
+  { q: "Where do you ship?", a: SITE.stage === "shop" ? SHOP_WHERE : PRELAUNCH_WHERE, staged: { pre: PRELAUNCH_WHERE, ks: PRELAUNCH_WHERE, shop: SHOP_WHERE } },
 ] as const;
 
 /** About page. PLACEHOLDER copy for Magnus to rewrite in his own words. */

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { Button } from "./ui/button";
 import { NAV } from "@/lib/nav";
-import { KS, KS_TARGET, PRE } from "@/lib/site";
+import { KS, KS_TARGET, PRE, SHOP } from "@/lib/site";
 import { Staged } from "@/components/staged";
 import { STYLES } from "@/lib/styles";
 import { useSagaStyle } from "./style-provider";
@@ -85,6 +85,7 @@ export function MobileMenu({ sagas }: { sagas?: React.ReactNode }) {
             <Staged
               pre={<Button asChild size="lg" className="w-full"><Link href="/#signup" onClick={close}>{PRE.notifyCta}</Link></Button>}
               ks={<Button asChild size="lg" className="w-full"><a href={KS.kickstarterUrl!} {...KS_TARGET} onClick={close}>{KS.notifyCta}</a></Button>}
+              shop={<Button asChild size="lg" className="w-full"><Link href="/one-shots/day-zero" onClick={close}>{SHOP.notifyCta}</Link></Button>}
             />
           </div>
         </div>,

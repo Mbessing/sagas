@@ -92,7 +92,7 @@ export function EditionCards() {
 
 /** FAQ answers that depend on the launch stage carry both versions. */
 function faqAnswer(f: (typeof FAQ)[number]) {
-  return "staged" in f ? <Staged pre={f.staged.pre} ks={f.staged.ks} /> : f.a;
+  return "staged" in f ? <Staged pre={f.staged.pre} ks={f.staged.ks} shop={f.staged.shop} /> : f.a;
 }
 
 export function FaqList({ limit }: { limit?: number }) {
