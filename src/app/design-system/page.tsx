@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 
-export const metadata: Metadata = { title: "Sagas · Design system" };
+/** Internal tool: kept out of search results. */
+export const metadata: Metadata = { title: "Design system", robots: { index: false, follow: false }, alternates: { canonical: "/design-system" } };
 
 const NAV = [
   ["styles", "Styles"],
@@ -78,7 +79,7 @@ export default function DesignSystem() {
             </nav>
           </header>
 
-          <Block id="styles" title="Styles" intro="Eleven complete looks built on one set of token names. Raw Saga is the default.">
+          <Block id="styles" title="Styles" intro="Four complete looks built on one set of token names. Vanguard Day is the default.">
             <StyleCards />
           </Block>
 
@@ -100,7 +101,7 @@ export default function DesignSystem() {
             </div>
           </Block>
 
-          <Block id="shape" title="Shape" intro="Corner radius, borders and shadow come from the style, so a card is sharp in Raw Saga and rounded in Elven Grove.">
+          <Block id="shape" title="Shape" intro="Corner radius, borders and shadow come from the style, so a card is sharp in Vanguard and softer in Red Dragon.">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <div className="flex flex-col gap-2"><div className="h-20 rounded-sm border-2 border-foreground" /><p className="label">radius-sm</p></div>
               <div className="flex flex-col gap-2"><div className="h-20 rounded-lg border-2 border-foreground" /><p className="label">radius</p></div>
@@ -131,7 +132,7 @@ export default function DesignSystem() {
                 <li>A strip that belongs to a section (like the quick facts under the hero) takes that section&apos;s background.</li>
               </ul>
               <div className="doodles grid h-40 place-items-center overflow-hidden rounded-md border bg-muted/40">
-                <span className="label text-xs text-muted-foreground">.doodles: faint fantasy line icons, 3% of the text colour</span>
+                <span className="label text-xs text-muted-foreground">.doodles: faint Lucide line icons, 3% of the text colour</span>
               </div>
               <p className="text-sm text-muted-foreground">Add <code>.doodles</code> to the raised sections and the footer, so it alternates with the plain ones. Never on the hero or the red signup band.</p>
             </div>
@@ -186,7 +187,7 @@ export default function DesignSystem() {
                 <Input id="ds-disabled" placeholder="Not open yet" disabled />
               </div>
               <div className="flex flex-col gap-2 md:col-span-2">
-                <Label htmlFor="ds-note">Note for the GM</Label>
+                <Label htmlFor="ds-note">Note for the DM</Label>
                 <Textarea id="ds-note" placeholder="Birthday game for Laura, five players" />
               </div>
               <label className="flex items-center gap-3 md:col-span-2">
@@ -213,7 +214,7 @@ export default function DesignSystem() {
                   <CardTitle className="text-3xl">Day Zero box</CardTitle>
                   <Badge>Kickstarter</Badge>
                 </div>
-                <CardDescription>Everything for one complete night, for 3–6 players and one GM.</CardDescription>
+                <CardDescription>Everything for one complete night, for 3–6 players and one DM.</CardDescription>
                 <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
                   <p className="display text-3xl tabular-nums">DKK 599</p>
                   <Button size="sm">Reserve</Button>
@@ -265,7 +266,7 @@ export default function DesignSystem() {
                 <p className="label text-primary">Say it like this</p>
                 <ul className="flex list-disc flex-col gap-2 pl-5">
                   <li>&ldquo;Open it at seven, finish by midnight.&rdquo;</li>
-                  <li>&ldquo;Everyone takes a ready-made hero. No homework.&rdquo;</li>
+                  <li>&ldquo;Everyone takes a ready-made character. No homework.&rdquo;</li>
                   <li>Short sentences. Plain words. Talk to the person holding the box.</li>
                 </ul>
               </Card>

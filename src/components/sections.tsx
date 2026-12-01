@@ -4,9 +4,10 @@ import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { BOX_CONTENTS, FAQ, IN_THE_BOX, TESTIMONIALS } from "@/lib/content";
+import { BOX_CONTENTS, FAQ, IN_THE_BOX, PLAYTEST_POINTS } from "@/lib/content";
+import { Staged } from "@/components/staged";
 import { SAGA_I, SAGAS, type Product } from "@/lib/products";
-import { ChevronDown, ChevronRight, Layers, MapPin, Package } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, GraduationCap, MapPin, Package, PencilLine, Users } from "lucide-react";
 import { BoxLid } from "./box-lid";
 import { SlotImage } from "./slot-image";
 import { Zoom } from "./lightbox";
@@ -14,15 +15,15 @@ import { IMAGES } from "@/lib/images";
 import { Price } from "./price";
 
 /** Section title: the last word is outlined in the accent colour. No eyebrow above titles. */
-export function AccentTitle({ title, className, stroke = "var(--primary)" }: { title: string; className?: string; stroke?: string }) {
+export function AccentTitle({ title, className, stroke = "var(--primary)", as: Tag = "h2" }: { title: string; className?: string; stroke?: string; as?: "h1" | "h2" }) {
   const i = title.trimEnd().lastIndexOf(" ");
   const head = i === -1 ? "" : title.slice(0, i + 1);
   const last = i === -1 ? title : title.slice(i + 1);
   return (
-    <h2 className={cn("display text-5xl sm:text-6xl", className)}>
+    <Tag className={cn("display accent-title text-5xl sm:text-6xl", className)}>
       {head}
       <span className="text-transparent" style={{ WebkitTextStroke: `1.5px ${stroke}` }}>{last}</span>
-    </h2>
+    </Tag>
   );
 }
 
@@ -57,7 +58,7 @@ export function EditionCards() {
   return (
     <div className="grid gap-5 md:grid-cols-2">
       {SAGA_I.editions.map((ed) => {
-        const featured = ed.id === "host";
+        const featured = ed.id === "core";
         return (
           <Card key={ed.id} className={featured ? "border-2 border-primary" : undefined}>
             <div className="flex items-start justify-between gap-3">
@@ -88,24 +89,10 @@ export function EditionCards() {
 }
 
 /** Review cards in the Countdown layout: stars, quote, initial avatar, name and context. */
-export function Testimonials() {
-  if (TESTIMONIALS.length === 0) return null;
-  return (
-    <ul className="grid gap-4 md:grid-cols-3 md:gap-5">
-      {TESTIMONIALS.map((t) => (
-        <li key={t.name} className="flex flex-col gap-5 rounded-lg border bg-card p-6 md:p-7">
-          <p className="text-[1.05rem] leading-relaxed">{t.quote}</p>
-          <div className="mt-auto flex items-center gap-3">
-            <span className="display grid size-11 shrink-0 place-items-center rounded-full bg-primary text-xl text-primary-foreground" aria-hidden>{t.name[0]}</span>
-            <div className="flex flex-col">
-              <span className="label text-sm">{t.name}</span>
-              <span className="label text-xs text-muted-foreground">{t.context}</span>
-            </div>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
+
+/** FAQ answers that depend on the launch stage carry both versions. */
+function faqAnswer(f: (typeof FAQ)[number]) {
+  return "staged" in f ? <Staged pre={f.staged.pre} ks={f.staged.ks} /> : f.a;
 }
 
 export function FaqList({ limit }: { limit?: number }) {
@@ -117,7 +104,7 @@ export function FaqList({ limit }: { limit?: number }) {
             {f.q}
             <span className="label shrink-0 text-primary transition-transform group-open:rotate-45" aria-hidden>+</span>
           </summary>
-          <p className="mt-3 max-w-prose text-muted-foreground">{f.a}</p>
+          <p className="mt-3 max-w-prose text-muted-foreground">{faqAnswer(f)}</p>
         </details>
       ))}
     </div>
@@ -128,16 +115,16 @@ export function FaqList({ limit }: { limit?: number }) {
  * Homepage FAQ, the Countdown way: native <details> accordions in two
  * independent columns (an open answer only pushes its own column). One column on phones.
  */
-export function FaqGrid({ limit = 6 }: { limit?: number }) {
+export function FaqGrid({ limit = 8 }: { limit?: number }) {
   const items = FAQ.slice(0, limit);
   const half = Math.ceil(items.length / 2);
   const item = (f: (typeof FAQ)[number]) => (
     <details key={f.q} className="group border-b">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 [&::-webkit-details-marker]:hidden">
-        <span className="display text-xl leading-tight sm:text-2xl">{f.q}</span>
+        <span className="display text-xl leading-tight sm:text-2xl lg:text-xl xl:text-2xl">{f.q}</span>
         <ChevronDown className="size-5 shrink-0 text-primary transition-transform duration-300 group-open:rotate-180" aria-hidden />
       </summary>
-      <p className="pb-5 leading-relaxed text-muted-foreground">{f.a}</p>
+      <p className="pb-5 leading-relaxed text-muted-foreground">{faqAnswer(f)}</p>
     </details>
   );
   return (
@@ -214,22 +201,20 @@ export function SagaGrid() {
   );
 }
 
-/** Three quick facts under the hero. */
-export function UspRow() {
+/** Three quick facts in the hero, as one slim line under the price (no boxes). */
+export function HeroPoints() {
   const items = [
-    { icon: MapPin, title: "Designed in Denmark", body: "Written and playtested in Copenhagen." },
-    { icon: Layers, title: "Ten parts, zero gaps", body: "Manual, screen, maps, tokens, heroes, dice and more." },
-    { icon: Package, title: "Three tiers", body: "Digital, Core or Collector's. Same adventure in each." },
+    { icon: MapPin, label: "Designed in Denmark" },
+    { icon: Clock, label: "Minimal prep" },
+    { icon: Package, label: "Three tiers" },
   ];
+  // Phones: three equal columns, icon over a short label. From sm up: one row.
   return (
-    <ul className="grid gap-4 md:grid-cols-3">
-      {items.map(({ icon: Icon, title, body }, i) => (
-        <li key={i} className="surface flex items-start gap-4 p-5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Icon className="size-5" aria-hidden /></span>
-          <div className="flex flex-col gap-1">
-            <p className="display text-2xl leading-tight">{title}</p>
-            <p className="text-sm text-muted-foreground">{body}</p>
-          </div>
+    <ul className="hero-points label grid grid-cols-3 gap-3 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
+      {items.map(({ icon: Icon, label }) => (
+        <li key={label} className="flex flex-col items-center gap-1.5 text-center leading-snug sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:text-left">
+          <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+          {label}
         </li>
       ))}
     </ul>
@@ -248,6 +233,25 @@ const TABLE_LAYOUT = [
   { slot: "tablePhoto3", cell: "", fill: false, img: "", sizes: "(min-width: 1024px) 25vw, 50vw" },
   { slot: "tablePhoto4", cell: "", fill: false, img: "", sizes: "(min-width: 1024px) 25vw, 50vw" },
 ] as const;
+
+const PLAYTEST_ICONS = { users: Users, graduation: GraduationCap, clock: Clock, pencil: PencilLine } as const;
+
+/** Playtest promises: one line each, icon first. Two columns on tablet, four on wide screens. */
+export function PlaytestPoints() {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 xl:flex xl:justify-between xl:gap-6">
+      {PLAYTEST_POINTS.map((p) => {
+        const Icon = PLAYTEST_ICONS[p.icon];
+        return (
+          <li key={p.text} className="flex items-center gap-3 whitespace-nowrap text-muted-foreground">
+            <Icon className="size-5 shrink-0 text-primary" strokeWidth={1.5} aria-hidden />
+            {p.text}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function TablePhotos() {
   const slots = TABLE_LAYOUT.map((t) => t.slot);
@@ -290,7 +294,8 @@ export function PlayStyle({ ratings, className, compact }: { ratings: Product["r
           <div key={key} className="@container flex flex-col gap-1">
             {/* Centred over its bar; shrinks with the column so long labels like "Exploration" never touch the next one. */}
             <dt className="label overflow-hidden text-center text-[min(0.65rem,10cqi)] whitespace-nowrap text-muted-foreground max-sm:tracking-[0.05em]">{name}</dt>
-            <dd className="flex gap-0.5" aria-label={`${ratings[key]} of 5`}>
+            <dd className="relative flex gap-0.5">
+              <span className="sr-only">{ratings[key]} of 5</span>
               {[1, 2, 3, 4, 5].map((n) => (
                 <span key={n} aria-hidden className={`block h-1.5 flex-1 -skew-x-12 rounded-[1px] ${n <= ratings[key] ? "bg-primary" : "bg-foreground/15"}`} />
               ))}
@@ -305,7 +310,8 @@ export function PlayStyle({ ratings, className, compact }: { ratings: Product["r
       {PILLARS.map(([key, name]) => (
         <div key={key} className="flex items-center justify-between gap-4">
           <dt className="label text-xs text-muted-foreground">{name}</dt>
-          <dd className="flex gap-1" aria-label={`${ratings[key]} of 5`}>
+          <dd className="relative flex gap-1">
+            <span className="sr-only">{ratings[key]} of 5</span>
             {[1, 2, 3, 4, 5].map((n) => (
               <span key={n} aria-hidden className={`block h-2 w-5 -skew-x-12 rounded-[1px] ${n <= ratings[key] ? "bg-primary" : "bg-foreground/15"}`} />
             ))}

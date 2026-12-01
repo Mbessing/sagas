@@ -25,7 +25,8 @@ export function SlotImage({
         width={img.width}
         height={img.height}
         sizes={sizes}
-        priority={priority}
+        loading={priority ? "eager" : undefined}
+        fetchPriority={priority ? "high" : undefined}
         className={cn("h-auto w-full rounded-md object-cover", className)}
       />
     );

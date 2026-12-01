@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Privacy policy · Sagas" };
+export const metadata: Metadata = pageMeta({ title: "Privacy policy", description: "How Sagas collects, uses and protects your email and data, and how to ask us to delete it.", path: "/privacy" });
 
 const SECTIONS: [string, React.ReactNode][] = [
   ["Who we are", <>This site is run by {SITE.privacyController}. We are the data controller for the information you give us here.</>],

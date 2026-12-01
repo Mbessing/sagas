@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { jsonLd, OG, pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/buy-box";
@@ -10,6 +11,8 @@ import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { PLAY_STEPS } from "@/lib/content";
 import { PRODUCTS } from "@/lib/products";
+import { IMAGES } from "@/lib/images";
+import { SITE } from "@/lib/site";
 import { ContentsSpread } from "@/components/contents-spread";
 import { SignupForm } from "@/components/signup-form";
 
@@ -23,7 +26,12 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { handle } = await params;
   const product = PRODUCTS.find((p) => p.handle === handle);
   if (!product) return {};
-  return { title: `${product.title} · Sagas`, description: product.tagline };
+  return pageMeta({
+    title: `${product.title}: ${product.theme.toLowerCase()} one-shot for 5E`,
+    description: `${product.hook} A complete 5E-compatible one-shot in a box for 3–6 players and a DM.`,
+    path: `/one-shots/${product.handle}`,
+    image: OG.saga(product.handle, product.title),
+  });
 }
 
 const GALLERY = [
@@ -45,6 +53,19 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   return (
     <>
       <SiteHeader />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={jsonLd({
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: product.title,
+          description: [product.tagline, ...product.description].join(" "),
+          image: [`${SITE.url}${IMAGES[product.poster].src ?? OG.saga(product.handle, product.title).url}`],
+          brand: { "@type": "Brand", name: SITE.name },
+          category: "Tabletop role-playing game adventure",
+          url: `${SITE.url}/one-shots/${product.handle}`,
+        })}
+      />
       <main className="pb-16">
         <div className="gutter">
           <nav aria-label="Breadcrumb" className="shell label flex gap-2 pt-6 text-muted-foreground">
@@ -53,7 +74,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <div className="shell grid gap-10 py-8 md:grid-cols-[1.1fr_1fr] md:items-start">
             {/* Gallery */}
             <div className="flex min-w-0 flex-col gap-3 md:sticky md:top-24">
-              {live ? <Zoom slots={LIVE_SET}><SlotImage slot="spread" className="rounded-none" fallback={<SlotImage slot="heroBox" fallback={<SagaLid saga={product} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" /></Zoom> : <div className="mx-auto w-full max-w-[480px]"><Zoom slots={[product.poster]}><SagaPoster saga={product} priority sizes="(min-width: 768px) 40vw, 100vw" /></Zoom></div>}
+              {live ? <Zoom slots={LIVE_SET} clip={false}><SlotImage slot="spread" className="rounded-none" fallback={<SlotImage slot="heroBox" fallback={<SagaLid saga={product} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" />} priority sizes="(min-width: 768px) 55vw, 100vw" /></Zoom> : <div className="mx-auto w-full max-w-[480px]"><Zoom slots={[product.poster]}><SagaPoster saga={product} priority sizes="(min-width: 768px) 40vw, 100vw" /></Zoom></div>}
               {live && <ul className="grid grid-cols-3 gap-3">
                 {GALLERY.map((g, i) => (
                   <li key={g.label} className="flex flex-col gap-1">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SAGAS } from "@/lib/products";
+import { SITE } from "@/lib/site";
 
 /**
  * Footer modelled on Countdown's: company details and socials on the left,
@@ -29,7 +30,8 @@ const SOCIAL = [
 const COLUMNS = [
   [...SAGAS.map((s) => ({ href: `/one-shots/${s.handle}`, label: s.title })), { href: "/gift", label: "Gifts" }],
   [
-  { href: "/#faq", label: "FAQ" },
+  { href: "/faq", label: "FAQ" },
+  { href: "/about", label: "About" },
   { href: "/#signup", label: "Launch news" },
   { href: "/privacy", label: "Privacy" },
   ],
@@ -46,6 +48,7 @@ export function SiteFooter() {
             {COMPANY.address}
             <br />
             CVR-nr. {COMPANY.cvr}
+            {SITE.contactEmail && (<><br /><a href={`mailto:${SITE.contactEmail}`} className="hover:text-foreground">{SITE.contactEmail}</a></>)}
           </p>
           <div className="flex items-center gap-3">
             {SOCIAL.map((s) => (

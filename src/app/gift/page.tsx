@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, Check, Gift } from "lucide-react";
 import { BoxLid } from "@/components/box-lid";
@@ -12,10 +13,11 @@ import { Button } from "@/components/ui/button";
 import { GIFT_FOR, GIFT_REASONS } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
 
-export const metadata: Metadata = {
-  title: "Gift an adventure · Sagas",
-  description: "A premium adventure in one box. Everything they need is inside.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Gift an adventure",
+  description: "Give a whole 5E adventure in one box: a ready-to-play one-shot with manual, maps, tokens, dice and soundtrack. Everything they need is inside.",
+  path: "/gift",
+});
 
 export default function GiftPage() {
   return (

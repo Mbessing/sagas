@@ -84,6 +84,8 @@
     letter-spacing: var(--display-tracking);
     font-weight: var(--display-weight);
     line-height: var(--display-leading);
+    /* Titles that wrap get lines of similar length (no "WHAT / PLAYTESTERS SAY."). */
+    text-wrap: balance;
   }
   /* The "Sagas" wordmark: the display face unless a style gives the logo its own. */
   .logo {
@@ -136,8 +138,8 @@
 }
 
 
-/* Doodles: a faint tile of hand-drawn fantasy icons (d20, sword, shield,
-   potion, scroll, skull, compass, rune, dragon). The SVG is a mask, so the
+/* Doodles: a faint tile of Lucide line icons (dice, sword, shield, flask,
+   scroll, skull, compass, castle, crown). The SVG is a mask, so the
    colour follows --foreground in every style. Use on non-hero sections only. */
 .doodles {
   position: relative;
@@ -157,13 +159,73 @@
   mask-size: 360px 360px;
 }
 
-/* Nordic styles swap the fantasy doodles for carved runes and knots. */
-[data-style="fimbul"] .doodles::before,
-[data-style="longship"] .doodles::before,
-[data-style="codex"] .doodles::before,
-[data-style="jarl"] .doodles::before,
-[data-style="runestone"] .doodles::before {
-  -webkit-mask-image: url("/textures/runes.svg");
-  mask-image: url("/textures/runes.svg");
-  opacity: 0.05;
+/* Light styles: the faint doodles nearly vanish on pale paper, so they get a touch more ink. */
+[data-style="vanguardgothic"] .doodles::before,
+[data-style="dragonlight"] .doodles::before {
+  opacity: 0.045;
 }
+
+/* Hero headline: "Ready-to-play" never breaks, so wide display faces shrink to fit the column.
+ --hero-em is the width of "Ready-to-play" in ems for each style's display face (measured, +3%). */
+.hero-title {
+  --hero-max: 2.6rem;
+  font-size: min(var(--hero-max), calc(100cqi / var(--hero-em, 9)));
+}
+@media (min-width: 40rem) { .hero-title { --hero-max: 3.75rem; } }
+@media (min-width: 80rem) { .hero-title { --hero-max: 4.5rem; } }
+[data-style="vanguardgothic"] { --hero-em: 5.95; }
+[data-style="dragon"], [data-style="dragonlight"] { --hero-em: 8.83; }
+[data-style="vanguardnight"] { --hero-em: 5.95; }
+
+/* Hero points stay on one line on laptops; wide label faces shrink a little to fit.
+ --points-em is the row's width in ems for each style (measured, +5%). */
+@media (min-width: 80rem) {
+  .hero-points { flex-wrap: nowrap; font-size: min(0.75rem, calc(100cqi / var(--points-em, 53))); }
+}
+[data-style="vanguardgothic"] { --points-em: 35.2; }
+[data-style="dragon"], [data-style="dragonlight"] { --points-em: 46.5; }
+[data-style="vanguardnight"] { --points-em: 35.2; }
+
+/* Section titles on phones: wide display faces shrink a little (same --hero-em measure as the hero)
+   so a title like "Choose your adventure." breaks into two even lines instead of three ragged ones. */
+@media (max-width: 39.99rem) {
+  .accent-title { font-size: min(2.5rem, calc((100vw - 2rem) * 0.85 / (0.95 * var(--hero-em, 9)))); }
+}
+
+/* Phones: the hero headline leaves air at the edges (about 88% of the column) instead of
+   running gutter to gutter, and buttons never get the wide display tracking some styles use,
+   so short labels don't look spaced out. */
+@media (max-width: 39.99rem) {
+  .hero-title { font-size: min(var(--hero-max), calc(88cqi / var(--hero-em, 9))); }
+  [data-slot="button"], :is(a, button).label, :is(a, button) .label { letter-spacing: min(var(--label-tracking), 0.06em); }
+}
+
+/* Laptops and desktops: the first screen (announcement bar, header, hero content) renders at
+   110%, the look Magnus preferred after one browser zoom-in step. Everything below the hero
+   stays at 100%. The hero section itself is not zoomed, so it still fills exactly one screen
+   (its min-height subtracts the zoomed bar and header). The header stays 110% while sticky.
+   The first screen matches a real 110% browser zoom exactly, including its wider 79.2rem column.
+   The rest of the page keeps 100% type but uses the same 79.2rem column, so logo, headline and
+   section titles share one left edge. */
+@media (min-width: 64rem) {
+  .first-screen-zoom { zoom: 1.1; }
+  .shell { max-width: 79.2rem; }
+  .first-screen-zoom.shell, .first-screen-zoom .shell { max-width: 72rem; }
+}
+
+/* Wide carved capitals (Cinzel): buttons get tighter tracking so long labels like
+   "Notify me on Kickstarter" keep real side padding when two buttons sit side by side. */
+:is([data-style="dragon"], [data-style="dragonlight"]) [data-slot="button"] {
+  letter-spacing: 0.05em;
+}
+
+/* Cinzel Decorative's own kerning interlocks double letters ("OO" in "Choose" overlaps on purpose).
+   Red Dragon styles turn kerning off for display type so every letter stands on its own. */
+:is([data-style="dragon"], [data-style="dragonlight"]) :is(.display, h1, h2, h3, .logo) {
+  font-kerning: none;
+}
+
+/* Launch stage (see src/lib/site.ts): every stage-dependent part is rendered twice by <Staged>,
+   and <html data-stage> hides the version for the other stage. "shop" shows the Kickstarter version for now. */
+[data-stage="prelaunch"] .stage-ks,
+:is([data-stage="kickstarter"], [data-stage="shop"]) .stage-pre { display: none !important; }

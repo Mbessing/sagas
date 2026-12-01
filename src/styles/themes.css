@@ -2,100 +2,9 @@
  * Sagas design tokens.
  * Colour names follow shadcn/ui, so any shadcn component picks them up as-is.
  * Each style is a complete set; switch with <html data-style="…">.
- * Raw Saga is the default and lives on :root.
+ * Vanguard Day (id vanguardgothic) is the default and also lives on :where(:root), which adds no
+ * specificity, so a later block can never override an earlier style.
  */
-
-:root,
-[data-style="raw"] {
-  color-scheme: dark;
-  --background: #0e0d0c;
-  --foreground: #e6dfd1;
-  --card: #191715;
-  --card-foreground: #e6dfd1;
-  --popover: #191715;
-  --popover-foreground: #e6dfd1;
-  --primary: #b3261e;
-  --primary-foreground: #f3ede2;
-  --secondary: #26221f;
-  --secondary-foreground: #e6dfd1;
-  --muted: #1f1c19;
-  --muted-foreground: #a0978b;
-  --accent: #8c7a4f;
-  --accent-foreground: #0e0d0c;
-  --destructive: #e5484d;
-  --border: #3a3530;
-  --input: #4a443d;
-  --ring: #b3261e;
-  --radius: 0px;
-
-  --ff-display: "Pirata One", "UnifrakturCook", Georgia, serif;
-  --ff-body: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  --ff-label: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  --display-case: none;
-  --display-tracking: 0.01em;
-  --display-weight: 400;
-  --display-leading: 0.95;
-  --label-case: uppercase;
-  --label-tracking: 0.08em;
-  --label-weight: 600;
-  --body-size: 15px;
-  --shadow: 0 0 0 1px var(--border);
-  --grain: 0.09;
-
-  --lid-bg: #0e0d0c;
-  --lid-ink: #2a2622;
-  --lid-line: #e6dfd1;
-  --lid-sun: #b3261e;
-  --lid-band: #b3261e;
-  --lid-text: #e6dfd1;
-  --lid-band-text: #0e0d0c;
-}
-
-/* Tome: the player's handbook. Parchment pages, red-brown small-caps headings, gold rules. */
-[data-style="tome"] {
-  color-scheme: light;
-  --background: #eee2c4;
-  --foreground: #2a1d12;
-  --card: #f6edd5;
-  --card-foreground: #2a1d12;
-  --popover: #f6edd5;
-  --popover-foreground: #2a1d12;
-  --primary: #7a200d;
-  --primary-foreground: #f6edd5;
-  --secondary: #e3d3ac;
-  --secondary-foreground: #2a1d12;
-  --muted: #e7d8b4;
-  --muted-foreground: #5d4a35;
-  --accent: #b58a2c;
-  --accent-foreground: #2a1d12;
-  --destructive: #9e2b2e;
-  --border: #cdb78a;
-  --input: #a8915f;
-  --ring: #7a200d;
-  --radius: 2px;
-
-  --ff-display: "Alegreya SC", "Cormorant SC", Georgia, serif;
-  --ff-body: "Alegreya", Georgia, serif;
-  --ff-label: "Alegreya Sans SC", system-ui, sans-serif;
-  --display-case: none;
-  --display-tracking: 0.01em;
-  --display-weight: 700;
-  --display-leading: 1;
-  --label-case: none;
-  --label-tracking: 0.06em;
-  --label-weight: 700;
-  --body-size: 17px;
-  --shadow: 0 1px 0 #fff8 inset, 0 0 0 1px var(--border), 0 10px 24px -16px #5a3b1a88;
-  --grain: 0.14;
-
-  --lid-bg: #7a200d;
-  --lid-ink: #4e1407;
-  --lid-line: #e8c873;
-  --lid-sun: #e8c873;
-  --lid-band: #e8c873;
-  --lid-text: #f6edd5;
-  --lid-band-text: #4e1407;
-}
 
 /* Red Dragon: the classic box. Dragon red, burnished gold, black lacquer, carved capitals. */
 [data-style="dragon"] {
@@ -120,9 +29,9 @@
   --ring: #c4202b;
   --radius: 4px;
 
-  --ff-display: "Cinzel Decorative", "Cinzel", Georgia, serif;
-  --ff-body: "Crimson Pro", Georgia, serif;
-  --ff-label: "Cinzel", Georgia, serif;
+  --ff-display: var(--font-cinzel-deco), var(--font-cinzel), Georgia, serif;
+  --ff-body: var(--font-crimson), Georgia, serif;
+  --ff-label: var(--font-cinzel), Georgia, serif;
   --display-case: none;
   --display-tracking: 0.02em;
   --display-weight: 700;
@@ -143,798 +52,8 @@
   --lid-band-text: #2a0607;
 }
 
-/* Dungeon: old-school crawl. Cold stone, torchlight orange, moss, hand-inked uncials. */
-[data-style="dungeon"] {
-  color-scheme: dark;
-  --background: #16191b;
-  --foreground: #e4dfd2;
-  --card: #1f2427;
-  --card-foreground: #e4dfd2;
-  --popover: #1f2427;
-  --popover-foreground: #e4dfd2;
-  --primary: #e07a1f;
-  --primary-foreground: #16191b;
-  --secondary: #2a3034;
-  --secondary-foreground: #e4dfd2;
-  --muted: #22282b;
-  --muted-foreground: #98a09f;
-  --accent: #7f9a55;
-  --accent-foreground: #16191b;
-  --destructive: #e5484d;
-  --border: #3a4246;
-  --input: #4c565b;
-  --ring: #e07a1f;
-  --radius: 3px;
-
-  --ff-display: "Uncial Antiqua", Georgia, serif;
-  --ff-body: "Spectral", Georgia, serif;
-  --ff-label: "Barlow Condensed", system-ui, sans-serif;
-  --display-case: none;
-  --display-tracking: 0;
-  --display-weight: 400;
-  --display-leading: 1.05;
-  --label-case: uppercase;
-  --label-tracking: 0.1em;
-  --label-weight: 600;
-  --body-size: 17px;
-  --shadow: 0 0 0 1px var(--border), 0 0 0 4px #0006;
-  --grain: 0.12;
-
-  --lid-bg: #22282b;
-  --lid-ink: #111416;
-  --lid-line: #e4dfd2;
-  --lid-sun: #e07a1f;
-  --lid-band: #e07a1f;
-  --lid-text: #e4dfd2;
-  --lid-band-text: #16191b;
-}
-
-/* Elven Grove: moonlit forest. Deep green, silver and soft upright italics. */
-[data-style="grove"] {
-  color-scheme: dark;
-  --background: #0d1a15;
-  --foreground: #dfe8dc;
-  --card: #14241d;
-  --card-foreground: #dfe8dc;
-  --popover: #14241d;
-  --popover-foreground: #dfe8dc;
-  --primary: #c3d3c9;
-  --primary-foreground: #0d1a15;
-  --secondary: #1c3128;
-  --secondary-foreground: #dfe8dc;
-  --muted: #16271f;
-  --muted-foreground: #93a99c;
-  --accent: #7fb08c;
-  --accent-foreground: #0d1a15;
-  --destructive: #e5484d;
-  --border: #2a4237;
-  --input: #3a5649;
-  --ring: #c3d3c9;
-  --radius: 14px;
-
-  --ff-display: "Cormorant Upright", Georgia, serif;
-  --ff-body: "EB Garamond", Georgia, serif;
-  --ff-label: "Marcellus SC", Georgia, serif;
-  --display-case: none;
-  --display-tracking: 0.01em;
-  --display-weight: 600;
-  --display-leading: 1;
-  --label-case: none;
-  --label-tracking: 0.12em;
-  --label-weight: 400;
-  --body-size: 18px;
-  --shadow: 0 0 0 1px #c3d3c933, 0 20px 40px -24px #000;
-  --grain: 0.06;
-  --texture: radial-gradient(ellipse at 20% 0%, #7fb08c22, transparent 50%), radial-gradient(ellipse at 90% 30%, #c3d3c914, transparent 45%);
-
-  --lid-bg: #14301f;
-  --lid-ink: #0a1a11;
-  --lid-line: #c3d3c9;
-  --lid-sun: #e9efe6;
-  --lid-band: #c3d3c9;
-  --lid-text: #e9efe6;
-  --lid-band-text: #0d1a15;
-}
-
-/* Tavern: the Prancing Pony. Dark oak, brass and a hand-painted sign. */
-[data-style="tavern"] {
-  color-scheme: dark;
-  --background: #24160d;
-  --foreground: #f3e2c3;
-  --card: #33210f;
-  --card-foreground: #f3e2c3;
-  --popover: #33210f;
-  --popover-foreground: #f3e2c3;
-  --primary: #c8913a;
-  --primary-foreground: #1d1209;
-  --secondary: #3d2814;
-  --secondary-foreground: #f3e2c3;
-  --muted: #2d1d10;
-  --muted-foreground: #bfa27a;
-  --accent: #e0b04f;
-  --accent-foreground: #1d1209;
-  --destructive: #d9534f;
-  --border: #55391d;
-  --input: #6e4c27;
-  --ring: #c8913a;
-  --radius: 6px;
-
-  --ff-display: "Grenze Gotisch", Georgia, serif;
-  --ff-body: "Lora", Georgia, serif;
-  --ff-label: "Josefin Sans", system-ui, sans-serif;
-  --display-case: none;
-  --display-tracking: 0.01em;
-  --display-weight: 700;
-  --display-leading: 1;
-  --label-case: uppercase;
-  --label-tracking: 0.14em;
-  --label-weight: 600;
-  --body-size: 17px;
-  --shadow: 0 2px 0 #00000055, 0 0 0 1px #c8913a44;
-  --grain: 0.1;
-  --texture: repeating-linear-gradient(176deg, transparent 0 22px, #00000014 22px 23px, transparent 23px 41px, #ffffff08 41px 42px);
-
-  --lid-bg: #3d2814;
-  --lid-ink: #1d1209;
-  --lid-line: #e0b04f;
-  --lid-sun: #c8913a;
-  --lid-band: #c8913a;
-  --lid-text: #f3e2c3;
-  --lid-band-text: #1d1209;
-}
-
-/* Astral Plane: the space between worlds. Midnight violet, starlight and wide spaced capitals. */
-[data-style="astral"] {
-  color-scheme: dark;
-  --background: #090a1c;
-  --foreground: #e8e6ff;
-  --card: #12143a;
-  --card-foreground: #e8e6ff;
-  --popover: #12143a;
-  --popover-foreground: #e8e6ff;
-  --primary: #9b8cff;
-  --primary-foreground: #090a1c;
-  --secondary: #1b1d4d;
-  --secondary-foreground: #e8e6ff;
-  --muted: #141640;
-  --muted-foreground: #9c9cc9;
-  --accent: #ffd27a;
-  --accent-foreground: #090a1c;
-  --destructive: #ff6b81;
-  --border: #2b2e6b;
-  --input: #3c3f8a;
-  --ring: #9b8cff;
-  --radius: 10px;
-
-  --ff-display: "Julius Sans One", system-ui, sans-serif;
-  --ff-body: "Gentium Book Plus", Georgia, serif;
-  --ff-label: "Julius Sans One", system-ui, sans-serif;
-  --display-case: uppercase;
-  --display-tracking: 0.08em;
-  --display-weight: 400;
-  --display-leading: 1.08;
-  --label-case: uppercase;
-  --label-tracking: 0.2em;
-  --label-weight: 400;
-  --body-size: 17px;
-  --shadow: 0 0 0 1px #9b8cff44, 0 0 40px -10px #9b8cff55;
-  --grain: 0.04;
-  --texture: radial-gradient(1px 1px at 20px 30px, #fff9, transparent), radial-gradient(1px 1px at 120px 80px, #fff7, transparent), radial-gradient(1.5px 1.5px at 200px 160px, #ffd27aaa, transparent), radial-gradient(1px 1px at 60px 190px, #fff6, transparent);
-  --texture-size: 240px 240px;
-
-  --lid-bg: #12143a;
-  --lid-ink: #090a1c;
-  --lid-line: #ffd27a;
-  --lid-sun: #ffd27a;
-  --lid-band: #9b8cff;
-  --lid-text: #e8e6ff;
-  --lid-band-text: #090a1c;
-}
-
-/* Illuminated: a monk's manuscript. Vellum, lapis blue, gold leaf and textura blackletter. */
-[data-style="illuminated"] {
-  color-scheme: light;
-  --background: #f6f0e1;
-  --foreground: #1c1917;
-  --card: #fbf7ec;
-  --card-foreground: #1c1917;
-  --popover: #fbf7ec;
-  --popover-foreground: #1c1917;
-  --primary: #1f3f9a;
-  --primary-foreground: #fbf7ec;
-  --secondary: #ebe1c9;
-  --secondary-foreground: #1c1917;
-  --muted: #efe6d0;
-  --muted-foreground: #6b5f4c;
-  --accent: #c9a227;
-  --accent-foreground: #1c1917;
-  --destructive: #c23b22;
-  --border: #d9c99f;
-  --input: #b5a271;
-  --ring: #1f3f9a;
-  --radius: 0px;
-
-  --ff-display: "UnifrakturCook", "Pirata One", Georgia, serif;
-  --ff-body: "EB Garamond", Georgia, serif;
-  --ff-label: "Cormorant SC", Georgia, serif;
-  --display-case: none;
-  --display-tracking: 0.01em;
-  --display-weight: 700;
-  --display-leading: 1;
-  --label-case: none;
-  --label-tracking: 0.1em;
-  --label-weight: 700;
-  --body-size: 18px;
-  --shadow: 0 0 0 1px #c9a227, 0 0 0 4px #fbf7ec, 0 0 0 5px #c9a22788;
-  --grain: 0.1;
-
-  --lid-bg: #1f3f9a;
-  --lid-ink: #13286a;
-  --lid-line: #c9a227;
-  --lid-sun: #c9a227;
-  --lid-band: #c9a227;
-  --lid-text: #fbf7ec;
-  --lid-band-text: #1c1917;
-}
-
-/* Heroic: a painted fantasy poster. Bold slab type, dusk-blue sky, flame orange and chunky shadows. */
-[data-style="heroic"] {
-  color-scheme: dark;
-  --background: #13294b;
-  --foreground: #fff6e6;
-  --card: #1b375f;
-  --card-foreground: #fff6e6;
-  --popover: #1b375f;
-  --popover-foreground: #fff6e6;
-  --primary: #ff6a2b;
-  --primary-foreground: #ffffff;
-  --secondary: #f2b632;
-  --secondary-foreground: #13294b;
-  --muted: #183258;
-  --muted-foreground: #b7c4dc;
-  --accent: #f2b632;
-  --accent-foreground: #13294b;
-  --destructive: #ff4d4d;
-  --border: #fff6e6;
-  --input: #fff6e6;
-  --ring: #ff6a2b;
-  --radius: 10px;
-
-  --ff-display: "Alfa Slab One", Georgia, serif;
-  --ff-body: "Source Sans 3", system-ui, sans-serif;
-  --ff-label: "Oswald", system-ui, sans-serif;
-  --display-case: none;
-  --display-tracking: 0;
-  --display-weight: 400;
-  --display-leading: 1;
-  --label-case: uppercase;
-  --label-tracking: 0.06em;
-  --label-weight: 600;
-  --body-size: 17px;
-  --shadow: 5px 5px 0 0 #0a1730;
-  --grain: 0.06;
-  --texture: linear-gradient(180deg, #2a5c9a 0, #13294b 520px);
-
-  --lid-bg: #ff6a2b;
-  --lid-ink: #8f2e0b;
-  --lid-line: #fff6e6;
-  --lid-sun: #f2b632;
-  --lid-band: #13294b;
-  --lid-text: #fff6e6;
-  --lid-band-text: #fff6e6;
-}
-
-/* Module '82: an old adventure module. Aged paper, orange cover, typewriter text and halftone dots. */
-[data-style="module"] {
-  color-scheme: light;
-  --background: #efe3c8;
-  --foreground: #1a1a1a;
-  --card: #f7eed9;
-  --card-foreground: #1a1a1a;
-  --popover: #f7eed9;
-  --popover-foreground: #1a1a1a;
-  --primary: #e2641b;
-  --primary-foreground: #ffffff;
-  --secondary: #1f5aa6;
-  --secondary-foreground: #ffffff;
-  --muted: #e7d8b8;
-  --muted-foreground: #5a4f3d;
-  --accent: #1f5aa6;
-  --accent-foreground: #ffffff;
-  --destructive: #b3261e;
-  --border: #1a1a1a;
-  --input: #1a1a1a;
-  --ring: #e2641b;
-  --radius: 0px;
-
-  --ff-display: "Fraunces", Georgia, serif;
-  --ff-body: "Courier Prime", ui-monospace, monospace;
-  --ff-label: "Bebas Neue", system-ui, sans-serif;
-  --display-case: none;
-  --display-tracking: -0.01em;
-  --display-weight: 900;
-  --display-leading: 0.95;
-  --label-case: uppercase;
-  --label-tracking: 0.06em;
-  --label-weight: 400;
-  --body-size: 16px;
-  --shadow: 4px 4px 0 0 #1a1a1a;
-  --grain: 0.12;
-  --texture: radial-gradient(#1a1a1a18 1px, transparent 1.2px);
-  --texture-size: 7px 7px;
-
-  --lid-bg: #e2641b;
-  --lid-ink: #8a3a0c;
-  --lid-line: #1a1a1a;
-  --lid-sun: #f7eed9;
-  --lid-band: #1f5aa6;
-  --lid-text: #1a1a1a;
-  --lid-band-text: #ffffff;
-}
-
-/* Runestone: carved Norse stone. Granite grey, rust-red paint, lichen and chiselled capitals. */
-[data-style="runestone"] {
-  color-scheme: dark;
-  --background: #262827;
-  --foreground: #dad6cc;
-  --card: #303331;
-  --card-foreground: #dad6cc;
-  --popover: #303331;
-  --popover-foreground: #dad6cc;
-  --primary: #b3472f;
-  --primary-foreground: #f3eee4;
-  --secondary: #3a3d3b;
-  --secondary-foreground: #dad6cc;
-  --muted: #2c2f2d;
-  --muted-foreground: #9d9a92;
-  --accent: #c7b98a;
-  --accent-foreground: #262827;
-  --destructive: #e5484d;
-  --border: #4a4e4b;
-  --input: #5d625e;
-  --ring: #b3472f;
-  --radius: 2px;
-
-  --ff-display: "Germania One", Georgia, serif;
-  --ff-body: "Karla", system-ui, sans-serif;
-  --ff-label: "Germania One", Georgia, serif;
-  --display-case: uppercase;
-  --display-tracking: 0.04em;
-  --display-weight: 400;
-  --display-leading: 1;
-  --label-case: uppercase;
-  --label-tracking: 0.12em;
-  --label-weight: 400;
-  --body-size: 16px;
-  --shadow: inset 0 1px 0 #ffffff12, 0 0 0 1px #00000066, 0 12px 24px -16px #000;
-  --grain: 0.2;
-  --texture: radial-gradient(ellipse at 30% 20%, #ffffff0a, transparent 50%), radial-gradient(ellipse at 80% 90%, #00000033, transparent 50%);
-
-  --lid-bg: #3a3d3b;
-  --lid-ink: #1f2120;
-  --lid-line: #c7b98a;
-  --lid-sun: #b3472f;
-  --lid-band: #b3472f;
-  --lid-text: #dad6cc;
-  --lid-band-text: #f3eee4;
-}
-
-/* Gilded: Black-tie luxury. Jet black, warm gold and high-contrast serif capitals, like a collector's edition. */
-[data-style="gilded"] {
-  color-scheme: dark;
-  --background: #0b0a08;
-  --foreground: #efe6d2;
-  --card: #15130f;
-  --card-foreground: #efe6d2;
-  --popover: #15130f;
-  --popover-foreground: #efe6d2;
-  --primary: #c9a24a;
-  --primary-foreground: #0b0a08;
-  --secondary: #1d1a15;
-  --secondary-foreground: #efe6d2;
-  --muted: #13110e;
-  --muted-foreground: #a39a86;
-  --accent: #e3c77a;
-  --accent-foreground: #0b0a08;
-  --destructive: #e5484d;
-  --border: #3b3326;
-  --input: #4d4433;
-  --ring: #c9a24a;
-  --radius: 0px;
-
-  --ff-display: "Playfair Display", Georgia, serif;
-  --ff-body: "Cormorant Garamond", Georgia, serif;
-  --ff-label: "Montserrat", system-ui, sans-serif;
-  --display-case: uppercase;
-  --display-tracking: 0.06em;
-  --display-weight: 700;
-  --display-leading: 1;
-  --label-case: uppercase;
-  --label-tracking: 0.22em;
-  --label-weight: 500;
-  --body-size: 18px;
-  --shadow: 0 0 0 1px #c9a24a44, 0 24px 48px -28px #000;
-  --grain: 0.05;
-
-  --lid-bg: #0b0a08;
-  --lid-ink: #1d1a15;
-  --lid-line: #c9a24a;
-  --lid-sun: #c9a24a;
-  --lid-band: #c9a24a;
-  --lid-text: #efe6d2;
-  --lid-band-text: #0b0a08;
-}
-
-/* Explorer's Chart: An old sea chart. Cream paper, sepia ink and a deep teal sea, set in rough hand-cut type. */
-[data-style="chart"] {
-  color-scheme: light;
-  --background: #efe4cb;
-  --foreground: #2b2116;
-  --card: #f6eedb;
-  --card-foreground: #2b2116;
-  --popover: #f6eedb;
-  --popover-foreground: #2b2116;
-  --primary: #1f5f63;
-  --primary-foreground: #f6eedb;
-  --secondary: #e4d6b6;
-  --secondary-foreground: #2b2116;
-  --muted: #e8dcbf;
-  --muted-foreground: #6a5a44;
-  --accent: #a5532a;
-  --accent-foreground: #f6eedb;
-  --destructive: #e5484d;
-  --border: #c9b48c;
-  --input: #a89571;
-  --ring: #1f5f63;
-  --radius: 2px;
-
-  --ff-display: "IM Fell English SC", Georgia, serif;
-  --ff-body: "IM Fell English", Georgia, serif;
-  --ff-label: "IM Fell English SC", Georgia, serif;
-  --display-case: none;
-  --display-tracking: 0.01em;
-  --display-weight: 400;
-  --display-leading: 1;
-  --label-case: none;
-  --label-tracking: 0.06em;
-  --label-weight: 400;
-  --body-size: 18px;
-  --shadow: 0 0 0 1px var(--border), 0 10px 24px -18px #4a341888;
-  --grain: 0.16;
-
-  --lid-bg: #1f5f63;
-  --lid-ink: #174a4d;
-  --lid-line: #efe4cb;
-  --lid-sun: #efe4cb;
-  --lid-band: #a5532a;
-  --lid-text: #efe4cb;
-  --lid-band-text: #f6eedb;
-}
-
-/* Neon Arcane: Synthwave sorcery. Midnight purple, hot magenta and electric cyan. */
-[data-style="neon"] {
-  color-scheme: dark;
-  --background: #0b0618;
-  --foreground: #f1e9ff;
-  --card: #140c26;
-  --card-foreground: #f1e9ff;
-  --popover: #140c26;
-  --popover-foreground: #f1e9ff;
-  --primary: #ff2bd6;
-  --primary-foreground: #0b0618;
-  --secondary: #1d1235;
-  --secondary-foreground: #f1e9ff;
-  --muted: #120a22;
-  --muted-foreground: #a99bc9;
-  --accent: #22e1ff;
-  --accent-foreground: #0b0618;
-  --destructive: #e5484d;
-  --border: #3a2a62;
-  --input: #4d3a80;
-  --ring: #ff2bd6;
-  --radius: 6px;
-
-  --ff-display: "Audiowide", system-ui, sans-serif;
-  --ff-body: "Space Grotesk", system-ui, sans-serif;
-  --ff-label: "Share Tech Mono", ui-monospace, monospace;
-  --display-case: uppercase;
-  --display-tracking: 0.03em;
-  --display-weight: 400;
-  --display-leading: 1;
-  --label-case: uppercase;
-  --label-tracking: 0.14em;
-  --label-weight: 400;
-  --body-size: 16px;
-  --shadow: 0 0 0 1px #ff2bd655, 0 0 32px -8px #ff2bd666;
-  --grain: 0.04;
-
-  --lid-bg: #140c26;
-  --lid-ink: #0b0618;
-  --lid-line: #22e1ff;
-  --lid-sun: #ff2bd6;
-  --lid-band: #ff2bd6;
-  --lid-text: #f1e9ff;
-  --lid-band-text: #0b0618;
-}
-
-/* Brutalist: Raw and loud. Off-white paper, pure black, one safety orange and heavy grotesque type. */
-[data-style="brutal"] {
-  color-scheme: light;
-  --background: #f2f2ee;
-  --foreground: #0a0a0a;
-  --card: #ffffff;
-  --card-foreground: #0a0a0a;
-  --popover: #ffffff;
-  --popover-foreground: #0a0a0a;
-  --primary: #ff3b00;
-  --primary-foreground: #ffffff;
-  --secondary: #e6e6e0;
-  --secondary-foreground: #0a0a0a;
-  --muted: #e9e9e3;
-  --muted-foreground: #55554f;
-  --accent: #0a0a0a;
-  --accent-foreground: #f2f2ee;
-  --destructive: #e5484d;
-  --border: #0a0a0a;
-  --input: #0a0a0a;
-  --ring: #ff3b00;
-  --radius: 0px;
-
-  --ff-display: "Archivo Black", system-ui, sans-serif;
-  --ff-body: "JetBrains Mono", ui-monospace, monospace;
-  --ff-label: "JetBrains Mono", ui-monospace, monospace;
-  --display-case: uppercase;
-  --display-tracking: -0.01em;
-  --display-weight: 400;
-  --display-leading: 0.92;
-  --label-case: uppercase;
-  --label-tracking: 0.04em;
-  --label-weight: 700;
-  --body-size: 15px;
-  --shadow: 4px 4px 0 #0a0a0a;
-  --grain: 0;
-
-  --lid-bg: #ff3b00;
-  --lid-ink: #d43100;
-  --lid-line: #0a0a0a;
-  --lid-sun: #0a0a0a;
-  --lid-band: #0a0a0a;
-  --lid-text: #0a0a0a;
-  --lid-band-text: #ff3b00;
-}
-
-/* Grimdark: Mud, iron and old blood. Near-black, ash grey and a dried-blood red. No heroes here. */
-[data-style="grimdark"] {
-  color-scheme: dark;
-  --background: #0a0a09;
-  --foreground: #bdb7aa;
-  --card: #131311;
-  --card-foreground: #bdb7aa;
-  --popover: #131311;
-  --popover-foreground: #bdb7aa;
-  --primary: #9b2222;
-  --primary-foreground: #e8e2d4;
-  --secondary: #1b1b18;
-  --secondary-foreground: #bdb7aa;
-  --muted: #111110;
-  --muted-foreground: #827d72;
-  --accent: #6b6a5c;
-  --accent-foreground: #0a0a09;
-  --destructive: #e5484d;
-  --border: #2c2b26;
-  --input: #3a3933;
-  --ring: #9b2222;
-  --radius: 0px;
-
-  --ff-display: "Texturina", Georgia, serif;
-  --ff-body: "Spectral", Georgia, serif;
-  --ff-label: "Spectral SC", Georgia, serif;
-  --display-case: none;
-  --display-tracking: 0;
-  --display-weight: 700;
-  --display-leading: 1;
-  --label-case: none;
-  --label-tracking: 0.1em;
-  --label-weight: 600;
-  --body-size: 17px;
-  --shadow: 0 0 0 1px #2c2b26, 0 20px 40px -20px #000;
-  --grain: 0.22;
-
-  --lid-bg: #131311;
-  --lid-ink: #0a0a09;
-  --lid-line: #6b6a5c;
-  --lid-sun: #9b2222;
-  --lid-band: #9b2222;
-  --lid-text: #bdb7aa;
-  --lid-band-text: #e8e2d4;
-}
-
-/* Pulp Comic: A 1970s comic cover. Yellowed newsprint, punchy red and blue, and shouty display type. */
-[data-style="pulp"] {
-  color-scheme: light;
-  --background: #fff1cc;
-  --foreground: #141210;
-  --card: #fffaf0;
-  --card-foreground: #141210;
-  --popover: #fffaf0;
-  --popover-foreground: #141210;
-  --primary: #e3262f;
-  --primary-foreground: #fffaf0;
-  --secondary: #ffe49a;
-  --secondary-foreground: #141210;
-  --muted: #fbe7b4;
-  --muted-foreground: #5a4b33;
-  --accent: #1e5bd8;
-  --accent-foreground: #fffaf0;
-  --destructive: #e5484d;
-  --border: #141210;
-  --input: #141210;
-  --ring: #e3262f;
-  --radius: 4px;
-
-  --ff-display: "Bangers", system-ui, sans-serif;
-  --ff-body: "Comic Neue", system-ui, sans-serif;
-  --ff-label: "Bangers", system-ui, sans-serif;
-  --display-case: uppercase;
-  --display-tracking: 0.04em;
-  --display-weight: 400;
-  --display-leading: 0.95;
-  --label-case: uppercase;
-  --label-tracking: 0.08em;
-  --label-weight: 400;
-  --body-size: 17px;
-  --shadow: 3px 3px 0 #141210;
-  --grain: 0.1;
-
-  --lid-bg: #1e5bd8;
-  --lid-ink: #163f99;
-  --lid-line: #fff1cc;
-  --lid-sun: #ffd23f;
-  --lid-band: #e3262f;
-  --lid-text: #fff1cc;
-  --lid-band-text: #fffaf0;
-}
-
-/* Nordic: Scandinavian calm. Birch white, fjord slate and oiled oak, with one clean serif. */
-[data-style="nordic"] {
-  color-scheme: light;
-  --background: #f4f1ec;
-  --foreground: #1e2428;
-  --card: #fbfaf7;
-  --card-foreground: #1e2428;
-  --popover: #fbfaf7;
-  --popover-foreground: #1e2428;
-  --primary: #2f4a5a;
-  --primary-foreground: #fbfaf7;
-  --secondary: #e9e5dd;
-  --secondary-foreground: #1e2428;
-  --muted: #ece8e0;
-  --muted-foreground: #5f676b;
-  --accent: #b08a5a;
-  --accent-foreground: #fbfaf7;
-  --destructive: #e5484d;
-  --border: #d8d2c6;
-  --input: #bdb6a8;
-  --ring: #2f4a5a;
-  --radius: 8px;
-
-  --ff-display: "DM Serif Display", Georgia, serif;
-  --ff-body: "Inter", system-ui, sans-serif;
-  --ff-label: "Inter", system-ui, sans-serif;
-  --display-case: none;
-  --display-tracking: -0.01em;
-  --display-weight: 400;
-  --display-leading: 1.02;
-  --label-case: uppercase;
-  --label-tracking: 0.12em;
-  --label-weight: 600;
-  --body-size: 16px;
-  --shadow: 0 1px 2px #1e242814, 0 12px 32px -20px #1e242840;
-  --grain: 0;
-
-  --lid-bg: #2f4a5a;
-  --lid-ink: #243946;
-  --lid-line: #f4f1ec;
-  --lid-sun: #b08a5a;
-  --lid-band: #b08a5a;
-  --lid-text: #f4f1ec;
-  --lid-band-text: #1e2428;
-}
-
-/* Woodcut: A medieval print. Rag paper, thick black ink and a single red block, with chunky carved letters. */
-[data-style="woodcut"] {
-  color-scheme: light;
-  --background: #e9dfc9;
-  --foreground: #1a1410;
-  --card: #f1e9d6;
-  --card-foreground: #1a1410;
-  --popover: #f1e9d6;
-  --popover-foreground: #1a1410;
-  --primary: #a2341e;
-  --primary-foreground: #f1e9d6;
-  --secondary: #ddd0b3;
-  --secondary-foreground: #1a1410;
-  --muted: #e2d6bb;
-  --muted-foreground: #5b4d3c;
-  --accent: #1a1410;
-  --accent-foreground: #e9dfc9;
-  --destructive: #e5484d;
-  --border: #1a1410;
-  --input: #1a1410;
-  --ring: #a2341e;
-  --radius: 0px;
-
-  --ff-display: "Rye", Georgia, serif;
-  --ff-body: "Old Standard TT", Georgia, serif;
-  --ff-label: "Old Standard TT", Georgia, serif;
-  --display-case: uppercase;
-  --display-tracking: 0.02em;
-  --display-weight: 400;
-  --display-leading: 1;
-  --label-case: uppercase;
-  --label-tracking: 0.14em;
-  --label-weight: 700;
-  --body-size: 17px;
-  --shadow: 0 0 0 2px #1a1410;
-  --grain: 0.2;
-
-  --lid-bg: #1a1410;
-  --lid-ink: #000000;
-  --lid-line: #e9dfc9;
-  --lid-sun: #a2341e;
-  --lid-band: #a2341e;
-  --lid-text: #e9dfc9;
-  --lid-band-text: #f1e9d6;
-}
-
-/* Herald: Modern and clean, still a quest. White, black and one crimson, with sharp Roman capitals over a clean sans. */
-[data-style="herald"] {
-  color-scheme: light;
-  --background: #ffffff;
-  --foreground: #111111;
-  --card: #ffffff;
-  --card-foreground: #111111;
-  --popover: #ffffff;
-  --popover-foreground: #111111;
-  --primary: #c8102e;
-  --primary-foreground: #ffffff;
-  --secondary: #f2f1ef;
-  --secondary-foreground: #111111;
-  --muted: #f5f4f2;
-  --muted-foreground: #5c5c5c;
-  --accent: #111111;
-  --accent-foreground: #ffffff;
-  --destructive: #c8102e;
-  --border: #e3e1de;
-  --input: #c9c6c1;
-  --ring: #c8102e;
-  --radius: 4px;
-
-  --ff-display: "Marcellus", "Cinzel", Georgia, serif;
-  --ff-body: "Manrope", system-ui, sans-serif;
-  --ff-label: "Manrope", system-ui, sans-serif;
-  --display-case: uppercase;
-  --display-tracking: 0.04em;
-  --display-weight: 400;
-  --display-leading: 1.05;
-  --label-case: uppercase;
-  --label-tracking: 0.14em;
-  --label-weight: 600;
-  --body-size: 16px;
-  --shadow: 0 0 0 1px var(--border), 0 12px 28px -20px #11111133;
-  --grain: 0;
-
-  --lid-bg: #111111;
-  --lid-ink: #000000;
-  --lid-line: #ffffff;
-  --lid-sun: #c8102e;
-  --lid-band: #c8102e;
-  --lid-text: #ffffff;
-  --lid-band-text: #ffffff;
-}
-
-/* Vanguard: Bold and modern. White, black and crimson with tall condensed headlines, like a game box from today. */
-[data-style="vanguard"],
+/* Vanguard Day (default; id vanguardgothic): Bold and modern. White, black and crimson with tall condensed headlines, like a game box from today. */
+:where(:root),
 [data-style="vanguardgothic"] {
   color-scheme: light;
   --background: #ffffff;
@@ -957,9 +76,9 @@
   --ring: #c8102e;
   --radius: 2px;
 
-  --ff-display: "Barlow Condensed", system-ui, sans-serif;
-  --ff-body: "Inter", system-ui, sans-serif;
-  --ff-label: "Barlow Condensed", system-ui, sans-serif;
+  --ff-display: var(--font-barlow), system-ui, sans-serif;
+  --ff-body: var(--font-inter), system-ui, sans-serif;
+  --ff-label: var(--font-barlow), system-ui, sans-serif;
   --display-case: uppercase;
   --display-tracking: 0.01em;
   --display-weight: 700;
@@ -980,194 +99,107 @@
   --lid-band-text: #ffffff;
 }
 
-/* Fimbulwinter: The long northern winter. Night-blue ice, frost white and glacier blue, with carved capitals. */
-[data-style="fimbul"] {
-  color-scheme: dark;
-  --background: #0c1620;
-  --foreground: #e6eef3;
-  --card: #132230;
-  --card-foreground: #e6eef3;
-  --popover: #132230;
-  --popover-foreground: #e6eef3;
-  --primary: #6cb8d8;
-  --primary-foreground: #08131c;
-  --secondary: #1a2c3c;
-  --secondary-foreground: #e6eef3;
-  --muted: #102030;
-  --muted-foreground: #8ea4b3;
-  --accent: #c9e4f0;
-  --accent-foreground: #08131c;
-  --destructive: #e5484d;
-  --border: #26405a;
-  --input: #345572;
-  --ring: #6cb8d8;
-  --radius: 2px;
-
-  --ff-display: "Almendra SC", Georgia, serif;
-  --ff-body: "Spectral", Georgia, serif;
-  --ff-label: "Almendra SC", Georgia, serif;
-  --display-case: none;
-  --display-tracking: 0.03em;
-  --display-weight: 700;
-  --display-leading: 1;
-  --label-case: uppercase;
-  --label-tracking: 0.12em;
-  --label-weight: 700;
-  --body-size: 17px;
-  --shadow: 0 0 0 1px #6cb8d833, 0 18px 40px -24px #000;
-  --grain: 0.1;
-
-  --lid-bg: #132230;
-  --lid-ink: #0c1620;
-  --lid-line: #c9e4f0;
-  --lid-sun: #6cb8d8;
-  --lid-band: #6cb8d8;
-  --lid-text: #e6eef3;
-  --lid-band-text: #08131c;
-}
-
-/* Longship: Tarred oak and a striped sail. Dark wood, sailcloth cream and raider red. */
-[data-style="longship"] {
-  color-scheme: dark;
-  --background: #1b1410;
-  --foreground: #efe3cc;
-  --card: #251b15;
-  --card-foreground: #efe3cc;
-  --popover: #251b15;
-  --popover-foreground: #efe3cc;
-  --primary: #b8322a;
-  --primary-foreground: #f6ecda;
-  --secondary: #2f231b;
-  --secondary-foreground: #efe3cc;
-  --muted: #21180f;
-  --muted-foreground: #a8967b;
-  --accent: #e2cfa6;
-  --accent-foreground: #1b1410;
-  --destructive: #e5484d;
-  --border: #3e2f24;
-  --input: #53402f;
-  --ring: #b8322a;
-  --radius: 2px;
-
-  --ff-display: "New Rocker", Georgia, serif;
-  --ff-body: "Alegreya", Georgia, serif;
-  --ff-label: "Alegreya Sans SC", system-ui, sans-serif;
-  --display-case: none;
-  --display-tracking: 0.01em;
-  --display-weight: 400;
-  --display-leading: 1;
-  --label-case: uppercase;
-  --label-tracking: 0.1em;
-  --label-weight: 700;
-  --body-size: 17px;
-  --shadow: inset 0 1px 0 #ffffff10, 0 0 0 1px #00000066, 0 14px 28px -18px #000;
-  --grain: 0.16;
-
-  --lid-bg: #b8322a;
-  --lid-ink: #7d1f19;
-  --lid-line: #efe3cc;
-  --lid-sun: #efe3cc;
-  --lid-band: #efe3cc;
-  --lid-text: #efe3cc;
-  --lid-band-text: #1b1410;
-}
-
-/* Codex Regius: An Icelandic saga manuscript. Calfskin vellum, brown ink, red rubrics and moss green. */
-[data-style="codex"] {
-  color-scheme: light;
-  --background: #ece0c4;
-  --foreground: #2b1d14;
-  --card: #f3e9d2;
-  --card-foreground: #2b1d14;
-  --popover: #f3e9d2;
-  --popover-foreground: #2b1d14;
-  --primary: #8e2a1a;
-  --primary-foreground: #f3e9d2;
-  --secondary: #e1d2ae;
-  --secondary-foreground: #2b1d14;
-  --muted: #e5d7b6;
-  --muted-foreground: #64513c;
-  --accent: #3d5a44;
-  --accent-foreground: #f3e9d2;
-  --destructive: #e5484d;
-  --border: #cbb68b;
-  --input: #ac9668;
-  --ring: #8e2a1a;
-  --radius: 2px;
-
-  --ff-display: "MedievalSharp", Georgia, serif;
-  --ff-body: "EB Garamond", Georgia, serif;
-  --ff-label: "MedievalSharp", Georgia, serif;
-  --display-case: none;
-  --display-tracking: 0.01em;
-  --display-weight: 400;
-  --display-leading: 1.05;
-  --label-case: none;
-  --label-tracking: 0.06em;
-  --label-weight: 400;
-  --body-size: 18px;
-  --shadow: 0 0 0 1px var(--border), 0 10px 24px -18px #4a341888;
-  --grain: 0.18;
-
-  --lid-bg: #3d5a44;
-  --lid-ink: #2b4233;
-  --lid-line: #ece0c4;
-  --lid-sun: #8e2a1a;
-  --lid-band: #8e2a1a;
-  --lid-text: #ece0c4;
-  --lid-band-text: #f3e9d2;
-}
-
-/* Jarl: A chieftain's hall. Black iron, burnished gold and ember red, with angular rune-like letters. */
-[data-style="jarl"] {
-  color-scheme: dark;
-  --background: #0f0e0c;
-  --foreground: #ebe3cf;
-  --card: #191714;
-  --card-foreground: #ebe3cf;
-  --popover: #191714;
-  --popover-foreground: #ebe3cf;
-  --primary: #c99a3e;
-  --primary-foreground: #0f0e0c;
-  --secondary: #24201b;
-  --secondary-foreground: #ebe3cf;
-  --muted: #16140f;
-  --muted-foreground: #a39a86;
-  --accent: #9c3022;
-  --accent-foreground: #ebe3cf;
-  --destructive: #e5484d;
-  --border: #3a3226;
-  --input: #4d4433;
-  --ring: #c99a3e;
-  --radius: 0px;
-
-  --ff-display: "Metamorphous", Georgia, serif;
-  --ff-body: "Karla", system-ui, sans-serif;
-  --ff-label: "Metamorphous", Georgia, serif;
-  --display-case: uppercase;
-  --display-tracking: 0.04em;
-  --display-weight: 400;
-  --display-leading: 1.05;
-  --label-case: uppercase;
-  --label-tracking: 0.14em;
-  --label-weight: 400;
-  --body-size: 16px;
-  --shadow: 0 0 0 1px #c99a3e40, 0 18px 40px -22px #000;
-  --grain: 0.12;
-
-  --lid-bg: #0f0e0c;
-  --lid-ink: #24201b;
-  --lid-line: #c99a3e;
-  --lid-sun: #c99a3e;
-  --lid-band: #9c3022;
-  --lid-text: #ebe3cf;
-  --lid-band-text: #ebe3cf;
-}
-
-/* Vanguard Gothic: Vanguard exactly, with a classic fantasy wordmark. */
+/* Vanguard Day: the classic fantasy wordmark on top of the Vanguard set. */
 [data-style="vanguardgothic"] {
-  --ff-logo: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  --ff-logo: var(--font-cinzel-deco), var(--font-cinzel), Georgia, serif;
   --logo-case: none;
   --logo-tracking: 0;
   --logo-weight: 700;
+}
+
+/* Vanguard Night: Vanguard Day after dark. Near-black, bone white and a brighter crimson, same condensed headlines and saga wordmark. */
+[data-style="vanguardnight"] {
+  color-scheme: dark;
+  --background: #0c0c0d;
+  --foreground: #f1eee8;
+  --card: #161618;
+  --card-foreground: #f1eee8;
+  --popover: #161618;
+  --popover-foreground: #f1eee8;
+  --primary: #d81f3b;
+  --primary-foreground: #ffffff;
+  --secondary: #1f1f22;
+  --secondary-foreground: #f1eee8;
+  --muted: #141416;
+  --muted-foreground: #a29e97;
+  --accent: #f1eee8;
+  --accent-foreground: #0c0c0d;
+  --destructive: #d81f3b;
+  --border: #2a2a2e;
+  --input: #3a3a3f;
+  --ring: #d81f3b;
+  --radius: 2px;
+
+  --ff-display: var(--font-barlow), system-ui, sans-serif;
+  --ff-body: var(--font-inter), system-ui, sans-serif;
+  --ff-label: var(--font-barlow), system-ui, sans-serif;
+  --display-case: uppercase;
+  --display-tracking: 0.01em;
+  --display-weight: 700;
+  --display-leading: 0.95;
+  --label-case: uppercase;
+  --label-tracking: 0.1em;
+  --label-weight: 600;
+  --body-size: 16px;
+  --shadow: 0 0 0 1px var(--border), 0 18px 40px -24px #000;
+  --grain: 0;
+
+  --lid-bg: #0c0c0d;
+  --lid-ink: #000000;
+  --lid-line: #f1eee8;
+  --lid-sun: #d81f3b;
+  --lid-band: #d81f3b;
+  --lid-text: #f1eee8;
+  --lid-band-text: #ffffff;
+
+  --ff-logo: var(--font-cinzel-deco), var(--font-cinzel), Georgia, serif;
+  --logo-case: none;
+  --logo-tracking: 0;
+  --logo-weight: 700;
+}
+
+/* Red Dragon Light: Red Dragon exactly (carved capitals, dragon red, gold), on a light parchment page. */
+[data-style="dragonlight"] {
+  color-scheme: light;
+  --background: #fbf5ea;
+  --foreground: #2a100b;
+  --card: #fffaf2;
+  --card-foreground: #2a100b;
+  --popover: #fffaf2;
+  --popover-foreground: #2a100b;
+  --primary: #c4202b;
+  --primary-foreground: #fff3dc;
+  --secondary: #f2e6d2;
+  --secondary-foreground: #2a100b;
+  --muted: #f5ecdc;
+  --muted-foreground: #7a5a48;
+  --accent: #b08423;
+  --accent-foreground: #2a100b;
+  --destructive: #c4202b;
+  --border: #e6d4b8;
+  --input: #cdb796;
+  --ring: #c4202b;
+  --radius: 4px;
+
+  --ff-display: var(--font-cinzel-deco), var(--font-cinzel), Georgia, serif;
+  --ff-body: var(--font-crimson), Georgia, serif;
+  --ff-label: var(--font-cinzel), Georgia, serif;
+  --display-case: none;
+  --display-tracking: 0.02em;
+  --display-weight: 700;
+  --display-leading: 1.05;
+  --label-case: uppercase;
+  --label-tracking: 0.12em;
+  --label-weight: 700;
+  --body-size: 18px;
+  --shadow: 0 0 0 1px #b0842355, 0 14px 30px -22px #3a160f55;
+  --grain: 0.04;
+
+  --lid-bg: #5c0d10;
+  --lid-ink: #2a0607;
+  --lid-line: #d4a537;
+  --lid-sun: #d4a537;
+  --lid-band: #d4a537;
+  --lid-text: #f0e0bd;
+  --lid-band-text: #2a0607;
 }

@@ -1,32 +1,36 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
+import { Barlow_Condensed, Cinzel, Cinzel_Decorative, Crimson_Pro, Inter } from "next/font/google";
 import "./globals.css";
 import { StyleSwitcher } from "@/components/style-switcher";
-import { IMAGES } from "@/lib/images";
-import { SITE } from "@/lib/site";
+import { SITE, stageBootScript } from "@/lib/site";
+import { HOME_DESCRIPTION, HOME_TITLE, pageMeta } from "@/lib/seo";
 import { DEFAULT_STYLE, styleBootScript } from "@/lib/styles";
 
-const FONTS =
-  "https://fonts.googleapis.com/css2?family=Pirata+One&family=IBM+Plex+Mono:wght@400;600&family=Alegreya+SC:wght@500;700&family=Alegreya:ital,wght@0,400;0,600;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Crimson+Pro:wght@400;600&family=Uncial+Antiqua&family=Spectral:wght@400;600&family=Barlow+Condensed:wght@500;600;700&family=Cormorant+Upright:wght@500;600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Marcellus+SC&family=Grenze+Gotisch:wght@600;700&family=Lora:wght@400;600&family=Josefin+Sans:wght@400;600&family=Julius+Sans+One&family=Gentium+Book+Plus:wght@400;700&family=UnifrakturCook:wght@700&family=Cormorant+SC:wght@500;700&family=Alfa+Slab+One&family=Source+Sans+3:wght@400;600&family=Oswald:wght@500;600&family=Fraunces:opsz,wght,SOFT@9..144,700..900,100&family=Courier+Prime:wght@400;700&family=Bebas+Neue&family=Germania+One&family=Karla:wght@400;600&family=Playfair+Display:wght@700&family=Cormorant+Garamond:wght@400;600&family=Montserrat:wght@500&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Audiowide&family=Space+Grotesk:wght@400;600&family=Share+Tech+Mono&family=Archivo+Black&family=JetBrains+Mono:wght@400;700&family=Texturina:wght@700&family=Spectral+SC:wght@600&family=Bangers&family=Comic+Neue:wght@400;700&family=DM+Serif+Display&family=Inter:wght@400;600&family=Rye&family=Old+Standard+TT:wght@400;700&family=Marcellus&family=Manrope:wght@400;600;700&family=Almendra+SC&family=New+Rocker&family=MedievalSharp&family=Metamorphous&display=swap";
+/** Self-hosted by Next.js: no request to Google at page load, no render-blocking font CSS,
+ *  and size-matched fallbacks so text doesn't jump when the font arrives.
+ *  themes.css uses the --font-* variables. All styles' fonts load together so the switcher is instant. */
+const barlow = Barlow_Condensed({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-barlow", display: "swap" });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "600"], variable: "--font-inter", display: "swap" });
+const cinzelDeco = Cinzel_Decorative({ subsets: ["latin"], weight: "700", variable: "--font-cinzel-deco", display: "swap" });
+const cinzel = Cinzel({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-cinzel", display: "swap", preload: false });
+const crimson = Crimson_Pro({ subsets: ["latin"], weight: ["400", "600"], variable: "--font-crimson", display: "swap", preload: false });
+const FONT_VARS = [barlow, inter, cinzelDeco, cinzel, crimson].map((f) => f.variable).join(" ");
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: "Sagas · Premium one-shot adventures",
-  description: "Premium one-shot adventures in a collector's box, for 3–6 players and a Game Master. Maps, heroes, props, dice and a GM screen. 5e compatible.",
-  openGraph: { title: "Sagas · Premium one-shot adventures", description: "Ready-to-play one-shots. Maps, heroes, props, dice and a GM screen in one collector's box.", type: "website", images: IMAGES.social.src ? [{ url: IMAGES.social.src, width: 1200, height: 630 }] : undefined },
+  ...pageMeta({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absoluteTitle: true }),
+  title: { default: HOME_TITLE, template: "%s · Sagas" },
+  applicationName: SITE.name,
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-style={DEFAULT_STYLE} suppressHydrationWarning>
+    <html lang="en" className={FONT_VARS} data-style={DEFAULT_STYLE} data-stage={SITE.stage} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: styleBootScript }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* All styles' fonts load together so the switcher is instant */}
-        <link rel="stylesheet" href={FONTS} />
+        <script dangerouslySetInnerHTML={{ __html: styleBootScript + stageBootScript }} />
       </head>
       <body>
         {children}
