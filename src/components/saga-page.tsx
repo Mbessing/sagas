@@ -1,31 +1,11 @@
 import Link from "next/link";
-import { ChevronRight, Clock, Dices, Users, type LucideIcon } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { AccentTitle, SagaPoster } from "./sections";
 import { Button } from "./ui/button";
 import { Zoom } from "./lightbox";
 import { SAGAS, type Product } from "@/lib/products";
 import { type SagaDetails } from "@/lib/saga-details";
 import { cn } from "@/lib/utils";
-
-/* ---------- Hero facts: one slim row of icon + label ---------- */
-
-export function SagaFacts() {
-  const facts: [LucideIcon, string][] = [
-    [Users, "3–6 players + DM"],
-    [Clock, "4–5 hours"],
-    [Dices, "5E-compatible"],
-  ];
-  return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-      {facts.map(([Icon, label]) => (
-        <li key={label} className="flex min-w-0 items-center gap-2 leading-snug sm:whitespace-nowrap">
-          <Icon className="size-4 shrink-0 text-primary" aria-hidden />
-          {label}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /* ---------- Section shell: alternating plain / raised bands ---------- */
 
