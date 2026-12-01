@@ -1,4 +1,4 @@
-import { Check, Star } from "lucide-react";
+import { Check, Mouse, Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
 import { AccentTitle, FaqGrid, PosterFan, SagaGrid, TablePhotos, Testimonials, HeroPoints } from "@/components/sections";
@@ -66,6 +66,10 @@ export default function Home() {
               <HeroMedia fallback={<Zoom slots={["spread"]} clip={false}><SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} /></Zoom>} />
             </div>
           </div>
+          {/* Scroll hint, centred at the bottom of the full-screen hero (tablet and up). */}
+          <a href="#one-shots" aria-label="Scroll to the one-shots" className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 text-muted-foreground hover:text-foreground md:block">
+            <Mouse className="size-7" strokeWidth={1.5} aria-hidden />
+          </a>
         </section>
 
         {/* Section rhythm (see /design-system#sections): hero is the only gradient,
