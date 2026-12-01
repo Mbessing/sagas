@@ -9,8 +9,9 @@ export const SITE = {
   notifyCta: "Notify me on Kickstarter",
   /** No "D&D" here: it is a trademark, and the blackletter & reads badly. */
   headline: "Ready-to-play one-shots.",
-  /** Contact shown on the privacy page. Add a real address before sharing the site. */
-  contactEmail: null as string | null,
+  /** Contact shown on the About page, footer and privacy page.
+   *  PLACEHOLDER: playsagas.com is not registered yet. Swap for a real inbox before sharing the site. */
+  contactEmail: "hello@playsagas.com" as string | null,
   privacyController: "Magnus Bessing (Sagas, working name), Denmark",
 };
 

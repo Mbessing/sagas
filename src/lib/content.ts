@@ -103,3 +103,18 @@ export const FAQ = [
   { q: "When will it ship?", a: "About 6 months after the campaign ends. We'll post updates the whole way." },
   { q: "Where do you ship?", a: "We ship across the EU, UK and US. Shipping is calculated after the campaign, based on your address." },
 ] as const;
+
+/** About page. PLACEHOLDER copy for Magnus to rewrite in his own words. */
+export const ABOUT = {
+  title: "Made in Denmark.",
+  story: [
+    "Sagas is made by the people behind Countdown Escape Rooms in Lyngby. For years we have built puzzles, props and stories that groups solve together, and watched what makes a night at the table work.",
+    "Sagas takes that home. One box with everything a DM and their players need for one great evening: the story, the maps, the tokens, the characters and the music. No prep marathon, no books to buy.",
+  ],
+  values: [
+    { title: "Everything in the box", body: "Open it, read the briefing and play. Nothing to print, buy or build first." },
+    { title: "Tested at real tables", body: "Every Saga is played, rewritten and played again with real DMs and players before it ships." },
+    { title: "Built to last", body: "Thick card, cloth and real dice. A box you keep on the shelf, not one you throw away." },
+  ],
+  contact: "Questions about Sagas, the Kickstarter, playtesting or stocking us in your shop? Write to us. We read everything.",
+};
