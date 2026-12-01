@@ -138,8 +138,8 @@
 }
 
 
-/* Doodles: a faint tile of hand-drawn fantasy icons (d20, sword, shield,
-   potion, scroll, skull, compass, rune, dragon). The SVG is a mask, so the
+/* Doodles: a faint tile of Lucide line icons (dice, sword, shield, flask,
+   scroll, skull, compass, castle, crown). The SVG is a mask, so the
    colour follows --foreground in every style. Use on non-hero sections only. */
 .doodles {
   position: relative;
@@ -159,7 +159,7 @@
   mask-size: 360px 360px;
 }
 
-/* Nordic styles swap the fantasy doodles for carved runes and knots. */
+/* Nordic styles swap in a Norse-flavoured Lucide set (axe, longship, raven-like bird, pine...). */
 [data-style="fimbul"] .doodles::before,
 [data-style="longship"] .doodles::before,
 [data-style="codex"] .doodles::before,
