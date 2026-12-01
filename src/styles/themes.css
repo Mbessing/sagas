@@ -2,7 +2,8 @@
  * Sagas design tokens.
  * Colour names follow shadcn/ui, so any shadcn component picks them up as-is.
  * Each style is a complete set; switch with <html data-style="…">.
- * Vanguard Day (id vanguardgothic) is the default and also lives on :root.
+ * Vanguard Day (id vanguardgothic) is the default and also lives on :where(:root), which adds no
+ * specificity, so a later block can never override an earlier style.
  */
 
 /* Red Dragon: the classic box. Dragon red, burnished gold, black lacquer, carved capitals. */
@@ -52,7 +53,7 @@
 }
 
 /* Vanguard Day (default; id vanguardgothic): Bold and modern. White, black and crimson with tall condensed headlines, like a game box from today. */
-:root,
+:where(:root),
 [data-style="vanguardgothic"] {
   color-scheme: light;
   --background: #ffffff;
