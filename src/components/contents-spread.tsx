@@ -6,14 +6,14 @@ const hex = { clipPath: "polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 2
 
 /**
  * Everything in a one-shot box, fanned out on the table: character sheets,
- * battle map, GM manual, GM screen, soundtrack card, tokens and dice.
+ * battle map, DM manual, DM screen, soundtrack card, tokens and dice.
  * Drawn from the style tokens, so it follows the style switch. Replaced by
  * the "spread" photo once one exists.
  */
 export function ContentsSpread({ saga, className }: { saga: Product; className?: string }) {
   const sheets = [-42, -21, 0, 21, 42];
   return (
-    <div className={cn("relative aspect-square w-full select-none", className)} role="img" aria-label={`Everything in the ${saga.title} box, spread out: ${saga.cast.toLowerCase()} sheets, battle map, GM manual, GM screen, soundtrack card, tokens and dice`}>
+    <div className={cn("relative aspect-square w-full select-none", className)} role="img" aria-label={`Everything in the ${saga.title} box, spread out: ${saga.cast.toLowerCase()} sheets, battle map, DM manual, DM screen, soundtrack card, tokens and dice`}>
       {/* character sheets, fanned */}
       {sheets.map((deg, i) => (
         <div
@@ -43,12 +43,12 @@ export function ContentsSpread({ saga, className }: { saga: Product; className?:
         }}
       />
 
-      {/* GM screen */}
+      {/* DM screen */}
       <div className={cn("absolute right-[0%] top-[36%] flex h-[38%] w-[30%] rounded-[3px]", shadow)} style={{ transform: "rotate(9deg)", background: "var(--lid-band)" }}>
         {[0, 1, 2].map((k) => <div key={k} className="flex-1 border-r border-black/20 last:border-0" />)}
       </div>
 
-      {/* GM manual */}
+      {/* DM manual */}
       <div
         className={cn("absolute left-[32%] top-[34%] flex h-[50%] w-[36%] flex-col items-center justify-between rounded-[3px] py-[5%]", shadow)}
         style={{ background: "var(--lid-bg)", color: "var(--lid-text)", transform: "rotate(-2deg)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--lid-line) 40%, transparent)" }}
@@ -58,7 +58,7 @@ export function ContentsSpread({ saga, className }: { saga: Product; className?:
         <span className="w-full px-[6%] py-[3%] text-center" style={{ background: "var(--lid-band)", color: "var(--lid-band-text)" }}>
           <span className="display block truncate text-[clamp(9px,1.7vw,18px)] leading-tight">{saga.title}</span>
         </span>
-        <span className="label text-[clamp(5px,0.8vw,8px)] opacity-80">GM manual</span>
+        <span className="label text-[clamp(5px,0.8vw,8px)] opacity-80">DM manual</span>
       </div>
 
       {/* soundtrack card */}

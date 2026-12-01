@@ -10,7 +10,7 @@ import { useCurrency } from "./price";
 import { SignupForm } from "./signup-form";
 
 export function BuyBox({ product, initialEdition }: { product: Product; initialEdition?: string }) {
-  const start = product.editions.find((e) => e.id === initialEdition) ?? product.editions[0];
+  const start = product.editions.find((e) => e.id === initialEdition) ?? product.editions.find((e) => e.id === "core") ?? product.editions[0];
   const [edition, setEdition] = React.useState<Edition>(start);
   const boxRef = React.useRef<HTMLDivElement>(null);
   const { format: formatPrice } = useCurrency();
@@ -71,7 +71,7 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
         </div>
 
         <ul className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
-          <li className="flex gap-2"><Truck className="size-4 shrink-0" aria-hidden />Ships from EU, UK and US</li>
+          <li className="flex gap-2"><Truck className="size-4 shrink-0" aria-hidden />Ships to the EU, UK and US</li>
           <li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" aria-hidden />Not charged unless it funds</li>
           <li className="flex gap-2"><Package className="size-4 shrink-0" aria-hidden />Under 1 kg, letterbox-friendly mailer</li>
         </ul>

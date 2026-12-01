@@ -8,10 +8,13 @@ import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { TIERS } from "@/lib/tiers";
 import { useCssVars } from "./style-provider";
-import { Backpack, BookOpen, Coins, Crown, Dices, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { Backpack, BookOpen, Coins, Crown, Dices, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Users, type LucideIcon } from "lucide-react";
 
-/** One icon per part, same order as ROWS. */
-const ICONS: LucideIcon[] = [BookOpen, Users, Earth, Grid3x3, Coins, Music, Map, Dices, Backpack, Package, Sparkles];
+/** One icon per part, keyed by the row label so reordering ROWS never mismatches them. */
+const ICON_BY_ROW: Record<string, LucideIcon> = {
+  "DM's manual": BookOpen, Characters: Users, "World map": Earth, "Battle maps": Grid3x3, Tokens: Coins,
+  "DM screen": Map, Dice: Dices, "Dice bag": Backpack, Box: Package, Music,
+};
 
 /** The tier we point most people to. */
 const PICK = 1;
@@ -29,25 +32,27 @@ const LOOK = [
 ];
 
 
+// Rows with a quantity tag (1×, 25+, …) come first; the untagged soundtrack goes last.
+// Token counts are not final yet, hence "25+".
 const ROWS: [string, string, string, string][] = [
   ["DM's manual", "1× DM manual, PDF", "1× DM manual, softcover", "1× DM manual, hardcover"],
   ["Characters", "6× A5 character sheets, printable", "6× A5 character sheets, paper", "6× A5 character sheets, paper"],
   ["World map", "1× A2 world map, printable", "1× A2 world map, heavy paper", "1× A2 world map, cloth"],
   ["Battle maps", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, heavy paper"],
-  ["Tokens", "Tokens, printable", "Tokens, punch-out", "Tokens, punch-out + 6 metal heroes"],
-  ["Music", "Original composed soundtrack", "Original composed soundtrack", "Original composed soundtrack"],
+  ["Tokens", "25+ tokens, printable", "25+ tokens, punch-out card", "25+ tokens, glass with brass rim"],
   ["DM screen", "No DM screen", "1× 4-panel DM screen, sturdy card", "1× 4-panel DM screen, sturdy card"],
   ["Dice", "No dice", "1× themed 7-piece dice set, acrylic", "1× themed 7-piece dice set, resin"],
   ["Dice bag", "No dice bag", "1× dice bag, cotton", "1× dice bag, cotton"],
-  ["Box", "No box, download", "Printed cardboard box", "Book-style box, magnetic"],
-  ["Bonus", "No bonus", "No bonus", "3D-print files of the heroes"],
+  ["Box", "No box", "1× printed box, cardboard", "1× book-style box, magnetic"],
+  ["Music", "Original composed soundtrack", "Original composed soundtrack", "Original composed soundtrack"],
 ];
+const ICONS = ROWS.map(([label]) => ICON_BY_ROW[label]);
 
 /** A cell value; parts a tier lacks are dimmed and read as "not included". */
 function Value({ v }: { v: string }) {
   if (v.startsWith("No ")) return <span className="opacity-55">{v}</span>;
-  const m = v.match(/^(\d+)× (.*)$/);
-  if (m) return <span><span className="mr-1.5 font-light tabular-nums opacity-60">{m[1]}×</span>{m[2]}</span>;
+  const m = v.match(/^(\d+[×+]) (.*)$/);
+  if (m) return <span><span className="mr-1.5 font-light tabular-nums opacity-60">{m[1]}</span>{m[2]}</span>;
   return <span>{v}</span>;
 }
 

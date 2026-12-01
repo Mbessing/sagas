@@ -131,7 +131,7 @@ export default function DesignSystem() {
                 <li>A strip that belongs to a section (like the quick facts under the hero) takes that section&apos;s background.</li>
               </ul>
               <div className="doodles grid h-40 place-items-center overflow-hidden rounded-md border bg-muted/40">
-                <span className="label text-xs text-muted-foreground">.doodles: faint fantasy line icons, 3% of the text colour</span>
+                <span className="label text-xs text-muted-foreground">.doodles: faint Lucide line icons, 3% of the text colour</span>
               </div>
               <p className="text-sm text-muted-foreground">Add <code>.doodles</code> to the raised sections and the footer, so it alternates with the plain ones. Never on the hero or the red signup band.</p>
             </div>
@@ -186,7 +186,7 @@ export default function DesignSystem() {
                 <Input id="ds-disabled" placeholder="Not open yet" disabled />
               </div>
               <div className="flex flex-col gap-2 md:col-span-2">
-                <Label htmlFor="ds-note">Note for the GM</Label>
+                <Label htmlFor="ds-note">Note for the DM</Label>
                 <Textarea id="ds-note" placeholder="Birthday game for Laura, five players" />
               </div>
               <label className="flex items-center gap-3 md:col-span-2">
@@ -213,7 +213,7 @@ export default function DesignSystem() {
                   <CardTitle className="text-3xl">Day Zero box</CardTitle>
                   <Badge>Kickstarter</Badge>
                 </div>
-                <CardDescription>Everything for one complete night, for 3–6 players and one GM.</CardDescription>
+                <CardDescription>Everything for one complete night, for 3–6 players and one DM.</CardDescription>
                 <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
                   <p className="display text-3xl tabular-nums">DKK 599</p>
                   <Button size="sm">Reserve</Button>
@@ -265,7 +265,7 @@ export default function DesignSystem() {
                 <p className="label text-primary">Say it like this</p>
                 <ul className="flex list-disc flex-col gap-2 pl-5">
                   <li>&ldquo;Open it at seven, finish by midnight.&rdquo;</li>
-                  <li>&ldquo;Everyone takes a ready-made hero. No homework.&rdquo;</li>
+                  <li>&ldquo;Everyone takes a ready-made character. No homework.&rdquo;</li>
                   <li>Short sentences. Plain words. Talk to the person holding the box.</li>
                 </ul>
               </Card>
