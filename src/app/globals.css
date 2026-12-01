@@ -236,3 +236,9 @@
 :is([data-style="dragon"], [data-style="dragonlight"], [data-style="charter"]) [data-slot="button"] {
   letter-spacing: 0.05em;
 }
+
+/* Cinzel Decorative's own kerning interlocks double letters ("OO" in "Choose" overlaps on purpose).
+   Red Dragon styles turn kerning off for display type so every letter stands on its own. */
+:is([data-style="dragon"], [data-style="dragonlight"]) :is(.display, h1, h2, h3, .logo) {
+  font-kerning: none;
+}
