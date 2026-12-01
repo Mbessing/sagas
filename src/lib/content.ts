@@ -97,9 +97,9 @@ export const FAQ = [
   { q: "What is a Saga?", a: "A complete, ready-to-play one-shot adventure for 5E in one box. Built for one evening with 3–6 players and a DM." },
   { q: "What's in the box?", a: "A DM manual, DM screen, battle maps, tokens, character sheets, dice with bag, and an original soundtrack. Everything you need for the night." },
   { q: "Do I need the D&D books?", a: "No. You don't need any books. The DM should know the basics of 5E, and if not, the manual includes a quick-start guide. Players need no experience at all. Sagas is 5E-compatible and not affiliated with Wizards of the Coast." },
-  { q: "What's the difference between Digital, Core and Collector's?", a: "Same adventure. Digital gives you the files and soundtrack to print and play. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
-  { q: "When does the Kickstarter launch?", a: "In 2027. Sign up and you'll be the first to know." },
-  { q: "Is there an early-bird price?", a: "Yes. Backers who join in the first 48 hours get the lowest price." },
+  { q: "How do the tiers differ?", a: "Same adventure. Digital gives you the files and soundtrack to print and play. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
+  { q: "When is the launch?", a: "In 2027. Sign up and you'll be the first to know." },
+  { q: "Is there an early bird?", a: "Yes. Backers who join in the first 48 hours get the lowest price." },
   { q: "When will it ship?", a: "About 6 months after the campaign ends. We'll post updates the whole way." },
-  { q: "Where do you ship, and what does it cost?", a: "We ship across the EU, UK and US. Shipping is calculated after the campaign, based on your address." },
+  { q: "Where do you ship?", a: "We ship across the EU, UK and US. Shipping is calculated after the campaign, based on your address." },
 ] as const;
