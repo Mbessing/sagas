@@ -110,7 +110,7 @@ export default function Home() {
         </section>
 
         {/* How it works: title and the full-width explainer video only (Magnus, 1 Dec) */}
-        <section id="how-it-works" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px] bg-muted/40">
+        <section id="how-it-works" className="gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px]">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <AccentTitle title="How it works." />
             <ExplainerVideo />
@@ -118,7 +118,7 @@ export default function Home() {
         </section>
 
         {/* What's in the box: the hero's second button scrolls here */}
-        <section id="whats-in-the-box" className="gutter scroll-mt-[49px] lg:scroll-mt-[56px]">
+        <section id="whats-in-the-box" className="doodles gutter scroll-mt-[49px] lg:scroll-mt-[56px] bg-muted/40">
           <div className="shell flex flex-col gap-5 py-10 md:gap-6 md:py-10">
             <div className="flex flex-col gap-3">
               <AccentTitle title="What's in the box." />
@@ -129,7 +129,7 @@ export default function Home() {
         </section>
 
         {/* At the table: AI concept images, kept apart from the (sample) reviews */}
-        <section id="at-the-table" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px] bg-muted/40">
+        <section id="at-the-table" className="gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px]">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <div className="flex flex-col gap-3">
               <AccentTitle title="Developed with DMs." />
@@ -141,7 +141,7 @@ export default function Home() {
 
         {/* Reviews */}
         {TESTIMONIALS.length > 0 && (
-          <section id="reviews" className="gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px]">
+          <section id="reviews" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px] bg-muted/40">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <AccentTitle title="Playtest verdicts." />
@@ -161,7 +161,7 @@ export default function Home() {
         )}
 
         {/* FAQ */}
-        <section id="faq" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px] bg-muted/40">
+        <section id="faq" className="gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px]">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
             <AccentTitle title="Quick answers." />
             <FaqGrid />
