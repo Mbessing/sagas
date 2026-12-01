@@ -5,12 +5,10 @@ import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/buy-box";
 import { SlotImage } from "@/components/slot-image";
 import { Zoom } from "@/components/lightbox";
-import { AccentTitle, BoxContents, PlayStyle, SagaLid, SagaPoster } from "@/components/sections";
-import { Band, PairsWell, SagaCharacters, SagaFacts, SagaFaq, SagaFlatlay, SagaScenes, SagaStory } from "@/components/saga-page";
+import { AccentTitle, BoxContents, SagaLid, SagaPoster } from "@/components/sections";
+import { Band, MoreSagas, SagaFacts, SagaStory } from "@/components/saga-page";
 import { TierTable } from "@/components/tier-table";
-import { ExplainerVideo } from "@/components/explainer-video";
 import { SAGA_DETAILS } from "@/lib/saga-details";
-import { ChevronRight } from "lucide-react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
@@ -99,7 +97,6 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                 <p className="text-lg">{product.hook}</p>
               </div>
               <SagaFacts product={product} />
-              <PlayStyle ratings={product.ratings} className="surface max-w-sm p-4" />
               {live ? (
                 <BuyBox product={product} initialEdition={edition} />
               ) : (
@@ -113,35 +110,16 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </div>
 
         {details && <SagaStory product={product} details={details} />}
-        {details && <SagaScenes details={details} />}
-        {details && <SagaCharacters product={product} details={details} />}
 
-        {/* What's in the box: labelled flat-lay, then the tier table (buttons add this one-shot in the shop) */}
-        <Band id="whats-in-the-box" doodles={!details} raised={!details}>
-          <div className="flex flex-col gap-3">
-            <AccentTitle title="What's in the box." />
-            <p className="max-w-2xl text-muted-foreground">Everything for the night, made for {product.title}. Pick the edition that suits your table.</p>
-          </div>
-          <SagaFlatlay product={product} />
+        {/* What's in the box: the tier table (in the shop its buttons add this one-shot) */}
+        <Band id="whats-in-the-box" raised={!details}>
+          <AccentTitle title="What's in the box." />
           {live ? <TierTable saga={product.handle} /> : <BoxContents />}
         </Band>
 
-        <Band raised>
-          <AccentTitle title="How it works." />
-          <div className="mx-auto w-full max-w-4xl"><ExplainerVideo /></div>
-        </Band>
-
-        {details && (
-          <Band>
-            <AccentTitle title="Quick answers." />
-            <SagaFaq details={details} />
-            <Link href="/faq" className="label inline-flex items-center gap-1 text-sm text-primary hover:underline">All questions <ChevronRight className="size-4" aria-hidden /></Link>
-          </Band>
-        )}
-
-        <Band raised>
-          <AccentTitle title="Pairs well with." />
-          <PairsWell product={product} />
+        <Band raised={!!details}>
+          <AccentTitle title="More one-shots." />
+          <MoreSagas product={product} />
         </Band>
       </main>
       <SiteFooter />

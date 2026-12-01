@@ -255,5 +255,3 @@
    header (header + 24px + title + gap + bottom air). Phones and tall screens keep full width. */
 :root { --video-chrome: 14rem; }
 
-/* One-shot page "Pairs well with": a fourth card (the bundle) only in the shop stage. */
-@media (min-width: 64rem) { [data-stage="shop"] .pairs-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

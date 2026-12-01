@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, Package, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { Package, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
 import { useCart } from "./cart";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -72,12 +72,6 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
             );
           })}
         </fieldset>
-
-        <ul className="flex flex-col gap-1.5 text-[0.95rem]">
-          {edition.includes.map((i) => (
-            <li key={i} className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" aria-hidden />{i}</li>
-          ))}
-        </ul>
 
         <div className="surface flex flex-col gap-3 p-4">
           <Staged
