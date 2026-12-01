@@ -218,7 +218,7 @@ export function SagaGrid() {
 export function UspRow() {
   const items = [
     { icon: MapPin, title: "Designed in Denmark", body: "Written and playtested in Copenhagen." },
-    { icon: Layers, title: "Ten parts, zero gaps", body: "Manual, screen, maps, tokens, heroes, dice and more." },
+    { icon: Layers, title: "Ten parts, zero gaps", body: "Manual, screen, maps, tokens, characters, dice and more." },
     { icon: Package, title: "Three tiers", body: "Digital, Core or Collector's. Same adventure in each." },
   ];
   return (

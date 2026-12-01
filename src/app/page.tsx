@@ -34,7 +34,8 @@ export default function Home() {
               style={{ background: "linear-gradient(to bottom, transparent 70%, var(--background)), radial-gradient(circle at 76% 48%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 52%), radial-gradient(circle at 10% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%)" }}
             />
           )}
-          <div className="shell grid items-center gap-5 pt-7 pb-12 md:grid-cols-2 md:gap-10 md:pt-10 md:pb-10">
+          {/* From tablet up the hero fills the first screen (minus announcement bar and header), so the next section starts below the fold. */}
+          <div className="shell grid items-center gap-5 pt-7 pb-12 md:min-h-[calc(100svh-6.5rem)] md:grid-cols-2 md:gap-10 md:py-10">
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
               <h1 className="display order-2 text-[2.6rem] leading-[1.05] sm:text-6xl xl:text-7xl">
@@ -43,7 +44,7 @@ export default function Home() {
                   <span key={i}>{i > 0 && <span className="align-[0.05em] font-sans text-[0.8em] font-semibold">&amp;</span>}{part}</span>
                 ))}
               </h1>
-              <p className="order-4 max-w-md text-lg text-muted-foreground">5E-compatible one-shots in a box.<span className="hidden sm:inline"> DM manual, maps, tokens, dice, character sheets and an original soundtrack.</span> Everything you need, nothing left to print.</p>
+              <p className="order-4 max-w-md text-lg text-muted-foreground">5E-compatible one-shots in a box. Everything you need, nothing left to print.</p>
               <div className="order-5 grid gap-2 sm:w-fit sm:gap-3 xl:grid-flow-col xl:auto-cols-fr">
                 <Button asChild size="lg" className="w-full">
                   <a href={notifyHref}>{SITE.notifyCta}</a>
@@ -65,7 +66,7 @@ export default function Home() {
         {/* Section rhythm (see /design-system#sections): hero is the only gradient,
             then base and raised alternate with no rules between them; only the signup band uses the accent. */}
         <div className="gutter">
-          <div className="shell pt-8 md:pt-0"><UspRow /></div>
+          <div className="shell pt-8 md:pt-16"><UspRow /></div>
         </div>
 
         {/* The one-shots */}
