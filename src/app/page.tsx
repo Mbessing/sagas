@@ -47,8 +47,8 @@ export default function Home() {
                 </h1>
               </div>
               <p className="order-4 max-w-md text-lg text-muted-foreground md:max-w-lg">
-                <span className="md:hidden">5E-compatible one-shots in a box. Everything you need, nothing left to print.</span>
-                <span className="hidden md:inline">5E-compatible one-shots in a box. DM manual, maps, tokens, dice, character sheets and an original soundtrack. Everything you need, nothing left to print.</span>
+                <span className="md:hidden">5E-compatible one-shots in a box. Unbox the full experience, or start tonight with the digital edition.</span>
+                <span className="hidden md:inline">5E-compatible one-shots in a box. DM manual, maps, tokens, dice, character sheets and an original soundtrack. Unbox the full experience, or start tonight with the digital edition.</span>
               </p>
               <div className="order-5 grid gap-2 sm:w-fit sm:gap-3 xl:grid-flow-col xl:auto-cols-fr">
                 <Button asChild size="lg" className="w-full">
