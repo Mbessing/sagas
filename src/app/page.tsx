@@ -10,7 +10,6 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Price } from "@/components/price";
 import { SIGNUP_PERKS, TESTIMONIALS } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
 import { PROOF, SITE, notifyHref } from "@/lib/site";
@@ -58,8 +57,7 @@ export default function Home() {
                   <a href="#whats-in-the-box">See what&apos;s in the box</a>
                 </Button>
               </div>
-              <p className="label order-6 text-xs text-muted-foreground">Launching on Kickstarter from <Price dkk={449} className="text-foreground" /></p>
-              <div className="order-7 pt-2 @container"><HeroPoints /></div>
+              <div className="order-7 @container max-md:pt-2"><HeroPoints /></div>
               <div className="order-8 empty:hidden"><HeroProof /></div>
             </div>
             <div className="order-3 mx-auto w-full max-w-[620px] md:order-none">
