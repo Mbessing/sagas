@@ -7,7 +7,7 @@ import { SITE } from "@/lib/site";
 import { DEFAULT_STYLE, styleBootScript } from "@/lib/styles";
 
 const FONTS =
-  "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;600&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Crimson+Pro:wght@400;600&family=Pirata+One&family=IBM+Plex+Mono:wght@400;600&family=Fraunces:opsz,wght,SOFT@9..144,700..900,100&family=Karla:wght@400;600&family=DM+Serif+Display&family=Manrope:wght@400;600;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;600&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Crimson+Pro:wght@400;600&display=swap";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),

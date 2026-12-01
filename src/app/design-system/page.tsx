@@ -78,7 +78,7 @@ export default function DesignSystem() {
             </nav>
           </header>
 
-          <Block id="styles" title="Styles" intro="Eleven complete looks built on one set of token names. Raw Saga is the default.">
+          <Block id="styles" title="Styles" intro="Four complete looks built on one set of token names. Vanguard Day is the default.">
             <StyleCards />
           </Block>
 
@@ -100,7 +100,7 @@ export default function DesignSystem() {
             </div>
           </Block>
 
-          <Block id="shape" title="Shape" intro="Corner radius, borders and shadow come from the style, so a card is sharp in Raw Saga and rounded in Elven Grove.">
+          <Block id="shape" title="Shape" intro="Corner radius, borders and shadow come from the style, so a card is sharp in Vanguard and softer in Red Dragon.">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <div className="flex flex-col gap-2"><div className="h-20 rounded-sm border-2 border-foreground" /><p className="label">radius-sm</p></div>
               <div className="flex flex-col gap-2"><div className="h-20 rounded-lg border-2 border-foreground" /><p className="label">radius</p></div>

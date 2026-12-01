@@ -1,4 +1,4 @@
-export type StyleId = "vanguardgothic" | "dragon" | "dragonlight" | "raw" | "vanguardnight" | "boneblood" | "charter" | "hearth" | "fjord";
+export type StyleId = "vanguardgothic" | "vanguardnight" | "dragon" | "dragonlight";
 
 export type SagaStyle = {
   id: StyleId;
@@ -40,41 +40,6 @@ export const STYLES: SagaStyle[] = [
     name: "Red Dragon Light",
     summary: "Red Dragon on a light page. The same carved capitals, dragon red and gold, on warm parchment.",
     fonts: { display: "Cinzel Decorative", body: "Crimson Pro", label: "Cinzel" },
-  },
-  {
-    id: "raw",
-    swatch: ["#0e0d0c", "#b3261e", "#e6dfd1"],
-    name: "Raw Saga",
-    summary: "Old Norse sagas as they really were: cold, bloody and bold. Blackletter, bone white and one blood red.",
-    fonts: { display: "Pirata One", body: "IBM Plex Mono", label: "IBM Plex Mono" },
-  },
-  {
-    id: "boneblood",
-    swatch: ["#0e0d0c", "#b3261e", "#e6dfd1"],
-    name: "Bone & Blood",
-    summary: "Raw Saga's bone white and blood red in Vanguard's clean condensed type. Blackletter only in the wordmark.",
-    fonts: { display: "Barlow Condensed", body: "Inter", label: "IBM Plex Mono" },
-  },
-  {
-    id: "charter",
-    swatch: ["#faf6ee", "#a3141f", "#b0832a"],
-    name: "Royal Charter",
-    summary: "Red Dragon's carved capitals and gold on a light ivory page. Premium and calm, like a collector's edition.",
-    fonts: { display: "Cinzel", body: "Crimson Pro", label: "Cinzel" },
-  },
-  {
-    id: "hearth",
-    swatch: ["#1b1411", "#e2632a", "#e9b04b"],
-    name: "Hearth",
-    summary: "Game night by the fire. Dark walnut, ember orange and candle gold, with a soft round serif. Warmer and friendlier.",
-    fonts: { display: "Fraunces", body: "Karla", label: "Karla" },
-  },
-  {
-    id: "fjord",
-    swatch: ["#f2f0ea", "#1f4d3b", "#b08a3e"],
-    name: "Fjord",
-    summary: "Modern Scandinavian. Fog white, pine green and brass, with an elegant serif. Quiet, Danish and grown-up.",
-    fonts: { display: "DM Serif Display", body: "Manrope", label: "Barlow Condensed" },
   },
 ];
 

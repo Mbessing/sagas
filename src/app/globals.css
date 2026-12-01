@@ -159,17 +159,9 @@
   mask-size: 360px 360px;
 }
 
-/* Fjord uses the Norse-flavoured Lucide set (axe, longship, raven-like bird, pine...). */
-[data-style="fjord"] .doodles::before {
-  -webkit-mask-image: url("/textures/runes.svg");
-  mask-image: url("/textures/runes.svg");
-}
-
 /* Light styles: the faint doodles nearly vanish on pale paper, so they get a touch more ink. */
 [data-style="vanguardgothic"] .doodles::before,
-[data-style="charter"] .doodles::before,
-[data-style="dragonlight"] .doodles::before,
-[data-style="fjord"] .doodles::before {
+[data-style="dragonlight"] .doodles::before {
   opacity: 0.045;
 }
 
@@ -183,12 +175,7 @@
 @media (min-width: 80rem) { .hero-title { --hero-max: 4.5rem; } }
 [data-style="vanguardgothic"] { --hero-em: 5.95; }
 [data-style="dragon"], [data-style="dragonlight"] { --hero-em: 8.83; }
-[data-style="raw"] { --hero-em: 5.26; }
 [data-style="vanguardnight"] { --hero-em: 5.95; }
-[data-style="boneblood"] { --hero-em: 5.95; }
-[data-style="charter"] { --hero-em: 8.16; }
-[data-style="hearth"] { --hero-em: 6.21; }
-[data-style="fjord"] { --hero-em: 6.35; }
 
 /* Hero points stay on one line on laptops; wide label faces shrink a little to fit.
  --points-em is the row's width in ems for each style (measured, +5%). */
@@ -197,12 +184,7 @@
 }
 [data-style="vanguardgothic"] { --points-em: 35.2; }
 [data-style="dragon"], [data-style="dragonlight"] { --points-em: 46.5; }
-[data-style="raw"] { --points-em: 42.5; }
 [data-style="vanguardnight"] { --points-em: 35.2; }
-[data-style="boneblood"] { --points-em: 41.7; }
-[data-style="charter"] { --points-em: 46.5; }
-[data-style="hearth"] { --points-em: 42.8; }
-[data-style="fjord"] { --points-em: 36.9; }
 
 /* Section titles on phones: wide display faces shrink a little (same --hero-em measure as the hero)
    so a title like "Choose your adventure." breaks into two even lines instead of three ragged ones. */
@@ -233,7 +215,7 @@
 
 /* Wide carved capitals (Cinzel): buttons get tighter tracking so long labels like
    "Notify me on Kickstarter" keep real side padding when two buttons sit side by side. */
-:is([data-style="dragon"], [data-style="dragonlight"], [data-style="charter"]) [data-slot="button"] {
+:is([data-style="dragon"], [data-style="dragonlight"]) [data-slot="button"] {
   letter-spacing: 0.05em;
 }
 
