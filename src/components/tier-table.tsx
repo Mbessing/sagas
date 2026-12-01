@@ -28,7 +28,7 @@ const PICK = 1;
  * Bookmarks: see useRibbons (the class here is only the first-paint default).
  */
 const LOOK = [
-  { head: "bg-[color-mix(in_oklab,var(--foreground)_6%,var(--card))] text-foreground", ribbon: "bg-foreground text-background", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
+  { head: "bg-[color-mix(in_oklab,var(--foreground)_6%,var(--card))] text-foreground", ribbon: "bg-foreground text-background", cell: "bg-foreground/[0.03]", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
   { head: "bg-primary text-primary-foreground", ribbon: "bg-primary-foreground text-primary", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground" },
   { head: "bg-accent text-accent-foreground", ribbon: "bg-accent-foreground text-accent", cell: "bg-accent/[0.08]", btn: "border-accent bg-accent text-accent-foreground" },
 ];
@@ -182,7 +182,7 @@ function useRibbons(): Ribbon[] {
   const v = useCssVars(TOKENS);
   return React.useMemo(() => {
     if (!TOKENS.every((t) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v[t] ?? ""))) return [];
-    const page = mix(v.background, v.muted, 0.4); // the section's bg-muted/40
+    const page = v.background; // the section is plain (colours alternate; this one is unraised)
     const sep = (c: string, card: string) => Math.min(contrast(c, card), contrast(c, page));
     const best = (list: string[], card: string) => list.reduce((a, b) => (sep(b, card) > sep(a, card) ? b : a));
     const pairs: [string, string][] = [[mix(v.card, v.foreground, 0.06), v.foreground], [v.primary, v["primary-foreground"]], [v.accent, v["accent-foreground"]]];
