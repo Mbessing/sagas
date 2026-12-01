@@ -1,3 +1,4 @@
+import { HashLinkFix } from "@/components/hash-link-fix";
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { Barlow_Condensed, Cinzel, Cinzel_Decorative, Crimson_Pro, Inter } from "next/font/google";
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         {children}
         <StyleSwitcher />
+        <HashLinkFix />
         <Analytics />
       </body>
     </html>
