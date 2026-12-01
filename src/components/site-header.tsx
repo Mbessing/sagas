@@ -87,7 +87,7 @@ export function SiteHeader() {
               <Staged
                 pre={<Button asChild size="sm" className="md:h-10 md:px-4"><Link href="/#signup">{PRE.ctaShort}</Link></Button>}
                 ks={<Button asChild size="sm" className="md:h-10 md:px-4"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.ctaShort}</a></Button>}
-                shop={<><CartButton /><Button asChild size="sm" className="md:h-10 md:px-4"><Link href="/#whats-in-the-box">{SHOP.ctaShort}</Link></Button></>}
+                shop={<CartButton />}
               />
               <MobileMenu sagas={<SagasList />} />
             </div>

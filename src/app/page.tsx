@@ -109,19 +109,8 @@ export default function Home() {
           </div>
         </section>
 
-        {/* What's in the box: the hero's second button scrolls here */}
-        <section id="whats-in-the-box" className="doodles gutter scroll-mt-[49px] lg:scroll-mt-[56px] bg-muted/40">
-          <div className="shell flex flex-col gap-5 py-10 md:gap-6 md:py-10">
-            <div className="flex flex-col gap-3">
-              <AccentTitle title="What's in the box." />
-              <p className="max-w-3xl text-muted-foreground">One adventure, three ways to play. Every box includes the digital files.</p>
-            </div>
-            <TierTable />
-          </div>
-        </section>
-
         {/* How it works: explainer video slot beside the three steps */}
-        <section id="how-it-works" className="gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px]">
+        <section id="how-it-works" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px] bg-muted/40">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <div className="flex flex-col gap-3">
               <AccentTitle title="How it works." />
@@ -138,6 +127,17 @@ export default function Home() {
                 ))}
               </ol>
             </div>
+          </div>
+        </section>
+
+        {/* What's in the box: the hero's second button scrolls here */}
+        <section id="whats-in-the-box" className="gutter scroll-mt-[49px] lg:scroll-mt-[56px]">
+          <div className="shell flex flex-col gap-5 py-10 md:gap-6 md:py-10">
+            <div className="flex flex-col gap-3">
+              <AccentTitle title="What's in the box." />
+              <p className="max-w-3xl text-muted-foreground">One adventure, three ways to play. Every box includes the digital files.</p>
+            </div>
+            <TierTable />
           </div>
         </section>
 

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { KS, KS_TARGET } from "@/lib/site";
 import { Staged } from "@/components/staged";
-import { useCart } from "@/components/cart";
 import { Button } from "./ui/button";
 import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
@@ -134,13 +133,12 @@ function TierCard({ i, className, ribbon }: { i: number; className?: string; rib
 
 function TierButton({ i }: { i: number }) {
   const t = TIERS[i];
-  const { add } = useCart();
   const cls = cn("h-11 w-full border-2", LOOK[i].btn);
   return (
     <Staged
       pre={<Button asChild className={cls}><Link href="/#signup" onClick={() => setTierPick(t.id)}>Get the early bird</Link></Button>}
       ks={<Button asChild className={cls}><a href={KS.kickstarterUrl!} {...KS_TARGET} onClick={() => setTierPick(t.id)}>{`Back ${t.name}`}</a></Button>}
-      shop={<Button className={cls} onClick={() => add("day-zero", t.id)}>Add to basket</Button>}
+      shop={<Button asChild className={cls}><Link href="/#one-shots">Choose a one-shot</Link></Button>}
     />
   );
 }
