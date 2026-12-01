@@ -1,7 +1,7 @@
 import { Check, Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
-import { AccentTitle, FaqGrid, PosterFan, SagaGrid, TablePhotos, Testimonials, HeroPoints } from "@/components/sections";
+import { AccentTitle, FaqGrid, PosterFan, SagaGrid, PlaytestPoints, TablePhotos, Testimonials, HeroPoints } from "@/components/sections";
 import { Zoom } from "@/components/lightbox";
 import { TierTable } from "@/components/tier-table";
 import { SignupForm } from "@/components/signup-form";
@@ -105,7 +105,8 @@ export default function Home() {
         {/* At the table: AI concept images, kept apart from the (sample) reviews */}
         <section id="at-the-table" className="gutter scroll-mt-[41px] md:scroll-mt-[25px]">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
-            <AccentTitle title="Made for real tables." />
+            <AccentTitle title="Playtested at real tables." />
+            <PlaytestPoints />
             <TablePhotos />
           </div>
         </section>
@@ -115,7 +116,7 @@ export default function Home() {
           <section id="reviews" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[9px] bg-muted/40">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
-                <AccentTitle title="What players say." />
+                <AccentTitle title="What playtesters say." />
                 {PROOF.rating && (
                   <div className="flex items-center gap-3">
                     <span className="display text-5xl tabular-nums">{PROOF.rating.score.toLocaleString("en-GB", { maximumFractionDigits: 1 })}</span>

@@ -73,13 +73,21 @@ export const OUTFITTER = [
 /**
  * Quotes for the reviews row.
  * SAMPLE DATA for the showcase (see PROOF.sample in site.ts). Swap for real
- * playtest quotes, with permission, before launch.
+ * playtest quotes, with permission, before launch. Attributions stay anonymous: never real names.
  */
-export const TESTIMONIALS: { quote: string; name: string; context: string }[] = [
-  { quote: "First time GM-ing and nobody noticed. The manual told me exactly what to say and when, and the screen had every rule I needed. We played until two.", name: "Jonas", context: "Day Zero, 4 players" },
-  { quote: "We missed the helicopter by one round. One round! The map, the tokens, the soundtrack on the speaker. We're still talking about it a week later.", name: "Sofie", context: "Day Zero, 5 players" },
-  { quote: "The box alone got a gasp. Then the maps came out, then the survivor sheets, and suddenly six grown adults were arguing about who got to be the nurse.", name: "Mads", context: "Day Zero, 6 players" },
+export const TESTIMONIALS: { quote: string; who: string; context: string }[] = [
+  { quote: "First time GM-ing and nobody noticed. The manual told me exactly what to say and when, and the screen had every rule I needed. We played until two.", who: "Playtester, first-time GM", context: "Day Zero · 4 players" },
+  { quote: "We missed the helicopter by one round. One round! The map, the tokens, the soundtrack on the speaker. We're still talking about it a week later.", who: "Playtester, Copenhagen", context: "Day Zero · 5 players" },
+  { quote: "The box alone got a gasp. Then the maps came out, then the survivor sheets, and suddenly six grown adults were arguing about who got to be the nurse.", who: "Playtester, Aarhus", context: "Day Zero · 6 players" },
 ];
+
+/** "Playtested at real tables": how each Saga is tested before it ships. One line each, no invented numbers. */
+export const PLAYTEST_POINTS = [
+  { icon: "users", text: "Played by real groups first" },
+  { icon: "graduation", text: "Run by first-time DMs" },
+  { icon: "clock", text: "Fits one evening" },
+  { icon: "pencil", text: "Reworked after every test" },
+] as const;
 
 export const FAQ = [
   { q: "Do I need any other books?", a: "No. Everything is in the box. It runs on 5th edition rules." },

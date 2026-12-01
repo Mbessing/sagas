@@ -4,9 +4,9 @@ import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { BOX_CONTENTS, FAQ, IN_THE_BOX, TESTIMONIALS } from "@/lib/content";
+import { BOX_CONTENTS, FAQ, IN_THE_BOX, PLAYTEST_POINTS, TESTIMONIALS } from "@/lib/content";
 import { SAGA_I, SAGAS, type Product } from "@/lib/products";
-import { ChevronDown, ChevronRight, Clock, MapPin, Package } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, GraduationCap, MapPin, Package, PencilLine, Quote, Users } from "lucide-react";
 import { BoxLid } from "./box-lid";
 import { SlotImage } from "./slot-image";
 import { Zoom } from "./lightbox";
@@ -93,12 +93,12 @@ export function Testimonials() {
   return (
     <ul className="grid gap-4 md:grid-cols-3 md:gap-5">
       {TESTIMONIALS.map((t) => (
-        <li key={t.name} className="flex flex-col gap-5 rounded-lg border bg-card p-6 md:p-7">
+        <li key={t.quote} className="flex flex-col gap-5 rounded-lg border bg-card p-6 md:p-7">
           <p className="text-[1.05rem] leading-relaxed">{t.quote}</p>
           <div className="mt-auto flex items-center gap-3">
-            <span className="display grid size-11 shrink-0 place-items-center rounded-full bg-primary text-xl text-primary-foreground" aria-hidden>{t.name[0]}</span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden><Quote className="size-5" /></span>
             <div className="flex flex-col">
-              <span className="label text-sm">{t.name}</span>
+              <span className="label text-sm">{t.who}</span>
               <span className="label text-xs text-muted-foreground">{t.context}</span>
             </div>
           </div>
@@ -246,6 +246,25 @@ const TABLE_LAYOUT = [
   { slot: "tablePhoto3", cell: "", fill: false, img: "", sizes: "(min-width: 1024px) 25vw, 50vw" },
   { slot: "tablePhoto4", cell: "", fill: false, img: "", sizes: "(min-width: 1024px) 25vw, 50vw" },
 ] as const;
+
+const PLAYTEST_ICONS = { users: Users, graduation: GraduationCap, clock: Clock, pencil: PencilLine } as const;
+
+/** Playtest promises: one line each, icon first. Two columns on tablet, four on wide screens. */
+export function PlaytestPoints() {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 xl:flex xl:justify-between xl:gap-6">
+      {PLAYTEST_POINTS.map((p) => {
+        const Icon = PLAYTEST_ICONS[p.icon];
+        return (
+          <li key={p.text} className="flex items-center gap-3 whitespace-nowrap text-muted-foreground">
+            <Icon className="size-5 shrink-0 text-primary" strokeWidth={1.5} aria-hidden />
+            {p.text}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function TablePhotos() {
   const slots = TABLE_LAYOUT.map((t) => t.slot);
