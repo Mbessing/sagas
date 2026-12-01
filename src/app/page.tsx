@@ -1,4 +1,4 @@
-import { Check, Mouse, Star } from "lucide-react";
+import { Check, Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
 import { AccentTitle, FaqGrid, PosterFan, SagaGrid, TablePhotos, Testimonials, HeroPoints } from "@/components/sections";
@@ -66,9 +66,15 @@ export default function Home() {
               <HeroMedia fallback={<Zoom slots={["spread"]} clip={false}><SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} /></Zoom>} />
             </div>
           </div>
-          {/* Scroll hint, centred at the bottom of the full-screen hero (tablet and up). */}
-          <a href="#one-shots" aria-label="Scroll to the one-shots" className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 text-muted-foreground hover:text-foreground md:block">
-            <Mouse className="size-7" strokeWidth={1.5} aria-hidden />
+          {/* Scroll cue, same as countdown-escaperooms.dk: a small "Scroll" label over a thin
+              line with a segment gliding down it. Track = --border, segment = --primary, so it
+              follows each style. Tablet and up only; click jumps to the one-shots. The animation
+              stops under reduced motion. */}
+          <a href="#one-shots" aria-label="Scroll to the one-shots" className="absolute bottom-7 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2.5 text-muted-foreground md:flex">
+            <span className="label text-[10px] uppercase tracking-[0.35em]">Scroll</span>
+            <span className="relative block h-9 w-px overflow-hidden bg-border">
+              <span className="animate-scroll-cue absolute inset-x-0 top-0 block h-1/3 bg-primary motion-reduce:hidden" />
+            </span>
           </a>
         </section>
 
