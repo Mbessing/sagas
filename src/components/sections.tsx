@@ -19,7 +19,7 @@ export function AccentTitle({ title, className, stroke = "var(--primary)" }: { t
   const head = i === -1 ? "" : title.slice(0, i + 1);
   const last = i === -1 ? title : title.slice(i + 1);
   return (
-    <h2 className={cn("display text-5xl sm:text-6xl", className)}>
+    <h2 className={cn("display accent-title text-5xl sm:text-6xl", className)}>
       {head}
       <span className="text-transparent" style={{ WebkitTextStroke: `1.5px ${stroke}` }}>{last}</span>
     </h2>

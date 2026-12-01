@@ -84,6 +84,8 @@
     letter-spacing: var(--display-tracking);
     font-weight: var(--display-weight);
     line-height: var(--display-leading);
+    /* Titles that wrap get lines of similar length (no "WHAT / PLAYTESTERS SAY."). */
+    text-wrap: balance;
   }
   /* The "Sagas" wordmark: the display face unless a style gives the logo its own. */
   .logo {
@@ -252,3 +254,9 @@
 [data-style="longship"] { --points-em: 40.1; }
 [data-style="codex"] { --points-em: 36.8; }
 [data-style="jarl"] { --points-em: 56.7; }
+
+/* Section titles on phones: wide display faces shrink a little (same --hero-em measure as the hero)
+   so a title like "Choose your adventure." breaks into two even lines instead of three ragged ones. */
+@media (max-width: 39.99rem) {
+  .accent-title { font-size: min(3rem, calc((100vw - 2rem) / (0.95 * var(--hero-em, 9)))); }
+}
