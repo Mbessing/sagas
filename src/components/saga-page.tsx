@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Clock, GraduationCap, Users, UserRound, type LucideIcon } from "lucide-react";
+import { ChevronRight, Clock, Dices, Users, type LucideIcon } from "lucide-react";
 import { AccentTitle, SagaPoster } from "./sections";
 import { Button } from "./ui/button";
 import { Zoom } from "./lightbox";
@@ -9,15 +9,14 @@ import { cn } from "@/lib/utils";
 
 /* ---------- Hero facts: one slim row of icon + label ---------- */
 
-export function SagaFacts({ product }: { product: Product }) {
+export function SagaFacts() {
   const facts: [LucideIcon, string][] = [
     [Users, "3–6 players + DM"],
     [Clock, "4–5 hours"],
-    [UserRound, `6 ready-made ${product.cast.toLowerCase()}s`],
-    [GraduationCap, "First-time DM friendly"],
+    [Dices, "5E compatible"],
   ];
   return (
-    <ul className="label grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:gap-x-5">
+    <ul className="label flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
       {facts.map(([Icon, label]) => (
         <li key={label} className="flex min-w-0 items-center gap-2 leading-snug sm:whitespace-nowrap">
           <Icon className="size-4 shrink-0 text-primary" aria-hidden />
