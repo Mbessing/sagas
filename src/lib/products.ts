@@ -130,8 +130,8 @@ export const SAGA_III: Product = {
   lid: "roots",
   slot: "lidNineDaysDead",
   poster: "posterNineDaysDead",
-  cast: "Hero",
-  editions: EDITIONS("Hero"),
+  cast: "Character",
+  editions: EDITIONS("Character"),
   specs: SPECS("The underworld"),
 };
 

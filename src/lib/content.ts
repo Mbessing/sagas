@@ -1,17 +1,17 @@
 export const BOX_CONTENTS = [
   { name: "GM manual", detail: "Scene-by-scene guide with read-aloud text, so a first-time GM runs it with confidence." },
   { name: "Battle maps", detail: "Large fold-out maps for each key location, printed both sides." },
-  { name: "Tokens", detail: "Punch-out heroes, monsters and markers. No minis needed." },
-  { name: "Hero sheets", detail: "A ready-to-play 5e character for every player, each with a sealed secret." },
+  { name: "Tokens", detail: "Punch-out characters, monsters and markers. No minis needed." },
+  { name: "Character sheets", detail: "A ready-to-play 5e character for every player, each with a sealed secret." },
   { name: "Dice set", detail: "One shared seven-dice set in the one-shot's colour." },
   { name: "GM screen", detail: "The lid insert stands up as a screen with every rule you need." },
   { name: "Soundtrack card", detail: "Scan the QR code for a playlist that follows the story." },
 ] as const;
 
 export const PLAY_STEPS = [
-  { title: "Break the seal", detail: "Maps, props, heroes and sealed secrets. All of it, ready." },
+  { title: "Break the seal", detail: "Maps, props, characters and sealed secrets. All of it, ready." },
   { title: "Read the brief", detail: "The GM manual walks every scene. About an hour and you own the story." },
-  { title: "Run the table", detail: "Hand out heroes, start the soundtrack, roll." },
+  { title: "Run the table", detail: "Hand out characters, start the soundtrack, roll." },
 ] as const;
 
 /** What joining the list gets you (signup band). */
@@ -26,7 +26,7 @@ export const IN_THE_BOX = [
   { name: "GM manual", detail: "Every scene, secret and twist. About an hour to read.", x: 27, y: 33 },
   { name: "GM screen", detail: "Rules on your side, the burning city on theirs.", x: 84, y: 17 },
   { name: "Battle map", detail: "The streets of Copenhagen on a 1-inch grid.", x: 7, y: 50 },
-  { name: "Survivor sheets", detail: "Six ready heroes, from the nurse to the bouncer.", x: 22, y: 64 },
+  { name: "Survivor sheets", detail: "Six ready characters, from the nurse to the bouncer.", x: 22, y: 64 },
   { name: "Tokens", detail: "Thick tokens for survivors and the dead, in a fitted tray.", x: 74, y: 38 },
   { name: "Dice and bag", detail: "A seven-dice set in Day Zero green, with its own bag.", x: 87, y: 86 },
   { name: "The box", detail: "Square, two-piece, made to live on the shelf after.", x: 57, y: 5 },
@@ -34,8 +34,8 @@ export const IN_THE_BOX = [
 
 export const PAINS = [
   { before: "Hours of prep before anyone rolls a die.", after: "Fifteen minutes of reading. The manual tells you what to say, scene by scene." },
-  { before: "Three rulebooks and a stack of printouts.", after: "One box. Maps, heroes, tokens, dice and a GM screen, all in it." },
-  { before: "Half the table has never played.", after: "Ready-made heroes with one page each. New players are rolling in minutes." },
+  { before: "Three rulebooks and a stack of printouts.", after: "One box. Maps, characters, tokens, dice and a GM screen, all in it." },
+  { before: "Half the table has never played.", after: "Ready-made characters with one page each. New players are rolling in minutes." },
 ] as const;
 
 /** Draft copy for Magnus to edit. */
@@ -49,8 +49,8 @@ export const FOUNDER = {
 };
 
 export const GIFT_REASONS = [
-  { title: "Nothing missing", body: "Maps, heroes, props and dice are all inside. No books to buy." },
-  { title: "Fits any group", body: "Ready-made heroes mean first-timers and veterans can sit at the same table." },
+  { title: "Nothing missing", body: "Maps, characters, props and dice are all inside. No books to buy." },
+  { title: "Fits any group", body: "Ready-made characters mean first-timers and veterans can sit at the same table." },
   { title: "A whole evening, not an object", body: "Four to five hours of story with friends. The kind of gift people talk about afterwards." },
 ] as const;
 
@@ -67,7 +67,7 @@ export const OUTFITTER = [
   { slot: "dicePack", name: "Party dice pack", price: 249, body: "Five extra dice sets, so nobody has to share." },
   { slot: "mapPack", name: "Map & token pack", price: 249, body: "Extra maps and tokens in the one-shot's art." },
   { slot: "diceTray", name: "Fold-flat dice tray", price: 199, body: "Keeps rolls on the table, packs flat in the box." },
-  { slot: "hostRefill", name: "Host refill", price: 129, body: "Fresh hero sheets and handouts to run it again." },
+  { slot: "hostRefill", name: "Host refill", price: 129, body: "Fresh character sheets and handouts to run it again." },
 ] as const;
 
 /**

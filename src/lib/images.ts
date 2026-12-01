@@ -26,7 +26,7 @@ export const IMAGES = {
   // AI PLACEHOLDER (Magnus's generated poster). Replace with final key art.
   posterMjolnir: { ...slot("poster-stealing-mjolnir.jpg", 1122, 1402, "Stealing Mjölnir poster: Thor's hammer in a pale blue sun over a snowy Norse longhouse"), src: "/images/poster-stealing-mjolnir.jpg" },
   // AI PLACEHOLDER (Magnus's generated poster). Replace with final key art.
-  posterNineDaysDead: { ...slot("poster-nine-days-dead.jpg", 1122, 1402, "Nine Days Dead poster: a horned, burning skull in an orange sun over heroes climbing out of a lava-filled underworld"), src: "/images/poster-nine-days-dead.jpg" },
+  posterNineDaysDead: { ...slot("poster-nine-days-dead.jpg", 1122, 1402, "Nine Days Dead poster: a horned, burning skull in an orange sun over figures climbing out of a lava-filled underworld"), src: "/images/poster-nine-days-dead.jpg" },
   /** Hero: everything in the box fanned out, cut out on a transparent background (PNG). Until set, a drawn spread is shown. */
   // AI PLACEHOLDER (generated concept render, background removed). Replace with a photo of the real prototype.
   spread: { ...slot("spread-day-zero-v3.png", 1518, 1011, "Everything in the Day Zero box: the box, GM manual, GM screen, city battle map, token tray, six survivor sheets (nurse, electrician, courier, bouncer, police officer, chef), green dice and a dice bag"), src: "/images/spread-day-zero-v3.png" },
@@ -38,7 +38,7 @@ export const IMAGES = {
   tablePhoto2: { ...slot("table-2-gm-wide.jpg", 1536, 550, "Concept image: a Game Master grinning behind the Day Zero screen"), src: "/images/table-2-gm-wide.jpg" },
   tablePhoto3: { ...slot("table-3-close.jpg", 699, 466, "Concept image: a player moving a token on the Day Zero battle map"), src: "/images/table-3-close.jpg" },
   tablePhoto4: { ...slot("table-4-garden.jpg", 699, 466, "Concept image: friends playing Day Zero at a garden table in summer"), src: "/images/table-4-garden.jpg" },
-  flatlay: slot("flatlay.jpg", 2400, 1600, "Everything in the box laid out: GM manual, battle maps, tokens, hero sheets, dice, GM screen and soundtrack card"),
+  flatlay: slot("flatlay.jpg", 2400, 1600, "Everything in the box laid out: GM manual, battle maps, tokens, character sheets, dice, GM screen and soundtrack card"),
   tableNight: slot("table-night.jpg", 2400, 1350, "Friends around a table at night playing Day Zero, maps and dice spread out"),
   gmScreen: { ...slot("gm-screen-v3.jpg", 800, 800, "The Day Zero box"), src: "/images/gm-screen-v3.jpg" }, // AI PLACEHOLDER crop of the concept render
   mapsTokens: { ...slot("maps-tokens-v3.jpg", 800, 800, "Day Zero tokens in the box tray"), src: "/images/maps-tokens-v3.jpg" }, // AI PLACEHOLDER crop of the concept render
@@ -47,7 +47,7 @@ export const IMAGES = {
   dicePack: slot("dice-pack.jpg", 1200, 900, "Party dice pack: five dice sets"),
   mapPack: slot("map-pack.jpg", 1200, 900, "Map and token pack"),
   diceTray: slot("dice-tray.jpg", 1200, 900, "Fold-flat dice tray"),
-  hostRefill: slot("host-refill.jpg", 1200, 900, "Host refill pack of hero sheets and handouts"),
+  hostRefill: slot("host-refill.jpg", 1200, 900, "Host refill pack of character sheets and handouts"),
   /** Tier table thumbnails, square. Until set, a marked placeholder shows. */
   boxCore: slot("box-core.jpg", 800, 800, "The Core box: a full-art mailer box"),
   boxCollectors: slot("box-collectors.jpg", 800, 800, "The Collector's box: a magnetic book box"),

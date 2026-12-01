@@ -265,7 +265,7 @@ export default function DesignSystem() {
                 <p className="label text-primary">Say it like this</p>
                 <ul className="flex list-disc flex-col gap-2 pl-5">
                   <li>&ldquo;Open it at seven, finish by midnight.&rdquo;</li>
-                  <li>&ldquo;Everyone takes a ready-made hero. No homework.&rdquo;</li>
+                  <li>&ldquo;Everyone takes a ready-made character. No homework.&rdquo;</li>
                   <li>Short sentences. Plain words. Talk to the person holding the box.</li>
                 </ul>
               </Card>
