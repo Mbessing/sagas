@@ -43,7 +43,7 @@ const ROWS: [string, string, string, string][] = [
   ["DM screen", "No DM screen", "1× 4-panel DM screen, sturdy card", "1× 4-panel DM screen, sturdy card"],
   ["Dice", "No dice", "1× themed 7-piece dice set, acrylic", "1× themed 7-piece dice set, resin"],
   ["Dice bag", "No dice bag", "1× dice bag, cotton", "1× dice bag, cotton"],
-  ["Box", "No box, download", "1× printed box, cardboard", "1× book-style box, magnetic"],
+  ["Box", "No box", "1× printed box, cardboard", "1× book-style box, magnetic"],
   ["Music", "Original composed soundtrack", "Original composed soundtrack", "Original composed soundtrack"],
 ];
 const ICONS = ROWS.map(([label]) => ICON_BY_ROW[label]);
