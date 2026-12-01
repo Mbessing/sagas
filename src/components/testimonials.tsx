@@ -46,7 +46,7 @@ export function Testimonials() {
               </span>
               <div className="flex flex-col">
                 <span className="label text-sm">{t.name}</span>
-                <span className="label text-xs text-muted-foreground">{t.role === "dm" ? "DM" : "Player"} · {t.game}</span>
+                <span className="label text-xs text-muted-foreground">{t.role === "dm" ? "DM" : "Player"}, {t.game}</span>
               </div>
             </div>
           </li>
