@@ -12,7 +12,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PLAY_STEPS, SIGNUP, TESTIMONIALS } from "@/lib/content";
+import { SIGNUP, TESTIMONIALS } from "@/lib/content";
 import { Staged } from "@/components/staged";
 import { HeroLine } from "@/components/hero-line";
 import { ExplainerVideo } from "@/components/explainer-video";
@@ -109,23 +109,11 @@ export default function Home() {
           </div>
         </section>
 
-        {/* How it works: explainer video slot beside the three steps */}
+        {/* How it works: title and the full-width explainer video only (Magnus, 1 Dec) */}
         <section id="how-it-works" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px] bg-muted/40">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
-            <div className="flex flex-col gap-3">
-              <AccentTitle title="How it works." />
-              <p className="max-w-3xl text-muted-foreground">No prep weekend, no printing. Open the box tonight and play.</p>
-            </div>
+            <AccentTitle title="How it works." />
             <ExplainerVideo />
-            {/* The three steps as a compact row under the video, for skimmers (and search engines). */}
-            <ol className="grid gap-4 sm:grid-cols-3 sm:gap-8">
-              {PLAY_STEPS.map((s, i) => (
-                <li key={s.title} className="flex gap-3">
-                  <span className="display text-3xl leading-none text-primary">{i + 1}</span>
-                  <div className="flex flex-col gap-1"><h3 className="display text-xl leading-tight">{s.title}</h3><p className="text-sm text-muted-foreground">{s.detail}</p></div>
-                </li>
-              ))}
-            </ol>
           </div>
         </section>
 
