@@ -213,7 +213,7 @@ const POINTS_PRE: Point[] = [
 /** Shop stage. PLACEHOLDER: "1–3 day delivery" until real fulfilment times are known. */
 const POINTS_SHOP: Point[] = [
   { icon: Truck, label: "1–3 day delivery" },
-  { icon: Download, label: "Instant digital download" },
+  { icon: Download, label: "Instant download" },
   { icon: MapPin, label: "Designed in Denmark" },
 ];
 
