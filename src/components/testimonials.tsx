@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Dices, ScrollText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TESTIMONIALS } from "@/lib/content";
 
@@ -42,12 +41,12 @@ export function Testimonials() {
           <li key={t.quote} className="flex w-[85%] shrink-0 snap-center flex-col gap-5 rounded-lg border bg-card p-6 md:w-auto md:p-7">
             <p className="text-[1.05rem] leading-relaxed">{t.quote}</p>
             <div className="mt-auto flex items-center gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden>
-                {t.role === "dm" ? <ScrollText className="size-5" /> : <Dices className="size-5" />}
+              <span className="label grid size-11 shrink-0 place-items-center rounded-full bg-primary text-lg text-primary-foreground" aria-hidden>
+                {t.name[0]}
               </span>
               <div className="flex flex-col">
-                <span className="label text-sm">{t.who}</span>
-                <span className="label text-xs text-muted-foreground">{t.context}</span>
+                <span className="label text-sm">{t.name}</span>
+                <span className="label text-xs text-muted-foreground">{t.role === "dm" ? "DM" : "Player"} · {t.game}</span>
               </div>
             </div>
           </li>

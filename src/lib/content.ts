@@ -75,13 +75,14 @@ export const OUTFITTER = [
  * SAMPLE DATA for the showcase (see PROOF.sample in site.ts). Swap for real
  * playtest quotes, with permission, before launch. Attributions stay anonymous: never real names.
  */
-export const TESTIMONIALS: { quote: string; who: string; context: string; role: "dm" | "player" }[] = [
-  { quote: "Took me about 40 minutes to prep. The scene notes did most of the work, I mostly just read ahead and marked a few pages.", who: "First-time DM", context: "Day Zero · 4 players", role: "dm" },
-  { quote: "Act two combat ran a bit long for us. The helicopter finale made up for it, we were all standing by the end.", who: "Player, Copenhagen", context: "Day Zero · 5 players", role: "player" },
-  { quote: "Two of us had never played before. With the ready-made sheets they were rolling dice within ten minutes.", who: "Player, Aarhus", context: "Day Zero · 6 players", role: "player" },
-  { quote: "I'd like more room for notes on the character sheets. Everything else we needed was already on the table.", who: "Player, Odense", context: "Day Zero · 4 players", role: "player" },
-  { quote: "Just under four hours, snacks included. That's exactly the length a weeknight game can be.", who: "Player, Aalborg", context: "Day Zero · 5 players", role: "player" },
-  { quote: "The soundtrack did more than I expected. When the alarm track kicked in, the table went quiet.", who: "Veteran DM", context: "Day Zero · 4 players", role: "dm" },
+/** Placeholder names (not real people) until real playtest quotes arrive. */
+export const TESTIMONIALS: { quote: string; name: string; role: "dm" | "player"; game: string }[] = [
+  { quote: "Took me about 40 minutes to prep. The scene notes did most of the work, I mostly just read ahead and marked a few pages.", name: "Mads K.", role: "dm", game: "Day Zero" },
+  { quote: "Act two combat ran a bit long for us. The helicopter finale made up for it, we were all standing by the end.", name: "Sofie L.", role: "player", game: "Day Zero" },
+  { quote: "Two of us had never played before. With the ready-made sheets they were rolling dice within ten minutes.", name: "Jonas B.", role: "player", game: "Day Zero" },
+  { quote: "I'd like more room for notes on the character sheets. Everything else we needed was already on the table.", name: "Freja N.", role: "player", game: "Day Zero" },
+  { quote: "Just under four hours, snacks included. That's exactly the length a weeknight game can be.", name: "Emil S.", role: "player", game: "Day Zero" },
+  { quote: "The soundtrack did more than I expected. When the alarm track kicked in, the table went quiet.", name: "Anne H.", role: "dm", game: "Day Zero" },
 ];
 
 /** "Playtested at real tables": how each Saga is tested before it ships. One line each, no invented numbers. */
