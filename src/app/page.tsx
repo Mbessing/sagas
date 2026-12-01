@@ -35,7 +35,7 @@ export default function Home() {
             />
           )}
           {/* The hero fills the first screen on every device (minus announcement bar and header), so the next title never peeks in half-cut. */}
-          <div className="shell grid flex-1 content-center items-center gap-5 pt-7 pb-8 md:grid-cols-2 md:gap-10 md:py-8">
+          <div className="hero-zoom shell grid flex-1 content-center items-center gap-5 pt-7 pb-8 md:grid-cols-2 md:gap-10 md:py-8">
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
               {/* Breaks only at the space ("Ready-to-play / one-shots."), never at a hyphen; .hero-title shrinks wide display faces to fit. */}

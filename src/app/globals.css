@@ -38,12 +38,6 @@
   html {
     background: var(--background);
   }
-  /* Laptops and desktops: everything sized in rem (type, spacing, containers) renders at 110%,
-     the look Magnus preferred with one browser zoom-in step (Cmd +). Phones and tablets keep 100%.
-     Media queries in rem still use the browser default, so breakpoints don't move. */
-  @media (min-width: 64rem) {
-    html { font-size: 110%; }
-  }
   body {
     background-color: var(--background);
     /* Optional per-style texture (wood grain, stars, halftone...) */
@@ -273,4 +267,12 @@
 @media (max-width: 39.99rem) {
   .hero-title { font-size: min(var(--hero-max), calc(88cqi / var(--hero-em, 9))); }
   [data-slot="button"], :is(a, button).label, :is(a, button) .label { letter-spacing: min(var(--label-tracking), 0.06em); }
+}
+
+/* Laptops and desktops: only the hero's content (headline, copy, buttons, icon row, cover art)
+   renders at 110%, the look Magnus preferred after one browser zoom-in step. The section itself
+   is not zoomed, so it still fills exactly one screen; the rest of the page stays at 100%.
+   max-width is divided by the zoom so the hero keeps the same left and right edges as the header. */
+@media (min-width: 64rem) {
+  .hero-zoom { zoom: 1.1; max-width: calc(72rem / 1.1); }
 }
