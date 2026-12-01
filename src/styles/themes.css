@@ -29,9 +29,9 @@
   --ring: #c4202b;
   --radius: 4px;
 
-  --ff-display: "Cinzel Decorative", "Cinzel", Georgia, serif;
-  --ff-body: "Crimson Pro", Georgia, serif;
-  --ff-label: "Cinzel", Georgia, serif;
+  --ff-display: var(--font-cinzel-deco), var(--font-cinzel), Georgia, serif;
+  --ff-body: var(--font-crimson), Georgia, serif;
+  --ff-label: var(--font-cinzel), Georgia, serif;
   --display-case: none;
   --display-tracking: 0.02em;
   --display-weight: 700;
@@ -76,9 +76,9 @@
   --ring: #c8102e;
   --radius: 2px;
 
-  --ff-display: "Barlow Condensed", system-ui, sans-serif;
-  --ff-body: "Inter", system-ui, sans-serif;
-  --ff-label: "Barlow Condensed", system-ui, sans-serif;
+  --ff-display: var(--font-barlow), system-ui, sans-serif;
+  --ff-body: var(--font-inter), system-ui, sans-serif;
+  --ff-label: var(--font-barlow), system-ui, sans-serif;
   --display-case: uppercase;
   --display-tracking: 0.01em;
   --display-weight: 700;
@@ -101,7 +101,7 @@
 
 /* Vanguard Day: the classic fantasy wordmark on top of the Vanguard set. */
 [data-style="vanguardgothic"] {
-  --ff-logo: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  --ff-logo: var(--font-cinzel-deco), var(--font-cinzel), Georgia, serif;
   --logo-case: none;
   --logo-tracking: 0;
   --logo-weight: 700;
@@ -130,9 +130,9 @@
   --ring: #d81f3b;
   --radius: 2px;
 
-  --ff-display: "Barlow Condensed", system-ui, sans-serif;
-  --ff-body: "Inter", system-ui, sans-serif;
-  --ff-label: "Barlow Condensed", system-ui, sans-serif;
+  --ff-display: var(--font-barlow), system-ui, sans-serif;
+  --ff-body: var(--font-inter), system-ui, sans-serif;
+  --ff-label: var(--font-barlow), system-ui, sans-serif;
   --display-case: uppercase;
   --display-tracking: 0.01em;
   --display-weight: 700;
@@ -152,7 +152,7 @@
   --lid-text: #f1eee8;
   --lid-band-text: #ffffff;
 
-  --ff-logo: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  --ff-logo: var(--font-cinzel-deco), var(--font-cinzel), Georgia, serif;
   --logo-case: none;
   --logo-tracking: 0;
   --logo-weight: 700;
@@ -181,9 +181,9 @@
   --ring: #c4202b;
   --radius: 4px;
 
-  --ff-display: "Cinzel Decorative", "Cinzel", Georgia, serif;
-  --ff-body: "Crimson Pro", Georgia, serif;
-  --ff-label: "Cinzel", Georgia, serif;
+  --ff-display: var(--font-cinzel-deco), var(--font-cinzel), Georgia, serif;
+  --ff-body: var(--font-crimson), Georgia, serif;
+  --ff-label: var(--font-cinzel), Georgia, serif;
   --display-case: none;
   --display-tracking: 0.02em;
   --display-weight: 700;

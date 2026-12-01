@@ -28,7 +28,7 @@ function Card({ t, clone }: { t: Testimonial; clone?: boolean }) {
 }
 
 /**
- * Playtest quotes as one endless row on every screen, with one dot per quote below.
+ * Customer reviews (shop stage) as one endless row on every screen, with one dot per quote below.
  * It moves on by itself every 5 seconds and wraps from the last quote back to the first.
  * Swipe on phones and trackpads, drag with a mouse. It pauses while hovered, touched or
  * focused, when it is off screen, and never auto-moves for people who prefer reduced motion.
@@ -128,7 +128,7 @@ export function Testimonials() {
       >
         {ITEMS.map((t, i) => <Card key={i} t={t} clone={i >= N} />)}
       </ul>
-      <div className="flex justify-center gap-2">
+      <div className="flex justify-center">
         {TESTIMONIALS.map((t, i) => (
           <button
             key={t.quote}
@@ -136,8 +136,10 @@ export function Testimonials() {
             onClick={() => go(i)}
             aria-label={`Go to quote ${i + 1} of ${N}`}
             aria-current={active === i}
-            className={cn("size-2 rounded-full transition-colors", active === i ? "bg-primary" : "bg-foreground/25")}
-          />
+            className="group grid size-6 place-items-center"
+          >
+            <span className={cn("size-2 rounded-full transition-colors", active === i ? "bg-primary" : "bg-foreground/25 group-hover:bg-foreground/50")} />
+          </button>
         ))}
       </div>
     </div>

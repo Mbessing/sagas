@@ -185,6 +185,9 @@
 [data-style="vanguardgothic"] { --points-em: 35.2; }
 [data-style="dragon"], [data-style="dragonlight"] { --points-em: 46.5; }
 [data-style="vanguardnight"] { --points-em: 35.2; }
+/* Shop-stage row ("1–3 day delivery · Instant download · Ships worldwide") is longer. */
+.hero-points-shop { --points-em: 41.8; }
+[data-style="dragon"] .hero-points-shop, [data-style="dragonlight"] .hero-points-shop { --points-em: 53.4; }
 
 /* Section titles on phones: wide display faces shrink a little (same --hero-em measure as the hero)
    so a title like "Choose your adventure." breaks into two even lines instead of three ragged ones. */
@@ -225,7 +228,29 @@
   font-kerning: none;
 }
 
-/* Launch stage (see src/lib/site.ts): every stage-dependent part is rendered twice by <Staged>,
-   and <html data-stage> hides the version for the other stage. "shop" shows the Kickstarter version for now. */
-[data-stage="prelaunch"] .stage-ks,
-:is([data-stage="kickstarter"], [data-stage="shop"]) .stage-pre { display: none !important; }
+/* Launch stage (see src/lib/site.ts): every stage-dependent part is rendered once per stage by <Staged>,
+   and <html data-stage> hides the others. Parts without a shop version show their Kickstarter version in the shop stage. */
+[data-stage="prelaunch"] :is(.stage-ks, .stage-shop),
+[data-stage="kickstarter"] :is(.stage-pre, .stage-shop),
+[data-stage="shop"] :is(.stage-pre, .stage-not-shop) { display: none !important; }
+
+/* Long titles that must stay on one line on laptops and up: shrink to fit the column instead of
+   wrapping. --one-em is the title's width in ems for each style's display face (measured, +2%).
+   Phones and tablets keep the normal balanced two-line wrap. */
+@media (min-width: 64rem) {
+  .title-one-line {
+    --one-em: 12.9;
+    white-space: nowrap;
+    font-size: min(3.75rem, calc(100cqi / var(--one-em)));
+  }
+  [data-style="dragon"] .title-one-line,
+  [data-style="dragonlight"] .title-one-line { --one-em: 19.2; }
+}
+
+/* Section colours alternate down the page (plain / muted), separate from the icon pattern.
+   FAQ is muted only in the shop stage, where the plain reviews section sits above it. */
+[data-stage="shop"] .shop-alt-bg { background-color: color-mix(in oklab, var(--muted) 40%, transparent); }
+
+/* "How it works" video: on laptops the title and the whole video fit one screen under the sticky
+   header (header + 24px + title + gap + bottom air). Phones and tall screens keep full width. */
+:root { --video-chrome: 14rem; }

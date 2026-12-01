@@ -89,7 +89,7 @@ export function SignupForm({ source, edition: editionProp, cta = "Get the early-
           {state === "error" ? <span className={inverse ? "font-semibold" : "text-destructive"}>{error}</span> : note}
         </p>
       )}
-      <p className={cn("text-xs", inverse ? "opacity-75" : "text-muted-foreground")}>
+      <p className={cn("text-xs", inverse ? "opacity-90" : "text-muted-foreground")}>
         We only use your email for Sagas news. <Link href="/privacy" className="underline underline-offset-2 hover:opacity-100">Privacy policy</Link>
       </p>
     </form>

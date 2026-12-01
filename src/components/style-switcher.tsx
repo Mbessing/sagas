@@ -42,6 +42,7 @@ export function StyleSwitcher() {
         className="fixed z-50 hidden place-items-center rounded-full border border-white/15 bg-[#111]/90 font-[system-ui] text-[13px] text-white opacity-80 shadow-2xl backdrop-blur hover:opacity-100 sm:flex sm:size-auto sm:px-4 sm:py-2 sm:opacity-100"
         style={{ left: "max(0.75rem, env(safe-area-inset-left, 0px))", bottom: "calc(var(--switcher-lift, 0px) + max(0.75rem, env(safe-area-inset-bottom, 0px)))" }}
         aria-expanded={false}
+        data-nosnippet
         aria-label={`Style: ${current}, stage: ${STAGE_NAMES[stage] ?? ""}`}
       >
         {/* Hidden on phones so it never covers content. */}
@@ -53,6 +54,7 @@ export function StyleSwitcher() {
   return (
     <div
       role="dialog"
+      data-nosnippet
       aria-label="Try a style"
       className="fixed z-50 w-[min(26rem,calc(100vw-1.5rem))] rounded-2xl border border-white/15 bg-[#111]/95 p-3 font-[system-ui] text-[13px] text-white shadow-2xl backdrop-blur"
       style={{ left: "max(0.75rem, env(safe-area-inset-left, 0px))", bottom: "calc(var(--switcher-lift, 0px) + max(0.75rem, env(safe-area-inset-bottom, 0px)))" }}
@@ -89,7 +91,6 @@ export function StyleSwitcher() {
             type="button"
             onClick={() => setStage(s)}
             aria-pressed={stage === s}
-            title={s === "shop" ? "Not designed yet: looks like Kickstarter" : undefined}
             className={cn("rounded-lg px-2.5 py-2 transition-colors", stage === s ? "bg-white text-black" : "text-white/85 hover:bg-white/10")}
           >
             {STAGE_NAMES[s]}

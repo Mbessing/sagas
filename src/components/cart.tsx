@@ -74,7 +74,7 @@ function lineInfo(l: Line) {
   const product = PRODUCTS.find((p) => p.handle === l.handle);
   const edition = product?.editions.find((e) => e.id === l.edition);
   if (!product || !edition) return null;
-  return { product, edition, unit: edition.earlyBird ?? edition.price };
+  return { product, edition, unit: edition.price }; // the basket only exists in the shop stage: regular prices
 }
 
 /** Header basket icon with a count; opens the basket drawer. */
@@ -172,8 +172,8 @@ function CartDrawer({ onClose }: { onClose: () => void }) {
               <p className="text-xs text-muted-foreground">Shipping is calculated at checkout.</p>
               {checkout ? (
                 <div className="surface flex flex-col gap-2 p-4 text-sm">
-                  <p>Checkout isn&apos;t open yet. Day Zero launches on Kickstarter first.</p>
-                  <Link href="/#signup" onClick={onClose} className="label text-primary hover:underline">Get the launch email</Link>
+                  <p>This is a preview of the shop: checkout isn&apos;t open yet.</p>
+                  <Link href="/#signup" onClick={onClose} className="label text-primary hover:underline">Get the email when it opens</Link>
                 </div>
               ) : (
                 <Button size="lg" onClick={() => setCheckout(true)}>Checkout</Button>

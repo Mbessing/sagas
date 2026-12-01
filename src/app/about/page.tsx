@@ -6,11 +6,13 @@ import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { ABOUT } from "@/lib/content";
 import { SITE } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "About · Sagas",
-  description: "Sagas is made in Denmark by the people behind Countdown Escape Rooms.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "About",
+  description: "Sagas makes premium, ready-to-play 5E-compatible one-shots in Denmark, from the people behind Countdown Escape Rooms.",
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (
@@ -20,7 +22,7 @@ export default function AboutPage() {
         <section className="gutter">
           <div className="shell grid items-center gap-10 py-12 md:grid-cols-[1.2fr_1fr] md:py-16">
             <div className="flex min-w-0 flex-col gap-5">
-              <AccentTitle title={ABOUT.title} />
+              <AccentTitle as="h1" title={ABOUT.title} />
               {ABOUT.story.map((p) => <p key={p} className="max-w-xl text-lg text-muted-foreground">{p}</p>)}
             </div>
             <PosterFan />

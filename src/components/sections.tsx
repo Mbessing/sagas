@@ -7,7 +7,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { BOX_CONTENTS, FAQ, IN_THE_BOX, PLAYTEST_POINTS } from "@/lib/content";
 import { Staged } from "@/components/staged";
 import { SAGA_I, SAGAS, type Product } from "@/lib/products";
-import { ChevronDown, ChevronRight, Clock, GraduationCap, MapPin, Package, PencilLine, Users } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, Download, Globe, GraduationCap, MapPin, Package, PencilLine, Truck, Users } from "lucide-react";
 import { BoxLid } from "./box-lid";
 import { SlotImage } from "./slot-image";
 import { Zoom } from "./lightbox";
@@ -15,15 +15,17 @@ import { IMAGES } from "@/lib/images";
 import { Price } from "./price";
 
 /** Section title: the last word is outlined in the accent colour. No eyebrow above titles. */
-export function AccentTitle({ title, className, stroke = "var(--primary)" }: { title: string; className?: string; stroke?: string }) {
-  const i = title.trimEnd().lastIndexOf(" ");
+export function AccentTitle({ title, className, stroke = "var(--primary)", as: Tag = "h2", accentWords = 1 }: { title: string; className?: string; stroke?: string; as?: "h1" | "h2"; accentWords?: number }) {
+  // The outlined part is the last `accentWords` words.
+  const words = title.trimEnd().split(" ");
+  const i = words.length <= accentWords ? -1 : words.slice(0, -accentWords).join(" ").length;
   const head = i === -1 ? "" : title.slice(0, i + 1);
   const last = i === -1 ? title : title.slice(i + 1);
   return (
-    <h2 className={cn("display accent-title text-5xl sm:text-6xl", className)}>
+    <Tag className={cn("display accent-title text-5xl sm:text-6xl", className)}>
       {head}
       <span className="text-transparent" style={{ WebkitTextStroke: `1.5px ${stroke}` }}>{last}</span>
-    </h2>
+    </Tag>
   );
 }
 
@@ -92,7 +94,7 @@ export function EditionCards() {
 
 /** FAQ answers that depend on the launch stage carry both versions. */
 function faqAnswer(f: (typeof FAQ)[number]) {
-  return "staged" in f ? <Staged pre={f.staged.pre} ks={f.staged.ks} /> : f.a;
+  return "staged" in f ? <Staged pre={f.staged.pre} ks={f.staged.ks} shop={f.staged.shop} /> : f.a;
 }
 
 export function FaqList({ limit }: { limit?: number }) {
@@ -202,15 +204,23 @@ export function SagaGrid() {
 }
 
 /** Three quick facts in the hero, as one slim line under the price (no boxes). */
-export function HeroPoints() {
-  const items = [
-    { icon: MapPin, label: "Designed in Denmark" },
-    { icon: Clock, label: "Minimal prep" },
-    { icon: Package, label: "Three tiers" },
-  ];
+type Point = { icon: typeof MapPin; label: string };
+const POINTS_PRE: Point[] = [
+  { icon: MapPin, label: "Designed in Denmark" },
+  { icon: Clock, label: "Minimal prep" },
+  { icon: Package, label: "Three tiers" },
+];
+/** Shop stage. PLACEHOLDER: "1–3 day delivery" until real fulfilment times are known. */
+const POINTS_SHOP: Point[] = [
+  { icon: Truck, label: "1–3 day delivery" },
+  { icon: Download, label: "Instant download" },
+  { icon: Globe, label: "Ships worldwide" },
+];
+
+function PointsRow({ items, className }: { items: Point[]; className?: string }) {
   // Phones: three equal columns, icon over a short label. From sm up: one row.
   return (
-    <ul className="hero-points label grid grid-cols-3 gap-3 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
+    <ul className={cn("hero-points label grid grid-cols-3 gap-3 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2", className)}>
       {items.map(({ icon: Icon, label }) => (
         <li key={label} className="flex flex-col items-center gap-1.5 text-center leading-snug sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:text-left">
           <Icon className="size-4 shrink-0 text-primary" aria-hidden />
@@ -219,6 +229,10 @@ export function HeroPoints() {
       ))}
     </ul>
   );
+}
+
+export function HeroPoints() {
+  return <Staged as="div" pre={<PointsRow items={POINTS_PRE} />} ks={<PointsRow items={POINTS_PRE} />} shop={<PointsRow items={POINTS_SHOP} className="hero-points-shop" />} />;
 }
 
 /** Real groups playing. Placeholders until playtest photos exist (never stock or AI people). */
@@ -294,7 +308,8 @@ export function PlayStyle({ ratings, className, compact }: { ratings: Product["r
           <div key={key} className="@container flex flex-col gap-1">
             {/* Centred over its bar; shrinks with the column so long labels like "Exploration" never touch the next one. */}
             <dt className="label overflow-hidden text-center text-[min(0.65rem,10cqi)] whitespace-nowrap text-muted-foreground max-sm:tracking-[0.05em]">{name}</dt>
-            <dd className="flex gap-0.5" aria-label={`${ratings[key]} of 5`}>
+            <dd className="relative flex gap-0.5">
+              <span className="sr-only">{ratings[key]} of 5</span>
               {[1, 2, 3, 4, 5].map((n) => (
                 <span key={n} aria-hidden className={`block h-1.5 flex-1 -skew-x-12 rounded-[1px] ${n <= ratings[key] ? "bg-primary" : "bg-foreground/15"}`} />
               ))}
@@ -309,7 +324,8 @@ export function PlayStyle({ ratings, className, compact }: { ratings: Product["r
       {PILLARS.map(([key, name]) => (
         <div key={key} className="flex items-center justify-between gap-4">
           <dt className="label text-xs text-muted-foreground">{name}</dt>
-          <dd className="flex gap-1" aria-label={`${ratings[key]} of 5`}>
+          <dd className="relative flex gap-1">
+            <span className="sr-only">{ratings[key]} of 5</span>
             {[1, 2, 3, 4, 5].map((n) => (
               <span key={n} aria-hidden className={`block h-2 w-5 -skew-x-12 rounded-[1px] ${n <= ratings[key] ? "bg-primary" : "bg-foreground/15"}`} />
             ))}

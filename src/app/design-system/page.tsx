@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 
-export const metadata: Metadata = { title: "Sagas · Design system" };
+/** Internal tool: kept out of search results. */
+export const metadata: Metadata = { title: "Design system", robots: { index: false, follow: false }, alternates: { canonical: "/design-system" } };
 
 const NAV = [
   ["styles", "Styles"],
