@@ -37,7 +37,7 @@ function Rating() {
       <span className="flex gap-0.5" aria-hidden>
         {[0, 1, 2, 3, 4].map((i) => <Star key={i} className="size-3 fill-current" />)}
       </span>
-      <span>{r.score} on {r.source} · {r.count} reviews</span>
+      <span>{r.score} on {r.source}</span>
     </>
   );
   return r.url ? <a href={r.url} target="_blank" rel="noopener" className={`${PILL} hover:bg-primary/15`}>{body}</a> : <p className={PILL}>{body}</p>;

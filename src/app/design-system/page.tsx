@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowRight, Dice5, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { BoxLid } from "@/components/box-lid";
+import { ExplainerVideo } from "@/components/explainer-video";
 import { SiteHeader } from "@/components/site-header";
 import { ColorSwatches, LidSwatches, StyleCards, TokenCode } from "@/components/token-swatches";
 import { Badge } from "@/components/ui/badge";
@@ -257,6 +258,17 @@ export default function DesignSystem() {
                 <Spec label="Box">Square two-piece, about 23 × 23 cm, under 1 kg packed.</Spec>
                 <Spec label="Print">Lid art in two spot colours plus the band colour. No photos on packaging.</Spec>
               </div>
+            </div>
+          </Block>
+
+          <Block id="video" title="Video frames" intro="Three ways to frame the How it works video, all from the style's tokens. The site uses VIDEO_FRAME in explainer-video.tsx.">
+            <div className="grid gap-10">
+              {(["mount", "cut", "poster"] as const).map((f, i) => (
+                <div key={f} className="flex flex-col gap-3">
+                  <p className="label text-sm">{["A · Mount", "B · Cut corners", "C · Poster"][i]}</p>
+                  <ExplainerVideo frame={f} />
+                </div>
+              ))}
             </div>
           </Block>
 
