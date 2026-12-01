@@ -72,9 +72,9 @@ export const SITE = {
 /** The small line above the hero headline, one per stage. */
 export const HERO_LINE = {
   prelaunch: "Launching on Kickstarter in 2027",
-  /** PLACEHOLDER: set to the real early-bird end (ISO time) when the campaign is live.
-   *  While null, the countdown demos 36 hours from when the page opens. */
-  earlyBirdEndsAt: null as string | null,
+  /** PLACEHOLDER: the real early-bird end (ISO time) goes here when the campaign is live.
+   *  For now a date about 36 hours after 1 Dec 2026 evening, so the preview counts down. */
+  earlyBirdEndsAt: "2026-12-03T07:00:00Z" as string | null,
   /** PLACEHOLDER rating for the shop stage. Must be the real Trustpilot score (and link) before the shop goes live. */
   rating: { score: 4.8, count: 127, source: "Trustpilot", url: null as string | null },
 };
