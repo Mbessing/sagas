@@ -273,9 +273,11 @@
    110%, the look Magnus preferred after one browser zoom-in step. Everything below the hero
    stays at 100%. The hero section itself is not zoomed, so it still fills exactly one screen
    (its min-height subtracts the zoomed bar and header). The header stays 110% while sticky.
-   Zoomed containers divide max-width by the zoom, so logo, headline and section titles share
-   one 72rem column with the rest of the page. */
+   The first screen matches a real 110% browser zoom exactly, including its wider 79.2rem column.
+   The rest of the page keeps 100% type but uses the same 79.2rem column, so logo, headline and
+   section titles share one left edge. */
 @media (min-width: 64rem) {
   .first-screen-zoom { zoom: 1.1; }
-  .first-screen-zoom.shell, .first-screen-zoom .shell { max-width: calc(72rem / 1.1); }
+  .shell { max-width: 79.2rem; }
+  .first-screen-zoom.shell, .first-screen-zoom .shell { max-width: 72rem; }
 }
