@@ -38,13 +38,18 @@ export default function Home() {
           <div className="shell grid flex-1 items-center gap-5 pt-7 pb-12 md:grid-cols-2 md:gap-10 md:py-8">
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
-              <h1 className="display order-2 text-[2.6rem] leading-[1.05] sm:text-6xl xl:text-7xl">
-                {/* Blackletter ampersands are hard to read, so "&" uses the body face */}
-                {SITE.headline.split("&").map((part, i) => (
-                  <span key={i}>{i > 0 && <span className="align-[0.05em] font-sans text-[0.8em] font-semibold">&amp;</span>}{part}</span>
-                ))}
-              </h1>
-              <p className="order-4 max-w-md text-lg text-muted-foreground">5E-compatible one-shots in a box. Everything you need, nothing left to print.</p>
+              {/* Breaks only at the space ("Ready-to-play / one-shots."), never at a hyphen; .hero-title shrinks wide display faces to fit. */}
+              <div className="order-2 @container">
+                <h1 className="display hero-title leading-[1.05]">
+                  {SITE.headline.split(" ").map((word, i) => (
+                    <span key={i} className="block whitespace-nowrap">{word}</span>
+                  ))}
+                </h1>
+              </div>
+              <p className="order-4 max-w-md text-lg text-muted-foreground md:max-w-lg">
+                <span className="md:hidden">5E-compatible one-shots in a box. Everything you need, nothing left to print.</span>
+                <span className="hidden md:inline">5E-compatible one-shots in a box. DM manual, maps, tokens, dice, character sheets and an original soundtrack. Everything you need, nothing left to print.</span>
+              </p>
               <div className="order-5 grid gap-2 sm:w-fit sm:gap-3 xl:grid-flow-col xl:auto-cols-fr">
                 <Button asChild size="lg" className="w-full">
                   <a href={notifyHref}>{SITE.notifyCta}</a>
@@ -54,7 +59,7 @@ export default function Home() {
                 </Button>
               </div>
               <p className="label order-6 text-xs text-muted-foreground">Boxed from <Price dkk={449} className="text-foreground" /> on Kickstarter</p>
-              <div className="order-7 pt-2"><HeroPoints /></div>
+              <div className="order-7 pt-2 @container"><HeroPoints /></div>
               <div className="order-8"><HeroProof /></div>
             </div>
             <div className="order-3 mx-auto w-full max-w-[620px] md:order-none">

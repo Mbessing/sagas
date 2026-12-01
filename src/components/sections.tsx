@@ -222,7 +222,7 @@ export function HeroPoints() {
     { icon: Package, label: "Three tiers" },
   ];
   return (
-    <ul className="label flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+    <ul className="hero-points label flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
       {items.map(({ icon: Icon, label }) => (
         <li key={label} className="flex items-center gap-2 whitespace-nowrap">
           <Icon className="size-4 shrink-0 text-primary" aria-hidden />
