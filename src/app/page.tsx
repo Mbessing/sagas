@@ -57,7 +57,10 @@ export default function Home() {
                   <a href="#whats-in-the-box">See what&apos;s in the box</a>
                 </Button>
               </div>
-              <div className="order-7 @container max-md:pt-2"><HeroPoints /></div>
+              <div className="order-7 hidden @container sm:block">
+                {/* Phones skip the points; the buttons close the hero. */}
+                <HeroPoints />
+              </div>
               <div className="order-8 empty:hidden"><HeroProof /></div>
             </div>
             <div className="order-3 mx-auto w-full max-w-[620px] md:order-none">
