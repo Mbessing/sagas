@@ -76,9 +76,12 @@ export const OUTFITTER = [
  * playtest quotes, with permission, before launch. Attributions stay anonymous: never real names.
  */
 export const TESTIMONIALS: { quote: string; who: string; context: string }[] = [
-  { quote: "First time GM-ing and nobody noticed. The manual told me exactly what to say and when, and the screen had every rule I needed. We played until two.", who: "Playtester, first-time GM", context: "Day Zero · 4 players" },
-  { quote: "We missed the helicopter by one round. One round! The map, the tokens, the soundtrack on the speaker. We're still talking about it a week later.", who: "Playtester, Copenhagen", context: "Day Zero · 5 players" },
-  { quote: "The box alone got a gasp. Then the maps came out, then the survivor sheets, and suddenly six grown adults were arguing about who got to be the nurse.", who: "Playtester, Aarhus", context: "Day Zero · 6 players" },
+  { quote: "Took me about 40 minutes to prep. The scene notes did most of the work, I mostly just read ahead and marked a few pages.", who: "Playtester, first-time DM", context: "Day Zero · 4 players" },
+  { quote: "Act two combat ran a bit long for us. The helicopter finale made up for it, we were all standing by the end.", who: "Playtester, Copenhagen", context: "Day Zero · 5 players" },
+  { quote: "Two of us had never played before. With the ready-made sheets they were rolling dice within ten minutes.", who: "Playtester, Aarhus", context: "Day Zero · 6 players" },
+  { quote: "I'd like more room for notes on the character sheets. Everything else we needed was already on the table.", who: "Playtester, Odense", context: "Day Zero · 4 players" },
+  { quote: "Just under four hours, snacks included. That's exactly the length a weeknight game can be.", who: "Playtester, Aalborg", context: "Day Zero · 5 players" },
+  { quote: "The soundtrack did more than I expected. When the alarm track kicked in, the table went quiet.", who: "Playtester, veteran DM", context: "Day Zero · 4 players" },
 ];
 
 /** "Playtested at real tables": how each Saga is tested before it ships. One line each, no invented numbers. */

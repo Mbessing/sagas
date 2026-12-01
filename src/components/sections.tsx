@@ -4,9 +4,9 @@ import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { BOX_CONTENTS, FAQ, IN_THE_BOX, PLAYTEST_POINTS, TESTIMONIALS } from "@/lib/content";
+import { BOX_CONTENTS, FAQ, IN_THE_BOX, PLAYTEST_POINTS } from "@/lib/content";
 import { SAGA_I, SAGAS, type Product } from "@/lib/products";
-import { ChevronDown, ChevronRight, Clock, GraduationCap, MapPin, Package, PencilLine, Quote, Users } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, GraduationCap, MapPin, Package, PencilLine, Users } from "lucide-react";
 import { BoxLid } from "./box-lid";
 import { SlotImage } from "./slot-image";
 import { Zoom } from "./lightbox";
@@ -88,25 +88,6 @@ export function EditionCards() {
 }
 
 /** Review cards in the Countdown layout: stars, quote, initial avatar, name and context. */
-export function Testimonials() {
-  if (TESTIMONIALS.length === 0) return null;
-  return (
-    <ul className="grid gap-4 md:grid-cols-3 md:gap-5">
-      {TESTIMONIALS.map((t) => (
-        <li key={t.quote} className="flex flex-col gap-5 rounded-lg border bg-card p-6 md:p-7">
-          <p className="text-[1.05rem] leading-relaxed">{t.quote}</p>
-          <div className="mt-auto flex items-center gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden><Quote className="size-5" /></span>
-            <div className="flex flex-col">
-              <span className="label text-sm">{t.who}</span>
-              <span className="label text-xs text-muted-foreground">{t.context}</span>
-            </div>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export function FaqList({ limit }: { limit?: number }) {
   return (
