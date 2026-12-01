@@ -13,10 +13,10 @@ export function SagaFacts() {
   const facts: [LucideIcon, string][] = [
     [Users, "3–6 players + DM"],
     [Clock, "4–5 hours"],
-    [Dices, "5E compatible"],
+    [Dices, "5E-compatible"],
   ];
   return (
-    <ul className="label flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
       {facts.map(([Icon, label]) => (
         <li key={label} className="flex min-w-0 items-center gap-2 leading-snug sm:whitespace-nowrap">
           <Icon className="size-4 shrink-0 text-primary" aria-hidden />

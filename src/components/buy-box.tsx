@@ -28,6 +28,16 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
   const boxRef = React.useRef<HTMLDivElement>(null);
   const { format: formatPrice } = useCurrency();
   const { add } = useCart();
+  // The phone sticky bar only shows once the main button has scrolled away, so there is never two at once.
+  const ctaRef = React.useRef<HTMLDivElement>(null);
+  const [ctaVisible, setCtaVisible] = React.useState(true);
+  React.useEffect(() => {
+    const el = ctaRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setCtaVisible(e.isIntersecting || e.boundingClientRect.top > 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   // Lift the floating style switcher above the sticky buy bar on this page.
   React.useEffect(() => {
@@ -41,61 +51,55 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
 
   return (
     <>
-      <div ref={boxRef} id="buy" className="flex scroll-mt-28 flex-col gap-5">
-        <fieldset className="flex flex-col gap-3">
-          <legend className="label mb-3">Choose your edition</legend>
+      <div ref={boxRef} id="buy" className="flex scroll-mt-28 flex-col gap-4">
+        <fieldset className="flex flex-col gap-2">
+          <legend className="sr-only">Choose your edition</legend>
           {product.editions.map((ed) => {
             const selected = ed.id === edition.id;
             return (
               <label
                 key={ed.id}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors",
+                  "flex cursor-pointer items-center gap-3 rounded-lg border-2 px-4 py-3 transition-colors",
                   selected ? "border-primary bg-card" : "border-border hover:border-input",
                 )}
               >
-                <input type="radio" name="edition" value={ed.id} checked={selected} onChange={() => setEdition(ed)} className="mt-1.5 size-4 accent-[var(--primary)]" />
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="display text-2xl">{ed.name}</span>
-                    <span className="label tabular-nums">
-                      <Staged
-                        pre={<>{ed.earlyBird ? formatPrice(ed.earlyBird) : formatPrice(ed.price)}{ed.earlyBird && <s className="ml-2 font-normal opacity-60">{formatPrice(ed.price)}</s>}</>}
-                        ks={<>{ed.earlyBird ? formatPrice(ed.earlyBird) : formatPrice(ed.price)}{ed.earlyBird && <s className="ml-2 font-normal opacity-60">{formatPrice(ed.price)}</s>}</>}
-                        shop={formatPrice(ed.price)}
-                      />
-                    </span>
-                  </span>
+                <input type="radio" name="edition" value={ed.id} checked={selected} onChange={() => setEdition(ed)} className="size-4 shrink-0 accent-[var(--primary)]" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="display text-xl leading-tight">{ed.name}</span>
                   <span className="text-sm text-muted-foreground">{ed.summary}</span>
+                </span>
+                <span className="shrink-0 text-right tabular-nums">
+                  <Staged
+                    pre={<>{formatPrice(ed.earlyBird ?? ed.price)}{ed.earlyBird && <s className="block text-xs text-muted-foreground">{formatPrice(ed.price)}</s>}</>}
+                    ks={<>{formatPrice(ed.earlyBird ?? ed.price)}{ed.earlyBird && <s className="block text-xs text-muted-foreground">{formatPrice(ed.price)}</s>}</>}
+                    shop={formatPrice(ed.price)}
+                  />
                 </span>
               </label>
             );
           })}
         </fieldset>
 
-        <div className="surface flex flex-col gap-3 p-4">
+        <div ref={ctaRef} className="flex flex-col gap-3">
           <Staged
             as="div"
             pre={<SignupForm source="product" edition={edition.id} cta={PRE.notifyCta} note={`Early bird ${formatPrice(price)} on Kickstarter. One email when it opens. No payment now.`} />}
-            ks={<Button asChild size="lg"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>}
-            shop={<Button size="lg" onClick={() => add(product.handle, edition.id)}><ShoppingBag className="size-4" aria-hidden />Add to basket · {formatPrice(edition.price)}</Button>}
+            ks={<Button asChild size="lg" className="w-full"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>}
+            shop={<Button size="lg" className="w-full" onClick={() => add(product.handle, edition.id)}><ShoppingBag className="size-4" aria-hidden />Add to basket</Button>}
           />
+          <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5"><Truck className="size-3.5" aria-hidden />Ships worldwide</span>
+            <span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5" aria-hidden /><Staged pre="Not charged unless it funds" ks="Not charged unless it funds" shop="14-day returns" /></span>
+            <span className="flex items-center gap-1.5"><Package className="size-3.5" aria-hidden />Fits the letterbox</span>
+          </p>
         </div>
-
-        <ul className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
-          <li className="flex gap-2"><Truck className="size-4 shrink-0" aria-hidden />Ships worldwide</li>
-          <Staged
-            pre={<li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" aria-hidden />Not charged unless it funds</li>}
-            ks={<li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" aria-hidden />Not charged unless it funds</li>}
-            shop={<li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" aria-hidden />14-day right to return</li>}
-          />
-          <li className="flex gap-2"><Package className="size-4 shrink-0" aria-hidden />Under 1 kg, letterbox-friendly mailer</li>
-        </ul>
       </div>
 
       {/* Sticky buy bar on phones */}
       <div
-        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t bg-background/95 py-3 backdrop-blur md:hidden"
+        className={cn("fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t bg-background/95 py-3 backdrop-blur transition-transform md:hidden", ctaVisible && "pointer-events-none translate-y-full")}
+        aria-hidden={ctaVisible}
         style={{
           paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
           paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
