@@ -243,3 +243,7 @@
   [data-style="dragon"] .title-one-line,
   [data-style="dragonlight"] .title-one-line { --one-em: 19.2; }
 }
+
+/* Section colours alternate down the page (plain / muted), separate from the icon pattern.
+   FAQ is muted only in the shop stage, where the plain reviews section sits above it. */
+[data-stage="shop"] .shop-alt-bg { background-color: color-mix(in oklab, var(--muted) 40%, transparent); }
