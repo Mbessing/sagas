@@ -258,5 +258,13 @@
 /* Section titles on phones: wide display faces shrink a little (same --hero-em measure as the hero)
    so a title like "Choose your adventure." breaks into two even lines instead of three ragged ones. */
 @media (max-width: 39.99rem) {
-  .accent-title { font-size: min(3rem, calc((100vw - 2rem) / (0.95 * var(--hero-em, 9)))); }
+  .accent-title { font-size: min(2.5rem, calc((100vw - 2rem) * 0.85 / (0.95 * var(--hero-em, 9)))); }
+}
+
+/* Phones: the hero headline leaves air at the edges (about 88% of the column) instead of
+   running gutter to gutter, and buttons never get the wide display tracking some styles use,
+   so short labels don't look spaced out. */
+@media (max-width: 39.99rem) {
+  .hero-title { font-size: min(var(--hero-max), calc(88cqi / var(--hero-em, 9))); }
+  [data-slot="button"], :is(a, button).label, :is(a, button) .label { letter-spacing: min(var(--label-tracking), 0.06em); }
 }
