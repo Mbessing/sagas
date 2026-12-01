@@ -131,8 +131,8 @@ export default function Home() {
         {/* At the table: AI concept images, kept apart from the (sample) reviews */}
         <section id="at-the-table" className="gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px]">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
-            <div className="flex flex-col gap-3">
-              <AccentTitle title="Tested. Tweaked. Tested again." accentWords={2} />
+            <div className="@container flex flex-col gap-3">
+              <AccentTitle title="Tested. Tweaked. Tested again." accentWords={2} className="title-one-line" />
               <p className="max-w-3xl text-muted-foreground">Every Saga is built with real DMs and players. We play, take notes, rewrite and play again until it runs right.</p>
             </div>
             <TablePhotos />
@@ -163,7 +163,7 @@ export default function Home() {
         )}
 
         {/* FAQ */}
-        <section id="faq" className="doodles band-unless-shop gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px]">
+        <section id="faq" className="gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px]">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
             <AccentTitle title="Quick answers." />
             <FaqGrid />

@@ -231,7 +231,15 @@
 [data-stage="kickstarter"] :is(.stage-pre, .stage-shop),
 [data-stage="shop"] :is(.stage-pre, .stage-not-shop) { display: none !important; }
 
-/* FAQ takes the doodle band while the reviews section (shop only) is hidden, so bands keep alternating. */
-.band-unless-shop { background-color: color-mix(in oklab, var(--muted) 40%, transparent); }
-[data-stage="shop"] .band-unless-shop { background-color: transparent; }
-[data-stage="shop"] .band-unless-shop::before { display: none; }
+/* Long titles that must stay on one line on laptops and up: shrink to fit the column instead of
+   wrapping. --one-em is the title's width in ems for each style's display face (measured, +2%).
+   Phones and tablets keep the normal balanced two-line wrap. */
+@media (min-width: 64rem) {
+  .title-one-line {
+    --one-em: 12.9;
+    white-space: nowrap;
+    font-size: min(3.75rem, calc(100cqi / var(--one-em)));
+  }
+  [data-style="dragon"] .title-one-line,
+  [data-style="dragonlight"] .title-one-line { --one-em: 19.2; }
+}
