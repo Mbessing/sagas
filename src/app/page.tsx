@@ -111,7 +111,8 @@ export default function Home() {
 
         {/* How it works: title and the full-width explainer video only (Magnus, 1 Dec) */}
         <section id="how-it-works" className="gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px]">
-          <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
+          {/* Hairline: the two plain sections after the hero would otherwise run together. */}
+          <div className="shell flex flex-col gap-6 border-t py-12 md:gap-8 md:py-16">
             <AccentTitle title="How it works." />
             <ExplainerVideo />
           </div>
