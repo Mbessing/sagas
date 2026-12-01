@@ -21,7 +21,7 @@ export default function Home() {
       <SiteHeader />
       <main>
         {/* Hero */}
-        <section className="gutter relative isolate overflow-hidden">
+        <section className="gutter relative isolate flex flex-col overflow-hidden md:min-h-[calc(100svh-6.5rem)]">
           {hasImage("heroBackdrop") ? (
             <div className="absolute inset-0 -z-10" aria-hidden>
               <SlotImage slot="heroBackdrop" priority sizes="100vw" className="h-full rounded-none" />
@@ -34,8 +34,8 @@ export default function Home() {
               style={{ background: "linear-gradient(to bottom, transparent 70%, var(--background)), radial-gradient(circle at 76% 48%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 52%), radial-gradient(circle at 10% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%)" }}
             />
           )}
-          {/* From tablet up the hero fills the first screen (minus announcement bar and header), so the next section starts below the fold. */}
-          <div className="shell grid items-center gap-5 pt-7 pb-12 md:min-h-[calc(100svh-6.5rem)] md:grid-cols-2 md:gap-10 md:py-10">
+          {/* From tablet up the hero and the three feature cards fill the first screen together (minus announcement bar and header); the next section starts below the fold. */}
+          <div className="shell grid flex-1 items-center gap-5 pt-7 pb-12 md:grid-cols-2 md:gap-10 md:py-8">
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
               <h1 className="display order-2 text-[2.6rem] leading-[1.05] sm:text-6xl xl:text-7xl">
@@ -60,14 +60,11 @@ export default function Home() {
               <HeroMedia fallback={<Zoom slots={["spread"]}><SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} /></Zoom>} />
             </div>
           </div>
-
+          <div className="shell pb-4 md:pb-10"><UspRow /></div>
         </section>
 
         {/* Section rhythm (see /design-system#sections): hero is the only gradient,
             then base and raised alternate with no rules between them; only the signup band uses the accent. */}
-        <div className="gutter">
-          <div className="shell pt-8 md:pt-16"><UspRow /></div>
-        </div>
 
         {/* The one-shots */}
         <section id="one-shots" className="gutter scroll-mt-24">
