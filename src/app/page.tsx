@@ -139,12 +139,13 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Reviews */}
+        {/* Reviews: shop stage only (customer reviews). Before launch the playtest photos above do this job. */}
         {TESTIMONIALS.length > 0 && (
+          <Staged as="div" pre={null} ks={null} shop={
           <section id="reviews" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px] bg-muted/40">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
-                <AccentTitle title="Playtest verdicts." />
+                <AccentTitle title="Reviews." />
                 {PROOF.rating && (
                   <div className="flex items-center gap-3">
                     <span className="display text-5xl tabular-nums">{PROOF.rating.score.toLocaleString("en-GB", { maximumFractionDigits: 1 })}</span>
@@ -158,10 +159,11 @@ export default function Home() {
               <Testimonials />
             </div>
           </section>
+          } />
         )}
 
         {/* FAQ */}
-        <section id="faq" className="gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px]">
+        <section id="faq" className="doodles band-unless-shop gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px]">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
             <AccentTitle title="Quick answers." />
             <FaqGrid />

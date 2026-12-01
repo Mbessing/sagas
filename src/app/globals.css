@@ -230,3 +230,8 @@
 [data-stage="prelaunch"] :is(.stage-ks, .stage-shop),
 [data-stage="kickstarter"] :is(.stage-pre, .stage-shop),
 [data-stage="shop"] :is(.stage-pre, .stage-not-shop) { display: none !important; }
+
+/* FAQ takes the doodle band while the reviews section (shop only) is hidden, so bands keep alternating. */
+.band-unless-shop { background-color: color-mix(in oklab, var(--muted) 40%, transparent); }
+[data-stage="shop"] .band-unless-shop { background-color: transparent; }
+[data-stage="shop"] .band-unless-shop::before { display: none; }

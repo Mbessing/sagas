@@ -28,7 +28,7 @@ function Card({ t, clone }: { t: Testimonial; clone?: boolean }) {
 }
 
 /**
- * Playtest quotes as one endless row on every screen, with one dot per quote below.
+ * Customer reviews (shop stage) as one endless row on every screen, with one dot per quote below.
  * It moves on by itself every 5 seconds and wraps from the last quote back to the first.
  * Swipe on phones and trackpads, drag with a mouse. It pauses while hovered, touched or
  * focused, when it is off screen, and never auto-moves for people who prefer reduced motion.
