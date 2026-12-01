@@ -13,7 +13,8 @@ import { cn } from "@/lib/utils";
  * outside the image to close, and a counter at the bottom.
  * Pass several slots to page through a set; slots without an image are skipped.
  */
-export function Zoom({ slots, index = 0, children, className }: { slots: readonly SlotName[]; index?: number; children: React.ReactNode; className?: string }) {
+/** `clip={false}` for cut-out images (the box spread): the hover zoom grows past the frame instead of cropping the edges. */
+export function Zoom({ slots, index = 0, children, className, clip = true }: { slots: readonly SlotName[]; index?: number; children: React.ReactNode; className?: string; clip?: boolean }) {
   const images = slots.filter((s) => IMAGES[s].src);
   const start = images.indexOf(slots[index]);
   const [open, setOpen] = React.useState<number | null>(null);
@@ -22,7 +23,7 @@ export function Zoom({ slots, index = 0, children, className }: { slots: readonl
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(start)} className={cn("block w-full cursor-zoom-in overflow-hidden rounded-md text-left", className)} aria-label={`Enlarge: ${IMAGES[slots[index]].alt}`}>
+      <button type="button" onClick={() => setOpen(start)} className={cn("block w-full cursor-zoom-in rounded-md text-left", clip && "overflow-hidden", "[&_img]:transition-transform [&_img]:duration-500 [&_img]:ease-out hover:[&_img]:scale-105", className)} aria-label={`Enlarge: ${IMAGES[slots[index]].alt}`}>
         {children}
       </button>
       {open !== null && <Viewer images={images} start={open} onClose={() => setOpen(null)} />}

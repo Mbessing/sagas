@@ -193,7 +193,7 @@ export function SagaGrid() {
       {SAGAS.map((saga) => (
         <li key={saga.handle} className="surface flex w-[80%] min-w-0 shrink-0 snap-center flex-col overflow-hidden md:w-auto">
           <Link href={`/one-shots/${saga.handle}`} className="group relative block overflow-hidden" aria-label={`See ${saga.title}`}>
-            <div>
+            <div className="transition-transform duration-300 group-hover:scale-[1.03]">
               <SagaPoster saga={saga} crop sizes="(min-width: 768px) 33vw, 80vw" />
             </div>
           </Link>
