@@ -185,6 +185,12 @@
 [data-style="vanguardgothic"] { --points-em: 35.2; }
 [data-style="dragon"], [data-style="dragonlight"] { --points-em: 46.5; }
 [data-style="vanguardnight"] { --points-em: 35.2; }
+/* Shop-stage row ("1–3 day delivery · Instant digital download · Designed in Denmark") is longer. */
+.hero-points-shop { --points-em: 46; }
+/* Red Dragon's wide face can't fit it on one line at a readable size, so it wraps instead. */
+@media (min-width: 80rem) {
+  [data-style="dragon"] .hero-points-shop, [data-style="dragonlight"] .hero-points-shop { flex-wrap: wrap; font-size: 0.75rem; }
+}
 
 /* Section titles on phones: wide display faces shrink a little (same --hero-em measure as the hero)
    so a title like "Choose your adventure." breaks into two even lines instead of three ragged ones. */

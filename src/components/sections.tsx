@@ -7,7 +7,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { BOX_CONTENTS, FAQ, IN_THE_BOX, PLAYTEST_POINTS } from "@/lib/content";
 import { Staged } from "@/components/staged";
 import { SAGA_I, SAGAS, type Product } from "@/lib/products";
-import { ChevronDown, ChevronRight, Clock, GraduationCap, MapPin, Package, PencilLine, Users } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, Download, GraduationCap, MapPin, Package, PencilLine, Truck, Users } from "lucide-react";
 import { BoxLid } from "./box-lid";
 import { SlotImage } from "./slot-image";
 import { Zoom } from "./lightbox";
@@ -204,15 +204,23 @@ export function SagaGrid() {
 }
 
 /** Three quick facts in the hero, as one slim line under the price (no boxes). */
-export function HeroPoints() {
-  const items = [
-    { icon: MapPin, label: "Designed in Denmark" },
-    { icon: Clock, label: "Minimal prep" },
-    { icon: Package, label: "Three tiers" },
-  ];
+type Point = { icon: typeof MapPin; label: string };
+const POINTS_PRE: Point[] = [
+  { icon: MapPin, label: "Designed in Denmark" },
+  { icon: Clock, label: "Minimal prep" },
+  { icon: Package, label: "Three tiers" },
+];
+/** Shop stage. PLACEHOLDER: "1–3 day delivery" until real fulfilment times are known. */
+const POINTS_SHOP: Point[] = [
+  { icon: Truck, label: "1–3 day delivery" },
+  { icon: Download, label: "Instant digital download" },
+  { icon: MapPin, label: "Designed in Denmark" },
+];
+
+function PointsRow({ items, className }: { items: Point[]; className?: string }) {
   // Phones: three equal columns, icon over a short label. From sm up: one row.
   return (
-    <ul className="hero-points label grid grid-cols-3 gap-3 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
+    <ul className={cn("hero-points label grid grid-cols-3 gap-3 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2", className)}>
       {items.map(({ icon: Icon, label }) => (
         <li key={label} className="flex flex-col items-center gap-1.5 text-center leading-snug sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:text-left">
           <Icon className="size-4 shrink-0 text-primary" aria-hidden />
@@ -221,6 +229,10 @@ export function HeroPoints() {
       ))}
     </ul>
   );
+}
+
+export function HeroPoints() {
+  return <Staged as="div" pre={<PointsRow items={POINTS_PRE} />} ks={<PointsRow items={POINTS_PRE} />} shop={<PointsRow items={POINTS_SHOP} className="hero-points-shop" />} />;
 }
 
 /** Real groups playing. Placeholders until playtest photos exist (never stock or AI people). */
