@@ -115,7 +115,7 @@ export function FaqGrid({ limit = 8 }: { limit?: number }) {
   const item = (f: (typeof FAQ)[number]) => (
     <details key={f.q} className="group border-b">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 [&::-webkit-details-marker]:hidden">
-        <span className="display text-xl leading-tight sm:text-2xl">{f.q}</span>
+        <span className="display text-xl leading-tight sm:text-2xl lg:text-xl xl:text-2xl">{f.q}</span>
         <ChevronDown className="size-5 shrink-0 text-primary transition-transform duration-300 group-open:rotate-180" aria-hidden />
       </summary>
       <p className="pb-5 leading-relaxed text-muted-foreground">{f.a}</p>

@@ -11,9 +11,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SIGNUP_PERKS, TESTIMONIALS } from "@/lib/content";
+import { SIGNUP_PERKS, SIGNUP_TITLE, TESTIMONIALS } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
-import { PROOF, SITE, notifyHref } from "@/lib/site";
+import { PROOF, SITE, notifyHref, notifyTarget } from "@/lib/site";
 
 export default function Home() {
   return (
@@ -21,7 +21,7 @@ export default function Home() {
       <SiteHeader />
       <main>
         {/* Hero */}
-        <section className="gutter relative isolate flex flex-col overflow-hidden min-h-[calc(100svh-6.5rem)]">
+        <section className="gutter relative isolate flex flex-col overflow-hidden min-h-[calc(100svh-6.5rem)] lg:min-h-[calc(100svh-6.95rem)]">
           {hasImage("heroBackdrop") ? (
             <div className="absolute inset-0 -z-10" aria-hidden>
               <SlotImage slot="heroBackdrop" priority sizes="100vw" className="h-full rounded-none" />
@@ -35,7 +35,7 @@ export default function Home() {
             />
           )}
           {/* The hero fills the first screen on every device (minus announcement bar and header), so the next title never peeks in half-cut. */}
-          <div className="shell grid flex-1 content-center items-center gap-5 pt-7 pb-8 md:grid-cols-2 md:gap-10 md:py-8">
+          <div className="first-screen-zoom shell grid flex-1 content-center items-center gap-5 pt-7 pb-8 md:grid-cols-2 md:gap-10 md:py-8">
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
               {/* Breaks only at the space ("Ready-to-play / one-shots."), never at a hyphen; .hero-title shrinks wide display faces to fit. */}
@@ -52,7 +52,7 @@ export default function Home() {
               </p>
               <div className="order-5 grid gap-2 sm:w-fit sm:gap-3 xl:grid-flow-col xl:auto-cols-fr">
                 <Button asChild size="lg" className="w-full">
-                  <a href={notifyHref}>{SITE.notifyCta}</a>
+                  <a href={notifyHref} {...notifyTarget}>{SITE.notifyCta}</a>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="w-full">
                   <a href="#whats-in-the-box">See what&apos;s in the box</a>
@@ -85,7 +85,7 @@ export default function Home() {
 
         {/* Jump links: each section's scroll margin lands its heading 24px under the sticky header (header 64px + gap − the section's own top padding). */}
         {/* The one-shots */}
-        <section id="one-shots" className="gutter scroll-mt-[65px] md:scroll-mt-[25px]">
+        <section id="one-shots" className="gutter scroll-mt-[65px] md:scroll-mt-[25px] lg:scroll-mt-[32px]">
           <div className="shell flex flex-col gap-8 pt-6 pb-12 md:gap-10 md:py-16">
             <AccentTitle title="Choose your adventure." />
             <SagaGrid />
@@ -93,7 +93,7 @@ export default function Home() {
         </section>
 
         {/* What's in the box: the hero's second button scrolls here */}
-        <section id="whats-in-the-box" className="doodles gutter scroll-mt-[49px] bg-muted/40">
+        <section id="whats-in-the-box" className="doodles gutter scroll-mt-[49px] lg:scroll-mt-[56px] bg-muted/40">
           <div className="shell flex flex-col gap-5 py-10 md:gap-6 md:py-10">
             <div className="flex flex-col gap-3">
               <AccentTitle title="What's in the box." />
@@ -104,7 +104,7 @@ export default function Home() {
         </section>
 
         {/* At the table: AI concept images, kept apart from the (sample) reviews */}
-        <section id="at-the-table" className="gutter scroll-mt-[41px] md:scroll-mt-[25px]">
+        <section id="at-the-table" className="gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px]">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <div className="flex flex-col gap-3">
               <AccentTitle title="Developed with DMs." />
@@ -116,7 +116,7 @@ export default function Home() {
 
         {/* Reviews */}
         {TESTIMONIALS.length > 0 && (
-          <section id="reviews" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[9px] bg-muted/40">
+          <section id="reviews" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px] bg-muted/40">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <AccentTitle title="Playtest verdicts." />
@@ -136,7 +136,7 @@ export default function Home() {
         )}
 
         {/* FAQ */}
-        <section id="faq" className="gutter scroll-mt-[41px] md:scroll-mt-[9px]">
+        <section id="faq" className="gutter scroll-mt-[41px] md:scroll-mt-[9px] lg:scroll-mt-[16px]">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
             <AccentTitle title="Quick answers." />
             <FaqGrid />
@@ -148,7 +148,7 @@ export default function Home() {
           <div className="shell grid items-center gap-8 py-10 md:grid-cols-2 md:gap-12 md:py-12">
             <PosterFan />
             <div className="flex flex-col gap-6">
-              <AccentTitle title="Be first at the table." stroke="var(--primary-foreground)" />
+              <AccentTitle title={SIGNUP_TITLE} stroke="var(--primary-foreground)" />
               <ul className="flex flex-col gap-2.5">
                 {SIGNUP_PERKS.map((perk) => (
                   <li key={perk} className="flex items-start gap-3">
@@ -157,7 +157,11 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-              <SignupForm source="final-cta" cta="Get the early bird" note={null} variant="inverse" />
+              {SITE.kickstarterUrl ? (
+                <Button asChild size="lg" variant="secondary" className="w-fit"><a href={SITE.kickstarterUrl} {...notifyTarget}>{SITE.notifyCta}</a></Button>
+              ) : (
+                <SignupForm source="final-cta" cta="Get the early bird" note={null} variant="inverse" />
+              )}
             </div>
           </div>
         </section>

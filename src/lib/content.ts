@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/site";
 export const BOX_CONTENTS = [
   { name: "DM manual", detail: "Scene-by-scene guide with read-aloud text, so a first-time DM runs it with confidence." },
   { name: "Battle maps", detail: "Three A2 maps of the key locations, plus a world map." },
@@ -15,11 +16,19 @@ export const PLAY_STEPS = [
 ] as const;
 
 /** What joining the list gets you (signup band). */
-export const SIGNUP_PERKS = [
-  "48 hours of early access before the Kickstarter opens to everyone",
-  "The early-bird price, the lowest Day Zero will ever be",
-  "A free printable survivor sheet to try at your table now",
-] as const;
+export const SIGNUP_PERKS = SITE.kickstarterUrl
+  ? [
+      "The early-bird price for the first 48 hours, the lowest Day Zero will ever be",
+      "Every box includes the digital files and soundtrack",
+      "You are only charged if the campaign funds",
+    ]
+  : [
+      "48 hours of early access before the Kickstarter opens to everyone",
+      "The early-bird price, the lowest Day Zero will ever be",
+      "A free printable survivor sheet to try at your table now",
+    ];
+/** Title of the signup band at the bottom of the homepage. */
+export const SIGNUP_TITLE = SITE.kickstarterUrl ? "Back the campaign." : "Be first at the table.";
 
 /** "In the box" callouts. x/y are % positions of each pin on the spread image. */
 export const IN_THE_BOX = [
@@ -76,7 +85,8 @@ export const OUTFITTER = [
  * playtest quotes, with permission, before launch. Attributions stay anonymous: never real names.
  */
 /** Placeholder names (not real people) until real playtest quotes arrive. */
-export const TESTIMONIALS: { quote: string; name: string; role: "dm" | "player"; game: string }[] = [
+export type Testimonial = { quote: string; name: string; role: "dm" | "player"; game: string };
+export const TESTIMONIALS: Testimonial[] = [
   { quote: "Took me about 40 minutes to prep. The scene notes did most of the work, I mostly just read ahead and marked a few pages.", name: "Mads", role: "dm", game: "Day Zero" },
   { quote: "Act two combat ran a bit long for us. The helicopter finale made up for it, we were all standing by the end.", name: "Sofie", role: "player", game: "Day Zero" },
   { quote: "Two of us had never played before. With the ready-made sheets they were rolling dice within ten minutes.", name: "Jonas", role: "player", game: "Day Zero" },
@@ -97,9 +107,24 @@ export const FAQ = [
   { q: "What is a Saga?", a: "A complete, ready-to-play one-shot adventure for 5E in one box. Built for one evening with 3–6 players and a DM." },
   { q: "What's in the box?", a: "A DM manual, DM screen, battle maps, tokens, character sheets, dice with bag, and an original soundtrack. Everything you need for the night." },
   { q: "Do I need the D&D books?", a: "No. You don't need any books. The DM should know the basics of 5E, and if not, the manual includes a quick-start guide. Players need no experience at all. Sagas is 5E-compatible and not affiliated with Wizards of the Coast." },
-  { q: "What's the difference between Digital, Core and Collector's?", a: "Same adventure. Digital gives you the files and soundtrack to print and play. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
-  { q: "When does the Kickstarter launch?", a: "In 2027. Sign up and you'll be the first to know." },
-  { q: "Is there an early-bird price?", a: "Yes. Backers who join in the first 48 hours get the lowest price." },
+  { q: "How do the tiers differ?", a: "Same adventure. Digital gives you the files and soundtrack to print and play. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
+  { q: "When is the launch?", a: SITE.launchAnswer },
+  { q: "Is there an early bird?", a: SITE.earlyBirdAnswer },
   { q: "When will it ship?", a: "About 6 months after the campaign ends. We'll post updates the whole way." },
-  { q: "Where do you ship, and what does it cost?", a: "We ship across the EU, UK and US. Shipping is calculated after the campaign, based on your address." },
+  { q: "Where do you ship?", a: "We ship across the EU, UK and US. Shipping is calculated after the campaign, based on your address." },
 ] as const;
+
+/** About page. PLACEHOLDER copy for Magnus to rewrite in his own words. */
+export const ABOUT = {
+  title: "Made in Denmark.",
+  story: [
+    "Sagas is made by the people behind Countdown Escape Rooms in Lyngby. For years we have built puzzles, props and stories that groups solve together, and watched what makes a night at the table work.",
+    "Sagas takes that home. One box with everything a DM and their players need for one great evening: the story, the maps, the tokens, the characters and the music. No prep marathon, no books to buy.",
+  ],
+  values: [
+    { title: "Everything in the box", body: "Open it, read the briefing and play. Nothing to print, buy or build first." },
+    { title: "Tested at real tables", body: "Every Saga is played, rewritten and played again with real DMs and players before it ships." },
+    { title: "Built to last", body: "Thick card, cloth and real dice. A box you keep on the shelf, not one you throw away." },
+  ],
+  contact: "Questions about Sagas, the Kickstarter, playtesting or stocking us in your shop? Write to us. We read everything.",
+};

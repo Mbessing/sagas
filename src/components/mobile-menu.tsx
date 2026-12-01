@@ -7,13 +7,13 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { Button } from "./ui/button";
 import { NAV } from "@/lib/nav";
-import { SITE, notifyHref } from "@/lib/site";
+import { SITE, notifyHref, notifyTarget } from "@/lib/site";
 import { STYLES } from "@/lib/styles";
 import { useSagaStyle } from "./style-provider";
 
 /** Phone-only menu: full-screen sheet, closes on link tap or Escape.
  *  Portaled to body: the header's backdrop-blur would otherwise trap the fixed overlay. */
-export function MobileMenu() {
+export function MobileMenu({ sagas }: { sagas?: React.ReactNode }) {
   const [open, setOpen] = React.useState(false);
   const close = () => setOpen(false);
   const { style, setStyle } = useSagaStyle();
@@ -49,11 +49,11 @@ export function MobileMenu() {
               <X className="size-5" />
             </button>
           </div>
-          <nav aria-label="Mobile" className="gutter flex flex-1 flex-col justify-center gap-1">
-            {NAV.map((item, i) => (
-              <Link key={item.href} href={item.href} onClick={close} className="group flex items-baseline gap-4 border-b py-3">
-                <span className="label text-xs text-primary">0{i + 1}</span>
-                <span className="display text-4xl group-hover:text-primary">{item.label}</span>
+          <nav aria-label="Mobile" className="gutter flex flex-1 flex-col gap-1 overflow-y-auto py-5" onClick={(e) => (e.target as HTMLElement).closest("a") && close()}>
+            {sagas}
+            {NAV.filter((item) => !("dropdown" in item)).map((item) => (
+              <Link key={item.href} href={item.href} className="border-b py-3 first:mt-3">
+                <span className="display text-3xl hover:text-primary">{item.label}</span>
               </Link>
             ))}
           </nav>
@@ -82,7 +82,7 @@ export function MobileMenu() {
           </div>
           <div className="gutter pb-8" style={{ paddingBottom: "max(2rem, env(safe-area-inset-bottom, 0px))" }}>
             <Button asChild size="lg" className="w-full">
-              <Link href={notifyHref} onClick={close}>{SITE.notifyCta}</Link>
+              <Link href={notifyHref} {...notifyTarget} onClick={close}>{SITE.notifyCta}</Link>
             </Button>
           </div>
         </div>,

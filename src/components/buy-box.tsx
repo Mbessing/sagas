@@ -91,7 +91,7 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
           <p className="display text-xl tabular-nums">{formatPrice(price)}</p>
         </div>
         <Button asChild>
-          <a href={SITE.kickstarterUrl ?? "#buy"}>Notify me</a>
+          <a href={SITE.kickstarterUrl ?? "#buy"} {...(SITE.kickstarterUrl ? { target: "_blank", rel: "noopener" } : {})}>{SITE.ctaShort}</a>
         </Button>
       </div>
     </>
