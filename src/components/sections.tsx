@@ -221,10 +221,11 @@ export function HeroPoints() {
     { icon: Clock, label: "Minimal prep" },
     { icon: Package, label: "Three tiers" },
   ];
+  // Phones: three equal columns, icon over a short label. From sm up: one row.
   return (
-    <ul className="hero-points label flex flex-wrap items-center max-sm:flex-col max-sm:items-start gap-x-6 gap-y-2 text-xs text-muted-foreground">
+    <ul className="hero-points label grid grid-cols-3 gap-3 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
       {items.map(({ icon: Icon, label }) => (
-        <li key={label} className="flex items-center gap-2 whitespace-nowrap">
+        <li key={label} className="flex flex-col items-center gap-1.5 text-center leading-snug sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:text-left">
           <Icon className="size-4 shrink-0 text-primary" aria-hidden />
           {label}
         </li>

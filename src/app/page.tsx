@@ -35,7 +35,7 @@ export default function Home() {
             />
           )}
           {/* From tablet up the hero fills the first screen (minus announcement bar and header); the next section starts below the fold. */}
-          <div className="shell grid flex-1 items-center gap-5 pt-7 pb-12 md:grid-cols-2 md:gap-10 md:py-8">
+          <div className="shell grid flex-1 items-center gap-5 pt-7 pb-8 md:grid-cols-2 md:gap-10 md:py-8">
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
               {/* Breaks only at the space ("Ready-to-play / one-shots."), never at a hyphen; .hero-title shrinks wide display faces to fit. */}
@@ -60,7 +60,7 @@ export default function Home() {
               </div>
               <p className="label order-6 text-xs text-muted-foreground">Launching on Kickstarter from <Price dkk={449} className="text-foreground" /></p>
               <div className="order-7 pt-2 @container"><HeroPoints /></div>
-              <div className="order-8"><HeroProof /></div>
+              <div className="order-8 empty:hidden"><HeroProof /></div>
             </div>
             <div className="order-3 mx-auto w-full max-w-[620px] md:order-none">
               <HeroMedia fallback={<Zoom slots={["spread"]} clip={false}><SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} /></Zoom>} />
@@ -83,7 +83,7 @@ export default function Home() {
 
         {/* The one-shots */}
         <section id="one-shots" className="gutter scroll-mt-24">
-          <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-16">
+          <div className="shell flex flex-col gap-8 pt-6 pb-12 md:gap-10 md:py-16">
             <AccentTitle title="Choose your adventure." />
             <SagaGrid />
           </div>
