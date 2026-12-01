@@ -186,7 +186,7 @@ export default function DesignSystem() {
                 <Input id="ds-disabled" placeholder="Not open yet" disabled />
               </div>
               <div className="flex flex-col gap-2 md:col-span-2">
-                <Label htmlFor="ds-note">Note for the GM</Label>
+                <Label htmlFor="ds-note">Note for the DM</Label>
                 <Textarea id="ds-note" placeholder="Birthday game for Laura, five players" />
               </div>
               <label className="flex items-center gap-3 md:col-span-2">
@@ -213,7 +213,7 @@ export default function DesignSystem() {
                   <CardTitle className="text-3xl">Day Zero box</CardTitle>
                   <Badge>Kickstarter</Badge>
                 </div>
-                <CardDescription>Everything for one complete night, for 3–6 players and one GM.</CardDescription>
+                <CardDescription>Everything for one complete night, for 3–6 players and one DM.</CardDescription>
                 <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
                   <p className="display text-3xl tabular-nums">DKK 599</p>
                   <Button size="sm">Reserve</Button>

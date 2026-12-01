@@ -57,7 +57,7 @@ export function EditionCards() {
   return (
     <div className="grid gap-5 md:grid-cols-2">
       {SAGA_I.editions.map((ed) => {
-        const featured = ed.id === "host";
+        const featured = ed.id === "core";
         return (
           <Card key={ed.id} className={featured ? "border-2 border-primary" : undefined}>
             <div className="flex items-start justify-between gap-3">
@@ -109,7 +109,7 @@ export function FaqList({ limit }: { limit?: number }) {
  * Homepage FAQ, the Countdown way: native <details> accordions in two
  * independent columns (an open answer only pushes its own column). One column on phones.
  */
-export function FaqGrid({ limit = 6 }: { limit?: number }) {
+export function FaqGrid({ limit = 8 }: { limit?: number }) {
   const items = FAQ.slice(0, limit);
   const half = Math.ceil(items.length / 2);
   const item = (f: (typeof FAQ)[number]) => (

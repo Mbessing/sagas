@@ -29,13 +29,13 @@ export const IMAGES = {
   posterNineDaysDead: { ...slot("poster-nine-days-dead.jpg", 1122, 1402, "Nine Days Dead poster: a horned, burning skull in an orange sun over figures climbing out of a lava-filled underworld"), src: "/images/poster-nine-days-dead.jpg" },
   /** Hero: everything in the box fanned out, cut out on a transparent background (PNG). Until set, a drawn spread is shown. */
   // AI PLACEHOLDER (generated concept render, background removed). Replace with a photo of the real prototype.
-  spread: { ...slot("spread-day-zero-v3.png", 1518, 1011, "Everything in the Day Zero box: the box, GM manual, GM screen, city battle map, token tray, six survivor sheets (nurse, electrician, courier, bouncer, police officer, chef), green dice and a dice bag"), src: "/images/spread-day-zero-v3.png" },
+  spread: { ...slot("spread-day-zero-v3.png", 1518, 1011, "Everything in the Day Zero box: the box, DM manual, DM screen, city battle map, token tray, six survivor sheets (nurse, electrician, courier, bouncer, police officer, chef), green dice and a dice bag"), src: "/images/spread-day-zero-v3.png" },
   /** Dark, moody full-width photo behind the hero text (a table at night, a map wall). Darkened automatically. */
   heroBackdrop: slot("hero-backdrop.jpg", 2400, 1350, ""),
   /** Real groups playing a one-shot. Use real playtest photos only. */
   // AI PLACEHOLDER: generated "in action" concept images, not real playtests. Replace with real photos.
   tablePhoto1: { ...slot("table-1-kitchen.jpg", 1536, 1024, "Concept image: eight friends playing Day Zero around a kitchen table at night"), src: "/images/table-1-kitchen.jpg" },
-  tablePhoto2: { ...slot("table-2-gm-wide.jpg", 1536, 550, "Concept image: a Game Master grinning behind the Day Zero screen"), src: "/images/table-2-gm-wide.jpg" },
+  tablePhoto2: { ...slot("table-2-gm-wide.jpg", 1536, 550, "Concept image: a DM grinning behind the Day Zero screen"), src: "/images/table-2-gm-wide.jpg" },
   tablePhoto3: { ...slot("table-3-close.jpg", 699, 466, "Concept image: a player moving a token on the Day Zero battle map"), src: "/images/table-3-close.jpg" },
   tablePhoto4: { ...slot("table-4-garden.jpg", 699, 466, "Concept image: friends playing Day Zero at a garden table in summer"), src: "/images/table-4-garden.jpg" },
   flatlay: slot("flatlay.jpg", 2400, 1600, "Everything in the box laid out: GM manual, battle maps, tokens, character sheets, dice, GM screen and soundtrack card"),

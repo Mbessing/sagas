@@ -3,7 +3,7 @@
  * thin wrapper around the Shopify Storefront API with the same shape.
  */
 export type Edition = {
-  id: "box" | "host";
+  id: "digital" | "core" | "collectors";
   name: string;
   price: number;
   earlyBird?: number;
@@ -44,30 +44,38 @@ export const formatPrice = (n: number) => `${CURRENCY} ${n.toLocaleString("da-DK
 
 const EDITIONS = (cast: string): Edition[] => [
   {
-    id: "box",
-    name: "One-shot box",
-    price: 599,
-    earlyBird: 499,
-    summary: "The full adventure. Nothing missing.",
-    includes: ["GM manual", "Battle maps", "Tokens", `${cast} sheets`, "7-dice set", "GM screen", "Soundtrack card"],
+    id: "digital",
+    name: "Digital",
+    price: 199,
+    earlyBird: 149,
+    summary: "The files and soundtrack. Print and play tonight.",
+    includes: ["DM manual, PDF", `6 ${cast.toLowerCase()} sheets, printable`, "World map and 3 battle maps, printable", "25+ tokens, printable", "Original composed soundtrack"],
   },
   {
-    id: "host",
-    name: "Host Edition",
-    price: 899,
-    earlyBird: 799,
-    summary: "The box plus everything a host wants.",
-    includes: ["Everything in the one-shot box", "Party dice pack (5 sets)", "Map & token pack", "Fold-flat dice tray", "Host refill pack"],
+    id: "core",
+    name: "Core",
+    price: 549,
+    earlyBird: 449,
+    summary: "The full box. Everything you need for the night.",
+    includes: ["DM manual, softcover", `6 ${cast.toLowerCase()} sheets`, "A2 world map and 3 battle maps, heavy paper", "25+ punch-out tokens", "4-panel DM screen", "7-piece dice set and cotton dice bag", "Original composed soundtrack"],
+  },
+  {
+    id: "collectors",
+    name: "Collector's",
+    price: 1199,
+    earlyBird: 999,
+    summary: "Core, upgraded to keep on the shelf.",
+    includes: ["Magnetic book-style box", "DM manual, hardcover", "Cloth world map", "25+ glass tokens with brass rim", "Resin 7-piece dice set", "Everything else in Core"],
   },
 ];
 
 const SPECS = (setting: string): [string, string][] => [
-  ["Players", "3–6 plus one Game Master"],
+  ["Players", "3–6 plus one DM"],
   ["Play time", "4–5 hours"],
   ["Setting", setting],
   ["Age", "14+"],
   ["Rules", "5th edition compatible (SRD 5.1)"],
-  ["GM prep", "About an hour with the manual"],
+  ["DM prep", "About an hour with the manual"],
   ["Box", "Square two-piece, about 23 × 23 cm, under 1 kg"],
   ["Language", "English"],
 ];
@@ -80,7 +88,7 @@ export const SAGA_I: Product = {
   hook: "The Red Fever takes Copenhagen. Reach the last helicopter.",
   tagline: "Copenhagen, 23:47. Every phone in the country buzzes at once: get to Kastellet before 06:00. After that, nobody is coming.",
   description: [
-    "A complete survival one-shot for 3–6 players and one Game Master, on 5th edition rules. No elves and no swords: you play ordinary people (a nurse, an electrician, a courier, a bouncer, a police officer, a chef) on the night the Red Fever reaches the city.",
+    "A complete survival one-shot for 3–6 players and one DM, on 5th edition rules. No elves and no swords: you play ordinary people (a nurse, an electrician, a courier, a bouncer, a police officer, a chef) on the night the Red Fever reaches the city.",
     "From a stalled metro under Nørreport, across Dronning Louises Bro and through a dark Panum Institute, to the ramparts of Kastellet as the rotors start. Every gunshot makes noise, and noise brings more of them.",
   ],
   status: "pre-order",
@@ -101,7 +109,7 @@ export const SAGA_II: Product = {
   hook: "Steal Thor's hammer from a giant's hall before the feast ends.",
   tagline: "The giant Thrym has Thor's hammer, and he'll only give it back for a bride. You have one night, one disguise and a hall full of drunk giants.",
   description: [
-    "A heist one-shot for 3–6 players and one Game Master, on 5th edition rules. Plan the job, slip into Jötunheim, and pull it off under the noses of guests three times your height.",
+    "A heist one-shot for 3–6 players and one DM, on 5th edition rules. Plan the job, slip into Jötunheim, and pull it off under the noses of guests three times your height.",
     "Every crew member has a specialty and a secret. The plan never survives the first course.",
   ],
   status: "next",
@@ -122,7 +130,7 @@ export const SAGA_III: Product = {
   hook: "You all died. Climb out of the underworld in nine days.",
   tagline: "The party wakes in the underworld, among fire and chains. Somewhere above is the way back to the living, and the demons already know you are coming.",
   description: [
-    "A one-shot about breaking out of the underworld, for 3–6 players and one Game Master, on 5th edition rules. Each day is a trial: a riddle, a fight, a bargain, a choice.",
+    "A one-shot about breaking out of the underworld, for 3–6 players and one DM, on 5th edition rules. Each day is a trial: a riddle, a fight, a bargain, a choice.",
     "Nine days, nine trials, one way up. Bring everyone you can.",
   ],
   status: "next",

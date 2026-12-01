@@ -1,16 +1,16 @@
 export const BOX_CONTENTS = [
-  { name: "GM manual", detail: "Scene-by-scene guide with read-aloud text, so a first-time GM runs it with confidence." },
-  { name: "Battle maps", detail: "Large fold-out maps for each key location, printed both sides." },
+  { name: "DM manual", detail: "Scene-by-scene guide with read-aloud text, so a first-time DM runs it with confidence." },
+  { name: "Battle maps", detail: "Three A2 maps of the key locations, plus a world map." },
   { name: "Tokens", detail: "Punch-out characters, monsters and markers. No minis needed." },
   { name: "Character sheets", detail: "A ready-to-play 5e character for every player, each with a sealed secret." },
-  { name: "Dice set", detail: "One shared seven-dice set in the one-shot's colour." },
-  { name: "GM screen", detail: "The lid insert stands up as a screen with every rule you need." },
-  { name: "Soundtrack card", detail: "Scan the QR code for a playlist that follows the story." },
+  { name: "Dice set", detail: "A themed seven-piece set with a cotton dice bag." },
+  { name: "DM screen", detail: "A sturdy four-panel screen with every rule you need on your side." },
+  { name: "Soundtrack", detail: "Original music composed for the story. Scan the QR code and press play." },
 ] as const;
 
 export const PLAY_STEPS = [
-  { title: "Break the seal", detail: "Maps, props, characters and sealed secrets. All of it, ready." },
-  { title: "Read the brief", detail: "The GM manual walks every scene. About an hour and you own the story." },
+  { title: "Break the seal", detail: "Maps, tokens, characters and sealed secrets. All of it, ready." },
+  { title: "Read the brief", detail: "The DM manual walks every scene. About an hour and you own the story." },
   { title: "Run the table", detail: "Hand out characters, start the soundtrack, roll." },
 ] as const;
 
@@ -23,8 +23,8 @@ export const SIGNUP_PERKS = [
 
 /** "In the box" callouts. x/y are % positions of each pin on the spread image. */
 export const IN_THE_BOX = [
-  { name: "GM manual", detail: "Every scene, secret and twist. About an hour to read.", x: 27, y: 33 },
-  { name: "GM screen", detail: "Rules on your side, the burning city on theirs.", x: 84, y: 17 },
+  { name: "DM manual", detail: "Every scene, secret and twist. About an hour to read.", x: 27, y: 33 },
+  { name: "DM screen", detail: "Rules on your side, the burning city on theirs.", x: 84, y: 17 },
   { name: "Battle map", detail: "The streets of Copenhagen on a 1-inch grid.", x: 7, y: 50 },
   { name: "Survivor sheets", detail: "Six ready characters, from the nurse to the bouncer.", x: 22, y: 64 },
   { name: "Tokens", detail: "Thick tokens for survivors and the dead, in a fitted tray.", x: 74, y: 38 },
@@ -34,7 +34,7 @@ export const IN_THE_BOX = [
 
 export const PAINS = [
   { before: "Hours of prep before anyone rolls a die.", after: "Fifteen minutes of reading. The manual tells you what to say, scene by scene." },
-  { before: "Three rulebooks and a stack of printouts.", after: "One box. Maps, characters, tokens, dice and a GM screen, all in it." },
+  { before: "Three rulebooks and a stack of printouts.", after: "One box. Maps, characters, tokens, dice and a DM screen, all in it." },
   { before: "Half the table has never played.", after: "Ready-made characters with one page each. New players are rolling in minutes." },
 ] as const;
 
@@ -49,19 +49,19 @@ export const FOUNDER = {
 };
 
 export const GIFT_REASONS = [
-  { title: "Nothing missing", body: "Maps, characters, props and dice are all inside. No books to buy." },
+  { title: "Nothing missing", body: "Maps, characters, tokens and dice are all inside. No books to buy." },
   { title: "Fits any group", body: "Ready-made characters mean first-timers and veterans can sit at the same table." },
   { title: "A whole evening, not an object", body: "Four to five hours of story with friends. The kind of gift people talk about afterwards." },
 ] as const;
 
 export const GIFT_FOR = [
   "The friend who keeps saying “we should play D&D sometime”",
-  "The Game Master who always prepares and never gets a night off",
+  "The DM who always prepares and never gets a night off",
   "Families with teens who'd rather do something together than watch something",
   "Old school friends who need a reason to meet up",
 ] as const;
 
-export const TRUST = ["5e compatible", "Everything in the box", "Ships from EU, UK and US", "Designed in Denmark"] as const;
+export const TRUST = ["5e compatible", "Everything in the box", "Ships to EU, UK and US", "Designed in Denmark"] as const;
 
 export const OUTFITTER = [
   { slot: "dicePack", name: "Party dice pack", price: 249, body: "Five extra dice sets, so nobody has to share." },
@@ -94,11 +94,12 @@ export const PLAYTEST_POINTS = [
 ] as const;
 
 export const FAQ = [
-  { q: "Do I need any other books?", a: "No. Everything is in the box. It runs on 5th edition rules." },
-  { q: "How much prep does the GM need?", a: "About an hour with the manual. Every scene is laid out, so you arrive knowing the story." },
-  { q: "What makes it premium?", a: "A heavy two-piece box, thick fold-out maps, real props and art made for each one-shot. Built to keep." },
-  { q: "I've never been a Game Master. Can I run it?", a: "Yes. Read-aloud text, clear rules and a screen with everything on it." },
-  { q: "Can I play it again?", a: "Best once per group. A refill pack lets you run it for new friends." },
-  { q: "When does it ship?", a: "Day Zero comes first, via Kickstarter. The delivery month is announced there." },
-  { q: "Where do you ship?", a: "From the EU, the UK and the US, so no customs surprises." },
+  { q: "What is a Saga?", a: "A complete, ready-to-play one-shot adventure for 5E in one box. Built for one evening with 3–6 players and a DM." },
+  { q: "What's in the box?", a: "A DM manual, DM screen, battle maps, tokens, character sheets, dice with bag, and an original soundtrack. Everything you need for the night." },
+  { q: "Do I need the D&D books?", a: "No. You don't need any books. The DM should know the basics of 5E, and if not, the manual includes a quick-start guide. Players need no experience at all. Sagas is 5E-compatible and not affiliated with Wizards of the Coast." },
+  { q: "What's the difference between Digital, Core and Collector's?", a: "Same adventure. Digital gives you the files and soundtrack to print and play. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
+  { q: "When does the Kickstarter launch?", a: "In 2027. Sign up and you'll be the first to know." },
+  { q: "Is there an early-bird price?", a: "Yes. Backers who join in the first 48 hours get the lowest price." },
+  { q: "When will it ship?", a: "About 6 months after the campaign ends. We'll post updates the whole way." },
+  { q: "Where do you ship, and what does it cost?", a: "We ship across the EU, UK and US. Shipping is calculated after the campaign, based on your address." },
 ] as const;

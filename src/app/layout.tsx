@@ -12,8 +12,8 @@ const FONTS =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: "Sagas · Premium one-shot adventures",
-  description: "Premium one-shot adventures in a collector's box, for 3–6 players and a Game Master. Maps, characters, props, dice and a GM screen. 5e compatible.",
-  openGraph: { title: "Sagas · Premium one-shot adventures", description: "Ready-to-play one-shots. Maps, characters, props, dice and a GM screen in one collector's box.", type: "website", images: IMAGES.social.src ? [{ url: IMAGES.social.src, width: 1200, height: 630 }] : undefined },
+  description: "Ready-to-play 5E-compatible one-shots in a box, for 3–6 players and a DM. DM manual, maps, tokens, dice, character sheets and an original soundtrack.",
+  openGraph: { title: "Sagas · Premium one-shot adventures", description: "Ready-to-play 5E-compatible one-shots. Maps, characters, tokens, dice and a DM screen in one box.", type: "website", images: IMAGES.social.src ? [{ url: IMAGES.social.src, width: 1200, height: 630 }] : undefined },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
