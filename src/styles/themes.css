@@ -97,7 +97,7 @@
   --lid-band-text: #2a0607;
 }
 
-/* Vanguard Gothic (default): Bold and modern. White, black and crimson with tall condensed headlines, like a game box from today. */
+/* Vanguard Day (default; id vanguardgothic): Bold and modern. White, black and crimson with tall condensed headlines, like a game box from today. */
 [data-style="vanguardgothic"] {
   color-scheme: light;
   --background: #ffffff;
@@ -143,7 +143,7 @@
   --lid-band-text: #ffffff;
 }
 
-/* Vanguard Gothic: Vanguard exactly, with a classic fantasy wordmark. */
+/* Vanguard Day: the classic fantasy wordmark on top of the Vanguard set. */
 [data-style="vanguardgothic"] {
   --ff-logo: "Cinzel Decorative", "Cinzel", Georgia, serif;
   --logo-case: none;
@@ -151,7 +151,7 @@
   --logo-weight: 700;
 }
 
-/* Vanguard Night: Vanguard Gothic after dark. Near-black, bone white and a brighter crimson, same condensed headlines and saga wordmark. */
+/* Vanguard Night: Vanguard Day after dark. Near-black, bone white and a brighter crimson, same condensed headlines and saga wordmark. */
 [data-style="vanguardnight"] {
   color-scheme: dark;
   --background: #0c0c0d;
@@ -394,4 +394,50 @@
   --lid-band: #b08a3e;
   --lid-text: #f2f0ea;
   --lid-band-text: #15201b;
+}
+
+/* Red Dragon Light: Red Dragon exactly (carved capitals, dragon red, gold), on a light parchment page. */
+[data-style="dragonlight"] {
+  color-scheme: light;
+  --background: #fbf5ea;
+  --foreground: #2a100b;
+  --card: #fffaf2;
+  --card-foreground: #2a100b;
+  --popover: #fffaf2;
+  --popover-foreground: #2a100b;
+  --primary: #c4202b;
+  --primary-foreground: #fff3dc;
+  --secondary: #f2e6d2;
+  --secondary-foreground: #2a100b;
+  --muted: #f5ecdc;
+  --muted-foreground: #7a5a48;
+  --accent: #b08423;
+  --accent-foreground: #2a100b;
+  --destructive: #c4202b;
+  --border: #e6d4b8;
+  --input: #cdb796;
+  --ring: #c4202b;
+  --radius: 4px;
+
+  --ff-display: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  --ff-body: "Crimson Pro", Georgia, serif;
+  --ff-label: "Cinzel", Georgia, serif;
+  --display-case: none;
+  --display-tracking: 0.02em;
+  --display-weight: 700;
+  --display-leading: 1.05;
+  --label-case: uppercase;
+  --label-tracking: 0.12em;
+  --label-weight: 700;
+  --body-size: 18px;
+  --shadow: 0 0 0 1px #b0842355, 0 14px 30px -22px #3a160f55;
+  --grain: 0.04;
+
+  --lid-bg: #5c0d10;
+  --lid-ink: #2a0607;
+  --lid-line: #d4a537;
+  --lid-sun: #d4a537;
+  --lid-band: #d4a537;
+  --lid-text: #f0e0bd;
+  --lid-band-text: #2a0607;
 }

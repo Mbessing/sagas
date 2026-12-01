@@ -1,4 +1,4 @@
-export type StyleId = "vanguardgothic" | "dragon" | "raw" | "vanguardnight" | "boneblood" | "charter" | "hearth" | "fjord";
+export type StyleId = "vanguardgothic" | "dragon" | "dragonlight" | "raw" | "vanguardnight" | "boneblood" | "charter" | "hearth" | "fjord";
 
 export type SagaStyle = {
   id: StyleId;
@@ -16,8 +16,15 @@ export const STYLES: SagaStyle[] = [
   {
     id: "vanguardgothic",
     swatch: ["#ffffff", "#c8102e", "#111111"],
-    name: "Vanguard Gothic",
-    summary: "Vanguard with a saga mark. The same white, black and crimson and tall condensed headlines, signed with a classic fantasy wordmark.",
+    name: "Vanguard Day",
+    summary: "Bold and modern. White, black and crimson with tall condensed headlines, signed with a classic fantasy wordmark. The default.",
+    fonts: { display: "Barlow Condensed", body: "Inter", label: "Barlow Condensed" },
+  },
+  {
+    id: "vanguardnight",
+    swatch: ["#0c0c0d", "#d81f3b", "#f1eee8"],
+    name: "Vanguard Night",
+    summary: "Vanguard Day after dark. Near-black, bone white and a brighter crimson, with the same condensed headlines and saga wordmark.",
     fonts: { display: "Barlow Condensed", body: "Inter", label: "Barlow Condensed" },
   },
   {
@@ -28,18 +35,18 @@ export const STYLES: SagaStyle[] = [
     fonts: { display: "Cinzel Decorative", body: "Crimson Pro", label: "Cinzel" },
   },
   {
+    id: "dragonlight",
+    swatch: ["#fbf5ea", "#c4202b", "#b08423"],
+    name: "Red Dragon Light",
+    summary: "Red Dragon on a light page. The same carved capitals, dragon red and gold, on warm parchment.",
+    fonts: { display: "Cinzel Decorative", body: "Crimson Pro", label: "Cinzel" },
+  },
+  {
     id: "raw",
     swatch: ["#0e0d0c", "#b3261e", "#e6dfd1"],
     name: "Raw Saga",
     summary: "Old Norse sagas as they really were: cold, bloody and bold. Blackletter, bone white and one blood red.",
     fonts: { display: "Pirata One", body: "IBM Plex Mono", label: "IBM Plex Mono" },
-  },
-  {
-    id: "vanguardnight",
-    swatch: ["#0c0c0d", "#d81f3b", "#f1eee8"],
-    name: "Vanguard Night",
-    summary: "Vanguard Gothic after dark. Near-black, bone white and a brighter crimson, with the same condensed headlines and saga wordmark.",
-    fonts: { display: "Barlow Condensed", body: "Inter", label: "Barlow Condensed" },
   },
   {
     id: "boneblood",
