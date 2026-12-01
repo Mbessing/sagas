@@ -29,11 +29,8 @@ export function ExplainerVideo() {
         >
           <Image src={poster} alt="" fill sizes="(min-width: 1280px) 1152px, 100vw" className="object-cover" />
           <span className="absolute inset-0 bg-black/45" aria-hidden />
-          <span className="relative flex flex-col items-center gap-3">
-            <span className="grid size-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform group-enabled:group-hover:scale-105 md:size-20">
-              <Play className="ml-1 size-7 fill-current md:size-8" aria-hidden />
-            </span>
-            <span className="label text-xs">{src ? title : "Explainer video coming soon"}</span>
+          <span className="relative grid size-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform group-enabled:group-hover:scale-105 md:size-20">
+            <Play className="ml-1 size-7 fill-current md:size-8" aria-hidden />
           </span>
         </button>
       )}
