@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Quote } from "lucide-react";
+import { Dices, ScrollText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TESTIMONIALS } from "@/lib/content";
 
@@ -43,7 +43,7 @@ export function Testimonials() {
             <p className="text-[1.05rem] leading-relaxed">{t.quote}</p>
             <div className="mt-auto flex items-center gap-3">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden>
-                <Quote className="size-5" />
+                {t.role === "dm" ? <ScrollText className="size-5" /> : <Dices className="size-5" />}
               </span>
               <div className="flex flex-col">
                 <span className="label text-sm">{t.who}</span>
