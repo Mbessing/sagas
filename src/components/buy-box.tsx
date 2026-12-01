@@ -5,7 +5,8 @@ import { Check, Package, ShieldCheck, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type Edition, type Product } from "@/lib/products";
-import { SITE } from "@/lib/site";
+import { KS, KS_TARGET, PRE } from "@/lib/site";
+import { Staged } from "@/components/staged";
 import { useCurrency } from "./price";
 import { SignupForm } from "./signup-form";
 
@@ -63,11 +64,11 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
         </ul>
 
         <div className="surface flex flex-col gap-3 p-4">
-          {SITE.kickstarterUrl ? (
-            <Button asChild size="lg"><a href={SITE.kickstarterUrl} target="_blank" rel="noopener">{SITE.notifyCta}</a></Button>
-          ) : (
-            <SignupForm source="product" edition={edition.id} cta={SITE.notifyCta} note={`Early bird ${formatPrice(price)} on Kickstarter. One email when it opens. No payment now.`} />
-          )}
+          <Staged
+            as="div"
+            pre={<SignupForm source="product" edition={edition.id} cta={PRE.notifyCta} note={`Early bird ${formatPrice(price)} on Kickstarter. One email when it opens. No payment now.`} />}
+            ks={<Button asChild size="lg"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>}
+          />
         </div>
 
         <ul className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
@@ -90,9 +91,10 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
           <p className="label truncate">Early bird · {edition.name}</p>
           <p className="display text-xl tabular-nums">{formatPrice(price)}</p>
         </div>
-        <Button asChild>
-          <a href={SITE.kickstarterUrl ?? "#buy"} {...(SITE.kickstarterUrl ? { target: "_blank", rel: "noopener" } : {})}>{SITE.ctaShort}</a>
-        </Button>
+        <Staged
+          pre={<Button asChild><a href="#buy">{PRE.ctaShort}</a></Button>}
+          ks={<Button asChild><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.ctaShort}</a></Button>}
+        />
       </div>
     </>
   );

@@ -4,12 +4,31 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { STYLES } from "@/lib/styles";
+import { STAGES, STAGE_NAMES, STAGE_STORAGE_KEY, type LaunchStage } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { useSagaStyle } from "./style-provider";
 
-/** Floating lab bar for trying the styles. Remove before launch. */
+/** The stage shown in this browser lives on <html data-stage> (boot script in src/lib/site.ts). */
+function subscribeStage(onChange: () => void) {
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-stage"] });
+  return () => mo.disconnect();
+}
+function useStage() {
+  const stage = React.useSyncExternalStore(subscribeStage, () => document.documentElement.dataset.stage as LaunchStage, () => "prelaunch" as LaunchStage);
+  const setStage = (s: LaunchStage) => {
+    document.documentElement.dataset.stage = s;
+    try {
+      localStorage.setItem(STAGE_STORAGE_KEY, s);
+    } catch {}
+  };
+  return { stage, setStage };
+}
+
+/** Floating lab bar for trying the styles and launch stages in this browser. Remove before launch. */
 export function StyleSwitcher() {
   const { style, setStyle } = useSagaStyle();
+  const { stage, setStage } = useStage();
   const path = usePathname();
   const onSystem = path.startsWith("/design-system");
   const [open, setOpen] = React.useState(false);
@@ -23,10 +42,10 @@ export function StyleSwitcher() {
         className="fixed z-50 hidden place-items-center rounded-full border border-white/15 bg-[#111]/90 font-[system-ui] text-[13px] text-white opacity-80 shadow-2xl backdrop-blur hover:opacity-100 sm:flex sm:size-auto sm:px-4 sm:py-2 sm:opacity-100"
         style={{ left: "max(0.75rem, env(safe-area-inset-left, 0px))", bottom: "calc(var(--switcher-lift, 0px) + max(0.75rem, env(safe-area-inset-bottom, 0px)))" }}
         aria-expanded={false}
-        aria-label={`Style: ${current}`}
+        aria-label={`Style: ${current}, stage: ${STAGE_NAMES[stage] ?? ""}`}
       >
         {/* Hidden on phones so it never covers content. */}
-        <span>Style: {current}</span>
+        <span>Style: {current} · {STAGE_NAMES[stage] ?? "Stage"}</span>
       </button>
     );
   }
@@ -59,6 +78,21 @@ export function StyleSwitcher() {
               {s.swatch.map((c) => <span key={c} className="block h-4 w-2" style={{ background: c }} />)}
             </span>
             <span className="truncate">{s.name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 mb-1 px-1 text-white/60">Launch stage (only in this browser)</div>
+      <div className="grid grid-cols-3 gap-1">
+        {STAGES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => setStage(s)}
+            aria-pressed={stage === s}
+            title={s === "shop" ? "Not designed yet: looks like Kickstarter" : undefined}
+            className={cn("rounded-lg px-2.5 py-2 transition-colors", stage === s ? "bg-white text-black" : "text-white/85 hover:bg-white/10")}
+          >
+            {STAGE_NAMES[s]}
           </button>
         ))}
       </div>

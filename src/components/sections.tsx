@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { BOX_CONTENTS, FAQ, IN_THE_BOX, PLAYTEST_POINTS } from "@/lib/content";
+import { Staged } from "@/components/staged";
 import { SAGA_I, SAGAS, type Product } from "@/lib/products";
 import { ChevronDown, ChevronRight, Clock, GraduationCap, MapPin, Package, PencilLine, Users } from "lucide-react";
 import { BoxLid } from "./box-lid";
@@ -89,6 +90,11 @@ export function EditionCards() {
 
 /** Review cards in the Countdown layout: stars, quote, initial avatar, name and context. */
 
+/** FAQ answers that depend on the launch stage carry both versions. */
+function faqAnswer(f: (typeof FAQ)[number]) {
+  return "staged" in f ? <Staged pre={f.staged.pre} ks={f.staged.ks} /> : f.a;
+}
+
 export function FaqList({ limit }: { limit?: number }) {
   return (
     <div className="flex flex-col">
@@ -98,7 +104,7 @@ export function FaqList({ limit }: { limit?: number }) {
             {f.q}
             <span className="label shrink-0 text-primary transition-transform group-open:rotate-45" aria-hidden>+</span>
           </summary>
-          <p className="mt-3 max-w-prose text-muted-foreground">{f.a}</p>
+          <p className="mt-3 max-w-prose text-muted-foreground">{faqAnswer(f)}</p>
         </details>
       ))}
     </div>
@@ -118,7 +124,7 @@ export function FaqGrid({ limit = 8 }: { limit?: number }) {
         <span className="display text-xl leading-tight sm:text-2xl lg:text-xl xl:text-2xl">{f.q}</span>
         <ChevronDown className="size-5 shrink-0 text-primary transition-transform duration-300 group-open:rotate-180" aria-hidden />
       </summary>
-      <p className="pb-5 leading-relaxed text-muted-foreground">{f.a}</p>
+      <p className="pb-5 leading-relaxed text-muted-foreground">{faqAnswer(f)}</p>
     </details>
   );
   return (

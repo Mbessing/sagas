@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Check, Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
@@ -11,9 +12,10 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SIGNUP_PERKS, SIGNUP_TITLE, TESTIMONIALS } from "@/lib/content";
+import { SIGNUP, TESTIMONIALS } from "@/lib/content";
+import { Staged } from "@/components/staged";
 import { SAGA_I } from "@/lib/products";
-import { PROOF, SITE, notifyHref, notifyTarget } from "@/lib/site";
+import { KS, KS_TARGET, PRE, PROOF, SITE } from "@/lib/site";
 
 export default function Home() {
   return (
@@ -51,9 +53,10 @@ export default function Home() {
                 <span className="hidden md:inline">5E-compatible one-shots in a box. DM manual, maps, tokens, dice, character sheets and an original soundtrack. Unbox the full experience, or start tonight with the digital edition.</span>
               </p>
               <div className="order-5 grid gap-2 sm:w-fit sm:gap-3 xl:grid-flow-col xl:auto-cols-fr">
-                <Button asChild size="lg" className="w-full">
-                  <a href={notifyHref} {...notifyTarget}>{SITE.notifyCta}</a>
-                </Button>
+                <Staged
+                  pre={<Button asChild size="lg" className="w-full"><Link href="/#signup">{PRE.notifyCta}</Link></Button>}
+                  ks={<Button asChild size="lg" className="w-full"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>}
+                />
                 <Button asChild size="lg" variant="outline" className="w-full">
                   <a href="#whats-in-the-box">See what&apos;s in the box</a>
                 </Button>
@@ -148,20 +151,11 @@ export default function Home() {
           <div className="shell grid items-center gap-8 py-10 md:grid-cols-2 md:gap-12 md:py-12">
             <PosterFan />
             <div className="flex flex-col gap-6">
-              <AccentTitle title={SIGNUP_TITLE} stroke="var(--primary-foreground)" />
-              <ul className="flex flex-col gap-2.5">
-                {SIGNUP_PERKS.map((perk) => (
-                  <li key={perk} className="flex items-start gap-3">
-                    <Check className="mt-1 size-4 shrink-0" aria-hidden />
-                    <span>{perk}</span>
-                  </li>
-                ))}
-              </ul>
-              {SITE.kickstarterUrl ? (
-                <Button asChild size="lg" variant="secondary" className="w-fit"><a href={SITE.kickstarterUrl} {...notifyTarget}>{SITE.notifyCta}</a></Button>
-              ) : (
-                <SignupForm source="final-cta" cta="Get the early bird" note={null} variant="inverse" />
-              )}
+              <Staged
+                as="div"
+                pre={<SignupBody title={SIGNUP.pre.title} perks={SIGNUP.pre.perks} action={<SignupForm source="final-cta" cta="Get the early bird" note={null} variant="inverse" />} />}
+                ks={<SignupBody title={SIGNUP.ks.title} perks={SIGNUP.ks.perks} action={<Button asChild size="lg" variant="secondary" className="w-fit"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>} />}
+              />
             </div>
           </div>
         </section>
@@ -171,3 +165,20 @@ export default function Home() {
   );
 }
 
+/** Signup band content: title, perks and the action (email form before launch, campaign link after). */
+function SignupBody({ title, perks, action }: { title: string; perks: readonly string[]; action: React.ReactNode }) {
+  return (
+    <>
+      <AccentTitle title={title} stroke="var(--primary-foreground)" />
+      <ul className="flex flex-col gap-2.5">
+        {perks.map((perk) => (
+          <li key={perk} className="flex items-start gap-3">
+            <Check className="mt-1 size-4 shrink-0" aria-hidden />
+            <span>{perk}</span>
+          </li>
+        ))}
+      </ul>
+      {action}
+    </>
+  );
+}
