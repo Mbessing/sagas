@@ -38,11 +38,11 @@
   html {
     background: var(--background);
   }
-  /* Laptops and desktops: everything sized in rem (type, spacing, containers) renders at 90%,
-     the look Magnus preferred with one browser zoom-out step. Phones and tablets keep 100%.
+  /* Laptops and desktops: everything sized in rem (type, spacing, containers) renders at 110%,
+     the look Magnus preferred with one browser zoom-in step (Cmd +). Phones and tablets keep 100%.
      Media queries in rem still use the browser default, so breakpoints don't move. */
   @media (min-width: 64rem) {
-    html { font-size: 90%; }
+    html { font-size: 110%; }
   }
   body {
     background-color: var(--background);
