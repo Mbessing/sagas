@@ -7,7 +7,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { BOX_CONTENTS, FAQ, IN_THE_BOX, PLAYTEST_POINTS } from "@/lib/content";
 import { Staged } from "@/components/staged";
 import { SAGA_I, SAGAS, type Product } from "@/lib/products";
-import { ChevronDown, ChevronRight, Clock, Download, GraduationCap, MapPin, Package, PencilLine, Truck, Users } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, Download, Globe, GraduationCap, MapPin, Package, PencilLine, Truck, Users } from "lucide-react";
 import { BoxLid } from "./box-lid";
 import { SlotImage } from "./slot-image";
 import { Zoom } from "./lightbox";
@@ -214,7 +214,7 @@ const POINTS_PRE: Point[] = [
 const POINTS_SHOP: Point[] = [
   { icon: Truck, label: "1–3 day delivery" },
   { icon: Download, label: "Instant download" },
-  { icon: MapPin, label: "Designed in Denmark" },
+  { icon: Globe, label: "Ships worldwide" },
 ];
 
 function PointsRow({ items, className }: { items: Point[]; className?: string }) {
