@@ -58,7 +58,7 @@ export default function Home() {
                   <a href="#whats-in-the-box">See what&apos;s in the box</a>
                 </Button>
               </div>
-              <p className="label order-6 text-xs text-muted-foreground">Boxed from <Price dkk={449} className="text-foreground" /> on Kickstarter</p>
+              <p className="label order-6 text-xs text-muted-foreground">Launching on Kickstarter from <Price dkk={449} className="text-foreground" /></p>
               <div className="order-7 pt-2 @container"><HeroPoints /></div>
               <div className="order-8"><HeroProof /></div>
             </div>
