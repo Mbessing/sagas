@@ -85,7 +85,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                 {!live && <p className="label text-primary">In development</p>}
                 <h1 className="display text-5xl sm:text-6xl">{product.title}</h1>
                 <p className="text-lg">{product.hook}</p>
-                <PlayStyle ratings={product.ratings} compact className="mt-3 max-w-sm" />
+                <p className="max-w-prose text-muted-foreground">A complete 5E-compatible one-shot for 3–6 players and a DM. One night of 4–5 hours, with everything you need in the box.</p>
+                <PlayStyle ratings={product.ratings} compact className="mt-3" />
               </div>
               <hr />
               {live ? (

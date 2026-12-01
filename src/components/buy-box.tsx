@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Package, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { Lock, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
 import { useCart } from "./cart";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -88,11 +88,12 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
             ks={<Button asChild size="lg" className="w-full"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>}
             shop={<Button size="lg" className="w-full" onClick={() => add(product.handle, edition.id)}><ShoppingBag className="size-4" aria-hidden />Add to basket</Button>}
           />
-          <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5"><Truck className="size-3.5" aria-hidden />Ships worldwide</span>
-            <span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5" aria-hidden /><Staged pre="Not charged unless it funds" ks="Not charged unless it funds" shop="14-day returns" /></span>
-            <span className="flex items-center gap-1.5"><Package className="size-3.5" aria-hidden />Fits the letterbox</span>
-          </p>
+          {/* Answers the top abandonment reasons in Baymard's survey: delivery speed, card trust, returns. */}
+          <ul className="grid grid-cols-3 gap-2 text-center text-xs leading-snug text-muted-foreground">
+            <li className="flex flex-col items-center gap-1"><Truck className="size-4" aria-hidden /><Staged pre="Ships worldwide" ks="Ships worldwide" shop="Delivery in 1–3 days" /></li>
+            <li className="flex flex-col items-center gap-1"><Lock className="size-4" aria-hidden /><Staged pre="Pledge via Kickstarter" ks="Pledge via Kickstarter" shop="Secure checkout" /></li>
+            <li className="flex flex-col items-center gap-1"><ShieldCheck className="size-4" aria-hidden /><Staged pre="Not charged unless it funds" ks="Not charged unless it funds" shop="14-day returns" /></li>
+          </ul>
         </div>
       </div>
 
