@@ -43,7 +43,7 @@ export default function Home() {
                   <span key={i}>{i > 0 && <span className="align-[0.05em] font-sans text-[0.8em] font-semibold">&amp;</span>}{part}</span>
                 ))}
               </h1>
-              <p className="order-4 max-w-md text-lg text-muted-foreground">A whole adventure in one box.<span className="hidden sm:inline"> Maps, heroes, dice, screen and soundtrack.</span> Everything your table needs, nothing left to print.</p>
+              <p className="order-4 max-w-md text-lg text-muted-foreground">5E-compatible one-shots in a box.<span className="hidden sm:inline"> DM manual, maps, tokens, dice, character sheets and an original soundtrack.</span> Everything you need, nothing left to print.</p>
               <div className="order-5 grid gap-2 sm:w-fit sm:gap-3 xl:grid-flow-col xl:auto-cols-fr">
                 <Button asChild size="lg" className="w-full">
                   <a href={notifyHref}>{SITE.notifyCta}</a>
