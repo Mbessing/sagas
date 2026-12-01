@@ -14,6 +14,17 @@ import { SignupForm } from "./signup-form";
 export function BuyBox({ product, initialEdition }: { product: Product; initialEdition?: string }) {
   const start = product.editions.find((e) => e.id === initialEdition) ?? product.editions.find((e) => e.id === "core") ?? product.editions[0];
   const [edition, setEdition] = React.useState<Edition>(start);
+  // A pick in the "What's in the box" table further down selects that edition here too.
+  React.useEffect(() => {
+    const onPick = () => {
+      let id: string | null = null;
+      try { id = sessionStorage.getItem("sagas-tier"); } catch {}
+      const ed = id && product.editions.find((e) => e.id === id);
+      if (ed) setEdition(ed);
+    };
+    window.addEventListener("sagas-tier", onPick);
+    return () => window.removeEventListener("sagas-tier", onPick);
+  }, [product.editions]);
   const boxRef = React.useRef<HTMLDivElement>(null);
   const { format: formatPrice } = useCurrency();
   const { add } = useCart();

@@ -10,6 +10,7 @@ import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
 import { TIERS } from "@/lib/tiers";
 import { useCssVars } from "./style-provider";
+import { useCart } from "./cart";
 import { Backpack, BookOpen, Coins, Crown, Dices, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, keyed by the row label so reordering ROWS never mismatches them. */
@@ -131,14 +132,15 @@ function TierCard({ i, className, ribbon }: { i: number; className?: string; rib
   );
 }
 
-function TierButton({ i }: { i: number }) {
+function TierButton({ i, saga }: { i: number; saga?: string }) {
   const t = TIERS[i];
+  const { add } = useCart();
   const cls = cn("h-11 w-full border-2", LOOK[i].btn);
   return (
     <Staged
-      pre={<Button asChild className={cls}><Link href="/#signup" onClick={() => setTierPick(t.id)}>Get the early bird</Link></Button>}
+      pre={<Button asChild className={cls}><Link href={saga ? "#buy" : "/#signup"} onClick={() => setTierPick(t.id)}>Get the early bird</Link></Button>}
       ks={<Button asChild className={cls}><a href={KS.kickstarterUrl!} {...KS_TARGET} onClick={() => setTierPick(t.id)}>{`Back ${t.name}`}</a></Button>}
-      shop={<Button asChild className={cls}><Link href="/#one-shots">Choose a one-shot</Link></Button>}
+      shop={saga ? <Button className={cls} onClick={() => add(saga, t.id)}>Add to basket</Button> : <Button asChild className={cls}><Link href="/#one-shots">Choose a one-shot</Link></Button>}
     />
   );
 }
@@ -206,7 +208,7 @@ function useRibbons(): Ribbon[] {
 }
 
 /** Desktop: one comparison table. Phones: pick a tier, see its card. */
-export function TierTable() {
+export function TierTable({ saga }: { saga?: string } = {}) {
   const [active, setActive] = React.useState(PICK);
   const ribbons = useRibbons();
   return (
@@ -243,7 +245,7 @@ export function TierTable() {
               ))}
             </dl>
             <div className={cn("flex flex-col gap-2 border-t px-4 pt-4 pb-3", LOOK[active].cell)}>
-              <TierButton i={active} />
+              <TierButton i={active} saga={saga} />
             </div>
           </div>
         </div>
@@ -272,7 +274,7 @@ export function TierTable() {
               </div>
             ))}
             <div className={cn("border-t px-5 py-3", LOOK[i].cell)}>
-              <TierButton i={i} />
+              <TierButton i={i} saga={saga} />
             </div>
           </section>
         ))}
