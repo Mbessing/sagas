@@ -76,7 +76,8 @@ export const OUTFITTER = [
  * playtest quotes, with permission, before launch. Attributions stay anonymous: never real names.
  */
 /** Placeholder names (not real people) until real playtest quotes arrive. */
-export const TESTIMONIALS: { quote: string; name: string; role: "dm" | "player"; game: string }[] = [
+export type Testimonial = { quote: string; name: string; role: "dm" | "player"; game: string };
+export const TESTIMONIALS: Testimonial[] = [
   { quote: "Took me about 40 minutes to prep. The scene notes did most of the work, I mostly just read ahead and marked a few pages.", name: "Mads", role: "dm", game: "Day Zero" },
   { quote: "Act two combat ran a bit long for us. The helicopter finale made up for it, we were all standing by the end.", name: "Sofie", role: "player", game: "Day Zero" },
   { quote: "Two of us had never played before. With the ready-made sheets they were rolling dice within ten minutes.", name: "Jonas", role: "player", game: "Day Zero" },
