@@ -132,7 +132,7 @@ export default function Home() {
         <section id="at-the-table" className="gutter scroll-mt-[41px] md:scroll-mt-[25px] lg:scroll-mt-[32px]">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <div className="flex flex-col gap-3">
-              <AccentTitle title="Developed with DMs." />
+              <AccentTitle title="Tested. Tweaked. Tested again." accentWords={2} />
               <p className="max-w-3xl text-muted-foreground">Every Saga is built with real DMs and players. We play, take notes, rewrite and play again until it runs right.</p>
             </div>
             <TablePhotos />

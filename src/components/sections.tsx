@@ -15,8 +15,10 @@ import { IMAGES } from "@/lib/images";
 import { Price } from "./price";
 
 /** Section title: the last word is outlined in the accent colour. No eyebrow above titles. */
-export function AccentTitle({ title, className, stroke = "var(--primary)", as: Tag = "h2" }: { title: string; className?: string; stroke?: string; as?: "h1" | "h2" }) {
-  const i = title.trimEnd().lastIndexOf(" ");
+export function AccentTitle({ title, className, stroke = "var(--primary)", as: Tag = "h2", accentWords = 1 }: { title: string; className?: string; stroke?: string; as?: "h1" | "h2"; accentWords?: number }) {
+  // The outlined part is the last `accentWords` words.
+  const words = title.trimEnd().split(" ");
+  const i = words.length <= accentWords ? -1 : words.slice(0, -accentWords).join(" ").length;
   const head = i === -1 ? "" : title.slice(0, i + 1);
   const last = i === -1 ? title : title.slice(i + 1);
   return (
