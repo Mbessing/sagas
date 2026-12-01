@@ -22,7 +22,7 @@ export function Zoom({ slots, index = 0, children, className }: { slots: readonl
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(start)} className={cn("block w-full cursor-zoom-in overflow-hidden rounded-md text-left [&_img]:transition-transform [&_img]:duration-500 [&_img]:ease-out hover:[&_img]:scale-105", className)} aria-label={`Enlarge: ${IMAGES[slots[index]].alt}`}>
+      <button type="button" onClick={() => setOpen(start)} className={cn("block w-full cursor-zoom-in overflow-hidden rounded-md text-left", className)} aria-label={`Enlarge: ${IMAGES[slots[index]].alt}`}>
         {children}
       </button>
       {open !== null && <Viewer images={images} start={open} onClose={() => setOpen(null)} />}
