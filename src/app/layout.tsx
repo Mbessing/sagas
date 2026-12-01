@@ -3,7 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { StyleSwitcher } from "@/components/style-switcher";
 import { IMAGES } from "@/lib/images";
-import { SITE } from "@/lib/site";
+import { SITE, stageBootScript } from "@/lib/site";
 import { DEFAULT_STYLE, styleBootScript } from "@/lib/styles";
 
 const FONTS =
@@ -20,9 +20,9 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-style={DEFAULT_STYLE} suppressHydrationWarning>
+    <html lang="en" data-style={DEFAULT_STYLE} data-stage={SITE.stage} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: styleBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: styleBootScript + stageBootScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* All styles' fonts load together so the switcher is instant */}

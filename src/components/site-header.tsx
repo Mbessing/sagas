@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { RavenMark } from "./raven-mark";
 import { ArrowRight } from "lucide-react";
-import { SITE, notifyHref, notifyTarget } from "@/lib/site";
+import { KS, KS_TARGET, PRE } from "@/lib/site";
+import { Staged } from "@/components/staged";
 import { MobileMenu } from "./mobile-menu";
 import { NavDropdown } from "./nav-dropdown";
 import { SagaPoster } from "./sections";
@@ -9,12 +10,15 @@ import { Button } from "./ui/button";
 import { NAV } from "@/lib/nav";
 import { SAGAS } from "@/lib/products";
 
+const BANNER = "shell label flex min-h-9 items-center justify-center gap-2 py-2 text-center text-[0.7rem] hover:underline";
+
 export function AnnouncementBar() {
   return (
     <div className="first-screen-zoom gutter bg-primary text-primary-foreground">
-      <Link href={SITE.bannerHref} {...(SITE.kickstarterUrl ? notifyTarget : {})} className="shell label flex min-h-9 items-center justify-center gap-2 py-2 text-center text-[0.7rem] hover:underline">
-        <span>{SITE.launchLabel}</span> <ArrowRight className="size-3.5 shrink-0" />
-      </Link>
+      <Staged
+        pre={<Link href={PRE.bannerHref} className={BANNER}><span>{PRE.launchLabel}</span> <ArrowRight className="size-3.5 shrink-0" /></Link>}
+        ks={<Link href={KS.bannerHref} {...KS_TARGET} className={BANNER}><span>{KS.launchLabel}</span> <ArrowRight className="size-3.5 shrink-0" /></Link>}
+      />
     </div>
   );
 }
@@ -78,9 +82,10 @@ export function SiteHeader() {
             </nav>
             {/* Always visible, phones too (Countdown keeps "Book" in the bar for the same reason). */}
             <div className="flex items-center gap-1">
-              <Button asChild size="sm" className="md:h-10 md:px-4">
-                <Link href={notifyHref} {...notifyTarget}>{SITE.ctaShort}</Link>
-              </Button>
+              <Staged
+                pre={<Button asChild size="sm" className="md:h-10 md:px-4"><Link href="/#signup">{PRE.ctaShort}</Link></Button>}
+                ks={<Button asChild size="sm" className="md:h-10 md:px-4"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.ctaShort}</a></Button>}
+              />
               <MobileMenu sagas={<SagasList />} />
             </div>
           </div>

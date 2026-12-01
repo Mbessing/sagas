@@ -224,3 +224,8 @@
 :is([data-style="dragon"], [data-style="dragonlight"]) :is(.display, h1, h2, h3, .logo) {
   font-kerning: none;
 }
+
+/* Launch stage (see src/lib/site.ts): every stage-dependent part is rendered twice by <Staged>,
+   and <html data-stage> hides the version for the other stage. "shop" shows the Kickstarter version for now. */
+[data-stage="prelaunch"] .stage-ks,
+:is([data-stage="kickstarter"], [data-stage="shop"]) .stage-pre { display: none !important; }

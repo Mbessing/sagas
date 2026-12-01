@@ -1,4 +1,4 @@
-import { SITE } from "@/lib/site";
+import { KS, PRE, SITE } from "@/lib/site";
 export const BOX_CONTENTS = [
   { name: "DM manual", detail: "Scene-by-scene guide with read-aloud text, so a first-time DM runs it with confidence." },
   { name: "Battle maps", detail: "Three A2 maps of the key locations, plus a world map." },
@@ -16,19 +16,24 @@ export const PLAY_STEPS = [
 ] as const;
 
 /** What joining the list gets you (signup band). */
-export const SIGNUP_PERKS = SITE.kickstarterUrl
-  ? [
-      "The early-bird price for the first 48 hours, the lowest Day Zero will ever be",
-      "Every box includes the digital files and soundtrack",
-      "You are only charged if the campaign funds",
-    ]
-  : [
+export const SIGNUP = {
+  pre: {
+    title: "Be first at the table.",
+    perks: [
       "48 hours of early access before the Kickstarter opens to everyone",
       "The early-bird price, the lowest Day Zero will ever be",
       "A free printable survivor sheet to try at your table now",
-    ];
-/** Title of the signup band at the bottom of the homepage. */
-export const SIGNUP_TITLE = SITE.kickstarterUrl ? "Back the campaign." : "Be first at the table.";
+    ],
+  },
+  ks: {
+    title: "Back the campaign.",
+    perks: [
+      "The early-bird price for the first 48 hours, the lowest Day Zero will ever be",
+      "Every box includes the digital files and soundtrack",
+      "You are only charged if the campaign funds",
+    ],
+  },
+} as const;
 
 /** "In the box" callouts. x/y are % positions of each pin on the spread image. */
 export const IN_THE_BOX = [
@@ -108,8 +113,8 @@ export const FAQ = [
   { q: "What's in the box?", a: "A DM manual, DM screen, battle maps, tokens, character sheets, dice with bag, and an original soundtrack. Everything you need for the night." },
   { q: "Do I need the D&D books?", a: "No. You don't need any books. The DM should know the basics of 5E, and if not, the manual includes a quick-start guide. Players need no experience at all. Sagas is 5E-compatible and not affiliated with Wizards of the Coast." },
   { q: "How do the tiers differ?", a: "Same adventure. Digital gives you the files and soundtrack to print and play. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
-  { q: "When is the launch?", a: SITE.launchAnswer },
-  { q: "Is there an early bird?", a: SITE.earlyBirdAnswer },
+  { q: "When is the launch?", a: SITE.launchAnswer, staged: { pre: PRE.launchAnswer, ks: KS.launchAnswer } },
+  { q: "Is there an early bird?", a: SITE.earlyBirdAnswer, staged: { pre: PRE.earlyBirdAnswer, ks: KS.earlyBirdAnswer } },
   { q: "When will it ship?", a: "About 6 months after the campaign ends. We'll post updates the whole way." },
   { q: "Where do you ship?", a: "We ship across the EU, UK and US. Shipping is calculated after the campaign, based on your address." },
 ] as const;

@@ -4,9 +4,14 @@
  *   "kickstarter" Every button and the banner go to the campaign; FAQ answers say it is live.
  *   "shop"        Stub for after the campaign (own shop). Not designed yet: behaves like "kickstarter".
  * Change the default below, or set NEXT_PUBLIC_LAUNCH_STAGE in Vercel and redeploy (no code change).
+ * That is what every visitor sees. For previewing, the corner switcher (or ?stage=kickstarter in the URL)
+ * changes the stage in your own browser only: both versions of each stage-dependent part are in the page
+ * and <html data-stage> shows one of them (see <Staged> and globals.css).
  */
 export type LaunchStage = "prelaunch" | "kickstarter" | "shop";
-const STAGES: LaunchStage[] = ["prelaunch", "kickstarter", "shop"];
+export const STAGES: LaunchStage[] = ["prelaunch", "kickstarter", "shop"];
+export const STAGE_NAMES: Record<LaunchStage, string> = { prelaunch: "Prelaunch", kickstarter: "Kickstarter", shop: "Shop" };
+export const STAGE_STORAGE_KEY = "sagas-stage";
 const envStage = process.env.NEXT_PUBLIC_LAUNCH_STAGE as LaunchStage | undefined;
 export const LAUNCH_STAGE: LaunchStage = envStage && STAGES.includes(envStage) ? envStage : "prelaunch";
 
@@ -33,6 +38,11 @@ const STAGE_COPY = {
     earlyBirdAnswer: "Yes, for the first 48 hours of the campaign. After that the regular price applies.",
   },
 };
+/** Copy for each stage, for <Staged pre={…} ks={…}>. "shop" uses KS until it is designed. */
+export const PRE = STAGE_COPY.prelaunch;
+export const KS = STAGE_COPY.kickstarter;
+export const KS_TARGET = { target: "_blank", rel: "noopener" };
+
 const COPY = LAUNCH_STAGE === "prelaunch" ? STAGE_COPY.prelaunch : STAGE_COPY.kickstarter; // "shop" is a stub
 
 /** Launch settings. Edit these as plans firm up. */
@@ -70,7 +80,5 @@ export const FREE_SAMPLE = {
   body: "The opening scene of Day Zero and one ready-to-play survivor, as a printable PDF. Run it tonight and see if Sagas is for your table.",
 };
 
-/** Where the main button goes: the campaign once it is live, otherwise the email signup. */
-export const notifyHref = SITE.kickstarterUrl ?? "/#signup";
-/** Campaign links open in a new tab; on-site links don't. */
-export const notifyTarget = SITE.kickstarterUrl ? { target: "_blank", rel: "noopener" } : {};
+/** Runs before paint: ?stage=… (remembered) or a remembered pick overrides the deployed stage in this browser only. */
+export const stageBootScript = `(function(){try{var ids=${JSON.stringify(STAGES)};var q=new URLSearchParams(location.search).get("stage");var s=q&&ids.indexOf(q)>-1?q:null;if(s){localStorage.setItem("${STAGE_STORAGE_KEY}",s)}else{s=localStorage.getItem("${STAGE_STORAGE_KEY}")}if(s&&ids.indexOf(s)>-1){document.documentElement.dataset.stage=s}}catch(e){}})();`;
