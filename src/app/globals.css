@@ -159,33 +159,17 @@
   mask-size: 360px 360px;
 }
 
-/* Nordic styles swap in a Norse-flavoured Lucide set (axe, longship, raven-like bird, pine...). */
-[data-style="fimbul"] .doodles::before,
-[data-style="longship"] .doodles::before,
-[data-style="codex"] .doodles::before,
-[data-style="jarl"] .doodles::before,
-[data-style="runestone"] .doodles::before {
+/* Fjord uses the Norse-flavoured Lucide set (axe, longship, raven-like bird, pine...). */
+[data-style="fjord"] .doodles::before {
   -webkit-mask-image: url("/textures/runes.svg");
   mask-image: url("/textures/runes.svg");
-  opacity: 0.05;
 }
 
 /* Light styles: the faint doodles nearly vanish on pale paper, so they get a touch more ink. */
-[data-style="tome"] .doodles::before,
-[data-style="illuminated"] .doodles::before,
-[data-style="module"] .doodles::before,
-[data-style="chart"] .doodles::before,
-[data-style="brutal"] .doodles::before,
-[data-style="pulp"] .doodles::before,
-[data-style="nordic"] .doodles::before,
-[data-style="woodcut"] .doodles::before,
-[data-style="herald"] .doodles::before,
-[data-style="vanguard"] .doodles::before,
-[data-style="vanguardgothic"] .doodles::before {
+[data-style="vanguardgothic"] .doodles::before,
+[data-style="charter"] .doodles::before,
+[data-style="fjord"] .doodles::before {
   opacity: 0.045;
-}
-[data-style="codex"] .doodles::before {
-  opacity: 0.065;
 }
 
 /* Hero headline: "Ready-to-play" never breaks, so wide display faces shrink to fit the column.
@@ -196,64 +180,28 @@
 }
 @media (min-width: 40rem) { .hero-title { --hero-max: 3.75rem; } }
 @media (min-width: 80rem) { .hero-title { --hero-max: 4.5rem; } }
-[data-style="raw"] { --hero-em: 5.24; }
-[data-style="tome"] { --hero-em: 6.64; }
-[data-style="dragon"] { --hero-em: 8.76; }
-[data-style="dungeon"] { --hero-em: 8.69; }
-[data-style="grove"] { --hero-em: 5.77; }
-[data-style="tavern"] { --hero-em: 5.71; }
-[data-style="astral"] { --hero-em: 9.3; }
-[data-style="illuminated"] { --hero-em: 5.9; }
-[data-style="heroic"] { --hero-em: 7.65; }
-[data-style="module"] { --hero-em: 6.38; }
-[data-style="runestone"] { --hero-em: 6.64; }
-[data-style="gilded"] { --hero-em: 9.03; }
-[data-style="chart"] { --hero-em: 6.61; }
-[data-style="neon"] { --hero-em: 10.46; }
-[data-style="brutal"] { --hero-em: 8.94; }
-[data-style="grimdark"] { --hero-em: 6.68; }
-[data-style="pulp"] { --hero-em: 5.52; }
-[data-style="nordic"] { --hero-em: 6.26; }
-[data-style="woodcut"] { --hero-em: 9.15; }
-[data-style="herald"] { --hero-em: 7.96; }
-[data-style="vanguard"] { --hero-em: 5.92; }
-[data-style="vanguardgothic"] { --hero-em: 5.92; }
-[data-style="fimbul"] { --hero-em: 6.47; }
-[data-style="longship"] { --hero-em: 6.58; }
-[data-style="codex"] { --hero-em: 6.99; }
-[data-style="jarl"] { --hero-em: 10.15; }
+[data-style="vanguardgothic"] { --hero-em: 5.95; }
+[data-style="dragon"] { --hero-em: 8.83; }
+[data-style="raw"] { --hero-em: 5.26; }
+[data-style="vanguardnight"] { --hero-em: 5.95; }
+[data-style="boneblood"] { --hero-em: 5.95; }
+[data-style="charter"] { --hero-em: 8.16; }
+[data-style="hearth"] { --hero-em: 6.21; }
+[data-style="fjord"] { --hero-em: 6.35; }
 
 /* Hero points stay on one line on laptops; wide label faces shrink a little to fit.
  --points-em is the row's width in ems for each style (measured, +5%). */
 @media (min-width: 80rem) {
   .hero-points { flex-wrap: nowrap; font-size: min(0.75rem, calc(100cqi / var(--points-em, 53))); }
 }
-[data-style="raw"] { --points-em: 44.4; }
-[data-style="tome"] { --points-em: 35.4; }
-[data-style="dragon"] { --points-em: 48.0; }
-[data-style="dungeon"] { --points-em: 35.2; }
-[data-style="grove"] { --points-em: 39.5; }
-[data-style="tavern"] { --points-em: 48.2; }
-[data-style="astral"] { --points-em: 55.6; }
-[data-style="illuminated"] { --points-em: 38.7; }
-[data-style="heroic"] { --points-em: 36.3; }
-[data-style="module"] { --points-em: 30.0; }
-[data-style="runestone"] { --points-em: 38.4; }
-[data-style="gilded"] { --points-em: 58.5; }
-[data-style="chart"] { --points-em: 35.4; }
-[data-style="neon"] { --points-em: 44.4; }
-[data-style="brutal"] { --points-em: 42.3; }
-[data-style="grimdark"] { --points-em: 43.9; }
-[data-style="pulp"] { --points-em: 32.4; }
-[data-style="nordic"] { --points-em: 46.2; }
-[data-style="woodcut"] { --points-em: 49.6; }
-[data-style="herald"] { --points-em: 45.6; }
-[data-style="vanguard"] { --points-em: 35.2; }
 [data-style="vanguardgothic"] { --points-em: 35.2; }
-[data-style="fimbul"] { --points-em: 41.5; }
-[data-style="longship"] { --points-em: 40.1; }
-[data-style="codex"] { --points-em: 36.8; }
-[data-style="jarl"] { --points-em: 56.7; }
+[data-style="dragon"] { --points-em: 46.5; }
+[data-style="raw"] { --points-em: 42.5; }
+[data-style="vanguardnight"] { --points-em: 35.2; }
+[data-style="boneblood"] { --points-em: 41.7; }
+[data-style="charter"] { --points-em: 46.5; }
+[data-style="hearth"] { --points-em: 42.8; }
+[data-style="fjord"] { --points-em: 36.9; }
 
 /* Section titles on phones: wide display faces shrink a little (same --hero-em measure as the hero)
    so a title like "Choose your adventure." breaks into two even lines instead of three ragged ones. */

@@ -11,9 +11,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SIGNUP_PERKS, TESTIMONIALS } from "@/lib/content";
+import { SIGNUP_PERKS, SIGNUP_TITLE, TESTIMONIALS } from "@/lib/content";
 import { SAGA_I } from "@/lib/products";
-import { PROOF, SITE, notifyHref } from "@/lib/site";
+import { PROOF, SITE, notifyHref, notifyTarget } from "@/lib/site";
 
 export default function Home() {
   return (
@@ -52,7 +52,7 @@ export default function Home() {
               </p>
               <div className="order-5 grid gap-2 sm:w-fit sm:gap-3 xl:grid-flow-col xl:auto-cols-fr">
                 <Button asChild size="lg" className="w-full">
-                  <a href={notifyHref}>{SITE.notifyCta}</a>
+                  <a href={notifyHref} {...notifyTarget}>{SITE.notifyCta}</a>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="w-full">
                   <a href="#whats-in-the-box">See what&apos;s in the box</a>
@@ -148,7 +148,7 @@ export default function Home() {
           <div className="shell grid items-center gap-8 py-10 md:grid-cols-2 md:gap-12 md:py-12">
             <PosterFan />
             <div className="flex flex-col gap-6">
-              <AccentTitle title="Be first at the table." stroke="var(--primary-foreground)" />
+              <AccentTitle title={SIGNUP_TITLE} stroke="var(--primary-foreground)" />
               <ul className="flex flex-col gap-2.5">
                 {SIGNUP_PERKS.map((perk) => (
                   <li key={perk} className="flex items-start gap-3">
@@ -157,7 +157,11 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-              <SignupForm source="final-cta" cta="Get the early bird" note={null} variant="inverse" />
+              {SITE.kickstarterUrl ? (
+                <Button asChild size="lg" variant="secondary" className="w-fit"><a href={SITE.kickstarterUrl} {...notifyTarget}>{SITE.notifyCta}</a></Button>
+              ) : (
+                <SignupForm source="final-cta" cta="Get the early bird" note={null} variant="inverse" />
+              )}
             </div>
           </div>
         </section>

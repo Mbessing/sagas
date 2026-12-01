@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { notifyHref, SITE } from "@/lib/site";
+import { notifyHref, notifyTarget, SITE } from "@/lib/site";
 import { Button } from "./ui/button";
 import { Price } from "./price";
 import { setTierPick } from "@/lib/tier-pick";
@@ -128,7 +128,7 @@ function TierButton({ i }: { i: number }) {
   const t = TIERS[i];
   return (
     <Button asChild className={cn("h-11 w-full border-2", LOOK[i].btn)}>
-      <a href={notifyHref} onClick={() => setTierPick(t.id)}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Get the early bird"}</a>
+      <a href={notifyHref} {...notifyTarget} onClick={() => setTierPick(t.id)}>{SITE.kickstarterUrl ? `Back ${t.name}` : "Get the early bird"}</a>
     </Button>
   );
 }
@@ -158,7 +158,7 @@ type Ribbon = { style: React.CSSProperties; card?: React.CSSProperties } | undef
  * paper white with the icon in its card's colour, hanging flush from the card's top edge (a white tab
  * would vanish on the light page), and Digital's card steps down to the style's own border grey.
  */
-const PAPER_BOOKMARK_STYLES = ["vanguard", "vanguardgothic", "herald"];
+const PAPER_BOOKMARK_STYLES = ["vanguardgothic", "charter", "fjord"];
 /** Minimum contrast between the bookmark and both its card and the page behind the part that sticks up. */
 const MIN_SEPARATION = 2;
 

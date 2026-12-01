@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { RavenMark } from "./raven-mark";
 import { ArrowRight } from "lucide-react";
-import { SITE, notifyHref } from "@/lib/site";
+import { SITE, notifyHref, notifyTarget } from "@/lib/site";
 import { MobileMenu } from "./mobile-menu";
 import { NavDropdown } from "./nav-dropdown";
 import { SagaPoster } from "./sections";
@@ -12,7 +12,7 @@ import { SAGAS } from "@/lib/products";
 export function AnnouncementBar() {
   return (
     <div className="first-screen-zoom gutter bg-primary text-primary-foreground">
-      <Link href="/#signup" className="shell label flex min-h-9 items-center justify-center gap-2 py-2 text-center text-[0.7rem] hover:underline">
+      <Link href={SITE.bannerHref} {...(SITE.kickstarterUrl ? notifyTarget : {})} className="shell label flex min-h-9 items-center justify-center gap-2 py-2 text-center text-[0.7rem] hover:underline">
         <span>{SITE.launchLabel}</span> <ArrowRight className="size-3.5 shrink-0" />
       </Link>
     </div>
@@ -79,7 +79,7 @@ export function SiteHeader() {
             {/* Always visible, phones too (Countdown keeps "Book" in the bar for the same reason). */}
             <div className="flex items-center gap-1">
               <Button asChild size="sm" className="md:h-10 md:px-4">
-                <Link href={notifyHref}>Notify me</Link>
+                <Link href={notifyHref} {...notifyTarget}>{SITE.ctaShort}</Link>
               </Button>
               <MobileMenu sagas={<SagasList />} />
             </div>
