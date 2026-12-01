@@ -167,3 +167,21 @@
   mask-image: url("/textures/runes.svg");
   opacity: 0.05;
 }
+
+/* Light styles: the faint doodles nearly vanish on pale paper, so they get a touch more ink. */
+[data-style="tome"] .doodles::before,
+[data-style="illuminated"] .doodles::before,
+[data-style="module"] .doodles::before,
+[data-style="chart"] .doodles::before,
+[data-style="brutal"] .doodles::before,
+[data-style="pulp"] .doodles::before,
+[data-style="nordic"] .doodles::before,
+[data-style="woodcut"] .doodles::before,
+[data-style="herald"] .doodles::before,
+[data-style="vanguard"] .doodles::before,
+[data-style="vanguardgothic"] .doodles::before {
+  opacity: 0.045;
+}
+[data-style="codex"] .doodles::before {
+  opacity: 0.065;
+}
