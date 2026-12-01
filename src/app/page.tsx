@@ -82,8 +82,9 @@ export default function Home() {
         {/* Section rhythm (see /design-system#sections): hero is the only gradient,
             then base and raised alternate with no rules between them; only the signup band uses the accent. */}
 
+        {/* Jump links: each section's scroll margin lands its heading 24px under the sticky header (header 64px + gap − the section's own top padding). */}
         {/* The one-shots */}
-        <section id="one-shots" className="gutter scroll-mt-24">
+        <section id="one-shots" className="gutter scroll-mt-[65px] md:scroll-mt-[25px]">
           <div className="shell flex flex-col gap-8 pt-6 pb-12 md:gap-10 md:py-16">
             <AccentTitle title="Choose your adventure." />
             <SagaGrid />
@@ -91,7 +92,7 @@ export default function Home() {
         </section>
 
         {/* What's in the box: the hero's second button scrolls here */}
-        <section id="whats-in-the-box" className="doodles gutter scroll-mt-16 bg-muted/40">
+        <section id="whats-in-the-box" className="doodles gutter scroll-mt-[49px] bg-muted/40">
           <div className="shell flex flex-col gap-5 py-10 md:gap-6 md:py-10">
             <div className="flex flex-col gap-3">
               <AccentTitle title="What's in the box." />
@@ -102,7 +103,7 @@ export default function Home() {
         </section>
 
         {/* At the table: AI concept images, kept apart from the (sample) reviews */}
-        <section id="at-the-table" className="gutter scroll-mt-24">
+        <section id="at-the-table" className="gutter scroll-mt-[41px] md:scroll-mt-[25px]">
           <div className="shell flex flex-col gap-6 py-12 md:gap-8 md:py-16">
             <AccentTitle title="Made for real tables." />
             <TablePhotos />
@@ -111,7 +112,7 @@ export default function Home() {
 
         {/* Reviews */}
         {TESTIMONIALS.length > 0 && (
-          <section id="reviews" className="doodles gutter scroll-mt-24 bg-muted/40">
+          <section id="reviews" className="doodles gutter scroll-mt-[41px] md:scroll-mt-[9px] bg-muted/40">
             <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <AccentTitle title="What players say." />
@@ -131,7 +132,7 @@ export default function Home() {
         )}
 
         {/* FAQ */}
-        <section id="faq" className="gutter scroll-mt-24">
+        <section id="faq" className="gutter scroll-mt-[41px] md:scroll-mt-[9px]">
           <div className="shell flex flex-col gap-8 py-12 md:gap-10 md:py-20">
             <AccentTitle title="Quick answers." />
             <FaqGrid />
