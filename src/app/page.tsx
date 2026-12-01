@@ -1,7 +1,7 @@
 import { Check, Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
-import { AccentTitle, FaqGrid, PosterFan, SagaGrid, TablePhotos, Testimonials, UspRow } from "@/components/sections";
+import { AccentTitle, FaqGrid, PosterFan, SagaGrid, TablePhotos, Testimonials, HeroPoints } from "@/components/sections";
 import { Zoom } from "@/components/lightbox";
 import { TierTable } from "@/components/tier-table";
 import { SignupForm } from "@/components/signup-form";
@@ -34,7 +34,7 @@ export default function Home() {
               style={{ background: "linear-gradient(to bottom, transparent 70%, var(--background)), radial-gradient(circle at 76% 48%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 52%), radial-gradient(circle at 10% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%)" }}
             />
           )}
-          {/* From tablet up the hero and the three feature cards fill the first screen together (minus announcement bar and header); the next section starts below the fold. */}
+          {/* From tablet up the hero fills the first screen (minus announcement bar and header); the next section starts below the fold. */}
           <div className="shell grid flex-1 items-center gap-5 pt-7 pb-12 md:grid-cols-2 md:gap-10 md:py-8">
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
@@ -54,13 +54,13 @@ export default function Home() {
                 </Button>
               </div>
               <p className="label order-6 text-xs text-muted-foreground">Boxed from <Price dkk={449} className="text-foreground" /> on Kickstarter</p>
-              <div className="order-7"><HeroProof /></div>
+              <div className="order-7 pt-2"><HeroPoints /></div>
+              <div className="order-8"><HeroProof /></div>
             </div>
             <div className="order-3 mx-auto w-full max-w-[620px] md:order-none">
               <HeroMedia fallback={<Zoom slots={["spread"]}><SlotImage slot="spread" priority sizes="(min-width: 768px) 620px, 100vw" className="rounded-none" fallback={<ContentsSpread saga={SAGA_I} />} /></Zoom>} />
             </div>
           </div>
-          <div className="shell pb-4 md:pb-10"><UspRow /></div>
         </section>
 
         {/* Section rhythm (see /design-system#sections): hero is the only gradient,

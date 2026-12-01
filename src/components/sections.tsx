@@ -214,22 +214,19 @@ export function SagaGrid() {
   );
 }
 
-/** Three quick facts under the hero. */
-export function UspRow() {
+/** Three quick facts in the hero, as one slim line under the price (no boxes). */
+export function HeroPoints() {
   const items = [
-    { icon: MapPin, title: "Designed in Denmark", body: "Written and playtested in Copenhagen." },
-    { icon: Layers, title: "Ten parts, zero gaps", body: "Manual, screen, maps, tokens, characters, dice and more." },
-    { icon: Package, title: "Three tiers", body: "Digital, Core or Collector's. Same adventure in each." },
+    { icon: MapPin, label: "Designed in Denmark" },
+    { icon: Layers, label: "Ten parts, zero gaps" },
+    { icon: Package, label: "Three tiers" },
   ];
   return (
-    <ul className="grid gap-4 md:grid-cols-3">
-      {items.map(({ icon: Icon, title, body }, i) => (
-        <li key={i} className="surface flex items-start gap-4 p-5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Icon className="size-5" aria-hidden /></span>
-          <div className="flex flex-col gap-1">
-            <p className="display text-2xl leading-tight">{title}</p>
-            <p className="text-sm text-muted-foreground">{body}</p>
-          </div>
+    <ul className="label flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+      {items.map(({ icon: Icon, label }) => (
+        <li key={label} className="flex items-center gap-2 whitespace-nowrap">
+          <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+          {label}
         </li>
       ))}
     </ul>
