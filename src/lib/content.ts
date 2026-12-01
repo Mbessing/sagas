@@ -83,7 +83,7 @@ export const GIFT_FOR = [
   "Old school friends who need a reason to meet up",
 ] as const;
 
-export const TRUST = ["5e compatible", "Everything in the box", "Ships to EU, UK and US", "Designed in Denmark"] as const;
+export const TRUST = ["5e compatible", "Everything in the box", "Ships worldwide", "Designed in Denmark"] as const;
 
 export const OUTFITTER = [
   { slot: "dicePack", name: "Party dice pack", price: 249, body: "Five extra dice sets, so nobody has to share." },
@@ -119,8 +119,8 @@ export const PLAYTEST_POINTS = [
 const PRELAUNCH_SHIP = "About 6 months after the campaign ends. We'll post updates the whole way.";
 /** PLACEHOLDER: real dispatch times once the shop and fulfilment exist. */
 const SHOP_SHIP = "Orders leave our warehouse within 2–3 working days. You get a tracking link by email.";
-const PRELAUNCH_WHERE = "We ship across the EU, UK and US. Shipping is calculated after the campaign, based on your address.";
-const SHOP_WHERE = "We ship across the EU, UK and US. Shipping is calculated at checkout, based on your address.";
+const PRELAUNCH_WHERE = "We ship worldwide. Shipping is calculated after the campaign, based on your address.";
+const SHOP_WHERE = "We ship worldwide. Shipping is calculated at checkout, based on your address.";
 
 export const FAQ = [
   { q: "What is a Saga?", a: "A complete, ready-to-play one-shot adventure for 5E in one box. Built for one evening with 3–6 players and a DM." },
