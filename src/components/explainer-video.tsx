@@ -26,7 +26,7 @@ export function ExplainerVideo() {
           aria-label={src ? `Play: ${title}` : `${title} (video coming soon)`}
           className="group absolute inset-0 grid place-items-center text-white disabled:cursor-default"
         >
-          <Image src={poster} alt="" fill sizes="(min-width: 768px) 60vw, 100vw" className="object-cover" />
+          <Image src={poster} alt="" fill sizes="(min-width: 1280px) 1152px, 100vw" className="object-cover" />
           <span className="absolute inset-0 bg-black/45" aria-hidden />
           <span className="relative flex flex-col items-center gap-3">
             <span className="grid size-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform group-enabled:group-hover:scale-105 md:size-20">

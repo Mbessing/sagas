@@ -116,17 +116,16 @@ export default function Home() {
               <AccentTitle title="How it works." />
               <p className="max-w-3xl text-muted-foreground">No prep weekend, no printing. Open the box tonight and play.</p>
             </div>
-            <div className="grid items-center gap-8 md:grid-cols-[3fr_2fr] md:gap-10">
-              <ExplainerVideo />
-              <ol className="flex flex-col gap-5">
-                {PLAY_STEPS.map((s, i) => (
-                  <li key={s.title} className="grid grid-cols-[3rem_1fr] gap-3">
-                    <span className="display text-4xl text-primary">{i + 1}</span>
-                    <div><h3 className="display text-2xl">{s.title}</h3><p className="text-muted-foreground">{s.detail}</p></div>
-                  </li>
-                ))}
-              </ol>
-            </div>
+            <ExplainerVideo />
+            {/* The three steps as a compact row under the video, for skimmers (and search engines). */}
+            <ol className="grid gap-4 sm:grid-cols-3 sm:gap-8">
+              {PLAY_STEPS.map((s, i) => (
+                <li key={s.title} className="flex gap-3">
+                  <span className="display text-3xl leading-none text-primary">{i + 1}</span>
+                  <div className="flex flex-col gap-1"><h3 className="display text-xl leading-tight">{s.title}</h3><p className="text-sm text-muted-foreground">{s.detail}</p></div>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
