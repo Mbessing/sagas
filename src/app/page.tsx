@@ -21,7 +21,7 @@ export default function Home() {
       <SiteHeader />
       <main>
         {/* Hero */}
-        <section className="gutter relative isolate flex flex-col overflow-hidden md:min-h-[calc(100svh-6.5rem)]">
+        <section className="gutter relative isolate flex flex-col overflow-hidden min-h-[calc(100svh-6.5rem)]">
           {hasImage("heroBackdrop") ? (
             <div className="absolute inset-0 -z-10" aria-hidden>
               <SlotImage slot="heroBackdrop" priority sizes="100vw" className="h-full rounded-none" />
@@ -34,8 +34,8 @@ export default function Home() {
               style={{ background: "linear-gradient(to bottom, transparent 70%, var(--background)), radial-gradient(circle at 76% 48%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 52%), radial-gradient(circle at 10% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%)" }}
             />
           )}
-          {/* From tablet up the hero fills the first screen (minus announcement bar and header); the next section starts below the fold. */}
-          <div className="shell grid flex-1 items-center gap-5 pt-7 pb-8 md:grid-cols-2 md:gap-10 md:py-8">
+          {/* The hero fills the first screen on every device (minus announcement bar and header), so the next title never peeks in half-cut. */}
+          <div className="shell grid flex-1 content-center items-center gap-5 pt-7 pb-8 md:grid-cols-2 md:gap-10 md:py-8">
             {/* On phones the text column dissolves (display: contents) so the box image can sit right under the headline. */}
             <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
               {/* Breaks only at the space ("Ready-to-play / one-shots."), never at a hyphen; .hero-title shrinks wide display faces to fit. */}
