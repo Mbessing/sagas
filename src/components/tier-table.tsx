@@ -21,12 +21,12 @@ const PICK = 1;
 
 /**
  * Tier colours come straight from the style's own token pairs, no invented colours:
- * Digital = the style's quiet surface (a faint wash of its text colour), Core = its action colour (primary, like its buttons),
+ * Digital = the style's quiet surface (a faint wash of its text colour, mixed into the card colour so it stays opaque over the doodles), Core = its action colour (primary, like its buttons),
  * Collector's = its highlight (accent; in monochrome styles that is the ink, so the card inverts).
  * Bookmarks: see useRibbons (the class here is only the first-paint default).
  */
 const LOOK = [
-  { head: "bg-foreground/[0.06] text-foreground", ribbon: "bg-foreground text-background", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
+  { head: "bg-[color-mix(in_oklab,var(--foreground)_6%,var(--card))] text-foreground", ribbon: "bg-foreground text-background", cell: "", btn: "border-foreground bg-transparent text-foreground hover:brightness-100 hover:bg-foreground hover:text-background" },
   { head: "bg-primary text-primary-foreground", ribbon: "bg-primary-foreground text-primary", cell: "bg-primary/[0.07]", btn: "border-primary bg-primary text-primary-foreground" },
   { head: "bg-accent text-accent-foreground", ribbon: "bg-accent-foreground text-accent", cell: "bg-accent/[0.08]", btn: "border-accent bg-accent text-accent-foreground" },
 ];
@@ -52,7 +52,7 @@ const ICONS = ROWS.map(([label]) => ICON_BY_ROW[label]);
 function Value({ v }: { v: string }) {
   if (v.startsWith("No ")) return <span className="opacity-55">{v}</span>;
   const m = v.match(/^(\d+[×+]) (.*)$/);
-  if (m) return <span><span className="mr-1.5 font-light tabular-nums opacity-60">{m[1]}</span>{m[2]}</span>;
+  if (m) return <span><span className="mr-1.5 inline-block min-w-[3.4ch] font-light tabular-nums opacity-60">{m[1]}</span>{m[2]}</span>;
   return <span>{v}</span>;
 }
 
