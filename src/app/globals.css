@@ -247,3 +247,7 @@
 /* Section colours alternate down the page (plain / muted), separate from the icon pattern.
    FAQ is muted only in the shop stage, where the plain reviews section sits above it. */
 [data-stage="shop"] .shop-alt-bg { background-color: color-mix(in oklab, var(--muted) 40%, transparent); }
+
+/* "How it works" video: on laptops the title and the whole video fit one screen under the sticky
+   header (header + 24px + title + gap + bottom air). Phones and tall screens keep full width. */
+:root { --video-chrome: 14rem; }

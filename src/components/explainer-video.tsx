@@ -16,7 +16,7 @@ export function ExplainerVideo() {
   const poster = EXPLAINER_VIDEO.poster ?? IMAGES.tablePhoto1.src!;
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-lg border bg-card">
+    <div className="relative aspect-video w-full overflow-hidden rounded-lg border bg-card md:max-w-[calc((100svh-var(--video-chrome))*16/9)]">
       {playing && src ? (
         <video className="absolute inset-0 size-full object-cover" src={src} controls autoPlay playsInline title={title} />
       ) : (
