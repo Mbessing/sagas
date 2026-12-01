@@ -113,13 +113,13 @@ function TierCard({ i, className, ribbon }: { i: number; className?: string; rib
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="label flex items-baseline justify-between gap-2 text-xs">
           <span>{t.name}</span>
-          {/* Phones keep it inline; from md up it sits above the card. */}
-          {i === PICK && <span className="opacity-80 md:hidden">Most popular</span>}
+          {/* Phones and tablets keep it inline; from lg up it sits above the card. */}
+          {i === PICK && <span className="opacity-80 lg:hidden">Most popular</span>}
         </div>
         <FitPrice now={t.earlyBird} later={t.price} />
         <p className="truncate text-xs leading-snug opacity-75">{t.desc}</p>
       </div>
-      {i === PICK && <span className="label absolute -top-6 right-0 hidden text-xs text-primary md:block">★ Most popular</span>}
+      {i === PICK && <span className="label absolute -top-6 right-0 hidden text-xs text-primary lg:block">★ Most popular</span>}
     </div>
   );
 }
@@ -201,8 +201,8 @@ export function TierTable() {
   const ribbons = useRibbons();
   return (
     <div className="flex flex-col gap-3">
-      {/* Phones */}
-      <div className="flex flex-col gap-3 md:hidden">
+      {/* Phones and tablets: one tier at a time, picked with tabs. */}
+      <div className="flex flex-col gap-3 lg:hidden">
         <div role="tablist" aria-label="Tier" className="grid grid-cols-3 border-2 border-foreground bg-background">
           {TIERS.map((t, i) => (
             <button
@@ -240,7 +240,7 @@ export function TierTable() {
       </div>
 
       {/* Laptop and up: three cards side by side. Subgrid keeps every part on the same line across cards. */}
-      <div className="hidden grid-cols-[2.5rem_repeat(3,1fr)] gap-x-3 md:grid lg:-ml-[3.25rem]" style={{ gridTemplateRows: `repeat(${ROWS.length + 2}, auto)` }}>
+      <div className="hidden grid-cols-[2.5rem_repeat(3,minmax(0,1fr))] gap-x-3 lg:grid min-[86rem]:-ml-[3.25rem]" style={{ gridTemplateRows: `repeat(${ROWS.length + 2}, auto)` }}>
         {/* Icon rail: only beside the part rows, not the coloured headers. */}
         {ROWS.map((row, r) => {
           const Icon = ICONS[r];
@@ -253,10 +253,10 @@ export function TierTable() {
           );
         })}
         {TIERS.map((t, i) => (
-          <section key={t.id} aria-label={`${t.name} tier`} style={{ gridColumn: i + 2, gridRow: `1 / span ${ROWS.length + 2}` }} className="grid grid-rows-subgrid bg-card">
+          <section key={t.id} aria-label={`${t.name} tier`} style={{ gridColumn: i + 2, gridRow: `1 / span ${ROWS.length + 2}` }} className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-subgrid bg-card">
             <TierCard i={i} ribbon={ribbons[i]} />
             {ROWS.map((row, r) => (
-              <div key={row[0]} className={cn("flex flex-col justify-center px-5 py-2 md:max-xl:text-[0.8125rem]", LOOK[i].cell, r > 0 && "border-t")}>
+              <div key={row[0]} className={cn("flex min-w-0 flex-col justify-center px-5 py-2 lg:max-xl:text-[0.8125rem]", LOOK[i].cell, r > 0 && "border-t")}>
                 <span className="sr-only">{row[0]}: </span>
                 <Value v={row[i + 1]} />
               </div>
