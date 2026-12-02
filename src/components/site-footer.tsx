@@ -1,18 +1,13 @@
 import Link from "next/link";
 import { SAGAS } from "@/lib/products";
-import { SITE } from "@/lib/site";
+import { COMPANY } from "@/lib/company";
 
 /**
  * Footer modelled on Countdown's: company details and socials on the left,
- * links in two columns on the right.
- * PLACEHOLDER: company name, address, CVR and social URLs are dummies for the
- * concept site. Replace them before the site is shared publicly.
+ * links in two columns on the right, legal links in a bottom row.
+ * Company details come from src/lib/company.ts (still placeholders there).
+ * PLACEHOLDER: social URLs are "#" until the accounts exist.
  */
-const COMPANY = {
-  name: "Sagas ApS",
-  address: "Eksempelvej 1, 2100 København Ø",
-  cvr: "12345678",
-};
 
 const SOCIAL = [
   {
@@ -32,9 +27,16 @@ const COLUMNS = [
   [
   { href: "/faq", label: "FAQ" },
   { href: "/about", label: "About" },
+  { href: "/returns", label: "Delivery and returns" },
   { href: "/#signup", label: "Launch news" },
-  { href: "/privacy", label: "Privacy" },
   ],
+];
+
+/** Required on a Danish/EU shop: terms of sale, privacy and cookie policy, reachable from every page. */
+const LEGAL = [
+  { href: "/terms", label: "Terms of sale" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/cookies", label: "Cookies" },
 ];
 
 export function SiteFooter() {
@@ -43,12 +45,13 @@ export function SiteFooter() {
       <div className="shell grid grid-cols-2 gap-10 pt-12 pb-10 md:grid-cols-3 md:gap-8">
         <div className="col-span-2 flex flex-col gap-4 md:col-span-1">
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {COMPANY.name}
+            {COMPANY.name.value}
             <br />
-            {COMPANY.address}
+            {COMPANY.address.value}
             <br />
-            CVR-nr. {COMPANY.cvr}
-            {SITE.contactEmail && (<><br /><a href={`mailto:${SITE.contactEmail}`} className="hover:text-foreground">{SITE.contactEmail}</a></>)}
+            CVR-nr. {COMPANY.cvr.value}
+            <br />
+            <a href={`mailto:${COMPANY.email.value}`} className="hover:text-foreground">{COMPANY.email.value}</a>
           </p>
           <div className="flex items-center gap-3">
             {SOCIAL.map((s) => (
@@ -69,6 +72,13 @@ export function SiteFooter() {
             ))}
           </nav>
         ))}
+      </div>
+      <div className="shell flex flex-wrap items-center gap-x-5 gap-y-2 border-t py-5 text-xs text-muted-foreground">
+        <span>© {new Date().getFullYear()} {COMPANY.name.value}</span>
+        {LEGAL.map((l) => (
+          <Link key={l.href} href={l.href} className="transition-colors hover:text-foreground">{l.label}</Link>
+        ))}
+        <span className="sm:ml-auto">Prices include VAT</span>
       </div>
     </footer>
   );

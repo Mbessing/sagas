@@ -11,6 +11,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/faq", 0.6),
     page("/about", 0.5),
     page("/gift", 0.4),
+    page("/returns", 0.3),
+    page("/terms", 0.1),
     page("/privacy", 0.1),
+    page("/cookies", 0.1),
   ];
 }
