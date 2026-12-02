@@ -27,3 +27,9 @@ function subscribe(cb: () => void) {
 export function useTierPick() {
   return React.useSyncExternalStore(subscribe, read, () => null);
 }
+
+/** The edition currently selected in a one-shot page's buy box, announced so the gallery can show its pictures. */
+export const EDITION_EVENT = "sagas-edition";
+export function announceEdition(id: string) {
+  window.dispatchEvent(new CustomEvent(EDITION_EVENT, { detail: id }));
+}

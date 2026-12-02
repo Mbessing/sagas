@@ -254,3 +254,4 @@
 /* "How it works" video: on laptops the title and the whole video fit one screen under the sticky
    header (header + 24px + title + gap + bottom air). Phones and tall screens keep full width. */
 :root { --video-chrome: 14rem; }
+

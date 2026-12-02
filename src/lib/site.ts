@@ -102,3 +102,7 @@ export const FREE_SAMPLE = {
 
 /** Runs before paint: ?stage=… (remembered) or a remembered pick overrides the deployed stage in this browser only. */
 export const stageBootScript = `(function(){try{var ids=${JSON.stringify(STAGES)};var q=new URLSearchParams(location.search).get("stage");var s=q&&ids.indexOf(q)>-1?q:null;if(s){localStorage.setItem("${STAGE_STORAGE_KEY}",s)}else{s=localStorage.getItem("${STAGE_STORAGE_KEY}")}if(s&&ids.indexOf(s)>-1){document.documentElement.dataset.stage=s}}catch(e){}})();`;
+
+/** GPSR product safety: who makes the box. PLACEHOLDER until the company is registered (see the shop legal PR). */
+export const MAKER = { name: "Sagas", address: "address to come, Denmark" };
+export const SAFETY_LINE = "Ages 14+. Not for children under 3: small parts.";

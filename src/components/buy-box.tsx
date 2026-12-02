@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Check, Package, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
+import { announceEdition } from "@/lib/tier-pick";
 import { useCart } from "./cart";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type Edition, type Product } from "@/lib/products";
-import { KS, KS_TARGET, PRE } from "@/lib/site";
+import { KS, KS_TARGET, MAKER, PRE, SAFETY_LINE } from "@/lib/site";
+import Link from "next/link";
 import { Staged } from "@/components/staged";
 import { useCurrency } from "./price";
 import { SignupForm } from "./signup-form";
@@ -14,9 +16,32 @@ import { SignupForm } from "./signup-form";
 export function BuyBox({ product, initialEdition }: { product: Product; initialEdition?: string }) {
   const start = product.editions.find((e) => e.id === initialEdition) ?? product.editions.find((e) => e.id === "core") ?? product.editions[0];
   const [edition, setEdition] = React.useState<Edition>(start);
+  // A pick in the "What's in the box" table further down selects that edition here too.
+  React.useEffect(() => {
+    const onPick = () => {
+      let id: string | null = null;
+      try { id = sessionStorage.getItem("sagas-tier"); } catch {}
+      const ed = id && product.editions.find((e) => e.id === id);
+      if (ed) setEdition(ed);
+    };
+    window.addEventListener("sagas-tier", onPick);
+    return () => window.removeEventListener("sagas-tier", onPick);
+  }, [product.editions]);
+  // Tell the gallery which edition's pictures to show.
+  React.useEffect(() => { announceEdition(edition.id); }, [edition.id]);
   const boxRef = React.useRef<HTMLDivElement>(null);
   const { format: formatPrice } = useCurrency();
   const { add } = useCart();
+  // The phone sticky bar only shows once the main button has scrolled away, so there is never two at once.
+  const ctaRef = React.useRef<HTMLDivElement>(null);
+  const [ctaVisible, setCtaVisible] = React.useState(true);
+  React.useEffect(() => {
+    const el = ctaRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setCtaVisible(e.isIntersecting || e.boundingClientRect.top > 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   // Lift the floating style switcher above the sticky buy bar on this page.
   React.useEffect(() => {
@@ -30,67 +55,63 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
 
   return (
     <>
-      <div ref={boxRef} id="buy" className="flex scroll-mt-28 flex-col gap-5">
-        <fieldset className="flex flex-col gap-3">
-          <legend className="label mb-3">Choose your edition</legend>
+      <div ref={boxRef} id="buy" className="flex scroll-mt-28 flex-col gap-4">
+        <fieldset className="flex flex-col gap-2">
+          <legend className="sr-only">Choose your edition</legend>
           {product.editions.map((ed) => {
             const selected = ed.id === edition.id;
             return (
               <label
                 key={ed.id}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors",
+                  "flex cursor-pointer items-center gap-3 rounded-lg border-2 px-4 py-3 transition-colors",
                   selected ? "border-primary bg-card" : "border-border hover:border-input",
                 )}
               >
-                <input type="radio" name="edition" value={ed.id} checked={selected} onChange={() => setEdition(ed)} className="mt-1.5 size-4 accent-[var(--primary)]" />
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="display text-2xl">{ed.name}</span>
-                    <span className="label tabular-nums">
-                      <Staged
-                        pre={<>{ed.earlyBird ? formatPrice(ed.earlyBird) : formatPrice(ed.price)}{ed.earlyBird && <s className="ml-2 font-normal opacity-60">{formatPrice(ed.price)}</s>}</>}
-                        ks={<>{ed.earlyBird ? formatPrice(ed.earlyBird) : formatPrice(ed.price)}{ed.earlyBird && <s className="ml-2 font-normal opacity-60">{formatPrice(ed.price)}</s>}</>}
-                        shop={formatPrice(ed.price)}
-                      />
-                    </span>
-                  </span>
+                <input type="radio" name="edition" value={ed.id} checked={selected} onChange={() => setEdition(ed)} className="size-4 shrink-0 accent-[var(--primary)]" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="display text-xl leading-tight">{ed.name}</span>
                   <span className="text-sm text-muted-foreground">{ed.summary}</span>
+                </span>
+                <span className="shrink-0 text-right tabular-nums">
+                  <Staged
+                    pre={<>{formatPrice(ed.earlyBird ?? ed.price)}{ed.earlyBird && <s className="block text-xs text-muted-foreground">{formatPrice(ed.price)}</s>}</>}
+                    ks={<>{formatPrice(ed.earlyBird ?? ed.price)}{ed.earlyBird && <s className="block text-xs text-muted-foreground">{formatPrice(ed.price)}</s>}</>}
+                    shop={formatPrice(ed.price)}
+                  />
                 </span>
               </label>
             );
           })}
         </fieldset>
 
-        <ul className="flex flex-col gap-1.5 text-[0.95rem]">
-          {edition.includes.map((i) => (
-            <li key={i} className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" aria-hidden />{i}</li>
-          ))}
-        </ul>
-
-        <div className="surface flex flex-col gap-3 p-4">
+        <div ref={ctaRef} className="flex flex-col gap-3">
           <Staged
             as="div"
             pre={<SignupForm source="product" edition={edition.id} cta={PRE.notifyCta} note={`Early bird ${formatPrice(price)} on Kickstarter. One email when it opens. No payment now.`} />}
-            ks={<Button asChild size="lg"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>}
-            shop={<Button size="lg" onClick={() => add(product.handle, edition.id)}><ShoppingBag className="size-4" aria-hidden />Add to basket · {formatPrice(edition.price)}</Button>}
+            ks={<Button asChild size="lg" className="w-full"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>}
+            shop={<Button size="lg" className="w-full" onClick={() => add(product.handle, edition.id)}><ShoppingBag className="size-4" aria-hidden />Add to basket</Button>}
           />
+          {/* Answers the top abandonment reasons in Baymard's survey: delivery speed, card trust, returns. Text only, so the button's icon stands alone. */}
+          {/* Digital loses the 14-day right once downloaded (EU), so it never promises returns. */}
+          <p className="text-center text-xs text-muted-foreground">
+            <Staged
+              pre="Ships worldwide · Not charged unless it funds"
+              ks="Ships worldwide · Not charged unless it funds"
+              shop={edition.id === "digital" ? "Instant download · Secure checkout" : <>Delivery in 1–3 days · Secure checkout · <Link href="/returns" className="underline underline-offset-2 hover:text-foreground">14-day returns</Link></>}
+            />
+          </p>
+          {/* GPSR safety info for the physical boxes, shop only. */}
+          {edition.id !== "digital" && (
+            <Staged as="div" pre={null} ks={null} shop={<p className="text-center text-xs text-muted-foreground">{SAFETY_LINE} Made by {MAKER.name}, {MAKER.address}.</p>} />
+          )}
         </div>
-
-        <ul className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
-          <li className="flex gap-2"><Truck className="size-4 shrink-0" aria-hidden />Ships worldwide</li>
-          <Staged
-            pre={<li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" aria-hidden />Not charged unless it funds</li>}
-            ks={<li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" aria-hidden />Not charged unless it funds</li>}
-            shop={<li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" aria-hidden />14-day right to return</li>}
-          />
-          <li className="flex gap-2"><Package className="size-4 shrink-0" aria-hidden />Under 1 kg, letterbox-friendly mailer</li>
-        </ul>
       </div>
 
       {/* Sticky buy bar on phones */}
       <div
-        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t bg-background/95 py-3 backdrop-blur md:hidden"
+        className={cn("fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t bg-background/95 py-3 backdrop-blur transition-transform md:hidden", ctaVisible && "pointer-events-none translate-y-full")}
+        aria-hidden={ctaVisible}
         style={{
           paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
           paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
