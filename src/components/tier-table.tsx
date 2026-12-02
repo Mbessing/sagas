@@ -11,12 +11,12 @@ import { setTierPick } from "@/lib/tier-pick";
 import { TIERS } from "@/lib/tiers";
 import { useCssVars } from "./style-provider";
 import { useCart } from "./cart";
-import { Backpack, BookOpen, Coins, Crown, Dices, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Users, type LucideIcon } from "lucide-react";
+import { Backpack, BookOpen, Coins, Crown, Dices, ScrollText, Swords, Earth, Grid3x3, Map, MonitorPlay, Music, Package, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, keyed by the row label so reordering ROWS never mismatches them. */
 const ICON_BY_ROW: Record<string, LucideIcon> = {
   "DM's manual": BookOpen, Characters: Users, "World map": Earth, "Battle maps": Grid3x3, Tokens: Coins,
-  "DM screen": Map, Dice: Dices, "Dice bag": Backpack, Box: Package, Soundscape: Music,
+  "DM screen": Map, Dice: Dices, "Dice bag": Backpack, Box: Package, "Virtual tabletop": MonitorPlay, Soundtrack: Music,
 };
 
 /** The tier we point most people to. */
@@ -35,7 +35,7 @@ const LOOK = [
 ];
 
 
-// Rows with a quantity tag (1×, 25+, …) come first; the untagged soundscape goes last.
+// Rows with a quantity tag (1×, 25+, …) come first; the untagged soundtrack goes last.
 // Token counts are not final yet, hence "25+".
 const ROWS: [string, string, string, string][] = [
   ["DM's manual", "1× DM manual, PDF", "1× DM manual, softcover", "1× DM manual, hardcover"],
@@ -47,7 +47,8 @@ const ROWS: [string, string, string, string][] = [
   ["Dice", "No dice", "1× themed 7-piece dice set, acrylic", "1× themed 7-piece dice set, resin"],
   ["Dice bag", "No dice bag", "1× dice bag, cotton", "1× dice bag, cotton"],
   ["Box", "No box", "1× printed box, cardboard", "1× book-style box, magnetic"],
-  ["Soundscape", "Custom soundscape, Pocket Bard app", "Custom soundscape, Pocket Bard app", "Custom soundscape, Pocket Bard app"],
+  ["Virtual tabletop", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital"],
+  ["Soundtrack", "1× Adaptive soundtrack, via Pocket Bard", "1× Adaptive soundtrack, via Pocket Bard", "1× Adaptive soundtrack, via Pocket Bard"],
 ];
 const ICONS = ROWS.map(([label]) => ICON_BY_ROW[label]);
 

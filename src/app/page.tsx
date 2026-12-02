@@ -63,7 +63,7 @@ export default function Home() {
               </div>
               <p className="order-4 max-w-md text-lg text-muted-foreground md:max-w-lg">
                 <span className="md:hidden">5E-compatible one-shots in a box. Unbox the full experience, or start tonight with the digital edition.</span>
-                <span className="hidden md:inline">5E-compatible one-shots in a box. DM manual, maps, tokens, dice, character sheets and a Pocket Bard soundscape. Unbox the full experience, or start tonight with the digital edition.</span>
+                <span className="hidden md:inline">5E-compatible one-shots in a box. DM manual, maps, tokens, dice, character sheets and an adaptive Pocket Bard soundtrack. Unbox the full experience, or start tonight with the digital edition.</span>
               </p>
               <div className="order-5 grid gap-2 sm:w-fit sm:gap-3 xl:grid-flow-col xl:auto-cols-fr">
                 <Staged

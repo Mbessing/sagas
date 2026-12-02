@@ -6,13 +6,13 @@ export const BOX_CONTENTS = [
   { name: "Character sheets", detail: "A ready-to-play 5e character for every player, each with a sealed secret." },
   { name: "Dice set", detail: "A themed seven-piece set with a cotton dice bag." },
   { name: "DM screen", detail: "A sturdy four-panel screen with every rule you need on your side." },
-  { name: "Soundscape", detail: "A custom Pocket Bard scene for the story. Music and sounds shift with play, and the manual cues every beat." },
+  { name: "Soundtrack", detail: "An adaptive Pocket Bard scene made for the story. The manual cues every beat." },
 ] as const;
 
 export const PLAY_STEPS = [
   { title: "Break the seal", detail: "Maps, tokens, characters and sealed secrets. All of it, ready." },
   { title: "Read the brief", detail: "The DM manual walks every scene. About an hour and you own the story." },
-  { title: "Run the table", detail: "Hand out characters, open the soundscape, roll." },
+  { title: "Run the table", detail: "Hand out characters, start the soundtrack, roll." },
 ] as const;
 
 /** What joining the list gets you (signup band). */
@@ -37,7 +37,7 @@ export const SIGNUP = {
     title: "Back the campaign.",
     perks: [
       "The early-bird price for the first 48 hours, the lowest Day Zero will ever be",
-      "Every box includes the digital files and the Pocket Bard soundscape",
+      "Every box includes the digital files, Foundry VTT module and Pocket Bard soundtrack",
       "You are only charged if the campaign funds",
     ],
   },
@@ -105,7 +105,7 @@ export const TESTIMONIALS: Testimonial[] = [
   { quote: "Two of us had never played before. With the ready-made sheets they were rolling dice within ten minutes.", name: "Jonas", role: "player", game: "Day Zero" },
   { quote: "I'd like more room for notes on the character sheets. Everything else we needed was already on the table.", name: "Freja", role: "player", game: "Day Zero" },
   { quote: "Just under four hours, snacks included. That's exactly the length a weeknight game can be.", name: "Emil", role: "player", game: "Day Zero" },
-  { quote: "The soundscape did more than I expected. When I switched to combat and the alarm kicked in, the table went quiet.", name: "Anne", role: "dm", game: "Day Zero" },
+  { quote: "The soundtrack did more than I expected. When I switched to combat and the alarm kicked in, the table went quiet.", name: "Anne", role: "dm", game: "Day Zero" },
 ];
 
 /** "Playtested at real tables": how each Saga is tested before it ships. One line each, no invented numbers. */
@@ -126,9 +126,10 @@ const SHOP_WHERE = "We ship worldwide. Shipping is calculated at checkout, based
 
 export const FAQ = [
   { q: "What is a Saga?", a: "A complete, ready-to-play one-shot adventure for 5E in one box. Built for one evening with 3–6 players and a DM." },
-  { q: "What's in the box?", a: "A DM manual, DM screen, battle maps, tokens, character sheets, dice with bag, and a custom Pocket Bard soundscape. Everything you need for the night." },
+  { q: "What's in the box?", a: "A DM manual, DM screen, battle maps, tokens, character sheets, dice with bag, and an adaptive soundtrack via Pocket Bard. Everything you need for the night." },
   { q: "Do I need the D&D books?", a: "No. You don't need any books. The DM should know the basics of 5E, and if not, the manual includes a quick-start guide. Players need no experience at all. Sagas is 5E-compatible and not affiliated with Wizards of the Coast." },
-  { q: "How do the tiers differ?", a: "Same adventure. Digital gives you the files and soundscape to print and play. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
+  { q: "How do the tiers differ?", a: "Same adventure. Digital gives you the files, adaptive soundtrack and a Foundry VTT module, to print or play online. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
+  { q: "Can we play online?", a: "Yes. Every edition includes a ready-to-import Foundry VTT module: scenes with walls and lighting, tokens and journals. The maps and tokens also come as plain images for Owlbear Rodeo or any other virtual tabletop." },
   { q: "When is the launch?", a: SITE.launchAnswer, staged: { pre: PRE.launchAnswer, ks: KS.launchAnswer, shop: SHOP.launchAnswer } },
   { q: "Is there an early bird?", a: SITE.earlyBirdAnswer, staged: { pre: PRE.earlyBirdAnswer, ks: KS.earlyBirdAnswer, shop: SHOP.earlyBirdAnswer } },
   { q: "When will it ship?", a: SITE.stage === "shop" ? SHOP_SHIP : PRELAUNCH_SHIP, staged: { pre: PRELAUNCH_SHIP, ks: PRELAUNCH_SHIP, shop: SHOP_SHIP } },
