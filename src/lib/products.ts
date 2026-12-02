@@ -49,7 +49,7 @@ const EDITIONS = (cast: string): Edition[] => [
     price: 199,
     earlyBird: 149,
     summary: "Files, soundtrack and Foundry VTT module. Play tonight.",
-    includes: ["DM manual, PDF", `6 ${cast.toLowerCase()} sheets, printable`, "World map and 3 battle maps, printable", "25+ tokens, printable", "Foundry VTT module, ready to import", "Map and token images for any VTT", "Adaptive soundtrack, via Pocket Bard"],
+    includes: ["DM manual, PDF", `6 ${cast.toLowerCase()} sheets, printable`, "World map and 3+ battle maps, printable", "25+ tokens, printable", "Foundry VTT module, ready to import", "Map and token images for any VTT", "Adaptive soundtrack, via Pocket Bard"],
   },
   {
     id: "core",
@@ -57,7 +57,7 @@ const EDITIONS = (cast: string): Edition[] => [
     price: 549,
     earlyBird: 449,
     summary: "The full box. Everything you need for the night.",
-    includes: ["DM manual, softcover", `6 ${cast.toLowerCase()} sheets`, "A2 world map and 3 battle maps, heavy paper", "25+ punch-out tokens", "4-panel DM screen", "7-piece dice set and cotton dice bag", "Foundry VTT module", "Adaptive soundtrack, via Pocket Bard"],
+    includes: ["DM manual, softcover", `6 ${cast.toLowerCase()} sheets`, "A2 world map and 3+ battle maps, heavy paper", "25+ punch-out tokens", "4-panel DM screen", "7-piece dice set and cotton dice bag", "Foundry VTT module", "Adaptive soundtrack, via Pocket Bard"],
   },
   {
     id: "collectors",
