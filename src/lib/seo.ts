@@ -3,7 +3,7 @@ import { SITE } from "@/lib/site";
 
 export const HOME_TITLE = "Sagas · Ready-to-play 5E one-shots in a box";
 export const HOME_DESCRIPTION =
-  "Ready-to-play 5E-compatible one-shots in a box for 3–6 players and a DM: manual, maps, tokens, dice, character sheets and an original soundtrack.";
+  "Ready-to-play 5E-compatible one-shots in a box for 3–6 players and a DM: manual, maps, tokens, dice, character sheets and a custom Pocket Bard soundscape.";
 
 /** Share images (1200 × 630) in /public/og, made by scripts/make-og.mjs. */
 export const OG = {

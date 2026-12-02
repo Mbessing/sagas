@@ -6,14 +6,14 @@ const hex = { clipPath: "polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 2
 
 /**
  * Everything in a one-shot box, fanned out on the table: character sheets,
- * battle map, DM manual, DM screen, soundtrack card, tokens and dice.
+ * battle map, DM manual, DM screen, soundscape card, tokens and dice.
  * Drawn from the style tokens, so it follows the style switch. Replaced by
  * the "spread" photo once one exists.
  */
 export function ContentsSpread({ saga, className }: { saga: Product; className?: string }) {
   const sheets = [-42, -21, 0, 21, 42];
   return (
-    <div className={cn("relative aspect-square w-full select-none", className)} role="img" aria-label={`Everything in the ${saga.title} box, spread out: ${saga.cast.toLowerCase()} sheets, battle map, DM manual, DM screen, soundtrack card, tokens and dice`}>
+    <div className={cn("relative aspect-square w-full select-none", className)} role="img" aria-label={`Everything in the ${saga.title} box, spread out: ${saga.cast.toLowerCase()} sheets, battle map, DM manual, DM screen, soundscape card, tokens and dice`}>
       {/* character sheets, fanned */}
       {sheets.map((deg, i) => (
         <div
@@ -61,7 +61,7 @@ export function ContentsSpread({ saga, className }: { saga: Product; className?:
         <span className="label text-[clamp(5px,0.8vw,8px)] opacity-80">DM manual</span>
       </div>
 
-      {/* soundtrack card */}
+      {/* soundscape card: QR code that opens the Pocket Bard scene */}
       <div
         className={cn("absolute bottom-[8%] right-[10%] flex aspect-square w-[20%] flex-col items-center justify-center gap-[6%] rounded-[3px] bg-card p-[3%]", shadow)}
         style={{ transform: "rotate(12deg)" }}
@@ -70,7 +70,7 @@ export function ContentsSpread({ saga, className }: { saga: Product; className?:
           className="aspect-square w-[70%]"
           style={{ background: "repeating-conic-gradient(var(--foreground) 0 25%, transparent 0 50%) 0 0 / 22% 22%", boxShadow: "0 0 0 3px var(--card), 0 0 0 4px var(--foreground)" }}
         />
-        <span className="label text-[clamp(4px,0.7vw,7px)]">Soundtrack</span>
+        <span className="label text-[clamp(4px,0.7vw,7px)]">Soundscape</span>
       </div>
 
       {/* tokens */}

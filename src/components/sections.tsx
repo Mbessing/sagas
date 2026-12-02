@@ -374,7 +374,7 @@ export function InTheBox() {
             </li>
           ))}
         </ol>
-        <p className="label text-xs text-muted-foreground">Plus a QR soundtrack card. Break the seal, read the brief, run the table.</p>
+        <p className="label text-xs text-muted-foreground">Plus a custom Pocket Bard soundscape. Break the seal, read the brief, run the table.</p>
       </div>
     </div>
   );

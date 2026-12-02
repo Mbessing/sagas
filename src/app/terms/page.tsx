@@ -42,7 +42,7 @@ const SECTIONS: LegalSection[] = [
     title: "Products and prices",
     body: (
       <>
-        <p>Each one-shot comes in three editions. Digital is files and the soundtrack to download. Core is the full box. Collector&apos;s is the box with upgraded parts. The product page lists exactly what each edition contains.</p>
+        <p>Each one-shot comes in three editions. Digital is files to download plus the Pocket Bard soundscape. Core is the full box. Collector&apos;s is the box with upgraded parts. The product page lists exactly what each edition contains.</p>
         <p>
           All prices are in Danish kroner (DKK) and include 25% Danish VAT. We charge your card in <F f={SHOP.chargeCurrency} />. Prices shown in other currencies are estimates to help you, and your bank sets the final rate.
         </p>
@@ -170,7 +170,7 @@ const SECTIONS: LegalSection[] = [
     title: "Your copy and our rights",
     body: (
       <>
-        <p>The stories, art, maps, music and files belong to us. You may use them at your own table, print copies for your own group and play the soundtrack at your games. You may not share the files, sell them or upload them for others.</p>
+        <p>The stories, art, maps and files belong to us. You may use them at your own table and print copies for your own group. The soundscape plays in the Pocket Bard app and follows Pocket Bard&apos;s terms. You may not share the files, sell them or upload them for others.</p>
         <p>Sagas is 5E-compatible and uses the System Reference Document 5.1 under the Creative Commons Attribution 4.0 licence. Sagas is not affiliated with or endorsed by Wizards of the Coast.</p>
       </>
     ),
