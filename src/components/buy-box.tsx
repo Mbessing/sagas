@@ -7,7 +7,8 @@ import { useCart } from "./cart";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type Edition, type Product } from "@/lib/products";
-import { KS, KS_TARGET, PRE } from "@/lib/site";
+import { KS, KS_TARGET, MAKER, PRE, SAFETY_LINE } from "@/lib/site";
+import Link from "next/link";
 import { Staged } from "@/components/staged";
 import { useCurrency } from "./price";
 import { SignupForm } from "./signup-form";
@@ -92,9 +93,18 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
             shop={<Button size="lg" className="w-full" onClick={() => add(product.handle, edition.id)}><ShoppingBag className="size-4" aria-hidden />Add to basket</Button>}
           />
           {/* Answers the top abandonment reasons in Baymard's survey: delivery speed, card trust, returns. Text only, so the button's icon stands alone. */}
+          {/* Digital loses the 14-day right once downloaded (EU), so it never promises returns. */}
           <p className="text-center text-xs text-muted-foreground">
-            <Staged pre="Ships worldwide · Not charged unless it funds" ks="Ships worldwide · Not charged unless it funds" shop="Delivery in 1–3 days · Secure checkout · 14-day returns" />
+            <Staged
+              pre="Ships worldwide · Not charged unless it funds"
+              ks="Ships worldwide · Not charged unless it funds"
+              shop={edition.id === "digital" ? "Instant download · Secure checkout" : <>Delivery in 1–3 days · Secure checkout · <Link href="/returns" className="underline underline-offset-2 hover:text-foreground">14-day returns</Link></>}
+            />
           </p>
+          {/* GPSR safety info for the physical boxes, shop only. */}
+          {edition.id !== "digital" && (
+            <Staged as="div" pre={null} ks={null} shop={<p className="text-center text-xs text-muted-foreground">{SAFETY_LINE} Made by {MAKER.name}, {MAKER.address}.</p>} />
+          )}
         </div>
       </div>
 
