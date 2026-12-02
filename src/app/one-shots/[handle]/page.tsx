@@ -14,7 +14,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { PRODUCTS, type Edition } from "@/lib/products";
 import { IMAGES } from "@/lib/images";
-import { SITE } from "@/lib/site";
+import { MAKER, SAFETY_LINE, SITE } from "@/lib/site";
+import { Staged } from "@/components/staged";
 import { SignupForm } from "@/components/signup-form";
 
 type Params = { handle: string };
@@ -122,6 +123,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <Band id="whats-in-the-box" raised={!details}>
           <AccentTitle title="What's in the box." />
           {live ? <TierTable saga={product.handle} /> : <BoxContents />}
+          {/* GPSR product safety: required on the listing, kept out of the buy box. Shop only. */}
+          {live && <Staged as="div" pre={null} ks={null} shop={<p className="text-sm text-muted-foreground"><span className="font-medium text-foreground">Product safety:</span> {SAFETY_LINE} Made by {MAKER.name}, {MAKER.address}.</p>} />}
         </Band>
 
         <Band raised={!!details}>

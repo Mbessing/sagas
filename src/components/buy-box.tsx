@@ -7,7 +7,7 @@ import { useCart } from "./cart";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type Edition, type Product } from "@/lib/products";
-import { KS, KS_TARGET, MAKER, PRE, SAFETY_LINE } from "@/lib/site";
+import { KS, KS_TARGET, PRE } from "@/lib/site";
 import Link from "next/link";
 import { Staged } from "@/components/staged";
 import { useCurrency } from "./price";
@@ -101,10 +101,6 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
               shop={edition.id === "digital" ? "Instant download · Secure checkout" : <>Delivery in 1–3 days · Secure checkout · <Link href="/returns" className="underline underline-offset-2 hover:text-foreground">14-day returns</Link></>}
             />
           </p>
-          {/* GPSR safety info for the physical boxes, shop only. */}
-          {edition.id !== "digital" && (
-            <Staged as="div" pre={null} ks={null} shop={<p className="text-center text-xs text-muted-foreground">{SAFETY_LINE} Made by {MAKER.name}, {MAKER.address}.</p>} />
-          )}
         </div>
       </div>
 
