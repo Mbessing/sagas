@@ -35,19 +35,19 @@ const LOOK = [
 ];
 
 
-// Most important parts first; rows Digital lacks ("No …") go last.
+// Row order set by Magnus (2026-12-02).
 // Token counts are not final yet, hence "25+".
 const ROWS: [string, string, string, string][] = [
   ["DM's manual", "1× DM manual, PDF", "1× DM manual, softcover", "1× DM manual, hardcover"],
-  ["Battle maps", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, heavy paper"],
-  ["Tokens", "25+ tokens, printable", "25+ tokens, punch-out card", "25+ tokens, glass with brass rim"],
+  ["DM screen", "No DM screen", "1× 4-panel DM screen, sturdy card", "1× 4-panel DM screen, sturdy card"],
   ["Characters", "6× A5 character sheets, printable", "6× A5 character sheets, paper", "6× A5 character sheets, paper"],
   ["World map", "1× A2 world map, printable", "1× A2 world map, heavy paper", "1× A2 world map, cloth"],
-  ["Virtual tabletop", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital"],
-  ["Soundtrack", "1× Adaptive soundtrack, via Pocket Bard", "1× Adaptive soundtrack, via Pocket Bard", "1× Adaptive soundtrack, via Pocket Bard"],
-  ["DM screen", "No DM screen", "1× 4-panel DM screen, sturdy card", "1× 4-panel DM screen, sturdy card"],
+  ["Battle maps", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, heavy paper"],
+  ["Tokens", "25+ tokens, printable", "25+ tokens, punch-out card", "25+ tokens, glass with brass rim"],
   ["Dice", "No dice", "1× themed 7-piece dice set, acrylic", "1× themed 7-piece dice set, resin"],
   ["Dice bag", "No dice bag", "1× dice bag, cotton", "1× dice bag, cotton"],
+  ["Virtual tabletop", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital"],
+  ["Soundtrack", "1× Adaptive soundtrack, via Pocket Bard", "1× Adaptive soundtrack, via Pocket Bard", "1× Adaptive soundtrack, via Pocket Bard"],
   ["Box", "No box", "1× printed box, cardboard", "1× book-style box, magnetic"],
 ];
 const ICONS = ROWS.map(([label]) => ICON_BY_ROW[label]);
