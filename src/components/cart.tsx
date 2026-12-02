@@ -107,6 +107,10 @@ function CartDrawer({ onClose }: { onClose: () => void }) {
   const { lines, setQty } = useCart();
   const { format } = useCurrency();
   const [checkout, setCheckout] = React.useState(false);
+  // EU law: for downloads, the buyer must ask for immediate delivery and accept losing the 14-day
+  // right of withdrawal, with an unticked box, before paying. Carry this into the real checkout.
+  const hasDigital = lines.some((l) => l.edition === "digital");
+  const [waiver, setWaiver] = React.useState(false);
   const total = lines.reduce((sum, l) => sum + (lineInfo(l)?.unit ?? 0) * l.qty, 0);
 
   React.useEffect(() => {
@@ -169,14 +173,23 @@ function CartDrawer({ onClose }: { onClose: () => void }) {
                 <span className="label">Subtotal</span>
                 <span className="display text-2xl tabular-nums">{format(total)}</span>
               </div>
-              <p className="text-xs text-muted-foreground">Shipping is calculated at checkout.</p>
+              <p className="text-xs text-muted-foreground">Prices include VAT. Shipping is calculated at checkout.</p>
+              {hasDigital && (
+                <label className="flex cursor-pointer gap-3 text-sm">
+                  <input type="checkbox" checked={waiver} onChange={(e) => setWaiver(e.target.checked)} className="mt-1 size-4 shrink-0 accent-[var(--primary)]" />
+                  <span>Send me the Digital files right away. I understand I lose my 14-day right of withdrawal for them once they&apos;re available.</span>
+                </label>
+              )}
+              <p className="text-xs text-muted-foreground">
+                By checking out you accept our <Link href="/terms" onClick={onClose} className="underline underline-offset-2 hover:text-foreground">terms of sale</Link>. Boxes have <Link href="/returns" onClick={onClose} className="underline underline-offset-2 hover:text-foreground">14 days to return</Link>.
+              </p>
               {checkout ? (
                 <div className="surface flex flex-col gap-2 p-4 text-sm">
                   <p>This is a preview of the shop: checkout isn&apos;t open yet.</p>
                   <Link href="/#signup" onClick={onClose} className="label text-primary hover:underline">Get the email when it opens</Link>
                 </div>
               ) : (
-                <Button size="lg" onClick={() => setCheckout(true)}>Checkout</Button>
+                <Button size="lg" disabled={hasDigital && !waiver} onClick={() => setCheckout(true)}>Checkout</Button>
               )}
             </div>
           </>

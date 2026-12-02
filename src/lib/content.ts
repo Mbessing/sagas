@@ -119,6 +119,8 @@ export const PLAYTEST_POINTS = [
 const PRELAUNCH_SHIP = "About 6 months after the campaign ends. We'll post updates the whole way.";
 /** PLACEHOLDER: real dispatch times once the shop and fulfilment exist. */
 const SHOP_SHIP = "Orders leave our warehouse within 2–3 working days. You get a tracking link by email.";
+const PRELAUNCH_RETURN = "Kickstarter pledges follow Kickstarter's rules. Anything that arrives broken or missing, we replace for free.";
+const SHOP_RETURN = "Yes. Boxes have 14 days to change your mind. Digital files can't be returned once downloaded. Missing or broken parts we replace for free.";
 const PRELAUNCH_WHERE = "We ship worldwide. Shipping is calculated after the campaign, based on your address.";
 const SHOP_WHERE = "We ship worldwide. Shipping is calculated at checkout, based on your address.";
 
@@ -131,6 +133,7 @@ export const FAQ = [
   { q: "Is there an early bird?", a: SITE.earlyBirdAnswer, staged: { pre: PRE.earlyBirdAnswer, ks: KS.earlyBirdAnswer, shop: SHOP.earlyBirdAnswer } },
   { q: "When will it ship?", a: SITE.stage === "shop" ? SHOP_SHIP : PRELAUNCH_SHIP, staged: { pre: PRELAUNCH_SHIP, ks: PRELAUNCH_SHIP, shop: SHOP_SHIP } },
   { q: "Where do you ship?", a: SITE.stage === "shop" ? SHOP_WHERE : PRELAUNCH_WHERE, staged: { pre: PRELAUNCH_WHERE, ks: PRELAUNCH_WHERE, shop: SHOP_WHERE } },
+  { q: "Can I return it?", a: SITE.stage === "shop" ? SHOP_RETURN : PRELAUNCH_RETURN, staged: { pre: PRELAUNCH_RETURN, ks: PRELAUNCH_RETURN, shop: SHOP_RETURN } },
 ] as const;
 
 /** About page. PLACEHOLDER copy for Magnus to rewrite in his own words. */
