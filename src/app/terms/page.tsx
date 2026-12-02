@@ -42,7 +42,7 @@ const SECTIONS: LegalSection[] = [
     title: "Products and prices",
     body: (
       <>
-        <p>Each one-shot comes in three editions. Digital is files and the soundtrack to download. Core is the full box. Collector&apos;s is the box with upgraded parts. The product page lists exactly what each edition contains.</p>
+        <p>Each one-shot comes in three editions. Digital is files, a Foundry VTT module and the soundtrack to download. Core is the full box. Collector&apos;s is the box with upgraded parts. The product page lists exactly what each edition contains.</p>
         <p>
           All prices are in Danish kroner (DKK) and include 25% Danish VAT. We charge your card in <F f={SHOP.chargeCurrency} />. Prices shown in other currencies are estimates to help you, and your bank sets the final rate.
         </p>
@@ -82,7 +82,7 @@ const SECTIONS: LegalSection[] = [
         <p>
           We ship worldwide. Boxes leave our warehouse within <F f={SHOP.dispatch} /> and travel with <F f={SHOP.carriers} />. You get a tracking link by email. Delivery times and prices per region are on the <L href="/returns#delivery">Delivery and returns</L> page.
         </p>
-        <p>The Digital edition is delivered by email as a download link right after payment. It works on any device that opens PDF and MP3 files.</p>
+        <p>The Digital edition is delivered by email as a download link right after payment. The PDFs and MP3s work on any device. The Foundry VTT module needs your own copy of Foundry Virtual Tabletop.</p>
         <p>The risk passes to you when the parcel is delivered. If it arrives damaged, take photos and tell us within a few days so we can claim it from the carrier and send you a new one.</p>
       </>
     ),
