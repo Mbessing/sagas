@@ -1,7 +1,7 @@
 import { KS, PRE, SHOP, SITE } from "@/lib/site";
 export const BOX_CONTENTS = [
   { name: "DM manual", detail: "Scene-by-scene guide with read-aloud text, so a first-time DM runs it with confidence." },
-  { name: "Battle maps", detail: "Three A2 maps of the key locations, plus a world map." },
+  { name: "Battle maps", detail: "At least three A2 maps of the key locations, plus a world map." },
   { name: "Tokens", detail: "Punch-out characters, monsters and markers. No minis needed." },
   { name: "Character sheets", detail: "A ready-to-play 5e character for every player, each with a sealed secret." },
   { name: "Dice set", detail: "A themed seven-piece set with a cotton dice bag." },
