@@ -11,12 +11,12 @@ import { setTierPick } from "@/lib/tier-pick";
 import { TIERS } from "@/lib/tiers";
 import { useCssVars } from "./style-provider";
 import { useCart } from "./cart";
-import { Backpack, BookOpen, Coins, Crown, Dices, ScrollText, Swords, Earth, Grid3x3, Map, Music, Package, Users, type LucideIcon } from "lucide-react";
+import { Backpack, BookOpen, Coins, Crown, Dices, ScrollText, Swords, Earth, Grid3x3, Map, MonitorPlay, Music, Package, Users, type LucideIcon } from "lucide-react";
 
 /** One icon per part, keyed by the row label so reordering ROWS never mismatches them. */
 const ICON_BY_ROW: Record<string, LucideIcon> = {
   "DM's manual": BookOpen, Characters: Users, "World map": Earth, "Battle maps": Grid3x3, Tokens: Coins,
-  "DM screen": Map, Dice: Dices, "Dice bag": Backpack, Box: Package, Music,
+  "DM screen": Map, Dice: Dices, "Dice bag": Backpack, Box: Package, "Virtual tabletop": MonitorPlay, Music,
 };
 
 /** The tier we point most people to. */
@@ -47,6 +47,7 @@ const ROWS: [string, string, string, string][] = [
   ["Dice", "No dice", "1× themed 7-piece dice set, acrylic", "1× themed 7-piece dice set, resin"],
   ["Dice bag", "No dice bag", "1× dice bag, cotton", "1× dice bag, cotton"],
   ["Box", "No box", "1× printed box, cardboard", "1× book-style box, magnetic"],
+  ["Virtual tabletop", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital"],
   ["Music", "Original composed soundtrack", "Original composed soundtrack", "Original composed soundtrack"],
 ];
 const ICONS = ROWS.map(([label]) => ICON_BY_ROW[label]);

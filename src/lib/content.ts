@@ -37,7 +37,7 @@ export const SIGNUP = {
     title: "Back the campaign.",
     perks: [
       "The early-bird price for the first 48 hours, the lowest Day Zero will ever be",
-      "Every box includes the digital files and soundtrack",
+      "Every box includes the digital files, Foundry VTT module and soundtrack",
       "You are only charged if the campaign funds",
     ],
   },
@@ -128,7 +128,8 @@ export const FAQ = [
   { q: "What is a Saga?", a: "A complete, ready-to-play one-shot adventure for 5E in one box. Built for one evening with 3–6 players and a DM." },
   { q: "What's in the box?", a: "A DM manual, DM screen, battle maps, tokens, character sheets, dice with bag, and an original soundtrack. Everything you need for the night." },
   { q: "Do I need the D&D books?", a: "No. You don't need any books. The DM should know the basics of 5E, and if not, the manual includes a quick-start guide. Players need no experience at all. Sagas is 5E-compatible and not affiliated with Wizards of the Coast." },
-  { q: "How do the tiers differ?", a: "Same adventure. Digital gives you the files and soundtrack to print and play. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
+  { q: "How do the tiers differ?", a: "Same adventure. Digital gives you the files, soundtrack and a Foundry VTT module, to print or play online. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
+  { q: "Can we play online?", a: "Yes. Every edition includes a ready-to-import Foundry VTT module: scenes with walls and lighting, tokens and journals. The maps and tokens also come as plain images for Owlbear Rodeo or any other virtual tabletop." },
   { q: "When is the launch?", a: SITE.launchAnswer, staged: { pre: PRE.launchAnswer, ks: KS.launchAnswer, shop: SHOP.launchAnswer } },
   { q: "Is there an early bird?", a: SITE.earlyBirdAnswer, staged: { pre: PRE.earlyBirdAnswer, ks: KS.earlyBirdAnswer, shop: SHOP.earlyBirdAnswer } },
   { q: "When will it ship?", a: SITE.stage === "shop" ? SHOP_SHIP : PRELAUNCH_SHIP, staged: { pre: PRELAUNCH_SHIP, ks: PRELAUNCH_SHIP, shop: SHOP_SHIP } },
