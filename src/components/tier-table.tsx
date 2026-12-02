@@ -35,7 +35,7 @@ const LOOK = [
 ];
 
 
-// Rows with a quantity tag (1×, 25+, …) come first; the untagged soundtrack goes last.
+// Row order set by Magnus (2026-12-02); rows Digital lacks ("No …") go last.
 // Token counts are not final yet, hence "25+".
 const ROWS: [string, string, string, string][] = [
   ["DM's manual", "1× DM manual, PDF", "1× DM manual, softcover", "1× DM manual, hardcover"],
@@ -43,12 +43,12 @@ const ROWS: [string, string, string, string][] = [
   ["World map", "1× A2 world map, printable", "1× A2 world map, heavy paper", "1× A2 world map, cloth"],
   ["Battle maps", "3× A2 battle maps, printable", "3× A2 battle maps, heavy paper", "3× A2 battle maps, heavy paper"],
   ["Tokens", "25+ tokens, printable", "25+ tokens, punch-out card", "25+ tokens, glass with brass rim"],
+  ["Virtual tabletop", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital"],
+  ["Music", "1× Original composed soundtrack", "1× Original composed soundtrack", "1× Original composed soundtrack"],
   ["DM screen", "No DM screen", "1× 4-panel DM screen, sturdy card", "1× 4-panel DM screen, sturdy card"],
   ["Dice", "No dice", "1× themed 7-piece dice set, acrylic", "1× themed 7-piece dice set, resin"],
   ["Dice bag", "No dice bag", "1× dice bag, cotton", "1× dice bag, cotton"],
   ["Box", "No box", "1× printed box, cardboard", "1× book-style box, magnetic"],
-  ["Virtual tabletop", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital", "1× Foundry VTT module, digital"],
-  ["Music", "Original composed soundtrack", "Original composed soundtrack", "Original composed soundtrack"],
 ];
 const ICONS = ROWS.map(([label]) => ICON_BY_ROW[label]);
 
