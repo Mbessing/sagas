@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Lock, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
+import { announceEdition } from "@/lib/tier-pick";
 import { useCart } from "./cart";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,8 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
     window.addEventListener("sagas-tier", onPick);
     return () => window.removeEventListener("sagas-tier", onPick);
   }, [product.editions]);
+  // Tell the gallery which edition's pictures to show.
+  React.useEffect(() => { announceEdition(edition.id); }, [edition.id]);
   const boxRef = React.useRef<HTMLDivElement>(null);
   const { format: formatPrice } = useCurrency();
   const { add } = useCart();
@@ -88,12 +91,10 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
             ks={<Button asChild size="lg" className="w-full"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>}
             shop={<Button size="lg" className="w-full" onClick={() => add(product.handle, edition.id)}><ShoppingBag className="size-4" aria-hidden />Add to basket</Button>}
           />
-          {/* Answers the top abandonment reasons in Baymard's survey: delivery speed, card trust, returns. */}
-          <ul className="grid grid-cols-3 gap-2 text-center text-xs leading-snug text-muted-foreground">
-            <li className="flex flex-col items-center gap-1"><Truck className="size-4" aria-hidden /><Staged pre="Ships worldwide" ks="Ships worldwide" shop="Delivery in 1–3 days" /></li>
-            <li className="flex flex-col items-center gap-1"><Lock className="size-4" aria-hidden /><Staged pre="Pledge via Kickstarter" ks="Pledge via Kickstarter" shop="Secure checkout" /></li>
-            <li className="flex flex-col items-center gap-1"><ShieldCheck className="size-4" aria-hidden /><Staged pre="Not charged unless it funds" ks="Not charged unless it funds" shop="14-day returns" /></li>
-          </ul>
+          {/* Answers the top abandonment reasons in Baymard's survey: delivery speed, card trust, returns. Text only, so the button's icon stands alone. */}
+          <p className="text-center text-xs text-muted-foreground">
+            <Staged pre="Ships worldwide · Not charged unless it funds" ks="Ships worldwide · Not charged unless it funds" shop="Delivery in 1–3 days · Secure checkout · 14-day returns" />
+          </p>
         </div>
       </div>
 

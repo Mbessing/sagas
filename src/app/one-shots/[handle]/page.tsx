@@ -5,14 +5,15 @@ import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/buy-box";
 import { Zoom } from "@/components/lightbox";
 import { AccentTitle, BoxContents, PlayStyle, SagaPoster } from "@/components/sections";
-import { ProductGallery } from "@/components/product-gallery";
+import { ProductGallery, type GallerySlide } from "@/components/product-gallery";
+import { FromPrice } from "@/components/from-price";
 import { Band, MoreSagas, SagaStory } from "@/components/saga-page";
 import { TierTable } from "@/components/tier-table";
 import { SAGA_DETAILS } from "@/lib/saga-details";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { PRODUCTS } from "@/lib/products";
-import { IMAGES, type SlotName } from "@/lib/images";
+import { PRODUCTS, type Edition } from "@/lib/products";
+import { IMAGES } from "@/lib/images";
 import { SITE } from "@/lib/site";
 import { SignupForm } from "@/components/signup-form";
 
@@ -35,13 +36,26 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 /** Hero gallery, first slide shown first. PLACEHOLDER: concept renders and AI table photos until real product shots exist. */
-const GALLERY = [
+const CORE_SLIDES: GallerySlide[] = [
   { slot: "spread", contain: true, label: "Everything in the box" },
   { slot: "tablePhoto1", label: "At the table" },
   { slot: "gmScreen", label: "The box" },
   { slot: "mapsTokens", label: "Tokens" },
   { slot: "heroSheets", label: "Survivor sheets" },
-] as const satisfies readonly { slot: SlotName; contain?: boolean; label: string }[];
+];
+/** One set of pictures per edition; the buy box swaps them. */
+const GALLERY: Record<Edition["id"], GallerySlide[]> = {
+  // PLACEHOLDER: tablet mock-ups of existing art until real screenshots of the files exist.
+  digital: [
+    { slot: "posterDayZero", tablet: true, label: "The DM manual as a PDF" },
+    { slot: "heroSheets", tablet: true, label: "Printable survivor sheets" },
+    { slot: "tablePhoto1", label: "At the table" },
+    { slot: "heroSheets", label: "Printed at home" },
+  ],
+  core: CORE_SLIDES,
+  // PLACEHOLDER: same as Core until renders of the magnetic box, glass tokens and cloth map exist.
+  collectors: CORE_SLIDES,
+};
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<{ edition?: string }> }) {
   const { handle } = await params;
@@ -75,7 +89,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <div className="shell grid gap-10 py-8 md:grid-cols-[1.1fr_1fr] md:items-start">
             {/* Gallery: swipe on phones, thumbnails on tablets and up */}
             <div className="min-w-0 md:sticky md:top-24">
-              {live ? <ProductGallery slides={GALLERY} /> : <div className="mx-auto w-full max-w-[480px]"><Zoom slots={[product.poster]}><SagaPoster saga={product} priority sizes="(min-width: 768px) 40vw, 100vw" /></Zoom></div>}
+              {live ? <ProductGallery sets={GALLERY} initial={edition ?? "core"} /> : <div className="mx-auto w-full max-w-[480px]"><Zoom slots={[product.poster]}><SagaPoster saga={product} priority sizes="(min-width: 768px) 40vw, 100vw" /></Zoom></div>}
             </div>
 
             {/* Details + buy box */}
@@ -85,6 +99,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                 {!live && <p className="label text-primary">In development</p>}
                 <h1 className="display text-5xl sm:text-6xl">{product.title}</h1>
                 <p className="text-lg">{product.hook}</p>
+                {live && <FromPrice product={product} className="md:hidden" />}
                 <p className="max-w-prose text-muted-foreground">A complete 5E-compatible one-shot for 3–6 players and a DM. One night of 4–5 hours, with everything you need in the box.</p>
                 <PlayStyle ratings={product.ratings} compact className="mt-3" />
               </div>
