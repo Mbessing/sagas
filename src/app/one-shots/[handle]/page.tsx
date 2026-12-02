@@ -4,10 +4,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/buy-box";
 import { Zoom } from "@/components/lightbox";
-import { AccentTitle, BoxContents, PlayStyle, SagaPoster } from "@/components/sections";
+import { AccentTitle, BoxContents, InTheBox, PlayStyle, SagaPoster } from "@/components/sections";
 import { ProductGallery, type GallerySlide } from "@/components/product-gallery";
 import { FromPrice } from "@/components/from-price";
-import { Band, MoreSagas, SagaStory } from "@/components/saga-page";
+import { Band, MoreSagas, SagaFaq, SagaStory } from "@/components/saga-page";
 import { TierTable } from "@/components/tier-table";
 import { SAGA_DETAILS } from "@/lib/saga-details";
 import { SiteFooter } from "@/components/site-footer";
@@ -119,15 +119,22 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
 
         {details && <SagaStory product={product} details={details} />}
 
-        {/* What's in the box: the tier table (in the shop its buttons add this one-shot) */}
-        <Band id="whats-in-the-box" raised={!details}>
+        {/* What's in the box: numbered flat-lay (tablets and up), then the tier table */}
+        <Band id="whats-in-the-box" raised={!details} doodles>
           <AccentTitle title="What's in the box." />
+          {live && <InTheBox head={false} className="hidden md:grid" />}
           {live ? <TierTable saga={product.handle} /> : <BoxContents />}
           {/* GPSR product safety: required on the listing, kept out of the buy box. Shop only. */}
           {live && <Staged as="div" pre={null} ks={null} shop={<p className="text-sm text-muted-foreground"><span className="font-medium text-foreground">Product safety:</span> {SAFETY_LINE} Made by {MAKER.name}, {MAKER.address}.</p>} />}
         </Band>
 
-        <Band raised={!!details}>
+        {details && (
+          <Band raised>
+            <SagaFaq items={details.faq} />
+          </Band>
+        )}
+
+        <Band raised={!details}>
           <AccentTitle title="More one-shots." />
           <MoreSagas product={product} />
         </Band>
