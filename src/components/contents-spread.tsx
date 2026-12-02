@@ -61,7 +61,7 @@ export function ContentsSpread({ saga, className }: { saga: Product; className?:
         <span className="label text-[clamp(5px,0.8vw,8px)] opacity-80">DM manual</span>
       </div>
 
-      {/* soundtrack card */}
+      {/* soundtrack card: QR code that opens the Pocket Bard scene */}
       <div
         className={cn("absolute bottom-[8%] right-[10%] flex aspect-square w-[20%] flex-col items-center justify-center gap-[6%] rounded-[3px] bg-card p-[3%]", shadow)}
         style={{ transform: "rotate(12deg)" }}

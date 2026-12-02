@@ -15,7 +15,7 @@ import { SAGA_I } from "@/lib/products";
 
 export const metadata: Metadata = pageMeta({
   title: "Gift an adventure",
-  description: "Give a whole 5E adventure in one box: a ready-to-play one-shot with manual, maps, tokens, dice and soundtrack. Everything they need is inside.",
+  description: "Give a whole 5E adventure in one box: a ready-to-play one-shot with manual, maps, tokens, dice and an adaptive soundtrack. Everything they need is inside.",
   path: "/gift",
 });
 

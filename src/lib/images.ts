@@ -38,7 +38,7 @@ export const IMAGES = {
   tablePhoto2: { ...slot("table-2-gm-wide.jpg", 1536, 550, "Concept image: a DM grinning behind the Day Zero screen"), src: "/images/table-2-gm-wide.jpg" },
   tablePhoto3: { ...slot("table-3-close.jpg", 699, 466, "Concept image: a player moving a token on the Day Zero battle map"), src: "/images/table-3-close.jpg" },
   tablePhoto4: { ...slot("table-4-garden.jpg", 699, 466, "Concept image: friends playing Day Zero at a garden table in summer"), src: "/images/table-4-garden.jpg" },
-  flatlay: slot("flatlay.jpg", 2400, 1600, "Everything in the box laid out: GM manual, battle maps, tokens, character sheets, dice, GM screen and soundtrack card"),
+  flatlay: slot("flatlay.jpg", 2400, 1600, "Everything in the box laid out: DM manual, battle maps, tokens, character sheets, dice, DM screen and soundtrack card"),
   tableNight: slot("table-night.jpg", 2400, 1350, "Friends around a table at night playing Day Zero, maps and dice spread out"),
   gmScreen: { ...slot("gm-screen-v3.jpg", 800, 800, "The Day Zero box"), src: "/images/gm-screen-v3.jpg" }, // AI PLACEHOLDER crop of the concept render
   mapsTokens: { ...slot("maps-tokens-v3.jpg", 800, 800, "Day Zero tokens in the box tray"), src: "/images/maps-tokens-v3.jpg" }, // AI PLACEHOLDER crop of the concept render
