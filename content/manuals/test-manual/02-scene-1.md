@@ -21,5 +21,5 @@ facts:
 
 | Roll | Result |
 |---|---|
-| 1 |Jubi|
+| 1 |J|
 | 2 | … |
