@@ -6,7 +6,7 @@
  * Lucide icons, square-ish corners, no motion beyond colour changes.
  */
 import * as React from "react";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Short tooltip on hover or keyboard focus, in the same style as the tier table's. */
@@ -333,7 +333,12 @@ export function Dialog({ open, title, onClose, footer, children, width = 520 }: 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 p-4 pt-[8vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={title} className="w-full rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)]" style={{ maxWidth: width }}>
-        <h2 className="border-b border-border px-5 py-3.5 text-[15px] font-semibold">{title}</h2>
+        <div className="flex items-center justify-between border-b border-border py-2.5 pl-5 pr-2.5">
+          <h2 className="text-[15px] font-semibold">{title}</h2>
+          <IconButton label="Close" onClick={onClose}>
+            <X />
+          </IconButton>
+        </div>
         <div className="px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>}
       </div>

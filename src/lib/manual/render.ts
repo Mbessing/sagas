@@ -708,7 +708,7 @@ window.PagedConfig = { auto: true, after: function (flow) {
   document.documentElement.dataset.pages = flow.total;
   window.__manualReady = true;
   window.__manualPages = flow.total;
-  try { parent.postMessage({ type: "manual:paged", pages: flow.total }, "*"); } catch (e) {}
+  try { parent.postMessage({ type: "manual:paged", pages: flow.total, gen: window.__manualGen }, "*"); } catch (e) {}
   ${opts.autoprint ? "setTimeout(function(){ window.print(); }, 300);" : ""}
 }};
 </script>
