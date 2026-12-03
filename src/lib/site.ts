@@ -26,7 +26,7 @@ const STAGE_COPY = {
     notifyCta: "Notify me on Kickstarter",
     ctaShort: "Notify me",
     launchAnswer: "In 2027. Sign up and you'll be the first to know.",
-    earlyBirdAnswer: "Yes. Backers who join in the first 48 hours get the lowest price.",
+    earlyBirdAnswer: "Yes. Kickstarter prices are lower than the later shop price, and everyone who backs in the first 48 hours gets an exclusive bonus.",
   },
   kickstarter: {
     kickstarterUrl: KICKSTARTER_URL as string | null,
@@ -35,7 +35,7 @@ const STAGE_COPY = {
     notifyCta: "Back us on Kickstarter",
     ctaShort: "Back it",
     launchAnswer: "Now. The campaign is live on Kickstarter, so back it before it ends.",
-    earlyBirdAnswer: "Yes, for the first 48 hours of the campaign. After that the regular price applies.",
+    earlyBirdAnswer: "Yes. Kickstarter prices are lower than the later shop price, and everyone who backs in the first 48 hours gets an exclusive bonus.",
   },
   shop: {
     kickstarterUrl: null as string | null,
@@ -44,7 +44,7 @@ const STAGE_COPY = {
     notifyCta: "Shop Day Zero",
     ctaShort: "Shop",
     launchAnswer: "Day Zero is out now. Stealing Mjölnir and Nine Days Dead are next, so sign up to hear first.",
-    earlyBirdAnswer: "The early-bird price was for Kickstarter backers. Sign up and you'll hear first about the next one-shot and its launch price.",
+    earlyBirdAnswer: "Kickstarter backers got lower prices and a bonus for backing early. Sign up and you'll hear first about the next one-shot.",
   },
 };
 /** Copy for each stage, for <Staged pre={…} ks={…} shop={…}>. */

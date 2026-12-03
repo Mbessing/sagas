@@ -139,7 +139,7 @@ function TierButton({ i, saga }: { i: number; saga?: string }) {
   const cls = cn("h-11 w-full border-2", LOOK[i].btn);
   return (
     <Staged
-      pre={<Button asChild className={cls}><Link href={saga ? "#buy" : "/#signup"} onClick={() => setTierPick(t.id)}>Get the early bird</Link></Button>}
+      pre={<Button asChild className={cls}><Link href={saga ? "#buy" : "/#signup"} onClick={() => setTierPick(t.id)}>Notify me</Link></Button>}
       ks={<Button asChild className={cls}><a href={KS.kickstarterUrl!} {...KS_TARGET} onClick={() => setTierPick(t.id)}>{`Back ${t.name}`}</a></Button>}
       shop={saga ? <Button className={cls} onClick={() => add(saga, t.id)}>Add to basket</Button> : <Button asChild className={cls}><Link href="/#one-shots">Choose a one-shot</Link></Button>}
     />
