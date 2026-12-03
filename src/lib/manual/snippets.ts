@@ -13,6 +13,7 @@ export const BLOCKS: Snippet[] = [
   { id: "location", label: "Location", hint: "A place: one line to read out and two facts for the DM", text: "```location\nname: ¦Place¦\nmap: Map 1 · A\nread: One line to read out.\nfacts:\n  - A hazard.\n  - A use.\n```\n" },
   { id: "rewards", label: "Rewards", hint: "What the characters get", text: ":::rewards\n- ¦Gold, an item, a favour¦\n:::\n" },
   { id: "item", label: "Item", hint: "A treasure or magic item, with what players see and what only the DM knows", text: "```item\nname: ¦Item name¦\ntype: Wondrous item\nrarity: uncommon\nlook: What the players see.\ntext: What it does.\nsecret: What only the DM knows.\n```\n" },
+  { id: "spell", label: "Spell", hint: "A spell card: level, casting time, range, what it does", text: "```spell\nname: ¦Spell name¦\nlevel: 1st-level evocation\ncasting: 1 action\nrange: 60 feet\ncomponents: V, S\nduration: Instantaneous\ntext: What it does.\n```\n" },
   { id: "handout", label: "Handout", hint: "Text the players get to read: a letter, a map note, a riddle", text: ":::handout ¦Title¦\nThe text on the handout.\n:::\n" },
   { id: "map", label: "Battle map", hint: "A map in the box, with its grid and lettered areas (for Foundry scenes)", text: "```map\nname: ¦Map name¦\nnumber: 1\nsize: A2\nsquares: 24 × 16\nfile: /manual-images/map-1.jpg\nareas:\n  A: First area\n  B: Second area\n```\n" },
   { id: "evening", label: "Scene list", hint: "All scenes with times and maps, made from the scene chapters", text: "[evening]\n" },
@@ -30,7 +31,7 @@ const sb = (yaml: string) => "```statblock\n" + yaml.trim() + "\nsource: SRD 5.1
 /** Creatures from the SRD 5.1 (CC-BY 4.0), ready to drop in. */
 export const CREATURES: Snippet[] = [
   {
-    id: "blank", label: "Blank stat block", hint: "Fill in your own creature",
+    id: "blank", label: "Stat block", hint: "A creature: fill it in, or start from the SRD",
     text: "```statblock\nname: ¦Creature¦\nsize: Medium\ntype: humanoid\nalignment: neutral\nac: 12\nhp: 11 (2d8 + 2)\nspeed: 30 ft.\nstr: 10\ndex: 10\ncon: 10\nint: 10\nwis: 10\ncha: 10\nsenses: passive Perception 10\nlanguages: Common\ncr: 1/4 (50 XP)\ntraits:\n  - name: Trait\n    text: What it does.\nactions:\n  - name: Attack\n    text: \"*Melee Weapon Attack:* +2 to hit, reach 5 ft., one target. *Hit:* 3 (1d6) bludgeoning damage.\"\n```\n",
   },
   {

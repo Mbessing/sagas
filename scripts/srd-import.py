@@ -121,15 +121,30 @@ def spell(s, v):
     return {"id": s["index"], "name": s["name"], "meta": level, "kind": "spell", "data": d}
 
 
+RARITY = re.compile(r"^(.*?),\s*((?:common|uncommon|rare|very rare|legendary|artifact|rarity varies|varies)\b.*?)(?:\s*\(requires attunement\s*(.*?)\))?$", re.I)
+
+
+def split_rarity(d):
+    # SRD 5.1 writes "Wondrous item, rare (requires attunement)" in one line: split it into the item block's fields.
+    m = RARITY.match(d["type"])
+    if not m:
+        return
+    d["type"], d["rarity"] = m.group(1).strip(), m.group(2).strip()
+    if m.group(0).find("requires attunement") >= 0:
+        d["attunement"] = m.group(3).strip() or True
+
+
 def item(i, v):
     desc = i.get("desc", "")
     lines = desc if isinstance(desc, list) else [l.strip() for l in re.split(r"\s*\n\s*", desc) if l.strip()]
     head, body = (lines[0], lines[1:]) if lines else ("", [])
     rarity = i.get("rarity", {}).get("name", "")
-    d = {"name": i["name"], "type": fix(head) if v == "2024" else fix(head), "text": fix(body)}
+    d = {"name": i["name"], "type": fix(head), "text": fix(body)}
     if v == "2024":
         d["rarity"] = rarity.lower()
         if i.get("attunement"): d["attunement"] = True
+    else:
+        split_rarity(d)
     d["source"] = SOURCE[v]
     meta = head if v == "2014" else f"{head}, {rarity.lower()}"
     return {"id": i["index"], "name": i["name"], "meta": re.sub(r"\s+", " ", meta)[:80], "kind": "item", "data": d}

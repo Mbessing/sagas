@@ -12,7 +12,7 @@ export type BlockAt = {
   body: string;
 };
 
-export const FENCE_KINDS = ["npc", "scene", "location", "scale", "quickstats", "statblock", "item", "map"] as const;
+export const FENCE_KINDS = ["npc", "scene", "location", "scale", "quickstats", "statblock", "item", "spell", "map"] as const;
 export const CONTAINER_KINDS = ["read-aloud", "tip", "cue", "sidebar", "rule", "secrets", "rewards", "handout"] as const;
 
 export function blockAt(source: string, cursorLine: number): BlockAt | null {

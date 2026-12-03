@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import { dump, load } from "js-yaml";
-import { BookOpen, Clapperboard, Code2, Link2, Map as MapIcon, ScrollText, Gem, MessageSquareQuote, KeyRound, Lightbulb, MapPin, Music, Plus, Skull, Sparkles, Star, Swords, Trash2, UserRound, Users, X } from "lucide-react";
+import { BookOpen, Clapperboard, Code2, Link2, Map as MapIcon, ScrollText, Gem, MessageSquareQuote, KeyRound, Lightbulb, MapPin, Music, Plus, Skull, Sparkles, Star, Swords, Trash2, UserRound, Users, WandSparkles, X } from "lucide-react";
 import type { BlockAt } from "@/lib/manual/blocks";
-import { CREATURES } from "@/lib/manual/snippets";
 import { slugId } from "@/lib/manual/model";
 import { Button, Field, IconButton, Select, TextArea, TextInput } from "./ui";
+import { SrdPicker, type SrdCategory, type SrdEntry } from "./srd-library";
 
 /**
  * The properties panel for the block under the cursor (like Figma's right panel): proper fields
@@ -28,6 +28,7 @@ const META: Record<string, { title: string; icon: React.ComponentType<{ classNam
   secrets: { title: "Secrets and clues", icon: KeyRound },
   rewards: { title: "Rewards", icon: Star },
   item: { title: "Item", icon: Gem },
+  spell: { title: "Spell", icon: WandSparkles },
   map: { title: "Battle map", icon: MapIcon },
   handout: { title: "Handout", icon: ScrollText },
 };
@@ -83,9 +84,20 @@ export function Inspector({
         ) : block.kind === "quickstats" ? (
           <QuickStatsForm block={block} creatures={creatures} onReplace={onReplace} />
         ) : block.kind === "statblock" ? (
-          <StatBlockForm block={block} onReplace={onReplace} />
+          <>
+            <FromSrd block={block} cat="monsters" onReplace={onReplace} />
+            <StatBlockForm block={block} />
+          </>
         ) : block.kind === "item" ? (
-          <YamlForm block={block} onReplace={onReplace} render={(d, set) => <ItemForm d={d} set={set} />} />
+          <>
+            <FromSrd block={block} cat="items" onReplace={onReplace} />
+            <YamlForm block={block} onReplace={onReplace} render={(d, set) => <ItemForm d={d} set={set} />} />
+          </>
+        ) : block.kind === "spell" ? (
+          <>
+            <FromSrd block={block} cat="spells" onReplace={onReplace} />
+            <YamlForm block={block} onReplace={onReplace} render={(d, set) => <SpellForm d={d} set={set} />} />
+          </>
         ) : block.kind === "map" ? (
           <YamlForm block={block} onReplace={onReplace} render={(d, set) => <MapForm d={d} set={set} />} />
         ) : null}
@@ -95,6 +107,26 @@ export function Inspector({
 }
 
 /* ---------- YAML-backed forms ---------- */
+
+/**
+ * Insert the type first, then fill it by hand or pick an SRD entry here. Picking fills every field
+ * from the SRD; the block keeps its id and the parts the SRD doesn't have (what players see, the DM's secret).
+ */
+const KEEP = ["id", "look", "secret"];
+function FromSrd({ block, cat, onReplace }: { block: BlockAt; cat: SrdCategory; onReplace: (t: string) => void }) {
+  const fill = (e: SrdEntry) => {
+    let old: Data = {};
+    try {
+      old = (load(block.body) as Data) ?? {};
+    } catch {}
+    // Placeholder text from a fresh block isn't worth keeping.
+    const keep = (k: string) => old[k] !== undefined && !["What the players see.", "What only the DM knows."].includes(String(old[k]));
+    const next: Data = { ...(keep("id") ? { id: old.id } : {}), ...e.data };
+    for (const k of KEEP.slice(1)) if (keep(k)) next[k] = old[k];
+    onReplace("```" + block.kind + "\n" + yamlOut(next) + "\n```");
+  };
+  return <SrdPicker cat={cat} onPick={fill} />;
+}
 
 type Data = Record<string, unknown>;
 
@@ -117,7 +149,7 @@ function YamlForm({ block, onReplace, render }: { block: BlockAt; onReplace: (t:
   };
   return (
     <>
-      {block.kind !== "scale" && <IdField d={d} set={set} kind={block.kind} />}
+      {!["scale", "spell"].includes(block.kind) && <IdField d={d} set={set} kind={block.kind} />}
       {render(d, set)}
     </>
   );
@@ -161,6 +193,23 @@ function ItemForm({ d, set }: { d: Data; set: (k: string, v: unknown) => void })
       <Field label="What it does"><TextArea rows={4} value={str(d.text)} onChange={(e) => set("text", e.target.value)} /></Field>
       <Section>DM only</Section>
       <Field label="Secret"><TextArea value={str(d.secret)} onChange={(e) => set("secret", e.target.value)} /></Field>
+    </>
+  );
+}
+
+function SpellForm({ d, set }: { d: Data; set: (k: string, v: unknown) => void }) {
+  return (
+    <>
+      <Field label="Name"><TextInput value={str(d.name)} onChange={(e) => set("name", e.target.value)} /></Field>
+      <Field label="Level and school"><TextInput value={str(d.level)} placeholder="1st-level evocation" onChange={(e) => set("level", e.target.value)} /></Field>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Casting time"><TextInput value={str(d.casting)} placeholder="1 action" onChange={(e) => set("casting", e.target.value)} /></Field>
+        <Field label="Range"><TextInput value={str(d.range)} placeholder="60 feet" onChange={(e) => set("range", e.target.value)} /></Field>
+      </div>
+      <Field label="Components"><TextInput value={str(d.components)} placeholder="V, S, M (a pinch of salt)" onChange={(e) => set("components", e.target.value)} /></Field>
+      <Field label="Duration"><TextInput value={str(d.duration)} placeholder="Instantaneous" onChange={(e) => set("duration", e.target.value)} /></Field>
+      <Field label="What it does"><TextArea rows={6} value={str(d.text)} onChange={(e) => set("text", e.target.value)} /></Field>
+      <Field label="At higher levels"><TextArea rows={2} value={str(d.higher)} onChange={(e) => set("higher", e.target.value)} /></Field>
     </>
   );
 }
@@ -395,26 +444,15 @@ function QuickStatsForm({ block, creatures, onReplace }: { block: BlockAt; creat
   );
 }
 
-function StatBlockForm({ block, onReplace }: { block: BlockAt; onReplace: (t: string) => void }) {
+function StatBlockForm({ block }: { block: BlockAt }) {
   let name = "";
   try {
     name = String((load(block.body) as Data)?.name ?? "");
   } catch {}
-  const list = CREATURES.filter((c) => c.id !== "blank");
   return (
     <>
       <p className="text-[13px] font-medium">{name || "Unnamed creature"}</p>
-      <p className="text-[12.5px] text-muted-foreground">Edit the stats in the text.</p>
-      <Field label="Replace with">
-        <Select
-          value=""
-          onChange={(e) => {
-            const c = list.find((x) => x.id === e.target.value);
-            if (c) onReplace(c.text.trimEnd());
-          }}
-          options={[{ value: "", label: "Pick a creature…" }, ...list.map((c) => ({ value: c.id, label: `${c.label} · ${c.hint}` }))]}
-        />
-      </Field>
+      <p className="text-[12.5px] text-muted-foreground">Edit the stats in the text, or start from an SRD creature above.</p>
     </>
   );
 }

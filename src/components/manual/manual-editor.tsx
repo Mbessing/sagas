@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
-  FolderOpen, History, LayoutPanelLeft, Save, Settings2, Library, Music, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  FolderOpen, History, WandSparkles, LayoutPanelLeft, Save, Settings2, Library, Music, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
@@ -40,12 +40,12 @@ const restOf = (n: string) => n.replace(/^\d+-/, "");
 
 const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "read-aloud": MessageSquareQuote, tip: Lightbulb, cue: Music, scene: Clapperboard, npc: UserRound, location: MapPin,
-  quickstats: Swords, secrets: KeyRound, scale: Users, rewards: Star, item: Gem, handout: ScrollText, map: MapIcon, sidebar: PanelLeft,
+  quickstats: Swords, secrets: KeyRound, scale: Users, rewards: Star, item: Gem, spell: WandSparkles, handout: ScrollText, map: MapIcon, sidebar: PanelLeft,
   rule: BookMarked, table: Table, image: ImageIcon, wide: RectangleHorizontal, "column-break": Columns2, "page-break": SeparatorHorizontal,
   evening: ListOrdered,
 };
 const TOOLBAR_BLOCKS = ["read-aloud", "tip", "cue", "scene", "npc", "location", "quickstats", "secrets", "scale", "rewards"];
-const MORE_BLOCKS = ["item", "handout", "map", "sidebar", "rule"];
+const MORE_BLOCKS = ["item", "spell", "handout", "map", "sidebar", "rule"];
 const LAYOUT_BLOCKS = ["wide", "column-break", "page-break", "table", "image", "evening"];
 
 /** Scene numbers in the titles follow the chapter order. */
@@ -756,14 +756,12 @@ function Toolbar({
       >
         {(close) => (
           <div className="max-h-[70vh] overflow-y-auto">
-            <MenuItem icon={<Library />} label="SRD library" suffix="monsters, spells, items" onClick={() => (close(), onSrd())} />
-            <div className="-mx-1 my-1 h-px bg-border" />
             <MenuLabel>Blocks</MenuLabel>
             {more.map((s) => {
               const I = BLOCK_ICONS[s.id] ?? BookOpen;
               return <MenuItem key={s.id} icon={<I />} label={s.label} onClick={() => (close(), onInsert(s))} />;
             })}
-            <MenuItem icon={<Skull />} label="Blank stat block" onClick={() => (close(), onInsert(CREATURES[0]))} />
+            <MenuItem icon={<Skull />} label="Stat block" onClick={() => (close(), onInsert(CREATURES[0]))} />
             <div className="-mx-1 my-1 h-px bg-border" />
             <MenuLabel>Layout</MenuLabel>
             {layout.map((s) => {
@@ -771,6 +769,7 @@ function Toolbar({
               return <MenuItem key={s.id} icon={<I />} label={s.label} onClick={() => (close(), onInsert(s))} />;
             })}
             <div className="-mx-1 my-1 h-px bg-border" />
+            <MenuItem icon={<Library />} label="Browse the SRD library" onClick={() => (close(), onSrd())} />
           </div>
         )}
       </Popover>
