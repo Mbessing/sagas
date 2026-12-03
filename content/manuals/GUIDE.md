@@ -49,9 +49,12 @@ time: 50 min
 type: Social
 map: Map 2 · Thrym's hall
 soundtrack: Feast
+art: /manual-assets/art/wedding-feast.jpg
 ```
 :::
 ```
+
+`art:` is the picture across the top of the scene's first page (full width, into the bleed, about 56 mm tall, at least 300 dpi: 2,550 × 700 px). Leave it out and the page shows a dark "Art to come" band.
 
 ### NPC card
 
@@ -247,3 +250,5 @@ npm run manual:pdf -- stealing-mjolnir
 ```
 
 It makes `manual-output/stealing-mjolnir/` with the playtest PDF, the print PDF, a CMYK print PDF and a preflight report (page count, block errors, image resolution). Black text is set to 100% black ink only, so small text stays sharp. Ask Panda which colour profile they want and set it with `CMYK_PROFILE=/path/to/profile.icc`.
+
+**Paper.** Pages print with a light bone tint by default (about 1% cyan, 3% magenta, 7% yellow on every page). If the factory offers cream paper, choose **Settings → Paper → White** (`paper: white`) and let the paper give the warmth instead: cheaper ink, no risk of an uneven tint.

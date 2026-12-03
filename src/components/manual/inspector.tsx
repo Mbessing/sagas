@@ -249,6 +249,9 @@ function SceneForm({ d, set, maps }: { d: Data; set: (k: string, v: unknown) => 
       <Field label="Pocket Bard scene">
         <TextInput value={str(d.soundtrack)} onChange={(e) => set("soundtrack", e.target.value)} list="mb-sound" />
       </Field>
+      <Field label="Opening art" hint="Image across the top of the scene, 2,550 × 700 px">
+        <TextInput value={str(d.art)} onChange={(e) => set("art", e.target.value)} placeholder="/manual-assets/art/scene.jpg" />
+      </Field>
       <datalist id="mb-maps">{maps.map((m) => <option key={m} value={m} />)}</datalist>
       <datalist id="mb-sound">{SOUNDTRACKS.map((m) => <option key={m} value={m} />)}</datalist>
     </>

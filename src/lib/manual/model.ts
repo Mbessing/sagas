@@ -53,7 +53,7 @@ export const slugId = (s: string) =>
 const PLAYER_FIELDS = new Set(["look", "read", "text", "description"]);
 const STRUCTURED: Record<string, string[]> = {
   npc: ["portrait", "stats"],
-  scene: ["time", "type", "map", "soundtrack"],
+  scene: ["time", "type", "map", "soundtrack", "art"],
   map: ["number", "file", "player_file", "size", "grid", "squares", "areas", "tokens"],
   item: ["type", "rarity", "attunement", "value", "weight", "image"],
   location: ["map"],
@@ -157,7 +157,7 @@ export function buildModel(src: ManualSource): ManualModel {
       line: h1Line + 1,
       player: readAloud.length ? { readAloud: readAloud.join("\n\n") } : {},
       dm: {},
-      data: { number: Number(sm[1]), time: data.time, type: data.type, map: data.map, soundtrack: data.soundtrack },
+      data: { number: Number(sm[1]), time: data.time, type: data.type, map: data.map, soundtrack: data.soundtrack, art: data.art },
     });
   }
 

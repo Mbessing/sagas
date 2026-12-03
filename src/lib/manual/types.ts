@@ -25,6 +25,8 @@ export type ManualSettings = {
   footer?: "timeline" | "page-number";
   /** Scene number tabs on the outer page edge (default on). */
   tabs?: boolean;
+  /** "tinted" (default) prints a bone tint on every page; "white" leaves pages white, e.g. for cream paper stock. */
+  paper?: "tinted" | "white";
 };
 
 export type Variant = "playtest" | "print" | "screen";

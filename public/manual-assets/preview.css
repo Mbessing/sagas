@@ -7,7 +7,7 @@
     display: flex; flex-direction: column; align-items: center; gap: 8mm;
     padding: 10mm 0 20mm; zoom: var(--preview-zoom, 1);
   }
-  .pagedjs_page { background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 10px 30px -12px rgb(0 0 0 / .35); margin: 0 !important; }
+  .pagedjs_page { background: var(--paper, #fff); box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 10px 30px -12px rgb(0 0 0 / .35); margin: 0 !important; }
   html[data-spread="1"] .pagedjs_pages {
     flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 8mm 0;
     width: calc(var(--pagedjs-width) * 2); margin: 0 auto;

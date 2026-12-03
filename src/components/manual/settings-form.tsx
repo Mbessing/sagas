@@ -94,6 +94,16 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
               ]}
             />
           </Field>
+          <Field label="Paper">
+            <Segmented
+              value={s.paper === "white" ? "white" : "tinted"}
+              onChange={(v) => set("paper", v === "white" ? "white" : "")}
+              options={[
+                { id: "tinted", label: "Bone tint", tip: "A light warm tint printed on every page" },
+                { id: "white", label: "White", tip: "No tint. Use with cream paper stock" },
+              ]}
+            />
+          </Field>
           <Toggle label="Scene tabs on the outer page edge" checked={s.tabs !== false} onChange={(v) => set("tabs", v ? "" : false)} />
         </div>
       </div>

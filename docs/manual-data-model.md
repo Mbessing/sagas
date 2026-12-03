@@ -17,7 +17,7 @@ A Sagas manual is written once and published many ways: the print PDF, a digital
 
 | Kind | Written as | Id from | Player text | DM text | Structured data | Links |
 |---|---|---|---|---|---|---|
-| scene | `# Scene N: Title` + ```` ```scene ```` | `id:` in the scene block | all `:::read-aloud` in the chapter | the chapter text | number, time, type, map, soundtrack | map |
+| scene | `# Scene N: Title` + ```` ```scene ```` | `id:` in the scene block | all `:::read-aloud` in the chapter | the chapter text | number, time, type, map, soundtrack, art | map |
 | npc | ```` ```npc ```` | `id:` | `role`, `look` | `wants`, `voice`, `secret`, any other field | `stats`, `portrait` | creature (stats), scene |
 | creature | ```` ```statblock ```` | `id:` | – | – | the full stat block (SRD 5.1 field names) | – |
 | location | ```` ```location ```` | `id:` | `read` | `facts` | `map` | map, scene |

@@ -147,7 +147,7 @@ function renderNpc(md: MD, src: string, env: RenderEnv) {
   const label = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
   const stats = n.stats ? `<dt>Stats</dt><dd>${statsRef(md, String(n.stats), env)}</dd>` : "";
   return `<aside class="npc" id="npc-${n.id ?? slugId(n.name)}">
-<div class="npc-head">${n.portrait ? `<img class="npc-portrait" src="${esc(n.portrait)}" alt="">` : raven("npc-raven")}<div><h4>${md.renderInline(n.name)}</h4>${n.role ? `<p class="npc-role">${md.renderInline(n.role)}</p>` : ""}</div></div>
+<div class="npc-head">${n.portrait ? `<img class="npc-portrait" src="${esc(n.portrait)}" alt="">` : `<span class="npc-mark">${esc(n.name.replace(/^the\s+/i, "").charAt(0).toUpperCase())}</span>`}<div><h4>${md.renderInline(n.name)}</h4>${n.role ? `<p class="npc-role">${md.renderInline(n.role)}</p>` : ""}</div></div>
 ${n.look ? `<p class="npc-look">${md.renderInline(String(n.look))}</p>` : ""}
 <dl>${stats}${fields.map(([k, v]) => `<dt>${esc(label(k))}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>
 </aside>`;
@@ -396,7 +396,7 @@ let currentEnv: RenderEnv | null = null;
 const getMd = () => (mdSingleton ??= buildMd());
 
 type TocItem = { level: 1 | 2; text: string; id: string; file: string };
-type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string };
+type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string };
 type RenderEnv = {
   ids: Set<string>;
   toc: TocItem[];
@@ -475,6 +475,7 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
     time: extra.time ? String(extra.time) : undefined,
     map: extra.map ? String(extra.map) : undefined,
     type: extra.type ? String(extra.type) : undefined,
+    art: extra.art ? String(extra.art) : undefined,
   };
 }
 
@@ -543,6 +544,14 @@ export function renderManual(src: ManualSource): RenderedManual {
     const run =
       (useTimeline ? timeline(scenes, sc?.num) : "") +
       (useTabs ? `<div class="tab-run${sc ? "" : " tab-empty"}">${sc ? `<span>Scene</span><b>${sc.num}</b>` : isGlance ? "<span>At a glance</span>" : ""}</div>` : "");
+    if (!isGlance && !oneCol) body = dropCap(body);
+    if (sc) {
+      // Scene openers get a full-bleed art band above the title: the scene's art, or a placeholder until it exists.
+      const art = sc.art
+        ? `<div class="opener-art" style="background-image:url('${esc(sc.art)}')"></div>`
+        : `<div class="opener-art placeholder"><span>Art to come · Scene ${sc.num} · ${esc(sc.title)}</span></div>`;
+      body = body.replace(/<h1\b/, `${art}<h1`);
+    }
     const cls = ["chapter", oneCol && "one-column", isGlance && "glance", sc && "scene"].filter(Boolean).join(" ");
     const html = `<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>`;
     (isGlance ? glance : chapters).push(html);
@@ -574,9 +583,33 @@ export function renderManual(src: ManualSource): RenderedManual {
   const toc = `<section class="toc">${useTabs ? '<div class="tab-run tab-empty"></div>' : ""}<h2 class="toc-title">Contents</h2><ol>${tocItems}</ol></section>`;
 
   issues.push(...model.issues);
+  // The one place inside the book the raven appears again: a small colophon at the very end.
+  if (chapters.length) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `<div class="colophon">${raven("colophon-raven")}<span>Sagas</span><small>Designed in Denmark</small></div></section>`);
 
   // Order: title page, the at-a-glance spread (pages 2–3, so it opens flat), contents, chapters.
   return { html: title + glance.join("\n") + toc + chapters.join("\n"), settings, issues, toc: env.toc };
+}
+
+/** A drop cap on the chapter's first paragraph of running text (not one inside a box or a table). */
+function dropCap(html: string) {
+  const start = html.indexOf("</h1>");
+  if (start < 0) return html;
+  const re = /<(\/?)(aside|div|table|ul|ol|figure|p)\b([^>]*)>/g;
+  re.lastIndex = start;
+  let depth = 0;
+  for (let m; (m = re.exec(html)); ) {
+    const [tag, close, name, attrs] = m;
+    if (name === "p" && !close && depth === 0) {
+      const after = m.index + tag.length;
+      const rest = html.slice(after);
+      const letter = rest.match(/^((?:<[^>]+>)*)([“"‘']?[\p{L}\p{N}])/u);
+      if (!letter) return html;
+      const open = `<p${attrs.replace(/class="/, 'class="has-dropcap ') || ""}${/class="/.test(attrs) ? "" : ' class="has-dropcap"'}>`;
+      return html.slice(0, m.index) + open + letter[1] + `<span class="dropcap">${letter[2]}</span>` + rest.slice(letter[0].length);
+    }
+    if (name !== "p") depth += close ? -1 : 1;
+  }
+  return html;
 }
 
 /* ---------- the full HTML document the preview and the PDF use ---------- */
@@ -599,7 +632,7 @@ export function manualDocument(
         ? `@page { @top-center { content: "${draft.replace(/"/g, "'")}"; } }`
         : ``;
   return `<!doctype html>
-<html lang="en" data-variant="${v}"${opts.interactive ? ' data-interactive="1"' : ""}>
+<html lang="en" data-variant="${v}"${settings.paper === "white" ? ' data-paper="white"' : ""}${opts.interactive ? ' data-interactive="1"' : ""}>
 <head>
 <meta charset="utf-8">
 <title>${esc(settings.title)}${settings.subtitle ? ` – ${esc(settings.subtitle)}` : ""}</title>
