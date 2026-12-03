@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Loader2, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
-  Music, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  Music, Paintbrush, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
@@ -22,7 +22,7 @@ import { CodeEditor, type CodeEditorHandle } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { Inspector } from "./inspector";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
-import { SettingsForm } from "./settings-form";
+import { SettingsForm, StyleSettings } from "./settings-form";
 import { Button, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
 
 type Files = Record<string, string>;
@@ -417,6 +417,22 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
               ]}
             />
           </span>
+          <Popover
+            align="end"
+            width={330}
+            trigger={({ toggle, open }) => (
+              <IconButton label="Manual style" onClick={toggle} aria-expanded={open}>
+                <Paintbrush />
+              </IconButton>
+            )}
+          >
+            {() => (
+              <>
+                <MenuLabel>Manual style</MenuLabel>
+                <StyleSettings value={files[SETTINGS_FILE] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [SETTINGS_FILE]: v }))} />
+              </>
+            )}
+          </Popover>
           <HelpMenu mod={mod} />
           {changes > 0 && (
             <IconButton label="Discard changes" onClick={discard}>

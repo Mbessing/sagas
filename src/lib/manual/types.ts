@@ -29,12 +29,6 @@ export type ManualSettings = {
   paper?: "tinted" | "white";
   /** Ornament style: Norse interlace bands, rune dividers and knot frames (default), or false for simple rules. */
   ornaments?: boolean;
-  /** Body text: "serif" (Crimson Pro, default) or "sans" (Inter). */
-  font?: "serif" | "sans";
-  /** Body text size: "small" 9.6 pt, "normal" 10.4 pt (default), "large" 11.2 pt. */
-  size?: "small" | "normal" | "large";
-  /** Big red first letter at the start of each chapter (default on). */
-  dropCaps?: boolean;
   /** "Art to come" bands on scene openers that have no art yet (default on). */
   artPlaceholders?: boolean;
   /** Hand-inked borders and rules, drawn with Rough.js (default off). */

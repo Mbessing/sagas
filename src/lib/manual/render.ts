@@ -550,7 +550,7 @@ export function renderManual(src: ManualSource): RenderedManual {
     const run =
       (useTimeline ? timeline(scenes, sc?.num) : "") +
       (useTabs ? `<div class="tab-run${sc ? "" : " tab-empty"}">${sc ? `<span>Scene</span><b>${sc.num}</b>` : isGlance ? "<span>At a glance</span>" : ""}</div>` : "");
-    if (!isGlance && !oneCol && settings.dropCaps !== false) body = dropCap(body);
+    if (!isGlance && !oneCol) body = dropCap(body);
     if (sc && (sc.art || settings.artPlaceholders !== false)) {
       // Scene openers get a full-bleed art band above the title: the scene's art, or a placeholder until it exists.
       const art = sc.art
@@ -658,7 +658,7 @@ html[data-ornaments="off"] .read-aloud, html[data-sketch="on"] .read-aloud { bor
         ? `@page :left { @top-right { content: "${draft.replace(/"/g, "'")}"; } } @page :right { @top-left { content: "${draft.replace(/"/g, "'")}"; } }`
         : ``);
   return `<!doctype html>
-<html lang="en" data-variant="${v}"${settings.paper === "white" ? ' data-paper="white"' : ""}${settings.ornaments === false ? ' data-ornaments="off"' : ""}${settings.font === "sans" ? ' data-font="sans"' : ""}${settings.sketch ? ' data-sketch="on"' : ""}${settings.size && settings.size !== "normal" ? ` data-size="${settings.size}"` : ""}${opts.interactive ? ' data-interactive="1"' : ""}>
+<html lang="en" data-variant="${v}"${settings.paper === "white" ? ' data-paper="white"' : ""}${settings.ornaments === false ? ' data-ornaments="off"' : ""}${settings.sketch ? ' data-sketch="on"' : ""}${opts.interactive ? ' data-interactive="1"' : ""}>
 <head>
 <meta charset="utf-8">
 <title>${esc(settings.title)}${settings.subtitle ? ` – ${esc(settings.subtitle)}` : ""}</title>
