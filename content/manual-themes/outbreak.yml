@@ -1,0 +1,8 @@
+# A Sagas manual theme. Edit it on the Themes page (/manual/themes).
+name: Outbreak
+accent: '#a8401a'
+ornaments: simple
+paper: white
+footer: timeline
+tabs: true
+artPlaceholders: true

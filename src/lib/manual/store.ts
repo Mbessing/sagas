@@ -2,6 +2,7 @@ import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { SETTINGS_FILE, type ManualSource } from "./types";
+import { parseTheme, SAFE_THEME_ID, type Theme } from "./themes";
 
 /**
  * Where manuals are read from and saved to.
@@ -10,6 +11,7 @@ import { SETTINGS_FILE, type ManualSource } from "./types";
  * - Local files otherwise. Saving to files only works with `npm run dev` (Vercel's disk is read-only).
  */
 const ROOT = path.join(process.cwd(), "content", "manuals");
+const THEMES = "content/manual-themes";
 const REPO = process.env.MANUAL_GITHUB_REPO ?? "Mbessing/sagas";
 const BRANCH = process.env.MANUAL_GITHUB_BRANCH ?? "main";
 const TOKEN = process.env.MANUAL_GITHUB_TOKEN;
@@ -85,7 +87,98 @@ export async function readManual(slug: string): Promise<ManualSource | null> {
   }
   const settings = files.find((f) => f.name === SETTINGS_FILE)?.source ?? "title: Untitled manual\n";
   const chapters = files.filter((f) => f.name !== SETTINGS_FILE).sort((a, b) => a.name.localeCompare(b.name));
-  return { slug, settings, chapters };
+  return withTheme({ slug, settings, chapters });
+}
+
+/** The manual with the theme its manual.yml names. */
+async function withTheme(m: ManualSource): Promise<ManualSource> {
+  const id = m.settings.match(/^theme\s*:\s*["']?([a-z0-9-]+)/m)?.[1];
+  if (!id) return m;
+  const theme = (await listThemes()).find((t) => t.id === id);
+  return theme ? { ...m, theme } : m;
+}
+
+/* ---------- themes ---------- */
+
+// One read serves every manual on a page: listing manuals would otherwise read the themes once each.
+let themeCache: { at: number; themes: Promise<Theme[]> } | null = null;
+export function listThemes(): Promise<Theme[]> {
+  if (!themeCache || Date.now() - themeCache.at > 3000) themeCache = { at: Date.now(), themes: readThemes() };
+  return themeCache.themes;
+}
+
+async function readThemes(): Promise<Theme[]> {
+  let files: { id: string; text: string }[] = [];
+  try {
+    if (storeKind() === "github") {
+      const items = await gh<GhEntry[]>(`contents/${THEMES}?ref=${BRANCH}`);
+      files = await Promise.all(
+        items
+          .filter((i) => i.type === "file" && i.name.endsWith(".yml"))
+          .map(async (i) => ({ id: i.name.slice(0, -4), text: fromB64((await gh<GhFile>(`contents/${i.path}?ref=${BRANCH}`)).content) })),
+      );
+    } else {
+      const dir = path.join(process.cwd(), THEMES);
+      const names = (await fs.readdir(dir)).filter((n) => n.endsWith(".yml"));
+      files = await Promise.all(names.map(async (n) => ({ id: n.slice(0, -4), text: await fs.readFile(path.join(dir, n), "utf8") })));
+    }
+  } catch {
+    return [];
+  }
+  return files
+    .filter((f) => SAFE_THEME_ID.test(f.id))
+    .map((f) => parseTheme(f.id, f.text))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function writeTheme(id: string, source: string) {
+  if (!SAFE_THEME_ID.test(id)) throw new Error("That theme name is not allowed.");
+  await writePath(`${THEMES}/${id}.yml`, source, `Manual theme: update ${id}`);
+  themeCache = null;
+}
+
+export async function deleteTheme(id: string) {
+  if (!SAFE_THEME_ID.test(id)) throw new Error("That theme name is not allowed.");
+  await deletePath(`${THEMES}/${id}.yml`, `Manual theme: remove ${id}`);
+  themeCache = null;
+}
+
+/** Write one file of the repository (relative path): a commit on GitHub, or the file on disk. */
+async function writePath(p: string, source: string, message: string) {
+  const kind = storeKind();
+  if (kind === "read-only") throw new SavingOff();
+  if (kind === "github") {
+    let sha: string | undefined;
+    try {
+      sha = (await gh<GhFile>(`contents/${p}?ref=${BRANCH}`)).sha;
+    } catch {
+      sha = undefined;
+    }
+    await gh(`contents/${p}`, {
+      method: "PUT",
+      body: JSON.stringify({ message, content: Buffer.from(source, "utf8").toString("base64"), branch: BRANCH, ...(sha ? { sha } : {}) }),
+    });
+    return;
+  }
+  const full = path.join(process.cwd(), p);
+  await fs.mkdir(path.dirname(full), { recursive: true });
+  await fs.writeFile(full, source, "utf8");
+}
+
+async function deletePath(p: string, message: string) {
+  const kind = storeKind();
+  if (kind === "read-only") throw new SavingOff();
+  if (kind === "github") {
+    let sha: string;
+    try {
+      sha = (await gh<GhFile>(`contents/${p}?ref=${BRANCH}`)).sha;
+    } catch {
+      return; // already gone
+    }
+    await gh(`contents/${p}`, { method: "DELETE", body: JSON.stringify({ message, sha, branch: BRANCH }) });
+    return;
+  }
+  await fs.rm(path.join(process.cwd(), p), { force: true });
 }
 
 /** Saving isn't set up on this deployment: a plain message for the person, the fix as detail. */
@@ -98,48 +191,12 @@ export class SavingOff extends Error {
 
 export async function writeFile(slug: string, name: string, source: string) {
   if (!isSafeSlug(slug) || !isSafeFile(name)) throw new Error("That file name is not allowed.");
-  const kind = storeKind();
-  if (kind === "read-only") throw new SavingOff();
-  if (kind === "github") {
-    const p = `content/manuals/${slug}/${name}`;
-    let sha: string | undefined;
-    try {
-      sha = (await gh<GhFile>(`contents/${p}?ref=${BRANCH}`)).sha;
-    } catch {
-      sha = undefined;
-    }
-    await gh(`contents/${p}`, {
-      method: "PUT",
-      body: JSON.stringify({
-        message: `Manual: update ${slug}/${name}`,
-        content: Buffer.from(source, "utf8").toString("base64"),
-        branch: BRANCH,
-        ...(sha ? { sha } : {}),
-      }),
-    });
-    return;
-  }
-  const dir = path.join(ROOT, slug);
-  await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, name), source, "utf8");
+  await writePath(`content/manuals/${slug}/${name}`, source, `Manual: update ${slug}/${name}`);
 }
 
 export async function deleteFile(slug: string, name: string) {
   if (!isSafeSlug(slug) || !isSafeFile(name) || name === "manual.yml") throw new Error("That file can't be deleted.");
-  const kind = storeKind();
-  if (kind === "read-only") throw new SavingOff();
-  if (kind === "github") {
-    const p = `content/manuals/${slug}/${name}`;
-    let sha: string;
-    try {
-      sha = (await gh<GhFile>(`contents/${p}?ref=${BRANCH}`)).sha;
-    } catch {
-      return; // already gone
-    }
-    await gh(`contents/${p}`, { method: "DELETE", body: JSON.stringify({ message: `Manual: remove ${slug}/${name}`, sha, branch: BRANCH }) });
-    return;
-  }
-  await fs.rm(path.join(ROOT, slug, name), { force: true });
+  await deletePath(`content/manuals/${slug}/${name}`, `Manual: remove ${slug}/${name}`);
 }
 
 /** When the manual last changed: the latest commit touching it on GitHub, or the newest file time on disk. */
@@ -212,7 +269,7 @@ export async function readManualAt(slug: string, sha: string): Promise<ManualSou
   }
   const settings = files.find((f) => f.name === SETTINGS_FILE)?.source ?? "title: Untitled manual\n";
   const chapters = files.filter((f) => f.name !== SETTINGS_FILE).sort((a, b) => a.name.localeCompare(b.name));
-  return { slug, settings, chapters };
+  return withTheme({ slug, settings, chapters });
 }
 
 async function git(args: string[]): Promise<string> {

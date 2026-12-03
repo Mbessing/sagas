@@ -1,0 +1,8 @@
+# A Sagas manual theme. Edit it on the Themes page (/manual/themes).
+name: Underworld
+accent: '#6a2f80'
+ornaments: norse
+paper: tinted
+footer: timeline
+tabs: true
+artPlaceholders: true

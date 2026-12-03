@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)content/manuals'"
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)content/manuals' ':(exclude)content/manual-themes'"
 }

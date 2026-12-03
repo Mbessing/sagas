@@ -8,6 +8,8 @@ import { HighlightStyle, foldService, syntaxHighlighting } from "@codemirror/lan
 import { yamlFrontmatter, yamlLanguage } from "@codemirror/lang-yaml";
 import { tags as t } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
+import { redo, undo } from "@codemirror/commands";
+import { openSearchPanel } from "@codemirror/search";
 import { autocompletion, type Completion, type CompletionContext } from "@codemirror/autocomplete";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { visualPlugin, visualTheme } from "./visual";
@@ -44,6 +46,9 @@ export type CodeEditorHandle = {
   /** Replace lines start..end (1-based, inclusive) with text; the cursor stays inside the block. */
   replaceLines: (start: number, end: number, text: string) => void;
   focus: () => void;
+  undo: () => void;
+  redo: () => void;
+  find: () => void;
 };
 
 /** Put a snippet in place of from..to; text between the two "¦" ends up selected. */
@@ -334,6 +339,9 @@ export const CodeEditor = React.forwardRef<
       v.dispatch({ changes: { from: a.from, to: b.to, insert: text }, selection: EditorSelection.cursor(Math.min(keep, a.from + text.length)) });
     },
     focus: () => view.current?.focus(),
+    undo: () => view.current && (undo(view.current), view.current.focus()),
+    redo: () => view.current && (redo(view.current), view.current.focus()),
+    find: () => view.current && openSearchPanel(view.current),
   }));
 
   const srd = React.useRef(onSrd);

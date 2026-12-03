@@ -1,3 +1,5 @@
+import type { Theme } from "./themes";
+
 /** A DM manual as it lives in content/manuals/<slug>/: one settings file plus one Markdown file per chapter. */
 export type ManualFile = { name: string; source: string };
 
@@ -7,6 +9,8 @@ export type ManualSource = {
   settings: string;
   /** Chapter files, sorted by name (the number prefix sets the order). */
   chapters: ManualFile[];
+  /** The theme named by `theme:` in manual.yml, when it exists. */
+  theme?: Theme;
 };
 
 export type ManualSettings = {
@@ -21,6 +25,8 @@ export type ManualSettings = {
   /** Shown on the title page and in the playtest footer. */
   date?: string;
   credits?: string;
+  /** The theme this manual uses (a file in content/manual-themes/). */
+  theme?: string;
   /** "timeline": the scene timeline runs along the foot of every page. */
   footer?: "timeline" | "page-number";
   /** Scene number tabs on the outer page edge (default on). */
@@ -31,7 +37,7 @@ export type ManualSettings = {
   ornaments?: boolean;
   /** "Art to come" bands on scene openers that have no art yet (default on). */
   artPlaceholders?: boolean;
-  /** Accent colour for headings, rules and ornaments: one of ACCENTS (default red). */
+  /** Accent colour for headings, rules and ornaments: an ACCENTS id or #rrggbb (default red). */
   accent?: string;
 };
 

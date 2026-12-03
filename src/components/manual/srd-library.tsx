@@ -4,6 +4,7 @@ import * as React from "react";
 import { dump } from "js-yaml";
 import { Plus, Search, X } from "lucide-react";
 import { Button, Segmented } from "./ui";
+import { cn } from "@/lib/utils";
 
 /**
  * The SRD library: every SRD monster, spell, magic item and condition, searchable and ready to insert as
@@ -175,7 +176,18 @@ export function SrdEntryView({ e }: { e: Entry }) {
  * The whole SRD as a reference: search on the left, the full entry on the right. With onInsert, the
  * entry can go into the manual as a block (Enter, double-click or the Insert button).
  */
-export function SrdBrowser({ onInsert, onClose, autoFocus = true }: { onInsert?: (text: string) => void; onClose?: () => void; autoFocus?: boolean }) {
+export function SrdBrowser({
+  onInsert,
+  onClose,
+  autoFocus = true,
+  panel = false,
+}: {
+  onInsert?: (text: string) => void;
+  onClose?: () => void;
+  autoFocus?: boolean;
+  /** A narrow side panel: list above the entry, and it stays open after Insert. */
+  panel?: boolean;
+}) {
   const [cat, setCat] = React.useState<Category>("monsters");
   const [version, setVersion] = React.useState<Version>("2014");
   const [q, setQ] = React.useState("");
@@ -214,7 +226,7 @@ export function SrdBrowser({ onInsert, onClose, autoFocus = true }: { onInsert?:
   const insert = (e?: Entry) => {
     if (!e || !onInsert) return;
     onInsert(srdBlock(e));
-    onClose?.();
+    if (!panel) onClose?.();
   };
 
   React.useEffect(() => {
@@ -249,7 +261,7 @@ export function SrdBrowser({ onInsert, onClose, autoFocus = true }: { onInsert?:
             setSel(0);
           }}
           placeholder={`Search ${CATS.find((c) => c.id === cat)!.label.toLowerCase()}`}
-          className="h-12 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
+          className={cn("min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground", panel ? "h-10 text-[14px]" : "h-12 text-[15px]")}
         />
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted">
@@ -281,8 +293,8 @@ export function SrdBrowser({ onInsert, onClose, autoFocus = true }: { onInsert?:
           ]}
         />
       </div>
-      <div className="flex min-h-0 flex-1">
-        <ul ref={list} className="min-h-40 w-[42%] min-w-[220px] shrink-0 overflow-y-auto border-r border-border p-1">
+      <div className={cn("flex min-h-0 flex-1", panel && "flex-col")}>
+        <ul ref={list} className={cn("min-h-40 shrink-0 overflow-y-auto p-1", panel ? "h-[38%] border-b border-border" : "w-[42%] min-w-[220px] border-r border-border")}>
           {rows === null && <li className="px-3 py-6 text-[13px] text-muted-foreground">Loading…</li>}
           {rows !== null && !shown.length && <li className="px-3 py-6 text-[13px] text-muted-foreground">Nothing matches “{q}”.</li>}
           {shown.map((e, i) => (
@@ -305,7 +317,7 @@ export function SrdBrowser({ onInsert, onClose, autoFocus = true }: { onInsert?:
           </div>
           {onInsert && current && (
             <div className="flex items-center justify-end gap-2 border-t border-border px-3 py-2">
-              <span className="mr-auto text-[11.5px] text-muted-foreground">The SRD credit is added to the end of the manual for you.</span>
+              {!panel && <span className="mr-auto text-[11.5px] text-muted-foreground">The SRD credit is added to the end of the manual for you.</span>}
               <Button variant="primary" onClick={() => insert(current)}>
                 <Plus /> Insert
               </Button>

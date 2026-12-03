@@ -234,7 +234,7 @@ The bar under the editor flags these:
 
 ## Saving
 
-- **On the website:** changes save by themselves a few seconds after you stop typing (Ctrl/⌘ S saves at once). The cloud icon next to the File menu shows whether everything is saved; hover it for details. Each save is a GitHub commit, so **File › Version history** can bring any version back.
+- **On the website:** changes save by themselves a few seconds after you stop typing (Ctrl/⌘ S saves at once). The cloud icon next to the manual's name shows whether everything is saved; hover it for details. Each save is a GitHub commit, so **File › Version history** can bring any version back.
 - **On your computer** (`npm run dev`): Save writes straight to the files.
 
 ## Getting PDFs
@@ -253,6 +253,14 @@ It makes `manual-output/stealing-mjolnir/` with the playtest PDF, the print PDF,
 
 **Paper.** Pages print with a light bone tint by default (about 1% cyan, 3% magenta, 7% yellow on every page). If the factory offers cream paper, choose **Settings → Paper → White** (`paper: white`) and let the paper give the warmth instead: cheaper ink, no risk of an uneven tint.
 
-## Page look
+## Page look and themes
 
-**Manual settings** (File › Manual settings) sets the look of the whole manual. It keeps to a few choices so every Saga stays in the house style: ornaments (Norse interlace and runes, or simple rules for any other setting), accent colour, paper tint or white, page footer, scene tabs and the frames where scene art will go. Type, sizes and layout are fixed. In `manual.yml` these are `ornaments`, `accent` (red, rust, gold, moss, teal, blue or violet), `paper`, `footer`, `sketch`, `tabs` and `artPlaceholders`. The **Title page** holds only what is printed on the cover.
+The look of a manual comes from its **theme**: accent colour, ornaments (Norse interlace and runes, or simple rules), paper (bone tint or white), page footer, scene tabs and the frames where scene art will go. Pick the theme under **File › Manual settings**. Type, sizes and layout are fixed, so every Saga stays in the house style.
+
+Make and change themes on the **Themes** page (File › Themes, or Themes on the manuals list). New, duplicate, rename and delete are there, and the pages of a manual show every change as you make it. A theme only changes once you press Save. A theme can't be deleted while a manual uses it.
+
+Themes are saved in `content/manual-themes/`, and a manual names its theme with `theme: norse` in `manual.yml`. Older look settings written straight into `manual.yml` (`accent`, `ornaments`, `paper`, `footer`, `tabs`, `artPlaceholders`) still win over the theme; Manual settings offers to remove them.
+
+## Finding your way around
+
+The top bar has the menus (File, Edit, Insert, View, Help), the cloud save icon, dark mode, version history and Export. The bar under it holds only editing tools. The book icon on the right edge opens the **SRD reference** next to the pages, so you can look things up and insert them while you write.

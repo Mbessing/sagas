@@ -49,5 +49,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // /manual-assets holds only the manual's fonts, stylesheet and layout engine (no content), so it stays public.
-  matcher: ["/api/manual/:path*", "/((?!api|_next/static|_next/image|images|manual-assets|favicon.ico).*)"],
+  matcher: ["/api/manual/:path*", "/api/manual-themes", "/((?!api|_next/static|_next/image|images|manual-assets|favicon.ico).*)"],
 };

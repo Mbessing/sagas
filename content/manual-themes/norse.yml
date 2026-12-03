@@ -1,0 +1,8 @@
+# A Sagas manual theme. Edit it on the Themes page (/manual/themes).
+name: Norse
+accent: '#c8102e'
+ornaments: norse
+paper: tinted
+footer: timeline
+tabs: true
+artPlaceholders: true
