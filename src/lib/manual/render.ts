@@ -52,6 +52,7 @@ const ICONS: Record<string, string> = {
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   hourglass: '<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>',
   key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
+  wand: '<path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="M15 9h.01"/><path d="M17.8 6.2 19 5"/><path d="m3 21 9-9"/><path d="M12.2 6.2 11 5"/>',
   star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
 };
 export const icon = (name: string) =>
@@ -266,6 +267,23 @@ ${it.secret ? `<p class="item-secret"><b>DM only.</b> ${md.renderInline(String(i
 </aside>`;
 }
 
+type Spell = { id?: string; name: string; level?: string; casting?: string; range?: string; components?: string; duration?: string; text?: string; higher?: string; source?: string };
+function renderSpell(md: MD, src: string) {
+  const sp = parseYaml<Spell>(src, "spell");
+  if (!sp.name) throw new BlockError("The spell block needs a name.");
+  const row = (label: string, v?: string) => (v ? `<p><b>${label}:</b> ${esc(String(v))}</p>` : "");
+  return `<aside class="item spell" id="spell-${sp.id ?? slugId(sp.name)}">
+<p class="box-label">${icon("wand")} ${md.renderInline(sp.name)}</p>${sp.level ? `<p class="item-meta">${esc(sp.level)}</p>` : ""}
+<div class="spell-facts">${row("Casting Time", sp.casting)}${row("Range", sp.range)}${row("Components", sp.components)}${row("Duration", sp.duration)}</div>
+${sp.text ? md.render(String(sp.text)) : ""}${sp.higher ? `<p><b><i>At higher levels.</i></b> ${md.renderInline(String(sp.higher))}</p>` : ""}
+</aside>`;
+}
+
+const SRD_ATTRIBUTION = {
+  "5.1": 'This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.',
+  "5.2": 'This work includes material from the System Reference Document 5.2 ("SRD 5.2") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.',
+};
+
 type MapInfo = { id?: string; name: string; number?: number; size?: string; squares?: string; areas?: Record<string, string> | string[]; tokens?: unknown[]; file?: string };
 function renderMap(md: MD, src: string) {
   const m = parseYaml<MapInfo>(src, "map");
@@ -325,6 +343,7 @@ function buildMd() {
       scale: renderScale,
       location: renderLocation,
       item: renderItem,
+      spell: renderSpell,
       map: renderMap,
     };
     const fn = renderers[kind];
@@ -589,6 +608,13 @@ export function renderManual(src: ManualSource): RenderedManual {
   const toc = `<section class="toc">${useTabs ? '<div class="tab-run tab-empty"></div>' : ""}<h2 class="toc-title">Contents</h2><ol>${tocItems}</ol></section>`;
 
   issues.push(...model.issues);
+  // SRD content needs its CC-BY attribution: add it at the end if the manual uses an SRD and doesn't credit it yet.
+  const all = src.chapters.map((c) => c.source).join("\n");
+  const legal = (["5.1", "5.2"] as const)
+    .filter((v) => new RegExp(`SRD ${v.replace(".", "\\.")}\\b`).test(all) && !all.includes(`System Reference Document ${v}`))
+    .map((v) => `<p class="srd-legal">${SRD_ATTRIBUTION[v]}</p>`)
+    .join("");
+  if (legal && chapters.length) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `${legal}</section>`);
   // The one place inside the book the raven appears again: a small colophon at the very end.
   if (chapters.length) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `<div class="colophon">${raven("colophon-raven")}<span>Sagas</span><small>Designed in Denmark</small></div></section>`);
 

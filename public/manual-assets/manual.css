@@ -582,3 +582,8 @@ html[data-sketch="on"] .chapter:not(.glance) > h1, html[data-sketch="on"] .toc-t
 html[data-sketch="on"] .chapter h2 { background: none; }
 html[data-sketch="on"] .statblock .sb-rule { background: none; height: 0; border-top: 0.45mm solid var(--red); }
 html[data-sketch="on"] .sketch-ink { break-inside: avoid; }
+
+/* Spells (```spell): the item card, with the casting facts in a tight list. */
+.spell-facts { margin: 0 0 1.4mm; }
+.spell-facts p { margin: 0; text-align: left; }
+.srd-legal { column-span: all; font: 400 7pt/1.35 var(--ff-ui); color: var(--grey); margin-top: 6mm; text-align: left; }

@@ -54,7 +54,7 @@ function fenceEnd(doc: EditorView["state"]["doc"], n: number): number | null {
 /** Typing "/" at the start of a line opens the block menu, like Notion. */
 const SLASH_ITEMS: (Snippet & { section: string })[] = [
   ...BLOCKS.map((b) => ({ ...b, section: ["wide", "column-break", "page-break", "table", "image", "evening"].includes(b.id) ? "Layout" : "Blocks" })),
-  ...CREATURES.map((c) => ({ ...c, label: c.id === "blank" ? c.label : `Stat block: ${c.label}`, section: "Stat blocks (SRD 5.1)" })),
+  ...CREATURES.filter((c) => c.id === "blank").map((c) => ({ ...c, section: "Blocks" })),
 ];
 function slashSource(ctx: CompletionContext) {
   const m = ctx.matchBefore(/\/[\w -]*$/);
@@ -65,7 +65,18 @@ function slashSource(ctx: CompletionContext) {
   return {
     from: m.from + 1,
     validFor: /^[\w -]*$/,
-    options: SLASH_ITEMS.map(
+    options: [
+      {
+        label: "SRD library",
+        detail: "monsters, spells, items",
+        section: { name: "SRD", rank: -1 },
+        boost: 99,
+        apply: (view: EditorView, _c: Completion, from: number, to: number) => {
+          view.dispatch({ changes: { from: from - 1, to, insert: "" } });
+          view.dom.dispatchEvent(new CustomEvent("manual:srd", { bubbles: true }));
+        },
+      } as Completion,
+      ...SLASH_ITEMS.map(
       (s, i): Completion => ({
         label: s.label,
         detail: s.hint.match(/^CR [\d/]+/)?.[0],
@@ -74,6 +85,7 @@ function slashSource(ctx: CompletionContext) {
         apply: (view, _c, from, to) => applySnippet(view, s.text.replace(/\n$/, ""), from - 1, to),
       }),
     ),
+    ],
   };
 }
 
@@ -150,8 +162,8 @@ const theme = EditorView.theme({
 
 export const CodeEditor = React.forwardRef<
   CodeEditorHandle,
-  { value: string; docKey: string; visual?: boolean; onChange: (v: string) => void; onCursorLine?: (line: number) => void; onSave?: () => void }
->(function CodeEditor({ value, docKey, visual = false, onChange, onCursorLine, onSave }, ref) {
+  { value: string; docKey: string; visual?: boolean; onChange: (v: string) => void; onCursorLine?: (line: number) => void; onSave?: () => void; onSrd?: () => void }
+>(function CodeEditor({ value, docKey, visual = false, onChange, onCursorLine, onSave, onSrd }, ref) {
   const host = React.useRef<HTMLDivElement>(null);
   const view = React.useRef<EditorView | null>(null);
   const cb = React.useRef({ onChange, onCursorLine, onSave });
@@ -274,6 +286,15 @@ export const CodeEditor = React.forwardRef<
     },
     focus: () => view.current?.focus(),
   }));
+
+  const srd = React.useRef(onSrd);
+  srd.current = onSrd;
+  React.useEffect(() => {
+    const el = host.current;
+    const fire = () => srd.current?.();
+    el?.addEventListener("manual:srd", fire);
+    return () => el?.removeEventListener("manual:srd", fire);
+  }, []);
 
   return <div ref={host} className="h-full min-h-0 overflow-hidden" />;
 });

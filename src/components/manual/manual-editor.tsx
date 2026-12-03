@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Loader2, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
-  Music, Paintbrush, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  Library, Music, Paintbrush, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
@@ -23,6 +23,7 @@ import { PagePreview, type PreviewHandle } from "./page-preview";
 import { Inspector } from "./inspector";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, StyleSettings } from "./settings-form";
+import { SrdLibrary } from "./srd-library";
 import { Button, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
 
 type Files = Record<string, string>;
@@ -79,6 +80,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
   const [cursorLine, setCursorLine] = React.useState(1);
   const [view, setView] = React.useState<View>("split");
   const [visual, setVisual] = React.useState(true);
+  const [srdOpen, setSrdOpen] = React.useState(false);
   const [zoom, setZoom] = React.useState(0.62);
   const [spread, setSpread] = React.useState(false);
   const [follow, setFollow] = React.useState(true);
@@ -407,6 +409,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
               inspector={inspectorOpen}
               onInspector={() => setInspectorOpen((o) => !o)}
               onInsert={(s) => editor.current?.insert(s.text)}
+              onSrd={() => setSrdOpen(true)}
               onWrap={(a, b) => editor.current?.wrap(a, b)}
             />
           </>
@@ -523,7 +526,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
                   Form view
                 </Button>
               )}
-              <CodeEditor ref={editor} docKey={active} visual={visual} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} />
+              <CodeEditor ref={editor} docKey={active} visual={visual} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} />
             </div>
             {inspectorOpen && block && (
               <Inspector
@@ -588,6 +591,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
           } else openAt(i.file, i.line);
         }}
       />
+      <SrdLibrary open={srdOpen} onClose={() => setSrdOpen(false)} onInsert={(t) => editor.current?.insert(t)} />
     </div>
   );
 }
@@ -638,8 +642,10 @@ function Toolbar({
   onInspector,
   onInsert,
   onWrap,
+  onSrd,
 }: {
   mod: string;
+  onSrd: () => void;
   visual: boolean;
   onVisual: (v: boolean) => void;
   inspector: boolean;
@@ -678,7 +684,10 @@ function Toolbar({
       {main.map((b) => {
         const I = BLOCK_ICONS[b.id] ?? BookOpen;
         return (
-          <IconButton key={b.id} label={b.label} onClick={() => onInsert(b)} className={cn(["secrets", "scale", "rewards"].includes(b.id) && "hidden @[40rem]:inline-flex", ["location", "quickstats", "scene"].includes(b.id) && "hidden @[34rem]:inline-flex")}>
+          <IconButton key={b.id} label={b.label} onClick={() => onInsert(b)} className={cn(
+              // As the bar narrows, the less used blocks drop out first (all of them stay in Insert and "/").
+              ["read-aloud", "tip", "npc"].includes(b.id) ? "hidden @[34rem]:inline-flex" : ["cue", "scene", "location"].includes(b.id) ? "hidden @[44rem]:inline-flex" : "hidden @[54rem]:inline-flex",
+            )}>
             <I />
           </IconButton>
         );
@@ -694,11 +703,14 @@ function Toolbar({
       >
         {(close) => (
           <div className="max-h-[70vh] overflow-y-auto">
+            <MenuItem icon={<Library />} label="SRD library" suffix="monsters, spells, items" onClick={() => (close(), onSrd())} />
+            <div className="-mx-1 my-1 h-px bg-border" />
             <MenuLabel>Blocks</MenuLabel>
             {more.map((s) => {
               const I = BLOCK_ICONS[s.id] ?? BookOpen;
               return <MenuItem key={s.id} icon={<I />} label={s.label} onClick={() => (close(), onInsert(s))} />;
             })}
+            <MenuItem icon={<Skull />} label="Blank stat block" onClick={() => (close(), onInsert(CREATURES[0]))} />
             <div className="-mx-1 my-1 h-px bg-border" />
             <MenuLabel>Layout</MenuLabel>
             {layout.map((s) => {
@@ -706,10 +718,6 @@ function Toolbar({
               return <MenuItem key={s.id} icon={<I />} label={s.label} onClick={() => (close(), onInsert(s))} />;
             })}
             <div className="-mx-1 my-1 h-px bg-border" />
-            <MenuLabel>Stat blocks</MenuLabel>
-            {CREATURES.map((s) => (
-              <MenuItem key={s.id} icon={<Skull />} label={s.label} suffix={s.hint.match(/^CR [\d/]+/)?.[0]} onClick={() => (close(), onInsert(s))} />
-            ))}
           </div>
         )}
       </Popover>

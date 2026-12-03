@@ -12,6 +12,7 @@ const LABELS: Record<string, string> = {
   ...Object.fromEntries(BLOCKS.map((b) => [b.id, b.label])),
   scene: "Scene facts",
   statblock: "Stat block",
+  spell: "Spell",
   map: "Battle map",
   wide: "Full width",
   meta: "Page settings",
@@ -93,7 +94,7 @@ function build(view: EditorView): DecorationSet {
       if (raw || line.length === 0) return;
       deco.push({ from: line.from, to: line.to, d: w ? Decoration.replace({ widget: w }) : hide });
     };
-    const kindClass = (k: string) => (k === "read-aloud" || k === "handout" ? "read" : ["scene", "npc", "statblock", "quickstats", "scale", "location", "item", "map", "meta"].includes(k) ? "data" : "box");
+    const kindClass = (k: string) => (k === "read-aloud" || k === "handout" ? "read" : ["scene", "npc", "statblock", "quickstats", "scale", "location", "item", "spell", "map", "meta"].includes(k) ? "data" : "box");
 
     // Front matter at the top of a chapter.
     if (n === 1 && /^---\s*$/.test(text)) {
