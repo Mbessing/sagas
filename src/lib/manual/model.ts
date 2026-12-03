@@ -7,6 +7,7 @@
 import { load as yamlLoad } from "js-yaml";
 import { CREATURES } from "./snippets";
 import { SETTINGS_FILE, type ManualSource, type ManualSettings } from "./types";
+import { orderSource } from "./sections";
 
 export type EntityKind = "scene" | "npc" | "creature" | "location" | "item" | "handout" | "map" | "cue";
 
@@ -119,7 +120,8 @@ function frontMatter(source: string) {
   }
 }
 
-export function buildModel(src: ManualSource): ManualModel {
+export function buildModel(source: ManualSource): ManualModel {
+  const src = orderSource(source);
   let settings: ManualSettings = { title: "Untitled manual" };
   try {
     settings = { title: "Untitled manual", ...((yamlLoad(src.settings) ?? {}) as Partial<ManualSettings>) };

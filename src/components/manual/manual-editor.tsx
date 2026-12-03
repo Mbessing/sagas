@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { manualDocument, renderManual, slugify } from "@/lib/manual/render";
 import { lint } from "@/lib/manual/lint";
 import { blockAt, wordCount } from "@/lib/manual/blocks";
+import { flatten, readSections, writeSections, type Section } from "@/lib/manual/sections";
 import { addMissingIds } from "@/lib/manual/model";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { SETTINGS_FILE, VARIANTS, type ManualSource, type Variant } from "@/lib/manual/types";
@@ -36,7 +37,6 @@ const VIEW_KEY = "sagas-manual-view";
 const MODE_KEY = "sagas-manual-mode";
 const PAGE_PX = 793.7; // 210 mm at 96 dpi
 const prefixOf = (n: string) => n.match(/^(\d+)-/)?.[1];
-const restOf = (n: string) => n.replace(/^\d+-/, "");
 
 const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "read-aloud": MessageSquareQuote, tip: Lightbulb, cue: Music, scene: Clapperboard, npc: UserRound, location: MapPin,
@@ -49,10 +49,14 @@ const MORE_BLOCKS = ["item", "spell", "handout", "map", "sidebar", "rule"];
 const LAYOUT_BLOCKS = ["wide", "column-break", "page-break", "table", "image", "evening"];
 
 /** Scene numbers in the titles follow the chapter order. */
+const sectionsOf = (f: Files) => readSections(f[SETTINGS_FILE] ?? "", Object.keys(f).filter((k) => k !== SETTINGS_FILE), (n) => f[n] ?? "");
+/** The files with manual.yml's sections changed by fn. */
+const withSections = (f: Files, fn: (s: Section[]) => Section[]): Files => ({ ...f, [SETTINGS_FILE]: writeSections(f[SETTINGS_FILE] ?? "", fn(sectionsOf(f))) });
+
 function renumberScenes(files: Files): Files {
   let n = 0;
   const out = { ...files };
-  for (const name of Object.keys(files).filter((k) => k !== SETTINGS_FILE).sort()) {
+  for (const name of flatten(sectionsOf(files))) {
     const src = files[name];
     if (!SCENE_H1.test(src)) continue;
     n++;
@@ -117,7 +121,8 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const chapters = React.useMemo(() => Object.keys(files).filter((k) => k !== SETTINGS_FILE).sort(), [files]);
+  const sections = React.useMemo(() => sectionsOf(files), [files]);
+  const chapters = React.useMemo(() => flatten(sections), [sections]);
   const changed = React.useMemo(() => Object.keys(files).filter((k) => files[k] !== saved[k]), [files, saved]);
   const removed = React.useMemo(() => Object.keys(saved).filter((k) => !(k in files)), [files, saved]);
   const changes = changed.length + removed.length;
@@ -293,7 +298,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
     let file = `${prefixOf(name) ?? "50"}-${slugify(title.replace(/^Scene\s+\d+\s*[:.–-]\s*/i, "")) || "chapter"}.md`;
     if (file !== name && file in files) file = file.replace(/\.md$/, "-2.md");
     setFiles((f) => {
-      const n = { ...f };
+      const n = withSections(f, (secs) => secs.map((x) => ({ ...x, chapters: x.chapters.map((c) => (c === name ? file : c)) })));
       delete n[name];
       n[file] = next;
       return renumberScenes(n);
@@ -301,37 +306,46 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
     if (active === name) setActive(file);
   };
 
+  /** Put a chapter into section `to` at position `at` (end when left out). */
+  const moveChapterTo = (name: string, to: number, at?: number) =>
+    setFiles((f) =>
+      renumberScenes(
+        withSections(f, (secs) => {
+          const out = secs.map((x) => ({ ...x, chapters: [...x.chapters] }));
+          const from = out.findIndex((x) => x.chapters.includes(name));
+          const was = from >= 0 ? out[from].chapters.indexOf(name) : -1;
+          if (from >= 0) out[from].chapters.splice(was, 1);
+          let pos = at ?? out[to].chapters.length;
+          if (from === to && at !== undefined && was < at) pos--;
+          out[to].chapters.splice(Math.max(0, Math.min(pos, out[to].chapters.length)), 0, name);
+          return out;
+        }),
+      ),
+    );
+
+  /** One step up or down; at the edge of a section it moves into the next one. */
   const moveChapter = (name: string, dir: -1 | 1) => {
-    const i = chapters.indexOf(name);
-    const other = chapters[i + dir];
-    if (!other) return;
-    const [pa, pb] = [prefixOf(name), prefixOf(other)];
-    if (!pa || !pb || pa === pb) return;
-    const a = `${pb}-${restOf(name)}`;
-    const b = `${pa}-${restOf(other)}`;
-    setFiles((f) => {
-      const n = { ...f };
-      delete n[name];
-      delete n[other];
-      n[a] = f[name];
-      n[b] = f[other];
-      return renumberScenes(n);
-    });
-    if (active === name) setActive(a);
-    else if (active === other) setActive(b);
+    const si = sections.findIndex((x) => x.chapters.includes(name));
+    if (si < 0) return;
+    const ci = sections[si].chapters.indexOf(name);
+    const n = ci + dir;
+    if (n >= 0 && n < sections[si].chapters.length) moveChapterTo(name, si, dir > 0 ? n + 1 : n);
+    else if (sections[si + dir]) moveChapterTo(name, si + dir, dir > 0 ? 0 : undefined);
   };
+
+  const editSections = (fn: (s: Section[]) => Section[]) => setFiles((f) => renumberScenes(withSections(f, fn)));
 
   const deleteChapter = (name: string) => {
     const i = chapters.indexOf(name);
     setFiles((f) => {
-      const n = { ...f };
+      const n = withSections(f, (secs) => secs.map((x) => ({ ...x, chapters: x.chapters.filter((c) => c !== name) })));
       delete n[name];
       return renumberScenes(n);
     });
     if (active === name) setActive(chapters[i + 1] ?? chapters[i - 1] ?? SETTINGS_FILE);
   };
 
-  const addChapter = (title: string, kind: "scene" | "chapter") => {
+  const addChapter = (title: string, kind: "scene" | "chapter", section: number) => {
     const nums = chapters.map((k) => parseInt(k, 10)).filter((n) => !isNaN(n) && n < 90);
     const next = String((nums.length ? Math.max(...nums) : 0) + 1).padStart(2, "0");
     let name = `${next}-${slugify(title) || "chapter"}.md`;
@@ -341,7 +355,10 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
       kind === "scene"
         ? `# Scene ${n}: ${title}\n\n:::wide\n\`\`\`scene\ntime: 30 min\ntype: Social\nmap: Map 1 · Name\nsoundtrack: Scene name\n\`\`\`\n:::\n\n:::read-aloud\nDescribe what the characters see, hear and smell.\n:::\n`
         : `# ${title}\n\nStart writing here.\n`;
-    setFiles((f) => renumberScenes({ ...f, [name]: body }));
+    setFiles((f) => {
+      const n = withSections(f, (secs) => secs.map((x, i) => (i === section ? { ...x, chapters: [...x.chapters, name] } : x)));
+      return renumberScenes({ ...n, [name]: body });
+    });
     setActive(name);
     setTimeout(() => preview.current?.scrollToFile(name), 900);
   };
@@ -537,6 +554,9 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
           <Outline
             files={files}
             chapters={chapters}
+            sections={sections}
+            onSections={editSections}
+            onMoveTo={moveChapterTo}
             active={active}
             cursorLine={cursorLine}
             dirty={(n) => files[n] !== saved[n]}

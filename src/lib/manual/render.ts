@@ -21,6 +21,7 @@ import { hyphenateSync } from "hyphen/en-us";
 import { ACCENTS, type ManualSettings, type ManualSource, type Variant } from "./types";
 import { CREATURES } from "./snippets";
 import { anchorOf, buildModel, slugId, splitIdArg, type Entity } from "./model";
+import { orderSource } from "./sections";
 
 /* ---------- helpers ---------- */
 
@@ -524,7 +525,8 @@ export function parseSettings(text: string): { settings: ManualSettings; error?:
 
 export type RenderedManual = { html: string; settings: ManualSettings; issues: RenderIssue[]; toc: TocItem[] };
 
-export function renderManual(src: ManualSource): RenderedManual {
+export function renderManual(source: ManualSource): RenderedManual {
+  const src = orderSource(source);
   const { settings, error } = parseSettings(src.settings);
   const issues: RenderIssue[] = error ? [{ file: "manual.yml", line: 0, message: error }] : [];
 

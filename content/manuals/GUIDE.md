@@ -4,11 +4,11 @@ The manual builder turns plain text into finished A4 pages in the Sagas style. Y
 
 ## The basics
 
-- Each **chapter** is one file. The number in front of the name sets the order (`03-the-job.md` comes before `04-the-frost-road.md`).
+- Each **chapter** is one file. Chapters sit in **sections** in the sidebar (a new manual starts with Before play, Scenes and Back of the book). The sidebar order is the book order: drag a chapter, or use its ⋯ menu (Move up, Move down, Move to). Rename, add, reorder or delete sections from the ⋯ next to a section name; the + next to it adds a chapter there. The sections are saved in `manual.yml`.
 - A line starting with `# ` is the **chapter title**. It starts a new page and becomes the running head at the top of right-hand pages.
 - `## ` is a section heading, `### ` a smaller red heading. Sections show up in the table of contents.
 - `**bold**`, `*italic*`, lists with `- ` or `1. `.
-- The title page, contents page and page numbers are made for you. Change the title page under **Title page and settings**.
+- The title page, contents page and page numbers are made for you. Change the title page under **File › Title page**.
 
 You never need to type the blocks below by hand: put the cursor where you want one and click it in the toolbar.
 
@@ -234,7 +234,7 @@ The bar under the editor flags these:
 
 ## Saving
 
-- **On the website:** your changes are kept in your browser as you type. **Save** (or Ctrl/⌘ S) commits them to GitHub, so every save can be undone.
+- **On the website:** changes save by themselves a few seconds after you stop typing (Ctrl/⌘ S saves at once). Each save is a GitHub commit, so **File › Version history** can bring any version back.
 - **On your computer** (`npm run dev`): Save writes straight to the files.
 
 ## Getting PDFs
