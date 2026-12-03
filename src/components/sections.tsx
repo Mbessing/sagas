@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { BOX_CONTENTS, FAQ, IN_THE_BOX, PLAYTEST_POINTS } from "@/lib/content";
+import { KsPhase } from "./ks-phase";
 import { Staged } from "@/components/staged";
 import { SAGA_I, SAGAS, type Product } from "@/lib/products";
 import { ChevronDown, ChevronRight, Clock, Download, Globe, GraduationCap, MapPin, Package, PencilLine, Truck, Users } from "lucide-react";
@@ -95,7 +96,9 @@ export function EditionCards() {
 
 /** FAQ answers that depend on the launch stage carry both versions. */
 function faqAnswer(f: (typeof FAQ)[number]) {
-  return "staged" in f ? <Staged pre={f.staged.pre} ks={f.staged.ks} shop={f.staged.shop} /> : f.a;
+  if (!("staged" in f)) return f.a;
+  const ks = "ksAfter" in f.staged ? <KsPhase bonus={f.staged.ks} after={f.staged.ksAfter} /> : f.staged.ks;
+  return <Staged pre={f.staged.pre} ks={ks} shop={f.staged.shop} />;
 }
 
 export function FaqList({ limit }: { limit?: number }) {
@@ -138,12 +141,23 @@ export function FaqGrid({ limit = 8 }: { limit?: number }) {
   );
 }
 
-/** The signup band's picture: the Day Zero box with the raven backer coin (PLACEHOLDER AI render; the 48-hour bonus isn't final). */
+/**
+ * The signup band's picture: the Day Zero box with the raven backer coin (PLACEHOLDER AI render).
+ * After the first 48 hours of the campaign the coin is no longer on offer, so the box shows alone (globals.css).
+ */
 export function LaunchBox() {
+  const plain = IMAGES.gmScreen;
   return (
-    <div className="relative mx-auto my-6 w-full max-w-[20rem] sm:max-w-sm md:translate-x-6 lg:max-w-md" aria-hidden>
-      <Image src="/images/day-zero-box-coin.png" alt="" width={1228} height={1213} sizes="(min-width: 1024px) 448px, 80vw" className="h-auto w-full drop-shadow-[0_24px_30px_rgba(0,0,0,0.45)]" />
-    </div>
+    <>
+      <div className="launch-coin relative mx-auto my-6 w-full max-w-[20rem] sm:max-w-sm md:translate-x-6 lg:max-w-md" aria-hidden>
+        <Image src="/images/day-zero-box-coin.png" alt="" width={1228} height={1213} sizes="(min-width: 1024px) 448px, 80vw" className="h-auto w-full drop-shadow-[0_24px_30px_rgba(0,0,0,0.45)]" />
+      </div>
+      <div className="launch-plain relative mx-auto my-6 w-full max-w-[16rem] -rotate-3 sm:max-w-xs md:translate-x-6 lg:max-w-sm" aria-hidden>
+        <div className="relative aspect-square overflow-hidden rounded-md shadow-2xl ring-1 ring-black/40">
+          <Image src={plain.src!} alt="" fill sizes="(min-width: 1024px) 384px, 70vw" className="origin-bottom scale-110 object-cover" />
+        </div>
+      </div>
+    </>
   );
 }
 

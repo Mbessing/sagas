@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { SIGNUP, TESTIMONIALS } from "@/lib/content";
 import { Staged } from "@/components/staged";
 import { HeroLine } from "@/components/hero-line";
+import { BonusCountdown, CampaignCountdown, KsPhase, KsProgress } from "@/components/ks-phase";
 import { ExplainerVideo } from "@/components/explainer-video";
 import { jsonLd } from "@/lib/seo";
 import { SAGA_I } from "@/lib/products";
@@ -178,7 +179,13 @@ export default function Home() {
               <Staged
                 as="div"
                 pre={<SignupBody title={SIGNUP.pre.title} perks={SIGNUP.pre.perks} action={<SignupForm source="final-cta" cta="Notify me" note={null} variant="inverse" />} />}
-                ks={<SignupBody title={SIGNUP.ks.title} perks={SIGNUP.ks.perks} action={<Button asChild size="lg" variant="secondary" className="w-fit"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>} />}
+                ks={
+                  <KsPhase
+                    as="div"
+                    bonus={<SignupBody title={SIGNUP.ks.title} perks={SIGNUP.ks.perks} action={<BackAction countdown={<BonusCountdown />} />} />}
+                    after={<SignupBody title={SIGNUP.ksAfter.title} perks={SIGNUP.ksAfter.perks} action={<BackAction countdown={<CampaignCountdown />} />} />}
+                  />
+                }
                 shop={<SignupBody title={SIGNUP.shop.title} perks={SIGNUP.shop.perks} action={<SignupForm source="final-cta" cta="Sign up" note={null} variant="inverse" />} />}
               />
             </div>
@@ -187,6 +194,20 @@ export default function Home() {
       </main>
       <SiteFooter />
     </>
+  );
+}
+
+/** The Kickstarter button, with the live countdown and backer count above it. */
+function BackAction({ countdown }: { countdown: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="label text-xs text-primary-foreground/85">
+        {countdown} · <KsProgress />
+      </p>
+      <Button asChild size="lg" variant="secondary" className="w-fit">
+        <a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a>
+      </Button>
+    </div>
   );
 }
 

@@ -1,4 +1,4 @@
-import { KS, PRE, SHOP, SITE } from "@/lib/site";
+import { KICKSTARTER, KS, PRE, SHOP, SITE } from "@/lib/site";
 export const BOX_CONTENTS = [
   { name: "DM manual", detail: "Scene-by-scene guide with read-aloud text, so a first-time DM runs it with confidence." },
   { name: "Battle maps", detail: "At least three A2 maps of the key locations, plus a world map." },
@@ -21,7 +21,7 @@ export const SIGNUP = {
     title: "Be first at the table.",
     perks: [
       "First to know the moment we launch on Kickstarter",
-      "An exclusive bonus for everyone who backs in the first 48 hours",
+      "A brass raven inspiration coin for everyone who backs in the first 48 hours",
       "Kickstarter prices below the later shop price",
     ],
   },
@@ -33,12 +33,23 @@ export const SIGNUP = {
       "Subscriber-only offers and discounts",
     ],
   },
+  /** Kickstarter, first 48 hours. */
   ks: {
     title: "Back the campaign.",
     perks: [
-      "An exclusive bonus for everyone who backs in the first 48 hours",
+      "A brass raven inspiration coin for everyone who backs in the first 48 hours",
       "Kickstarter prices below the later shop price",
-      "Every box includes the digital files, Foundry VTT module and Pocket Bard soundtrack",
+      "Every box includes the PDFs, Foundry module and soundtrack",
+      "You are only charged if the campaign funds",
+    ],
+  },
+  /** Kickstarter after 48 hours: the coin is gone, stretch goals lead. */
+  ksAfter: {
+    title: "Back the campaign.",
+    perks: [
+      `Stretch goals unlocked: ${KICKSTARTER.stretchUnlocked.join(", ")}`,
+      "Kickstarter prices below the later shop price",
+      "Every box includes the PDFs, Foundry module and soundtrack",
       "You are only charged if the campaign funds",
     ],
   },
@@ -132,7 +143,7 @@ export const FAQ = [
   { q: "How do the tiers differ?", a: "Same adventure. Digital gives you the files, adaptive soundtrack and a Foundry VTT module, to print or play online. Core is the full box. Collector's upgrades it with a magnetic book box, hardcover manual, cloth map, glass tokens and resin dice." },
   { q: "Can we play online?", a: "Yes. Every edition includes a ready-to-import Foundry VTT module: scenes with walls and lighting, tokens and journals. The maps and tokens also come as plain images for Owlbear Rodeo or any other virtual tabletop." },
   { q: "When is the launch?", a: SITE.launchAnswer, staged: { pre: PRE.launchAnswer, ks: KS.launchAnswer, shop: SHOP.launchAnswer } },
-  { q: "Is there an early bird?", a: SITE.earlyBirdAnswer, staged: { pre: PRE.earlyBirdAnswer, ks: KS.earlyBirdAnswer, shop: SHOP.earlyBirdAnswer } },
+  { q: "Is there an early bird?", a: SITE.earlyBirdAnswer, staged: { pre: PRE.earlyBirdAnswer, ks: KS.earlyBirdAnswer, ksAfter: KS.earlyBirdAnswerAfter, shop: SHOP.earlyBirdAnswer } },
   { q: "When will it ship?", a: SITE.stage === "shop" ? SHOP_SHIP : PRELAUNCH_SHIP, staged: { pre: PRELAUNCH_SHIP, ks: PRELAUNCH_SHIP, shop: SHOP_SHIP } },
   { q: "Where do you ship?", a: SITE.stage === "shop" ? SHOP_WHERE : PRELAUNCH_WHERE, staged: { pre: PRELAUNCH_WHERE, ks: PRELAUNCH_WHERE, shop: SHOP_WHERE } },
   { q: "Can I return it?", a: SITE.stage === "shop" ? SHOP_RETURN : PRELAUNCH_RETURN, staged: { pre: PRELAUNCH_RETURN, ks: PRELAUNCH_RETURN, shop: SHOP_RETURN } },
