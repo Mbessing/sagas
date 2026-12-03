@@ -258,14 +258,15 @@ function buildMd() {
 
   const box = (name: string, cls: string, opts: { icon?: string; label?: (arg: string) => string } = {}) =>
     md.use(container, name, {
-      render(tokens: { nesting: number; info: string }[], idx: number) {
+      render(tokens: { nesting: number; info: string; map: [number, number] | null }[], idx: number) {
         const tok = tokens[idx];
         if (tok.nesting !== 1) return opts.label || opts.icon ? "</div></aside>\n" : "</aside>\n";
         const arg = tok.info.trim().slice(name.length).trim();
         const title = opts.label ? opts.label(arg) : arg;
+        const dl = tok.map ? ` data-line="${tok.map[0] + 1}"` : "";
         if (opts.icon || opts.label)
-          return `<aside class="${cls}">${opts.icon ? icon(opts.icon) : ""}<div class="box-body">${title ? `<p class="box-label">${md.renderInline(title)}</p>` : ""}\n`;
-        return `<aside class="${cls}">\n`;
+          return `<aside class="${cls}"${dl}>${opts.icon ? icon(opts.icon) : ""}<div class="box-body">${title ? `<p class="box-label">${md.renderInline(title)}</p>` : ""}\n`;
+        return `<aside class="${cls}"${dl}>\n`;
       },
     });
 
@@ -297,7 +298,8 @@ function buildMd() {
     const fn = renderers[kind];
     if (!fn) return defaultFence(tokens, idx, options, env, self);
     try {
-      return fn(md, tok.content, env as RenderEnv);
+      // data-line lets the preview jump back to the source line.
+      return fn(md, tok.content, env as RenderEnv).replace(/^(\s*<\w+)/, `$1 data-line="${(tok.map?.[0] ?? 0) + 1}"`);
     } catch (e) {
       const line = tok.map ? tok.map[0] + 1 : 0;
       (env as RenderEnv).errors?.push({ line, message: (e as Error).message });
@@ -323,8 +325,13 @@ function buildMd() {
     while (e.ids?.has(id)) id += "-x";
     e.ids?.add(id);
     if (t.tag === "h1" || t.tag === "h2") e.toc?.push({ level: t.tag === "h1" ? 1 : 2, text, id, file: e.file ?? "" });
-    return `<${t.tag} id="${id}">`;
+    return `<${t.tag} id="${id}"${t.map ? ` data-line="${t.map[0] + 1}"` : ""}>`;
   };
+
+  // Every other block remembers its source line too (paragraphs, lists, tables).
+  md.core.ruler.push("source_lines", (state) => {
+    for (const t of state.tokens) if (t.map && t.nesting === 1 && t.type !== "heading_open") t.attrSet("data-line", String(t.map[0] + 1));
+  });
 
   return md;
 }
@@ -348,9 +355,10 @@ export type RenderIssue = { file: string; line: number; message: string };
 /** One chapter's Markdown → HTML. */
 function renderChapter(source: string, env: RenderEnv) {
   const pre = source
-    .replace(/^[ \t]*\[page break\][ \t]*$/gim, '\n<div class="page-break"></div>\n')
-    .replace(/^[ \t]*\[column break\][ \t]*$/gim, '\n<div class="column-break"></div>\n')
-    .replace(/^[ \t]*\[evening\][ \t]*$/gim, () => "\n" + eveningTable(env) + "\n");
+    // One line in, one line out, so source line numbers stay right.
+    .replace(/^[ \t]*\[page break\][ \t]*$/gim, '<div class="page-break"></div>')
+    .replace(/^[ \t]*\[column break\][ \t]*$/gim, '<div class="column-break"></div>')
+    .replace(/^[ \t]*\[evening\][ \t]*$/gim, () => eveningTable(env));
   const html = getMd().render(pre, env);
   // Hyphenate running text only (soft hyphens), never headings or stat-block labels.
   return html.replace(/<(p|li|dd)( [^>]*)?>([\s\S]*?)<\/\1>/g, (m: string, tag: string, attrs: string = "", inner: string) =>
@@ -508,7 +516,7 @@ export function renderManual(src: ManualSource): RenderedManual {
 
 export function manualDocument(
   rendered: RenderedManual,
-  opts: { variant: Variant; base: string; autoprint?: boolean },
+  opts: { variant: Variant; base: string; autoprint?: boolean; interactive?: boolean },
 ) {
   const { settings } = rendered;
   const v = opts.variant;
@@ -524,7 +532,7 @@ export function manualDocument(
         ? `@page { @top-center { content: "${draft.replace(/"/g, "'")}"; } }`
         : ``;
   return `<!doctype html>
-<html lang="en" data-variant="${v}">
+<html lang="en" data-variant="${v}"${opts.interactive ? ' data-interactive="1"' : ""}>
 <head>
 <meta charset="utf-8">
 <title>${esc(settings.title)}${settings.subtitle ? ` – ${esc(settings.subtitle)}` : ""}</title>
@@ -543,6 +551,7 @@ window.PagedConfig = { auto: true, after: function (flow) {
 }};
 </script>
 <script src="${b}/manual-assets/vendor/paged.polyfill.min.js"></script>
+${opts.interactive ? `<script src="${b}/manual-assets/preview-bridge.js"></script>` : ""}
 </head>
 <body>
 ${body}

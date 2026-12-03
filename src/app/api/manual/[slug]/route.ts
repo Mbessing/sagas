@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isSafeFile, readManual, storeKind, writeFile } from "@/lib/manual/store";
+import { deleteFile, isSafeFile, readManual, storeKind, writeFile } from "@/lib/manual/store";
 
 export const dynamic = "force-dynamic";
 
@@ -11,16 +11,24 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/manual/[slug]">
   return NextResponse.json({ ...manual, store: storeKind() });
 }
 
-/** POST { file, source }: save one file (a chapter or manual.yml). */
+/** POST { file, source }: save one file (a chapter or manual.yml). POST { file, delete: true }: remove a chapter. */
 export async function POST(req: Request, ctx: RouteContext<"/api/manual/[slug]">) {
   const { slug } = await ctx.params;
-  let body: { file?: string; source?: string };
+  let body: { file?: string; source?: string; delete?: boolean };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Bad request." }, { status: 400 });
   }
   const { file, source } = body;
+  if (body.delete && file && file !== "manual.yml" && isSafeFile(file)) {
+    try {
+      await deleteFile(slug, file);
+      return NextResponse.json({ ok: true });
+    } catch (e) {
+      return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    }
+  }
   if (!file || typeof source !== "string" || !isSafeFile(file)) {
     return NextResponse.json({ error: "File names must look like 05-the-hall.md." }, { status: 400 });
   }

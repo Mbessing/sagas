@@ -7,13 +7,54 @@ import { markdown } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
+import { autocompletion, type Completion, type CompletionContext } from "@codemirror/autocomplete";
+import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 
 export type CodeEditorHandle = {
   insert: (snippet: string) => void;
   wrap: (before: string, after: string) => void;
   goToLine: (line: number) => void;
+  /** Replace lines start..end (1-based, inclusive) with text; the cursor stays inside the block. */
+  replaceLines: (start: number, end: number, text: string) => void;
   focus: () => void;
 };
+
+/** Put a snippet in place of from..to; text between the two "¦" ends up selected. */
+function applySnippet(v: EditorView, raw: string, from: number, to: number) {
+  const a = raw.indexOf("¦");
+  const b = raw.indexOf("¦", a + 1);
+  const text = raw.replace(/¦/g, "");
+  v.dispatch({
+    changes: { from, to, insert: text },
+    selection: a >= 0 && b > a ? EditorSelection.range(from + a, from + b - 1) : EditorSelection.cursor(from + text.length),
+    scrollIntoView: true,
+  });
+}
+
+/** Typing "/" at the start of a line opens the block menu, like Notion. */
+const SLASH_ITEMS: (Snippet & { section: string })[] = [
+  ...BLOCKS.map((b) => ({ ...b, section: ["wide", "column-break", "page-break", "table", "image", "evening"].includes(b.id) ? "Layout" : "Blocks" })),
+  ...CREATURES.map((c) => ({ ...c, label: c.id === "blank" ? c.label : `Stat block: ${c.label}`, section: "Stat blocks (SRD 5.1)" })),
+];
+function slashSource(ctx: CompletionContext) {
+  const m = ctx.matchBefore(/\/[\w -]*$/);
+  if (!m) return null;
+  const line = ctx.state.doc.lineAt(m.from);
+  if (m.from !== line.from) return null;
+  return {
+    from: m.from + 1,
+    validFor: /^[\w -]*$/,
+    options: SLASH_ITEMS.map(
+      (s, i): Completion => ({
+        label: s.label,
+        detail: s.hint,
+        section: s.section,
+        boost: -i / 100,
+        apply: (view, _c, from, to) => applySnippet(view, s.text.replace(/\n$/, ""), from - 1, to),
+      }),
+    ),
+  };
+}
 
 /** Block lines (:::read-aloud, ```npc, [page break]) get a coloured stripe so the structure is easy to see. */
 const blockLines = ViewPlugin.fromClass(
@@ -33,7 +74,7 @@ const blockLines = ViewPlugin.fromClass(
           const text = line.text;
           let cls = "";
           if (/^:::/.test(text)) cls = "cm-block-fence";
-          else if (/^```(scene|npc|statblock)/.test(text) || /^```\s*$/.test(text)) cls = "cm-data-fence";
+          else if (/^```(scene|npc|statblock|quickstats|scale|location)/.test(text) || /^```\s*$/.test(text)) cls = "cm-data-fence";
           else if (/^\[(page|column) break\]\s*$/i.test(text)) cls = "cm-break-line";
           else if (/^# /.test(text)) cls = "cm-chapter-line";
           if (cls) b.add(line.from, line.from, Decoration.line({ class: cls }));
@@ -47,32 +88,43 @@ const blockLines = ViewPlugin.fromClass(
 );
 
 const highlight = HighlightStyle.define([
-  { tag: t.heading1, fontWeight: "700", fontSize: "1.35em", color: "#111" },
-  { tag: t.heading2, fontWeight: "700", fontSize: "1.15em", color: "#111" },
-  { tag: t.heading3, fontWeight: "700", color: "#c8102e" },
+  { tag: t.heading1, fontWeight: "700", fontSize: "1.3em", color: "var(--foreground)" },
+  { tag: t.heading2, fontWeight: "700", fontSize: "1.12em", color: "var(--foreground)" },
+  { tag: t.heading3, fontWeight: "700", color: "var(--primary)" },
   { tag: t.strong, fontWeight: "700" },
   { tag: t.emphasis, fontStyle: "italic" },
-  { tag: t.link, color: "#c8102e" },
-  { tag: t.url, color: "#8a8a8a" },
-  { tag: t.monospace, color: "#5c5c5c" },
-  { tag: t.processingInstruction, color: "#b0aaa1" },
-  { tag: t.list, color: "#c8102e" },
+  { tag: t.link, color: "var(--primary)" },
+  { tag: t.url, color: "var(--muted-foreground)" },
+  { tag: t.monospace, color: "var(--muted-foreground)" },
+  { tag: t.processingInstruction, color: "var(--muted-foreground)" },
+  { tag: t.list, color: "var(--primary)" },
 ]);
 
+/** Colours come from the design-system tokens, so the editor follows the Sagas theme. */
+const tint = (pct: number) => `color-mix(in oklab, var(--primary) ${pct}%, transparent)`;
 const theme = EditorView.theme({
-  "&": { height: "100%", fontSize: "15px", backgroundColor: "#fff" },
+  "&": { height: "100%", fontSize: "15px", backgroundColor: "var(--background)", color: "var(--foreground)" },
   ".cm-scroller": { fontFamily: "var(--font-inter), system-ui, sans-serif", lineHeight: "1.65" },
-  ".cm-content": { padding: "28px 0 50vh", maxWidth: "74ch", margin: "0 auto", caretColor: "#c8102e" },
+  ".cm-content": { padding: "28px 0 50vh", maxWidth: "74ch", margin: "0 auto", caretColor: "var(--primary)" },
   ".cm-line": { padding: "0 28px" },
   ".cm-gutters": { display: "none" },
-  ".cm-activeLine": { backgroundColor: "#faf8f4" },
-  ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: "#f6d3d9 !important" },
-  ".cm-block-fence": { color: "#c8102e", fontWeight: "600", backgroundColor: "#fbeef0", borderRadius: "2px" },
-  ".cm-data-fence": { color: "#7a5b00", fontWeight: "600", backgroundColor: "#fbf4e0" },
-  ".cm-break-line": { color: "#5c5c5c", backgroundColor: "#eeece8", fontWeight: "600", letterSpacing: ".04em" },
-  ".cm-chapter-line": { borderBottom: "2px solid #c8102e", paddingBottom: "4px", marginBottom: "6px" },
-  ".cm-placeholder": { color: "#aaa" },
+  ".cm-activeLine": { backgroundColor: "color-mix(in oklab, var(--muted) 60%, transparent)" },
+  ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: `${tint(18)} !important` },
+  ".cm-block-fence": { color: "var(--primary)", fontWeight: "600", backgroundColor: tint(7) },
+  ".cm-data-fence": { color: "var(--muted-foreground)", fontWeight: "600", backgroundColor: "var(--muted)" },
+  ".cm-break-line": { color: "var(--muted-foreground)", backgroundColor: "var(--muted)", fontWeight: "600", letterSpacing: ".04em" },
+  ".cm-chapter-line": { borderBottom: "2px solid var(--primary)", paddingBottom: "4px", marginBottom: "6px" },
+  ".cm-placeholder": { color: "var(--muted-foreground)" },
   "&.cm-focused": { outline: "none" },
+  ".cm-tooltip": { border: "1px solid var(--border)", backgroundColor: "var(--popover)", color: "var(--popover-foreground)", borderRadius: "2px", boxShadow: "0 12px 32px -12px rgb(0 0 0 / .35)" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": { fontFamily: "var(--font-inter), system-ui, sans-serif", maxHeight: "22rem", minWidth: "22rem", padding: "4px" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { padding: "5px 8px", borderRadius: "2px", lineHeight: "1.3", display: "flex", flexDirection: "column", alignItems: "flex-start" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--muted)", color: "var(--foreground)" },
+  ".cm-tooltip-autocomplete .cm-completionLabel": { fontSize: "13px", fontWeight: "600" },
+  ".cm-tooltip-autocomplete .cm-completionDetail": { fontSize: "12px", fontStyle: "normal", color: "var(--muted-foreground)", marginLeft: "0" },
+  ".cm-tooltip-autocomplete .cm-completionMatchedText": { textDecoration: "none", color: "var(--primary)" },
+  ".cm-tooltip-autocomplete .cm-completionIcon": { display: "none" },
+  ".cm-tooltip-autocomplete completion-section": { display: "block", padding: "8px 8px 4px", fontFamily: "var(--font-barlow)", textTransform: "uppercase", letterSpacing: ".12em", fontSize: "10.5px", fontWeight: "600", color: "var(--muted-foreground)", border: "0" },
 });
 
 export const CodeEditor = React.forwardRef<
@@ -97,6 +149,7 @@ export const CodeEditor = React.forwardRef<
           syntaxHighlighting(highlight),
           EditorView.lineWrapping,
           blockLines,
+          autocompletion({ override: [slashSource], icons: false }),
           theme,
           keymap.of([
             { key: "Mod-s", preventDefault: true, run: () => (cb.current.onSave?.(), true) },
@@ -149,15 +202,7 @@ export const CodeEditor = React.forwardRef<
       // Blocks go on their own line, with a blank line around them.
       const atLineStart = from === line.from;
       const before = atLineStart ? (line.number > 1 && v.state.doc.line(line.number - 1).text.trim() ? "\n" : "") : "\n\n";
-      const raw = before + snippet + "\n";
-      const a = raw.indexOf("¦");
-      const b = raw.indexOf("¦", a + 1);
-      const text = raw.replace(/¦/g, "");
-      v.dispatch({
-        changes: { from, to, insert: text },
-        selection: a >= 0 && b > a ? EditorSelection.range(from + a, from + b - 1) : EditorSelection.cursor(from + text.length),
-        scrollIntoView: true,
-      });
+      applySnippet(v, before + snippet + "\n", from, to);
       v.focus();
     },
     wrap(before, after) {
@@ -170,6 +215,16 @@ export const CodeEditor = React.forwardRef<
       const line = v.state.doc.line(Math.min(Math.max(1, n), v.state.doc.lines));
       v.dispatch({ selection: EditorSelection.cursor(line.from), effects: EditorView.scrollIntoView(line.from, { y: "center" }) });
       v.focus();
+    },
+    replaceLines(start, end, text) {
+      const v = view.current;
+      if (!v) return;
+      const doc = v.state.doc;
+      const a = doc.line(Math.min(Math.max(1, start), doc.lines));
+      const b = doc.line(Math.min(Math.max(start, end), doc.lines));
+      const head = v.state.selection.main.head;
+      const keep = Math.min(Math.max(head, a.from), a.from + text.length);
+      v.dispatch({ changes: { from: a.from, to: b.to, insert: text }, selection: EditorSelection.cursor(Math.min(keep, a.from + text.length)) });
     },
     focus: () => view.current?.focus(),
   }));

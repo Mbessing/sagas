@@ -15,3 +15,9 @@
   html[data-spread="1"] .pagedjs_first_page { margin-left: var(--pagedjs-width) !important; }
   html[data-spread="1"] .pagedjs_page { box-shadow: 0 10px 30px -12px rgb(0 0 0 / .35); }
 }
+
+/* Editor preview: the block under the cursor, and a hint that blocks are clickable. */
+@media screen {
+  html[data-interactive="1"] [data-line] { cursor: text; }
+  .src-hl { outline: 1.5px solid var(--red, #c8102e); outline-offset: 1.5mm; }
+}

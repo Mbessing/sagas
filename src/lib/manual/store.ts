@@ -115,3 +115,21 @@ export async function writeFile(slug: string, name: string, source: string) {
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, name), source, "utf8");
 }
+
+export async function deleteFile(slug: string, name: string) {
+  if (!isSafeSlug(slug) || !isSafeFile(name) || name === "manual.yml") throw new Error("That file can't be deleted.");
+  const kind = storeKind();
+  if (kind === "read-only") throw new Error("Saving is off here.");
+  if (kind === "github") {
+    const p = `content/manuals/${slug}/${name}`;
+    let sha: string;
+    try {
+      sha = (await gh<GhFile>(`contents/${p}?ref=${BRANCH}`)).sha;
+    } catch {
+      return; // already gone
+    }
+    await gh(`contents/${p}`, { method: "DELETE", body: JSON.stringify({ message: `Manual: remove ${slug}/${name}`, sha, branch: BRANCH }) });
+    return;
+  }
+  await fs.rm(path.join(ROOT, slug, name), { force: true });
+}

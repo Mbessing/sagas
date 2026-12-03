@@ -2,95 +2,134 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  AlertTriangle, BookOpen, Bold, Check, ChevronDown, Columns2, Download, FilePlus2, FileText, Heading1, Heading2,
-  Italic, Lightbulb, Loader2, Music, Printer, RotateCcw, Save, Settings2, Skull, Sparkles, SquareStack, Table2,
-  UserRound, ZoomIn, ZoomOut, Swords, KeyRound, Users, MapPin,
+  AlertTriangle, Bold, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText,
+  GitBranch, HardDrive, Heading1, Heading2, Italic, KeyRound, Lightbulb, Loader2, MapPin, MessageSquareQuote, Minus, Music, PanelRight,
+  PenLine, Plus, Printer, RotateCcw, Save, Skull, Star, Swords, UserRound, Users, BookOpenText, CloudOff,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { cn } from "@/lib/utils";
 import { manualDocument, renderManual, slugify } from "@/lib/manual/render";
 import { lint } from "@/lib/manual/lint";
+import { blockAt, wordCount } from "@/lib/manual/blocks";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { SETTINGS_FILE, VARIANTS, type ManualSource, type Variant } from "@/lib/manual/types";
 import type { StoreKind } from "@/lib/manual/store";
 import { CodeEditor, type CodeEditorHandle } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
+import { Inspector } from "./inspector";
+import { Outline, SCENE_H1, chapterTitle } from "./outline";
+import { SettingsForm } from "./settings-form";
+import { IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
 
 type Files = Record<string, string>;
+type View = "write" | "split" | "pages";
+type Issue = { file: string; line: number; message: string; kind: "error" | "style" };
+
 const toFiles = (m: ManualSource): Files => ({ [SETTINGS_FILE]: m.settings, ...Object.fromEntries(m.chapters.map((c) => [c.name, c.source])) });
 const draftKey = (slug: string) => `sagas-manual-draft:${slug}`;
-
-function chapterTitle(name: string, source: string) {
-  if (name === SETTINGS_FILE) return "Manual settings";
-  const h = source.match(/^#\s+(.+)$/m);
-  return h ? h[1].trim() : name.replace(/^\d+-/, "").replace(/\.md$/, "").replace(/-/g, " ");
-}
+const VIEW_KEY = "sagas-manual-view";
+const PAGE_PX = 793.7; // 210 mm at 96 dpi
+const prefixOf = (n: string) => n.match(/^(\d+)-/)?.[1];
+const restOf = (n: string) => n.replace(/^\d+-/, "");
 
 const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  "read-aloud": BookOpen, tip: Lightbulb, cue: Music, scene: Sparkles, npc: UserRound, table: Table2, quickstats: Swords, secrets: KeyRound, scale: Users, location: MapPin,
+  "read-aloud": MessageSquareQuote, tip: Lightbulb, cue: Music, scene: Clapperboard, npc: UserRound, location: MapPin,
+  quickstats: Swords, secrets: KeyRound, scale: Users, rewards: Star,
 };
+const TOOLBAR_BLOCKS = ["read-aloud", "tip", "cue", "scene", "npc", "location", "quickstats", "secrets", "scale", "rewards"];
+const LAYOUT_BLOCKS = ["wide", "column-break", "page-break", "table", "image", "evening", "sidebar", "rule"];
 
-export function ManualEditor({ initial, store }: { initial: ManualSource; store: StoreKind }) {
+/** Scene numbers in the titles follow the chapter order. */
+function renumberScenes(files: Files): Files {
+  let n = 0;
+  const out = { ...files };
+  for (const name of Object.keys(files).filter((k) => k !== SETTINGS_FILE).sort()) {
+    const src = files[name];
+    if (!SCENE_H1.test(src)) continue;
+    n++;
+    const next = src.replace(SCENE_H1, (m) => m.replace(/Scene\s+\d+/i, `Scene ${n}`));
+    if (next !== src) out[name] = next;
+  }
+  return out;
+}
+
+function useModKey() {
+  const [mod, setMod] = React.useState("Ctrl");
+  React.useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.userAgent)) setMod("⌘"); // eslint-disable-line react-hooks/set-state-in-effect
+  }, []);
+  return mod;
+}
+
+export function ManualEditor({ initial, store, manuals }: { initial: ManualSource; store: StoreKind; manuals: { slug: string; title: string }[] }) {
   const slug = initial.slug;
+  const mod = useModKey();
+  const router = useRouter();
   const [saved, setSaved] = React.useState<Files>(() => toFiles(initial));
   const [files, setFiles] = React.useState<Files>(() => toFiles(initial));
   const [active, setActive] = React.useState<string>(initial.chapters[0]?.name ?? SETTINGS_FILE);
   const [cursorLine, setCursorLine] = React.useState(1);
+  const [view, setView] = React.useState<View>("split");
   const [zoom, setZoom] = React.useState(0.62);
   const [spread, setSpread] = React.useState(false);
+  const [follow, setFollow] = React.useState(true);
+  const [inspectorOpen, setInspectorOpen] = React.useState(true);
+  const [settingsAsText, setSettingsAsText] = React.useState(false);
   const [variant, setVariant] = React.useState<Variant>("playtest");
   const [pages, setPages] = React.useState(0);
   const [saving, setSaving] = React.useState<"idle" | "saving" | "done" | "error">("idle");
   const [saveError, setSaveError] = React.useState("");
   const [restored, setRestored] = React.useState(false);
-  const [newName, setNewName] = React.useState<string | null>(null);
   const editor = React.useRef<CodeEditorHandle>(null);
   const preview = React.useRef<PreviewHandle>(null);
+  const previewBox = React.useRef<HTMLDivElement>(null);
 
-  // Bring back unsaved work from this browser.
+  // Bring back unsaved work and the last view from this browser.
   React.useEffect(() => {
     try {
+      const v = localStorage.getItem(VIEW_KEY) as View | null;
+      if (v === "write" || v === "split" || v === "pages") setView(v); // eslint-disable-line react-hooks/set-state-in-effect
       const raw = localStorage.getItem(draftKey(slug));
       if (!raw) return;
-      const draft = JSON.parse(raw) as { files: Files };
-      const merged = { ...toFiles(initial), ...draft.files };
-      if (JSON.stringify(merged) !== JSON.stringify(toFiles(initial))) {
-        setFiles(merged); // eslint-disable-line react-hooks/set-state-in-effect
+      const draft = JSON.parse(raw) as { v?: number; files: Files };
+      const next = draft.v === 2 ? draft.files : { ...toFiles(initial), ...draft.files };
+      if (JSON.stringify(next) !== JSON.stringify(toFiles(initial))) {
+        setFiles(next);
         setRestored(true);
+        if (!(active in next)) setActive(Object.keys(next).filter((k) => k !== SETTINGS_FILE).sort()[0] ?? SETTINGS_FILE);
       }
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const dirty = React.useMemo(() => Object.keys(files).filter((k) => files[k] !== saved[k]), [files, saved]);
+  const chapters = React.useMemo(() => Object.keys(files).filter((k) => k !== SETTINGS_FILE).sort(), [files]);
+  const changed = React.useMemo(() => Object.keys(files).filter((k) => files[k] !== saved[k]), [files, saved]);
+  const removed = React.useMemo(() => Object.keys(saved).filter((k) => !(k in files)), [files, saved]);
+  const changes = changed.length + removed.length;
 
-  // Keep a draft of unsaved files in this browser, so closing the tab never loses work.
   React.useEffect(() => {
     try {
-      if (!dirty.length) localStorage.removeItem(draftKey(slug));
-      else localStorage.setItem(draftKey(slug), JSON.stringify({ files: Object.fromEntries(dirty.map((k) => [k, files[k]])), at: Date.now() }));
+      if (!changes) localStorage.removeItem(draftKey(slug));
+      else localStorage.setItem(draftKey(slug), JSON.stringify({ v: 2, files, at: Date.now() }));
     } catch {}
-  }, [dirty, files, slug]);
+  }, [changes, files, slug]);
 
   React.useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (dirty.length && store !== "read-only") e.preventDefault();
+      if (changes && store !== "read-only") e.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty.length, store]);
+  }, [changes, store]);
 
   const source: ManualSource = React.useMemo(
-    () => ({
-      slug,
-      settings: files[SETTINGS_FILE] ?? "",
-      chapters: Object.keys(files).filter((k) => k !== SETTINGS_FILE).sort().map((name) => ({ name, source: files[name] })),
-    }),
-    [files, slug],
+    () => ({ slug, settings: files[SETTINGS_FILE] ?? "", chapters: chapters.map((name) => ({ name, source: files[name] })) }),
+    [files, chapters, slug],
   );
 
-  // Debounced render for the preview.
+  // Debounced render for the pages.
   const [renderSrc, setRenderSrc] = React.useState(source);
   React.useEffect(() => {
     const t = setTimeout(() => setRenderSrc(source), 450);
@@ -99,30 +138,59 @@ export function ManualEditor({ initial, store }: { initial: ManualSource; store:
   const rendered = React.useMemo(() => renderManual(renderSrc), [renderSrc]);
   const [origin, setOrigin] = React.useState("");
   React.useEffect(() => setOrigin(window.location.origin), []); // eslint-disable-line react-hooks/set-state-in-effect
-  const doc = React.useMemo(
-    () => (origin ? manualDocument(rendered, { variant, base: origin }) : ""),
-    [rendered, variant, origin],
-  );
+  const doc = React.useMemo(() => (origin ? manualDocument(rendered, { variant, base: origin, interactive: true }) : ""), [rendered, variant, origin]);
 
   const issues = React.useMemo(() => {
-    const out: { file: string; line: number; message: string; kind: "error" | "style" }[] = [];
+    const out: Issue[] = [];
     for (const i of rendered.issues) out.push({ ...i, kind: "error" });
-    for (const [name, src] of Object.entries(files)) if (name !== SETTINGS_FILE) for (const h of lint(src)) out.push({ file: name, line: h.line, message: h.message, kind: "style" });
+    for (const name of chapters) for (const h of lint(files[name])) out.push({ file: name, line: h.line, message: h.message, kind: "style" });
     return out;
-  }, [rendered.issues, files]);
+  }, [rendered.issues, files, chapters]);
+
+  const words = React.useMemo(() => {
+    let total = 0;
+    for (const n of chapters) total += wordCount(files[n]);
+    return { total, here: active === SETTINGS_FILE ? 0 : wordCount(files[active] ?? "") };
+  }, [files, chapters, active]);
+
+  // What the inspector offers in its pickers.
+  const pickers = React.useMemo(() => {
+    const creatures = new Set(CREATURES.filter((c) => c.id !== "blank").map((c) => c.label));
+    const maps = new Set<string>();
+    for (const n of chapters) {
+      for (const m of files[n].matchAll(/```statblock\n(?:[\s\S]*?\n)?name:\s*(.+)\n/g)) creatures.add(m[1].trim());
+      for (const m of files[n].matchAll(/^map:\s*(.+)$/gm)) maps.add(m[1].trim().replace(/^["']|["']$/g, ""));
+    }
+    return { creatures: [...creatures].sort(), maps: [...maps].sort() };
+  }, [files, chapters]);
+
+  const block = React.useMemo(() => (active === SETTINGS_FILE ? null : blockAt(files[active] ?? "", cursorLine)), [files, active, cursorLine]);
 
   /* ---------- actions ---------- */
 
   const save = React.useCallback(async () => {
-    if (!dirty.length || store === "read-only") return;
+    if (!changes || store === "read-only") return;
     setSaving("saving");
     setSaveError("");
+    const snapshot = files;
     try {
-      for (const file of dirty) {
-        const res = await fetch(`/api/manual/${slug}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ file, source: files[file] }) });
+      const post = async (body: object) => {
+        const res = await fetch(`/api/manual/${slug}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || `Save failed (${res.status})`);
-        setSaved((s) => ({ ...s, [file]: files[file] }));
+      };
+      // New text first, removals last, so a failed save never loses a chapter.
+      for (const file of changed) {
+        await post({ file, source: snapshot[file] });
+        setSaved((s) => ({ ...s, [file]: snapshot[file] }));
+      }
+      for (const file of removed) {
+        await post({ file, delete: true });
+        setSaved((s) => {
+          const n = { ...s };
+          delete n[file];
+          return n;
+        });
       }
       setSaving("done");
       setRestored(false);
@@ -131,11 +199,24 @@ export function ManualEditor({ initial, store }: { initial: ManualSource; store:
       setSaving("error");
       setSaveError((e as Error).message);
     }
-  }, [dirty, files, slug, store]);
+  }, [changes, changed, removed, files, slug, store]);
+
+  // Ctrl/⌘ S works anywhere on the page, not only in the text.
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        save();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [save]);
 
   const discard = () => {
     setFiles(saved);
     setRestored(false);
+    if (!(active in saved)) setActive(initial.chapters[0]?.name ?? SETTINGS_FILE);
   };
 
   const exportPdf = (v: Variant) => {
@@ -152,318 +233,557 @@ export function ManualEditor({ initial, store }: { initial: ManualSource; store:
     a.click();
   };
 
-  const addChapter = (title: string) => {
-    const nums = Object.keys(files).map((k) => parseInt(k, 10)).filter((n) => !isNaN(n) && n < 90);
-    const next = String((nums.length ? Math.max(...nums) : 0) + 1).padStart(2, "0");
-    const name = `${next}-${slugify(title) || "chapter"}.md`;
-    setFiles((f) => ({ ...f, [name]: `# ${title}\n\nStart writing here.\n` }));
-    setActive(name);
-    setNewName(null);
+  const headingIdAbove = (file: string, line: number) => {
+    const lines = (files[file] ?? "").split("\n").slice(0, line);
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const m = lines[i].match(/^#{1,3}\s+(.+)$/);
+      if (m) return slugify(m[1].replace(/[*_`]/g, ""));
+    }
   };
 
-  const jumpPreview = React.useCallback(
-    (file: string, line?: number) => {
-      // Find the last heading above the cursor and scroll the pages to it.
-      const src = files[file] ?? "";
-      let id: string | undefined;
-      if (line) {
-        const lines = src.split("\n").slice(0, line);
-        for (let i = lines.length - 1; i >= 0; i--) {
-          const m = lines[i].match(/^#{1,3}\s+(.+)$/);
-          if (m) {
-            id = slugify(m[1].replace(/[*_`]/g, ""));
-            break;
-          }
-        }
-      }
-      preview.current?.scrollToFile(file, id);
+  const open = (name: string) => {
+    setActive(name);
+    if (name === SETTINGS_FILE) setSettingsAsText(false);
+    setTimeout(() => preview.current?.scrollToFile(name), 0);
+  };
+
+  const openAt = React.useCallback((file: string, line: number) => {
+    setActive(file);
+    setTimeout(() => editor.current?.goToLine(line), 30);
+  }, []);
+
+  const onSourceClick = React.useCallback(
+    (file: string, line: number) => {
+      if (!(file in files)) return;
+      setView((v) => (v === "pages" ? "split" : v));
+      openAt(file, line);
     },
-    [files],
+    [files, openAt],
   );
 
-  const chapters = Object.keys(files).filter((k) => k !== SETTINGS_FILE).sort();
-  const activeIssues = issues.filter((i) => i.file === active);
+  const renameChapter = (name: string, title: string) => {
+    const src = files[name];
+    const next = /^#\s+.+$/m.test(src) ? src.replace(/^#\s+.+$/m, `# ${title}`) : `# ${title}\n\n${src}`;
+    let file = `${prefixOf(name) ?? "50"}-${slugify(title.replace(/^Scene\s+\d+\s*[:.–-]\s*/i, "")) || "chapter"}.md`;
+    if (file !== name && file in files) file = file.replace(/\.md$/, "-2.md");
+    setFiles((f) => {
+      const n = { ...f };
+      delete n[name];
+      n[file] = next;
+      return renumberScenes(n);
+    });
+    if (active === name) setActive(file);
+  };
+
+  const moveChapter = (name: string, dir: -1 | 1) => {
+    const i = chapters.indexOf(name);
+    const other = chapters[i + dir];
+    if (!other) return;
+    const [pa, pb] = [prefixOf(name), prefixOf(other)];
+    if (!pa || !pb || pa === pb) return;
+    const a = `${pb}-${restOf(name)}`;
+    const b = `${pa}-${restOf(other)}`;
+    setFiles((f) => {
+      const n = { ...f };
+      delete n[name];
+      delete n[other];
+      n[a] = f[name];
+      n[b] = f[other];
+      return renumberScenes(n);
+    });
+    if (active === name) setActive(a);
+    else if (active === other) setActive(b);
+  };
+
+  const deleteChapter = (name: string) => {
+    const i = chapters.indexOf(name);
+    setFiles((f) => {
+      const n = { ...f };
+      delete n[name];
+      return renumberScenes(n);
+    });
+    if (active === name) setActive(chapters[i + 1] ?? chapters[i - 1] ?? SETTINGS_FILE);
+  };
+
+  const addChapter = (title: string, kind: "scene" | "chapter") => {
+    const nums = chapters.map((k) => parseInt(k, 10)).filter((n) => !isNaN(n) && n < 90);
+    const next = String((nums.length ? Math.max(...nums) : 0) + 1).padStart(2, "0");
+    let name = `${next}-${slugify(title) || "chapter"}.md`;
+    if (name in files) name = name.replace(/\.md$/, "-2.md");
+    const n = chapters.filter((k) => SCENE_H1.test(files[k])).length + 1;
+    const body =
+      kind === "scene"
+        ? `# Scene ${n}: ${title}\n\n:::wide\n\`\`\`scene\ntime: 30 min\ntype: Social\nmap: Map 1 · Name\nsoundtrack: Scene name\n\`\`\`\n:::\n\n:::read-aloud\nDescribe what the characters see, hear and smell.\n:::\n`
+        : `# ${title}\n\nStart writing here.\n`;
+    setFiles((f) => renumberScenes({ ...f, [name]: body }));
+    setActive(name);
+    setTimeout(() => preview.current?.scrollToFile(name), 900);
+  };
+
+  /* ---------- pages: fit, follow the cursor ---------- */
+
+  const fit = React.useCallback(() => {
+    const w = previewBox.current?.clientWidth;
+    if (!w) return;
+    const z = (w - 56) / (PAGE_PX * (spread ? 2 : 1));
+    setZoom(+Math.min(1.25, Math.max(0.25, z)).toFixed(2));
+  }, [spread]);
+
+  React.useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {}
+    const t = setTimeout(fit, 0);
+    return () => clearTimeout(t);
+  }, [view, spread, fit]);
+
+  React.useEffect(() => {
+    if (active === SETTINGS_FILE || view === "write") return;
+    const t = setTimeout(() => preview.current?.highlight(active, cursorLine, follow), 140);
+    return () => clearTimeout(t);
+  }, [active, cursorLine, follow, view, doc]);
+
+  const issueCount = (name: string) => issues.filter((i) => i.file === name).length;
+  const showEditor = view !== "pages";
+  const showPages = view !== "write";
+  const settingsForm = active === SETTINGS_FILE && !settingsAsText;
 
   return (
-    <div className="flex h-dvh flex-col bg-white text-[#111]" style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}>
+    <div className="flex h-dvh flex-col bg-background font-sans text-foreground">
       {/* Top bar */}
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[#e3e1de] px-3">
-        <Link href="/manual" className="flex items-center gap-2 pr-2" title="All manuals">
-          <RavenMark className="size-6 text-[#c8102e]" />
-          <span className="hidden text-[13px] font-semibold uppercase tracking-[0.14em] sm:inline" style={{ fontFamily: "var(--font-barlow)" }}>Manual builder</span>
-        </Link>
-        <span className="h-5 w-px bg-[#e3e1de]" />
-        <h1 className="truncate text-[15px] font-semibold">{rendered.settings.title}</h1>
-        <SaveState store={store} dirty={dirty.length} saving={saving} error={saveError} />
-        <div className="ml-auto flex items-center gap-1.5">
-          {dirty.length > 0 && (
-            <button onClick={discard} className="flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] text-[#5c5c5c] hover:bg-[#f2f1ef]" title="Go back to the last saved version">
-              <RotateCcw className="size-3.5" /> Discard
+      <header className="relative z-20 flex h-12 shrink-0 items-center gap-2 border-b border-border px-2.5">
+        <Tip label="All manuals">
+          <Link href="/manual" className="flex size-8 items-center justify-center rounded-sm hover:bg-muted" aria-label="All manuals">
+            <RavenMark className="size-5 text-primary" />
+          </Link>
+        </Tip>
+        <span className="text-muted-foreground/60">/</span>
+        <Popover
+          width={280}
+          trigger={({ toggle, open }) => (
+            <button type="button" onClick={toggle} aria-expanded={open} className="flex h-8 min-w-0 items-center gap-1.5 rounded-sm px-2 hover:bg-muted">
+              <span className="truncate text-[14px] font-semibold">{rendered.settings.title}</span>
+              <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
             </button>
           )}
+        >
+          {() => (
+            <>
+              <MenuLabel>Manuals</MenuLabel>
+              {manuals.map((m) => (
+                <MenuItem key={m.slug} icon={m.slug === slug ? <Check /> : <BookOpenText />} label={m.title} onClick={() => m.slug !== slug && router.push(`/manual/${m.slug}`)} />
+              ))}
+              <div className="my-1 h-px bg-border" />
+              <MenuItem icon={<FileText />} label="Writing guide" hint="Every block and how to use it" onClick={() => window.open("/manual/guide", "_blank")} />
+              <MenuItem icon={<BookOpen />} label="All manuals" onClick={() => router.push("/manual")} />
+            </>
+          )}
+        </Popover>
+        <SavePill store={store} changes={changes} saving={saving} error={saveError} />
+
+        <div className="absolute left-1/2 hidden -translate-x-1/2 md:block">
+          <Segmented
+            value={view}
+            onChange={setView}
+            options={[
+              { id: "write", label: "Write", icon: <PenLine />, tip: "Text only" },
+              { id: "split", label: "Split", icon: <Columns2 />, tip: "Text and pages side by side" },
+              { id: "pages", label: "Pages", icon: <FileText />, tip: "Pages only" },
+            ]}
+          />
+        </div>
+
+        <div className="ml-auto flex items-center gap-1">
+          <HelpMenu mod={mod} />
+          {changes > 0 && (
+            <IconButton label="Discard changes" onClick={discard}>
+              <RotateCcw />
+            </IconButton>
+          )}
+          <Popover
+            align="end"
+            width={320}
+            trigger={({ toggle, open }) => (
+              <button type="button" onClick={toggle} aria-expanded={open} className="label inline-flex h-8 items-center gap-1.5 rounded-sm border border-border px-2.5 text-[0.68rem] hover:bg-muted">
+                <Printer className="size-3.5" /> PDF <ChevronDown className="size-3 text-muted-foreground" />
+              </button>
+            )}
+          >
+            {(close) => (
+              <>
+                {VARIANTS.map((v) => (
+                  <MenuItem key={v.id} icon={<Printer />} label={v.label} hint={v.detail} onClick={() => (close(), exportPdf(v.id))} />
+                ))}
+                <p className="mt-1 border-t border-border px-2 pb-1 pt-2 text-[12px] leading-snug text-muted-foreground">
+                  Opens the print dialog: choose Save as PDF. For the factory&apos;s CMYK file run <code className="bg-muted px-1">npm run manual:pdf -- {slug}</code>.
+                </p>
+              </>
+            )}
+          </Popover>
           {store !== "read-only" ? (
-            <button
-              onClick={save}
-              disabled={!dirty.length || saving === "saving"}
-              className="flex h-8 items-center gap-1.5 rounded bg-[#c8102e] px-3 text-[13px] font-semibold text-white disabled:opacity-40"
-              title={store === "github" ? "Save to GitHub (Ctrl/⌘ S)" : "Save to the files (Ctrl/⌘ S)"}
-            >
-              {saving === "saving" ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} Save
-            </button>
+            <Tip label={`Save · ${mod} S`}>
+              <button
+                type="button"
+                onClick={save}
+                disabled={!changes || saving === "saving"}
+                className="label inline-flex h-8 items-center gap-1.5 rounded-sm bg-primary px-3 text-[0.68rem] text-primary-foreground transition-opacity disabled:opacity-40"
+              >
+                {saving === "saving" ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} Save
+              </button>
+            </Tip>
           ) : (
-            <button onClick={downloadFile} className="flex h-8 items-center gap-1.5 rounded border border-[#c9c6c1] px-3 text-[13px] font-semibold" title="Saving is off here. Download this file instead.">
-              <Download className="size-3.5" /> Download file
-            </button>
+            <Tip label="Saving is off here. Download this file instead.">
+              <button type="button" onClick={downloadFile} className="label inline-flex h-8 items-center gap-1.5 rounded-sm bg-foreground px-3 text-[0.68rem] text-background">
+                <Download className="size-3.5" /> Download
+              </button>
+            </Tip>
           )}
-          <ExportMenu onExport={exportPdf} slug={slug} />
         </div>
       </header>
 
       {restored && (
-        <div className="flex items-center gap-3 border-b border-[#f0d9a8] bg-[#fdf6e3] px-4 py-1.5 text-[13px]">
-          <AlertTriangle className="size-4 text-[#a06b00]" />
+        <div className="flex h-9 shrink-0 items-center gap-2.5 border-b border-border bg-muted px-4 text-[13px]">
+          <RotateCcw className="size-3.5 text-primary" />
           Unsaved changes from your last visit were brought back.
-          <button onClick={discard} className="font-semibold underline">Throw them away</button>
+          <button type="button" onClick={discard} className="font-semibold underline underline-offset-2">
+            Throw them away
+          </button>
         </div>
       )}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[220px_minmax(0,1fr)_minmax(0,46%)]">
-        {/* Chapters */}
-        <nav className="flex min-h-0 flex-col border-r border-[#e3e1de] bg-[#f7f6f4]">
-          <p className="px-4 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5c5c5c]">Chapters</p>
-          <ol className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-            {chapters.map((name, i) => {
-              const n = issues.filter((x) => x.file === name).length;
-              return (
-                <li key={name}>
-                  <button
-                    onClick={() => {
-                      setActive(name);
-                      setTimeout(() => jumpPreview(name), 0);
-                    }}
-                    className={cn(
-                      "group flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-[13px] leading-snug",
-                      active === name ? "bg-white font-semibold shadow-[0_0_0_1px_#e3e1de]" : "hover:bg-white/70",
-                    )}
-                  >
-                    <span className="mt-px w-4 shrink-0 text-right text-[11px] tabular-nums text-[#8a8a8a]">{i + 1}</span>
-                    <span className="min-w-0 flex-1">{chapterTitle(name, files[name])}</span>
-                    {dirty.includes(name) && <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#c8102e]" title="Unsaved" />}
-                    {n > 0 && <span className="shrink-0 rounded-full bg-[#fbeef0] px-1.5 text-[10px] font-semibold text-[#c8102e]">{n}</span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-          <div className="border-t border-[#e3e1de] p-2">
-            {newName === null ? (
-              <button onClick={() => setNewName("")} className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-white">
-                <FilePlus2 className="size-4 text-[#c8102e]" /> New chapter
-              </button>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (newName.trim()) addChapter(newName.trim());
-                }}
-              >
-                <input
-                  autoFocus
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  onBlur={() => !newName.trim() && setNewName(null)}
-                  onKeyDown={(e) => e.key === "Escape" && setNewName(null)}
-                  placeholder="Scene 3: The Wedding Feast"
-                  className="w-full rounded border border-[#c9c6c1] bg-white px-2 py-1.5 text-[13px] outline-none focus:border-[#c8102e]"
-                />
-              </form>
-            )}
-            <button
-              onClick={() => setActive(SETTINGS_FILE)}
-              className={cn("mt-1 flex w-full items-center gap-2 rounded px-2 py-1.5 text-[13px]", active === SETTINGS_FILE ? "bg-white font-semibold" : "hover:bg-white")}
-            >
-              <Settings2 className="size-4 text-[#5c5c5c]" /> Title page and settings
-            </button>
-            <Link href="/manual/guide" target="_blank" className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-white">
-              <FileText className="size-4 text-[#5c5c5c]" /> Writing guide
-            </Link>
-          </div>
-        </nav>
+      <div className="flex min-h-0 flex-1">
+        <div className="hidden w-[248px] shrink-0 lg:flex lg:flex-col">
+          <Outline
+            files={files}
+            chapters={chapters}
+            active={active}
+            cursorLine={cursorLine}
+            dirty={(n) => files[n] !== saved[n]}
+            issueCount={issueCount}
+            onOpen={open}
+            onGoToLine={(n, line) => {
+              openAt(n, line);
+              setTimeout(() => preview.current?.scrollToFile(n, headingIdAbove(n, line)), 40);
+            }}
+            onRename={renameChapter}
+            onMove={moveChapter}
+            onDelete={deleteChapter}
+            onAdd={addChapter}
+          />
+        </div>
 
         {/* Writing */}
-        <section className="flex min-h-0 flex-col border-r border-[#e3e1de]">
-          <Toolbar
-            disabled={active === SETTINGS_FILE}
-            onInsert={(s) => editor.current?.insert(s.text)}
-            onWrap={(a, b) => editor.current?.wrap(a, b)}
-          />
-          <div className="min-h-0 flex-1">
-            <CodeEditor
-              ref={editor}
-              docKey={active}
-              value={files[active] ?? ""}
-              onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))}
-              onCursorLine={setCursorLine}
-              onSave={save}
+        <section className={cn("@container min-w-0 flex-1 flex-col", showEditor ? "flex" : "hidden", showPages && "border-r border-border")}>
+          {active !== SETTINGS_FILE && (
+            <Toolbar
+              mod={mod}
+              inspector={inspectorOpen}
+              onInspector={() => setInspectorOpen((o) => !o)}
+              onInsert={(s) => editor.current?.insert(s.text)}
+              onWrap={(a, b) => editor.current?.wrap(a, b)}
             />
+          )}
+          <div className="flex min-h-0 flex-1">
+            <div className="relative min-h-0 min-w-0 flex-1">
+              {settingsForm && (
+                <div className="absolute inset-0 z-10 bg-background">
+                  <SettingsForm
+                    value={files[SETTINGS_FILE] ?? ""}
+                    onChange={(v) => setFiles((f) => ({ ...f, [SETTINGS_FILE]: v }))}
+                    onShowText={() => setSettingsAsText(true)}
+                    error={rendered.issues.find((i) => i.file === SETTINGS_FILE)?.message}
+                  />
+                </div>
+              )}
+              {active === SETTINGS_FILE && settingsAsText && (
+                <button type="button" onClick={() => setSettingsAsText(false)} className="label absolute right-3 top-3 z-10 inline-flex h-7 items-center gap-1.5 rounded-sm border border-border bg-background px-2 text-[0.62rem] hover:bg-muted">
+                  Back to the form
+                </button>
+              )}
+              <CodeEditor ref={editor} docKey={active} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} />
+            </div>
+            {inspectorOpen && block && (
+              <Inspector
+                key={`${active}:${block.start}`}
+                block={block}
+                creatures={pickers.creatures}
+                maps={pickers.maps}
+                onReplace={(text) => editor.current?.replaceLines(block.start, block.end, text)}
+                onClose={() => setInspectorOpen(false)}
+                onShowText={() => editor.current?.goToLine(block.start)}
+              />
+            )}
           </div>
-          <IssuesBar issues={activeIssues} total={issues.length} onGo={(line) => editor.current?.goToLine(line)} />
         </section>
 
         {/* Pages */}
-        <section className="flex min-h-0 flex-col">
-          <div className="flex h-11 shrink-0 items-center gap-1 border-b border-[#e3e1de] px-2 text-[13px]">
-            <div className="flex rounded border border-[#e3e1de] p-0.5">
-              {VARIANTS.map((v) => (
-                <button key={v.id} onClick={() => setVariant(v.id)} title={v.detail} className={cn("rounded-sm px-2 py-1 text-[12px]", variant === v.id ? "bg-[#111] text-white" : "text-[#5c5c5c] hover:text-[#111]")}>
-                  {v.id === "playtest" ? "Playtest" : "Print + bleed"}
-                </button>
-              ))}
-            </div>
-            <button onClick={() => {
-              setZoom((z) => +(spread ? Math.min(1.5, z * 2) : Math.max(0.2, z / 2)).toFixed(2));
-              setSpread((s) => !s);
-            }} className={cn("ml-1 flex items-center gap-1 rounded px-2 py-1", spread ? "bg-[#f2f1ef] font-semibold" : "text-[#5c5c5c]")} title="Show pages side by side, like an open book">
-              <Columns2 className="size-4" /> Spreads
-            </button>
-            <button onClick={() => jumpPreview(active, cursorLine)} className="flex items-center gap-1 rounded px-2 py-1 text-[#5c5c5c] hover:text-[#111]" title="Scroll the pages to where your cursor is">
-              <SquareStack className="size-4" /> Find cursor
-            </button>
-            <span className="ml-auto tabular-nums text-[#5c5c5c]">{pages ? `${pages} pages` : ""}</span>
-            <button onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))} className="rounded p-1 text-[#5c5c5c] hover:bg-[#f2f1ef]" aria-label="Zoom out"><ZoomOut className="size-4" /></button>
-            <span className="w-10 text-center tabular-nums text-[12px]">{Math.round(zoom * 100)}%</span>
-            <button onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))} className="rounded p-1 text-[#5c5c5c] hover:bg-[#f2f1ef]" aria-label="Zoom in"><ZoomIn className="size-4" /></button>
+        <section className={cn("min-w-0 flex-col", showPages ? "flex" : "hidden", showEditor ? "w-[42%] shrink-0" : "flex-1")}>
+          <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border px-2">
+            <Segmented
+              size="xs"
+              value={variant}
+              onChange={setVariant}
+              options={VARIANTS.map((v) => ({ id: v.id, label: v.id === "playtest" ? "Playtest" : "Print + bleed", tip: v.detail.split(".")[0] }))}
+            />
+            <IconButton label="Spreads" active={spread} onClick={() => setSpread((s) => !s)}>
+              <BookOpen />
+            </IconButton>
+            <IconButton label="Follow the cursor" active={follow} onClick={() => setFollow((f) => !f)}>
+              <Crosshair />
+            </IconButton>
+            <span className="ml-auto pr-1 text-[12px] tabular-nums text-muted-foreground">{pages ? `${pages} pages` : ""}</span>
+            <IconButton label="Zoom out" onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))}>
+              <Minus />
+            </IconButton>
+            <Tip label="Fit to width">
+              <button type="button" onClick={fit} className="h-8 w-11 rounded-sm text-[12px] tabular-nums hover:bg-muted">
+                {Math.round(zoom * 100)}%
+              </button>
+            </Tip>
+            <IconButton label="Zoom in" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))}>
+              <Plus />
+            </IconButton>
           </div>
-          <div className="min-h-0 flex-1">{doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} />}</div>
+          <div ref={previewBox} className="min-h-0 flex-1">
+            {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} />}
+          </div>
         </section>
       </div>
+
+      <StatusBar
+        store={store}
+        line={active === SETTINGS_FILE ? null : cursorLine}
+        words={words}
+        pages={pages}
+        issues={issues}
+        files={files}
+        onGo={(i) => {
+          if (!(i.file in files)) return;
+          setView((v) => (v === "pages" ? "split" : v));
+          if (i.file === SETTINGS_FILE) {
+            setActive(SETTINGS_FILE);
+            setSettingsAsText(true);
+          } else openAt(i.file, i.line);
+        }}
+      />
     </div>
   );
 }
 
 /* ---------- pieces ---------- */
 
-function SaveState({ store, dirty, saving, error }: { store: StoreKind; dirty: number; saving: string; error: string }) {
-  if (saving === "error") return <span className="truncate text-[12px] font-semibold text-[#c8102e]" title={error}>Not saved: {error}</span>;
-  if (saving === "done") return <span className="flex items-center gap-1 text-[12px] text-[#2f7d32]"><Check className="size-3.5" /> Saved{store === "github" ? " to GitHub" : ""}</span>;
-  if (store === "read-only")
-    return <span className="text-[12px] text-[#5c5c5c]" title="Changes are kept in this browser. Saving needs MANUAL_GITHUB_TOKEN on Vercel, or npm run dev on your computer.">Saving is off here · drafts stay in this browser</span>;
-  if (dirty) return <span className="text-[12px] text-[#5c5c5c]">{dirty} unsaved {dirty === 1 ? "file" : "files"} · kept in this browser until you save</span>;
-  return <span className="text-[12px] text-[#8a8a8a]">All saved</span>;
+function SavePill({ store, changes, saving, error }: { store: StoreKind; changes: number; saving: string; error: string }) {
+  let dot = "bg-muted-foreground/40";
+  let text = "All saved";
+  let tip = store === "github" ? "Saving commits to GitHub" : "Saving writes to the files";
+  if (saving === "saving") {
+    dot = "bg-primary";
+    text = "Saving";
+  } else if (saving === "error") {
+    dot = "bg-primary";
+    text = "Not saved";
+    tip = error;
+  } else if (saving === "done") {
+    dot = "bg-emerald-600";
+    text = store === "github" ? "Saved to GitHub" : "Saved";
+  } else if (store === "read-only") {
+    text = changes ? `${changes} changed · in this browser` : "Read only";
+    tip = "Saving is off on this site. Drafts stay in this browser.";
+  } else if (changes) {
+    dot = "bg-primary";
+    text = `${changes} unsaved`;
+    tip = "Kept in this browser until you save";
+  }
+  return (
+    <Tip label={tip}>
+      <span tabIndex={0} className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2 text-[12px] outline-none", saving === "error" ? "text-primary" : "text-muted-foreground")}>
+        <span className={cn("size-1.5 rounded-full", dot)} />
+        {text}
+      </span>
+    </Tip>
+  );
 }
 
-function Toolbar({ disabled, onInsert, onWrap }: { disabled: boolean; onInsert: (s: Snippet) => void; onWrap: (a: string, b: string) => void }) {
-  const main = BLOCKS.filter((b) => ["read-aloud", "tip", "cue", "scene", "npc", "quickstats", "secrets", "scale", "location"].includes(b.id));
-  const more = BLOCKS.filter((b) => !main.includes(b));
-  const btn = "flex h-8 items-center gap-1.5 rounded px-2 text-[12.5px] hover:bg-[#f2f1ef] disabled:opacity-30";
+function Toolbar({
+  mod,
+  inspector,
+  onInspector,
+  onInsert,
+  onWrap,
+}: {
+  mod: string;
+  inspector: boolean;
+  onInspector: () => void;
+  onInsert: (s: Snippet) => void;
+  onWrap: (a: string, b: string) => void;
+}) {
+  const main = TOOLBAR_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
+  const layout = LAYOUT_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
   return (
-    <div className={cn("flex min-h-11 shrink-0 flex-wrap items-center gap-0.5 border-b border-[#e3e1de] px-2 py-1", disabled && "pointer-events-none opacity-40")}>
-      <button className={btn} title="Chapter title (starts a new page)" onClick={() => onWrap("# ", "")}><Heading1 className="size-4" /></button>
-      <button className={btn} title="Section heading" onClick={() => onWrap("## ", "")}><Heading2 className="size-4" /></button>
-      <button className={btn} title="Bold (Ctrl/⌘ B)" onClick={() => onWrap("**", "**")}><Bold className="size-4" /></button>
-      <button className={btn} title="Italic (Ctrl/⌘ I)" onClick={() => onWrap("*", "*")}><Italic className="size-4" /></button>
-      <span className="mx-1 h-5 w-px shrink-0 bg-[#e3e1de]" />
+    <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-border px-1.5">
+      <IconButton label="Chapter title" onClick={() => onWrap("# ", "")}>
+        <Heading1 />
+      </IconButton>
+      <IconButton label="Section heading" onClick={() => onWrap("## ", "")}>
+        <Heading2 />
+      </IconButton>
+      <IconButton label="Bold" shortcut={`${mod} B`} onClick={() => onWrap("**", "**")}>
+        <Bold />
+      </IconButton>
+      <IconButton label="Italic" shortcut={`${mod} I`} onClick={() => onWrap("*", "*")}>
+        <Italic />
+      </IconButton>
+      <span className="mx-1 h-5 w-px shrink-0 bg-border" />
       {main.map((b) => {
-        const I = BLOCK_ICONS[b.id] ?? Sparkles;
+        const I = BLOCK_ICONS[b.id] ?? BookOpen;
         return (
-          <button key={b.id} className={btn} title={b.hint} onClick={() => onInsert(b)}>
-            <I className="size-4 text-[#c8102e]" /> <span className="whitespace-nowrap">{b.label}</span>
-          </button>
+          <IconButton key={b.id} label={b.label} onClick={() => onInsert(b)} className={cn(["secrets", "scale", "rewards"].includes(b.id) && "hidden @[40rem]:inline-flex")}>
+            <I />
+          </IconButton>
         );
       })}
-      <Menu label="Stat block" icon={<Skull className="size-4 text-[#c8102e]" />} items={CREATURES} onPick={onInsert} note="Creatures from the SRD 5.1" />
-      <Menu label="More" items={more} onPick={onInsert} />
-    </div>
-  );
-}
-
-function Menu({ label, icon, items, onPick, note }: { label: string; icon?: React.ReactNode; items: Snippet[]; onPick: (s: Snippet) => void; note?: string }) {
-  const [open, setOpen] = React.useState(false);
-  const [pos, setPos] = React.useState({ top: 0, left: 0 });
-  const ref = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-  return (
-    <div ref={ref} className="relative">
-      <button className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded px-2 text-[12.5px] hover:bg-[#f2f1ef]" onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          setPos({ top: r.bottom, left: Math.min(r.left, window.innerWidth - 270) });
-          setOpen((o) => !o);
-        }}>
-        {icon} {label} <ChevronDown className="size-3.5 text-[#8a8a8a]" />
-      </button>
-      {open && (
-        <div className="fixed z-50 mt-1 w-64 rounded border border-[#e3e1de] bg-white p-1 shadow-lg" style={pos}>
-          {note && <p className="px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8a8a8a]">{note}</p>}
-          {items.map((s) => (
-            <button key={s.id} className="flex w-full flex-col items-start rounded px-2 py-1.5 text-left hover:bg-[#f7f6f4]" onClick={() => (onPick(s), setOpen(false))}>
-              <span className="text-[13px] font-semibold">{s.label}</span>
-              <span className="text-[11.5px] text-[#5c5c5c]">{s.hint}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ExportMenu({ onExport, slug }: { onExport: (v: Variant) => void; slug: string }) {
-  const [open, setOpen] = React.useState(false);
-  const ref = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-  return (
-    <div ref={ref} className="relative">
-      <button onClick={() => setOpen((o) => !o)} className="flex h-8 items-center gap-1.5 rounded bg-[#111] px-3 text-[13px] font-semibold text-white">
-        <Printer className="size-3.5" /> PDF <ChevronDown className="size-3.5" />
-      </button>
-      {open && (
-        <div className="absolute right-0 z-50 mt-1 w-80 rounded border border-[#e3e1de] bg-white p-1 shadow-lg">
-          {VARIANTS.map((v) => (
-            <button key={v.id} onClick={() => (onExport(v.id), setOpen(false))} className="flex w-full flex-col items-start rounded px-3 py-2 text-left hover:bg-[#f7f6f4]">
-              <span className="text-[13px] font-semibold">{v.label}</span>
-              <span className="text-[12px] text-[#5c5c5c]">{v.detail}</span>
-            </button>
-          ))}
-          <div className="mt-1 border-t border-[#e3e1de] px-3 py-2 text-[12px] leading-relaxed text-[#5c5c5c]">
-            Opens the print dialog: choose <b>Save as PDF</b>. For the factory&apos;s CMYK file run{" "}
-            <code className="rounded bg-[#f2f1ef] px-1">npm run manual:pdf -- {slug}</code>.
+      <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+      <Popover
+        width={300}
+        trigger={({ toggle, open }) => (
+          <button type="button" onClick={toggle} aria-expanded={open} className="label inline-flex h-8 shrink-0 items-center gap-1 rounded-sm px-2 text-[0.65rem] hover:bg-muted">
+            <Plus className="size-3.5" /> Insert <ChevronDown className="size-3 text-muted-foreground" />
+          </button>
+        )}
+      >
+        {(close) => (
+          <div className="max-h-[70vh] overflow-y-auto">
+            <MenuLabel>Layout</MenuLabel>
+            {layout.map((s) => (
+              <MenuItem key={s.id} label={s.label} hint={s.hint} onClick={() => (close(), onInsert(s))} />
+            ))}
+            <MenuLabel>Stat blocks · SRD 5.1</MenuLabel>
+            {CREATURES.map((s) => (
+              <MenuItem key={s.id} icon={<Skull />} label={s.label} hint={s.hint} onClick={() => (close(), onInsert(s))} />
+            ))}
           </div>
-        </div>
-      )}
+        )}
+      </Popover>
+      <span className="ml-auto hidden shrink-0 items-center gap-1.5 pl-2 text-[12px] text-muted-foreground @[50rem]:flex">
+        Type <Kbd>/</Kbd> for blocks
+      </span>
+      <IconButton label={inspector ? "Hide block panel" : "Show block panel"} active={inspector} onClick={onInspector} className="ml-auto shrink-0 @[50rem]:ml-2">
+        <PanelRight />
+      </IconButton>
     </div>
   );
 }
 
-function IssuesBar({ issues, total, onGo }: { issues: { line: number; message: string; kind: string }[]; total: number; onGo: (line: number) => void }) {
-  const [open, setOpen] = React.useState(true);
-  if (!total) return <div className="flex h-8 shrink-0 items-center gap-1.5 border-t border-[#e3e1de] px-3 text-[12px] text-[#2f7d32]"><Check className="size-3.5" /> No problems found</div>;
+function HelpMenu({ mod }: { mod: string }) {
+  const rows: [string, string][] = [
+    ["/", "Block menu, at the start of a line"],
+    [`${mod} S`, "Save"],
+    [`${mod} B`, "Bold"],
+    [`${mod} I`, "Italic"],
+    [`${mod} F`, "Find and replace"],
+    [`${mod} Z`, "Undo"],
+  ];
   return (
-    <div className="shrink-0 border-t border-[#e3e1de] bg-[#fffafa]">
-      <button onClick={() => setOpen((o) => !o)} className="flex h-8 w-full items-center gap-1.5 px-3 text-[12px] font-semibold text-[#c8102e]">
-        <AlertTriangle className="size-3.5" /> {issues.length} in this chapter · {total} in the manual
-        <ChevronDown className={cn("ml-auto size-3.5 transition-transform", open && "rotate-180")} />
-      </button>
-      {open && issues.length > 0 && (
-        <ul className="max-h-32 overflow-y-auto px-2 pb-2">
-          {issues.map((i, k) => (
-            <li key={k}>
-              <button onClick={() => onGo(i.line)} className="flex w-full gap-2 rounded px-2 py-1 text-left text-[12.5px] hover:bg-[#fbeef0]">
-                <span className="w-12 shrink-0 tabular-nums text-[#8a8a8a]">line {i.line}</span>
-                <span>{i.message}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+    <Popover
+      align="end"
+      width={300}
+      trigger={({ toggle, open }) => (
+        <IconButton label="Help and shortcuts" active={open} onClick={toggle}>
+          <CircleHelp />
+        </IconButton>
       )}
-    </div>
+    >
+      {() => (
+        <div className="p-1">
+          <MenuLabel>Shortcuts</MenuLabel>
+          <ul className="px-2 pb-1">
+            {rows.map(([k, v]) => (
+              <li key={k} className="flex items-center justify-between gap-3 py-1 text-[13px]">
+                {v} <Kbd>{k}</Kbd>
+              </li>
+            ))}
+          </ul>
+          <MenuLabel>Good to know</MenuLabel>
+          <ul className="space-y-1.5 px-2 pb-2 text-[12.5px] leading-snug text-muted-foreground">
+            <li>Click anything on a page to jump to its text.</li>
+            <li>Put the cursor in a block to edit it as a form in the block panel.</li>
+            <li>Unsaved work stays in this browser, even if you close the tab.</li>
+          </ul>
+          <a href="/manual/guide" target="_blank" className="label flex h-8 items-center justify-center gap-1.5 rounded-sm border border-border text-[0.65rem] hover:bg-muted">
+            <FileText className="size-3.5" /> Open the writing guide
+          </a>
+        </div>
+      )}
+    </Popover>
+  );
+}
+
+function StatusBar({
+  store,
+  line,
+  words,
+  pages,
+  issues,
+  files,
+  onGo,
+}: {
+  store: StoreKind;
+  line: number | null;
+  words: { total: number; here: number };
+  pages: number;
+  issues: Issue[];
+  files: Files;
+  onGo: (i: Issue) => void;
+}) {
+  const StoreIcon = store === "github" ? GitBranch : store === "files" ? HardDrive : CloudOff;
+  const storeText = store === "github" ? "Saves to GitHub" : store === "files" ? "Saves to local files" : "Saving off · drafts in this browser";
+  const byFile: Record<string, Issue[]> = {};
+  for (const i of issues) (byFile[i.file] ??= []).push(i);
+  const fmt = (n: number) => n.toLocaleString("en-GB");
+  return (
+    <footer className="relative z-10 flex h-7 shrink-0 items-center gap-4 border-t border-border bg-muted/50 px-3 text-[11.5px] tabular-nums text-muted-foreground">
+      <span className="flex items-center gap-1.5">
+        <StoreIcon className="size-3.5" /> {storeText}
+      </span>
+      {line !== null && <span>Line {line}</span>}
+      {line !== null && <span>{fmt(words.here)} words here</span>}
+      <span>{fmt(words.total)} words in all</span>
+      {pages > 0 && <span>{pages} pages</span>}
+      <div className="ml-auto">
+        <Popover
+          align="end"
+          side="top"
+          width={380}
+          trigger={({ toggle }) => (
+            <button type="button" onClick={toggle} disabled={!issues.length} className={cn("flex h-6 items-center gap-1.5 rounded-sm px-1.5", issues.length ? "font-semibold text-primary hover:bg-muted" : "")}>
+              {issues.length ? <AlertTriangle className="size-3.5" /> : <Check className="size-3.5" />}
+              {issues.length ? `${issues.length} to check` : "No problems"}
+            </button>
+          )}
+        >
+          {(close) => (
+            <div className="max-h-[50vh] overflow-y-auto">
+              {Object.entries(byFile).map(([file, list]) => (
+                <div key={file}>
+                  <MenuLabel>{chapterTitle(file, files[file] ?? "")}</MenuLabel>
+                  {list.map((i, k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => (close(), onGo(i))}
+                      className="flex w-full items-start gap-2.5 rounded-sm px-2 py-1.5 text-left text-[12.5px] leading-snug hover:bg-muted"
+                    >
+                      <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", i.kind === "error" ? "bg-primary" : "bg-muted-foreground")} />
+                      <span className="min-w-0 flex-1">{i.message}</span>
+                      {i.line > 0 && <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">line {i.line}</span>}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </Popover>
+      </div>
+    </footer>
   );
 }
