@@ -57,7 +57,7 @@ export function Inspector({
   const Icon = meta.icon;
   return (
     <aside className="flex h-full min-h-0 w-[280px] shrink-0 flex-col border-l border-border bg-background" aria-label="Block properties">
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border pl-3 pr-1">
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border pl-3 pr-1">
         <Icon className="size-4 text-muted-foreground" />
         <span className="truncate text-[13px] font-medium">{meta.title}</span>
         <div className="ml-auto flex">

@@ -371,7 +371,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
           width={280}
           trigger={({ toggle, open }) => (
             <button type="button" onClick={toggle} aria-expanded={open} className="flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-2 hover:bg-muted aria-expanded:bg-muted">
-              <span className="truncate text-[14px] font-medium">{rendered.settings.title}</span>
+              <span className="max-w-[180px] truncate text-[14px] font-medium">{rendered.settings.title}</span>
               <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
             </button>
           )}
@@ -389,19 +389,33 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
         </Popover>
         <SavePill store={store} changes={changes} saving={saving} error={saveError} />
 
-        <div className="absolute left-1/2 hidden -translate-x-1/2 md:block">
-          <Segmented
-            value={view}
-            onChange={setView}
-            options={[
-              { id: "write", label: "Write" },
-              { id: "split", label: "Split" },
-              { id: "pages", label: "Pages" },
-            ]}
-          />
-        </div>
+        {showEditor && active !== SETTINGS_FILE ? (
+          <>
+            <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+            <Toolbar
+              mod={mod}
+              inspector={inspectorOpen}
+              onInspector={() => setInspectorOpen((o) => !o)}
+              onInsert={(s) => editor.current?.insert(s.text)}
+              onWrap={(a, b) => editor.current?.wrap(a, b)}
+            />
+          </>
+        ) : (
+          <span className="flex-1" />
+        )}
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="mr-1 hidden md:block">
+            <Segmented
+              value={view}
+              onChange={setView}
+              options={[
+                { id: "write", label: "Write" },
+                { id: "split", label: "Split" },
+                { id: "pages", label: "Pages" },
+              ]}
+            />
+          </span>
           <HelpMenu mod={mod} />
           {changes > 0 && (
             <IconButton label="Discard changes" onClick={discard}>
@@ -473,16 +487,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
         </div>
 
         {/* Writing */}
-        <section className={cn("@container min-w-0 flex-1 flex-col", showEditor ? "flex" : "hidden", showPages && "border-r border-border")}>
-          {active !== SETTINGS_FILE && (
-            <Toolbar
-              mod={mod}
-              inspector={inspectorOpen}
-              onInspector={() => setInspectorOpen((o) => !o)}
-              onInsert={(s) => editor.current?.insert(s.text)}
-              onWrap={(a, b) => editor.current?.wrap(a, b)}
-            />
-          )}
+        <section className={cn("min-w-0 flex-1 flex-col", showEditor ? "flex" : "hidden", showPages && "border-r border-border")}>
           <div className="flex min-h-0 flex-1">
             <div className="relative min-h-0 min-w-0 flex-1">
               {settingsForm && (
@@ -518,33 +523,34 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
 
         {/* Pages */}
         <section className={cn("min-w-0 flex-col", showPages ? "flex" : "hidden", showEditor ? "w-[42%] shrink-0" : "flex-1")}>
-          <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border px-2">
-            <Segmented
-              size="xs"
-              value={variant}
-              onChange={setVariant}
-              options={VARIANTS.map((v) => ({ id: v.id, label: v.id === "playtest" ? "Playtest" : "Print", tip: v.short }))}
-            />
-            <IconButton label="Spreads" active={spread} onClick={() => setSpread((s) => !s)}>
-              <BookOpen />
-            </IconButton>
-            <IconButton label="Follow the cursor" active={follow} onClick={() => setFollow((f) => !f)}>
-              <Crosshair />
-            </IconButton>
-            <IconButton label="Zoom out" className="ml-auto" onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))}>
-              <Minus />
-            </IconButton>
-            <Tip label="Fit to width">
-              <button type="button" onClick={fit} className="h-8 w-12 rounded-lg text-[12.5px] tabular-nums text-muted-foreground hover:bg-muted hover:text-foreground">
-                {Math.round(zoom * 100)}%
-              </button>
-            </Tip>
-            <IconButton label="Zoom in" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))}>
-              <Plus />
-            </IconButton>
-          </div>
-          <div ref={previewBox} className="min-h-0 flex-1">
+          <div ref={previewBox} className="relative min-h-0 flex-1">
             {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} />}
+              <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-border bg-background p-1 shadow-[0_8px_24px_-10px_rgb(0_0_0/0.35)]">
+              <Segmented
+                size="xs"
+                value={variant}
+                onChange={setVariant}
+                options={VARIANTS.map((v) => ({ id: v.id, label: v.id === "playtest" ? "Playtest" : "Print", tip: v.short }))}
+              />
+              <IconButton label="Spreads" active={spread} onClick={() => setSpread((s) => !s)}>
+                <BookOpen />
+              </IconButton>
+              <IconButton label="Follow the cursor" active={follow} onClick={() => setFollow((f) => !f)}>
+                <Crosshair />
+              </IconButton>
+              <span className="mx-0.5 h-5 w-px bg-border" />
+              <IconButton label="Zoom out" onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))}>
+                <Minus />
+              </IconButton>
+              <Tip label="Fit to width">
+                <button type="button" onClick={fit} className="h-8 w-11 rounded-lg text-[12.5px] tabular-nums text-muted-foreground hover:bg-muted hover:text-foreground">
+                  {Math.round(zoom * 100)}%
+                </button>
+              </Tip>
+              <IconButton label="Zoom in" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))}>
+                <Plus />
+              </IconButton>
+            </div>
           </div>
         </section>
       </div>
@@ -619,7 +625,7 @@ function Toolbar({
   const more = MORE_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
   const layout = LAYOUT_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
   return (
-    <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-border px-1.5">
+    <div className="@container flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
       <IconButton label="Chapter title" onClick={() => onWrap("# ", "")}>
         <Heading1 />
       </IconButton>
@@ -636,7 +642,7 @@ function Toolbar({
       {main.map((b) => {
         const I = BLOCK_ICONS[b.id] ?? BookOpen;
         return (
-          <IconButton key={b.id} label={b.label} onClick={() => onInsert(b)} className={cn(["secrets", "scale", "rewards"].includes(b.id) && "hidden @[40rem]:inline-flex")}>
+          <IconButton key={b.id} label={b.label} onClick={() => onInsert(b)} className={cn(["secrets", "scale", "rewards"].includes(b.id) && "hidden @[38rem]:inline-flex", ["location", "quickstats", "scene"].includes(b.id) && "hidden @[30rem]:inline-flex")}>
             <I />
           </IconButton>
         );
