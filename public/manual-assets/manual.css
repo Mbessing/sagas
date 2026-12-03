@@ -466,6 +466,11 @@ h2 { padding-bottom: 1.8mm; background: linear-gradient(var(--red), var(--red)) 
   margin-top: 0.4mm;
 }
 p.has-dropcap { text-indent: 0 !important; }
+/* Safari draws a floated letter next to a full-width heading in a two-column page twice (once above
+   the heading). Safari alone gets a raised initial instead; the PDFs are made in Chromium and keep the drop cap. */
+@supports (-webkit-initial-letter: 3) {
+  .dropcap { float: none; padding: 0; margin: 0; font-size: 1.9em; line-height: 0.8; vertical-align: -0.04em; }
+}
 
 /* Scene openers: full-bleed art band above the title (placeholder until the art exists). */
 .opener-art {
@@ -476,18 +481,18 @@ p.has-dropcap { text-indent: 0 !important; }
   position: relative;
   z-index: 2;
 }
+/* Until the scene has art: a quiet dashed frame inside the margins that says what goes there.
+   It takes about the space the art band takes from the text, so pages break as they will with art. */
 .opener-art.placeholder {
-  background-color: #1b1713;
-  background-image: url(ornaments/ringknot.svg), url(ornaments/braid-dark.svg);
-  background-size: 92mm 92mm, 100% 2.4mm;
-  background-position: center 40%, left bottom 5mm;
-  background-repeat: no-repeat, no-repeat;
+  height: 36mm;
+  margin: 0 0 6mm;
+  background: none;
+  border: 0.3mm dashed #b9ad98;
+  display: flex; align-items: center; justify-content: center;
 }
 .opener-art.placeholder span {
-  position: absolute; left: 0; right: 0; bottom: 10mm; text-align: center;
-  font: 600 7pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .3em; color: #8b8073;
+  font: 500 7.5pt/1 var(--ff-ui); letter-spacing: .02em; color: #8b8073;
 }
-html[data-variant="print"] .opener-art.placeholder span { color: #6f665b; }
 .chapter.scene > h1 { margin-top: 0; }
 
 /* Read-aloud: framed in red knot corners, warm box, italic. */
@@ -571,7 +576,6 @@ html[data-font="sans"][data-size="large"] body { font-size: 10.3pt; }
 html[data-ornaments="off"] .tp-series::after { background: var(--red); height: 0.5mm; }
 html[data-ornaments="off"] .tp-facts::before { display: none; }
 html[data-ornaments="off"] .chapter:not(.glance) > h1, html[data-ornaments="off"] .toc-title { background: none; border-bottom: 0.6mm solid var(--red); }
-html[data-ornaments="off"] .opener-art.placeholder { background-image: none; }
 html[data-ornaments="off"] .read-aloud { border-image: none; border: 0; border-left: 1.2mm solid var(--red); }
 html[data-ornaments="off"] .sidebar { background-image: none; border-top: 1mm solid var(--ink); padding-top: 3mm; }
 html[data-ornaments="off"] .sidebar.rule-box { border-top-color: var(--red); }

@@ -18,7 +18,7 @@ type MD = InstanceType<typeof MarkdownIt>;
 import container from "markdown-it-container";
 import { load as yamlLoad } from "js-yaml";
 import { hyphenateSync } from "hyphen/en-us";
-import type { ManualSettings, ManualSource, Variant } from "./types";
+import { ACCENTS, type ManualSettings, type ManualSource, type Variant } from "./types";
 import { CREATURES } from "./snippets";
 import { anchorOf, buildModel, slugId, splitIdArg, type Entity } from "./model";
 
@@ -555,7 +555,7 @@ export function renderManual(src: ManualSource): RenderedManual {
       // Scene openers get a full-bleed art band above the title: the scene's art, or a placeholder until it exists.
       const art = sc.art
         ? `<div class="opener-art" style="background-image:url('${esc(sc.art)}')"></div>`
-        : `<div class="opener-art placeholder"><span>Art to come · Scene ${sc.num} · ${esc(sc.title)}</span></div>`;
+        : `<div class="opener-art placeholder"><span>Scene art goes here</span></div>`;
       body = body.replace(/<h1\b/, `${art}<h1`);
     }
     const cls = ["chapter", oneCol && "one-column", isGlance && "glance", sc && "scene"].filter(Boolean).join(" ");
@@ -633,8 +633,25 @@ export function manualDocument(
   // The variant's page rules sit after manual.css so they win.
   // @page rules can't be switched with an attribute, so the plain look adds its own.
   const plainPages = settings.ornaments === false ? `@page :left { background-image: none; } @page :right { background-image: none; } @page cover { background-image: none; }` : "";
+  // Accent colour: swap the red for the chosen colour, and the red ornaments for recoloured copies.
+  const accent = ACCENTS.find((a) => a.id === settings.accent && a.id !== "red");
+  const o = accent ? `${b}/manual-assets/ornaments/${accent.id}` : "";
+  const accentCss = accent
+    ? `:root { --red: ${accent.hex}; }
+.tp-series::after { background-image: url(${o}/braid-red.svg); }
+.tp-facts::before { background-image: url(${o}/rule-center.svg); }
+h1, .toc-title { background-image: url(${o}/rule-diamond.svg); }
+.read-aloud { border-image-source: url(${o}/frame-red.svg); }
+.sidebar.rule-box { background-image: url(${o}/braid-box-red.svg); }
+.tip { background-image: url(${o}/runes.svg); }
+.statblock .sb-rule { background-image: url(${o}/taper.svg); }
+html[data-ornaments="off"] h1, html[data-ornaments="off"] .toc-title, html[data-ornaments="off"] .tip, html[data-ornaments="off"] .sidebar.rule-box, html[data-sketch="on"] h1, html[data-sketch="on"] .toc-title { background-image: none; }
+html[data-ornaments="off"] .read-aloud, html[data-sketch="on"] .read-aloud { border-image-source: none; }
+`
+    : "";
   const pageCss =
     plainPages +
+    accentCss +
     (v === "print"
       ? `@page { size: 210mm 297mm; bleed: 3mm; marks: crop; }`
       : v === "playtest"

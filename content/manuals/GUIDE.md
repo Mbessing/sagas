@@ -255,4 +255,4 @@ It makes `manual-output/stealing-mjolnir/` with the playtest PDF, the print PDF,
 
 ## Page look
 
-**Title page → Look** sets the look of the whole manual: paper tint or white, serif or sans body text, text size, hand-inked lines (borders and rules redrawn as uneven ink lines, the same every time), Norse ornaments, drop caps and the "Art to come" bands. In `manual.yml` these are `paper`, `font`, `size`, `sketch`, `ornaments`, `dropCaps` and `artPlaceholders`.
+**Title page → Look** sets the look of the whole manual: ornaments (Norse interlace and runes, or simple rules for any other setting), accent colour, paper tint or white, serif or sans body text, text size, hand-inked lines (borders and rules redrawn as uneven ink lines, the same every time), drop caps and the "Scene art goes here" frames. In `manual.yml` these are `ornaments`, `accent` (red, rust, gold, moss, teal, blue or violet), `paper`, `font`, `size`, `sketch`, `dropCaps` and `artPlaceholders`.

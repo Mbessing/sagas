@@ -110,3 +110,13 @@ def ringknot(size=200, color="#2c2620", halo="#16120f"):
 save("ringknot.svg", ringknot())
 save("ringknot-cover.svg", ringknot(color="#1f1c19", halo="#000"))
 print(sorted(os.listdir(OUT)))
+
+# Accent colours (keep in step with ACCENTS in src/lib/manual/types.ts): the red ornaments again,
+# recoloured, in ornaments/<accent>/. A manual with `accent:` set uses these instead.
+ACCENTS = {"rust": "#a8401a", "gold": "#9a6f0e", "moss": "#4a6b23", "teal": "#0d6a6a", "blue": "#24508f", "violet": "#6a2f80"}
+RED_FILES = ["braid-red.svg", "braid-box-red.svg", "taper.svg", "rule-diamond.svg", "rule-center.svg", "runes.svg", "frame-red.svg"]
+for name, hex_ in ACCENTS.items():
+    os.makedirs(os.path.join(OUT, name), exist_ok=True)
+    for f in RED_FILES:
+        svg = open(os.path.join(OUT, f)).read().replace(RED, hex_)
+        open(os.path.join(OUT, name, f), "w").write(svg)

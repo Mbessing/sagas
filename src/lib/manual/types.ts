@@ -27,7 +27,7 @@ export type ManualSettings = {
   tabs?: boolean;
   /** "tinted" (default) prints a bone tint on every page; "white" leaves pages white, e.g. for cream paper stock. */
   paper?: "tinted" | "white";
-  /** Norse interlace bands, rune dividers and knot frames (default on). Off gives plain rules. */
+  /** Ornament style: Norse interlace bands, rune dividers and knot frames (default), or false for simple rules. */
   ornaments?: boolean;
   /** Body text: "serif" (Crimson Pro, default) or "sans" (Inter). */
   font?: "serif" | "sans";
@@ -39,7 +39,21 @@ export type ManualSettings = {
   artPlaceholders?: boolean;
   /** Hand-inked borders and rules, drawn with Rough.js (default off). */
   sketch?: boolean;
+  /** Accent colour for headings, rules and ornaments: one of ACCENTS (default red). */
+  accent?: string;
 };
+
+/** Accent colours a manual can pick. Recoloured ornaments for each live in manual-assets/ornaments/<id>/
+ * (scripts/manual-ornaments.py makes them; keep the two lists in step). */
+export const ACCENTS: { id: string; label: string; hex: string }[] = [
+  { id: "red", label: "Red", hex: "#c8102e" },
+  { id: "rust", label: "Rust", hex: "#a8401a" },
+  { id: "gold", label: "Gold", hex: "#9a6f0e" },
+  { id: "moss", label: "Moss", hex: "#4a6b23" },
+  { id: "teal", label: "Teal", hex: "#0d6a6a" },
+  { id: "blue", label: "Blue", hex: "#24508f" },
+  { id: "violet", label: "Violet", hex: "#6a2f80" },
+];
 
 export type Variant = "playtest" | "print" | "screen";
 

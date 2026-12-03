@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { dump, load } from "js-yaml";
-import { AArrowDown, AArrowUp, CaseSensitive, Code2, Hash, Type, ListOrdered, Palette, Square } from "lucide-react";
-import type { ManualSettings } from "@/lib/manual/types";
-import { Button, Field, Segmented, TextArea, TextInput, Toggle } from "./ui";
+import { AArrowDown, AArrowUp, CaseSensitive, Check, Code2, Hash, Minus, Type, ListOrdered, Palette, Shapes, Square } from "lucide-react";
+import { ACCENTS, type ManualSettings } from "@/lib/manual/types";
+import { Button, Field, Segmented, TextArea, TextInput, Tip, Toggle } from "./ui";
 
 /**
  * The title page and manual settings as a form. Each change rewrites only its own line of manual.yml,
@@ -109,6 +109,39 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
             />
           </Field>
           <div className="flex flex-wrap gap-x-6 gap-y-4">
+            <Field label="Ornaments">
+              <Segmented
+                value={s.ornaments === false ? "simple" : "norse"}
+                onChange={(v) => set("ornaments", v === "simple" ? false : "")}
+                options={[
+                  { id: "norse", label: "Norse", icon: <Shapes />, tip: "Interlace bands, rune dividers, knot frames" },
+                  { id: "simple", label: "Simple", icon: <Minus />, tip: "Plain rules, for any setting" },
+                ]}
+              />
+            </Field>
+            <Field label="Accent colour">
+              <div className="flex h-9 items-center gap-1.5">
+                {ACCENTS.map((a) => {
+                  const on = (s.accent ?? "red") === a.id;
+                  return (
+                    <Tip key={a.id} label={a.label}>
+                      <button
+                        type="button"
+                        aria-label={a.label}
+                        aria-pressed={on}
+                        onClick={() => set("accent", a.id === "red" ? "" : a.id)}
+                        className="grid size-6 place-items-center rounded-full ring-offset-2 ring-offset-background aria-pressed:ring-2 aria-pressed:ring-foreground"
+                        style={{ background: a.hex }}
+                      >
+                        {on && <Check className="size-3.5 text-white" />}
+                      </button>
+                    </Tip>
+                  );
+                })}
+              </div>
+            </Field>
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-4">
             <Field label="Body text">
               <Segmented
                 value={s.font === "sans" ? "sans" : "serif"}
@@ -133,7 +166,6 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
           </div>
           <div className="grid gap-1">
             <Toggle label="Hand-inked lines (boxes and rules look drawn)" checked={s.sketch === true} onChange={(v) => set("sketch", v ? true : "")} />
-            <Toggle label="Norse ornaments (interlace, runes, knot frames)" checked={s.ornaments !== false} onChange={(v) => set("ornaments", v ? "" : false)} />
             <Toggle label="Drop caps" checked={s.dropCaps !== false} onChange={(v) => set("dropCaps", v ? "" : false)} />
             <Toggle label="Art placeholders on scenes without art" checked={s.artPlaceholders !== false} onChange={(v) => set("artPlaceholders", v ? "" : false)} />
           </div>
