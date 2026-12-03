@@ -233,6 +233,14 @@
 [data-stage="prelaunch"] :is(.stage-ks, .stage-shop),
 [data-stage="kickstarter"] :is(.stage-pre, .stage-shop),
 [data-stage="shop"] :is(.stage-pre, .stage-not-shop) { display: none !important; }
+/* Kickstarter phases (<KsPhase>): first 48 hours with the coin, then after. Set by the boot script and the clock. */
+[data-ks-phase="bonus"] .ks-after,
+[data-ks-phase="after"] .ks-bonus,
+:root:not([data-ks-phase]) .ks-after { display: none !important; }
+/* Signup picture: box + coin, except once the 48-hour coin is over (box alone). */
+.launch-plain,
+[data-stage="kickstarter"][data-ks-phase="after"] .launch-coin { display: none; }
+[data-stage="kickstarter"][data-ks-phase="after"] .launch-plain { display: block; }
 
 /* Long titles that must stay on one line on laptops and up: shrink to fit the column instead of
    wrapping. --one-em is the title's width in ems for each style's display face (measured, +2%).

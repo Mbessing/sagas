@@ -4,31 +4,45 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { STYLES } from "@/lib/styles";
-import { STAGES, STAGE_NAMES, STAGE_STORAGE_KEY, type LaunchStage } from "@/lib/site";
+import { KS_PHASE_KEY, STAGE_PICKS, STAGE_STORAGE_KEY } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { useSagaStyle } from "./style-provider";
 
 /** The stage shown in this browser lives on <html data-stage> (boot script in src/lib/site.ts). */
 function subscribeStage(onChange: () => void) {
   const mo = new MutationObserver(onChange);
-  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-stage"] });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-stage", "data-ks-phase"] });
   return () => mo.disconnect();
 }
+type Pick = (typeof STAGE_PICKS)[number];
+/** The switcher's pick: stage plus, for Kickstarter, the phase (first 48 hours or after). */
 function useStage() {
-  const stage = React.useSyncExternalStore(subscribeStage, () => document.documentElement.dataset.stage as LaunchStage, () => "prelaunch" as LaunchStage);
-  const setStage = (s: LaunchStage) => {
-    document.documentElement.dataset.stage = s;
+  const id = React.useSyncExternalStore(
+    subscribeStage,
+    () => {
+      const d = document.documentElement.dataset;
+      return d.stage === "kickstarter" ? `kickstarter-${d.ksPhase === "after" ? "after" : "48h"}` : (d.stage as string);
+    },
+    () => "prelaunch",
+  );
+  const setStage = (p: Pick) => {
+    const d = document.documentElement.dataset;
+    d.stage = p.stage;
+    if (p.phase) d.ksPhase = p.phase;
     try {
-      localStorage.setItem(STAGE_STORAGE_KEY, s);
+      localStorage.setItem(STAGE_STORAGE_KEY, p.stage);
+      if (p.phase) localStorage.setItem(KS_PHASE_KEY, p.phase);
+      else localStorage.removeItem(KS_PHASE_KEY);
     } catch {}
   };
-  return { stage, setStage };
+  const pick = STAGE_PICKS.find((p) => p.id === id);
+  return { id, label: pick?.label ?? "Stage", setStage };
 }
 
 /** Floating lab bar for trying the styles and launch stages in this browser. Remove before launch. */
 export function StyleSwitcher() {
   const { style, setStyle } = useSagaStyle();
-  const { stage, setStage } = useStage();
+  const { id: stageId, label: stageLabel, setStage } = useStage();
   const path = usePathname();
   const onSystem = path.startsWith("/design-system");
   const [open, setOpen] = React.useState(false);
@@ -43,10 +57,10 @@ export function StyleSwitcher() {
         style={{ left: "max(0.75rem, env(safe-area-inset-left, 0px))", bottom: "calc(var(--switcher-lift, 0px) + max(0.75rem, env(safe-area-inset-bottom, 0px)))" }}
         aria-expanded={false}
         data-nosnippet
-        aria-label={`Style: ${current}, stage: ${STAGE_NAMES[stage] ?? ""}`}
+        aria-label={`Style: ${current}, stage: ${stageLabel}`}
       >
         {/* Hidden on phones so it never covers content. */}
-        <span>Style: {current} · {STAGE_NAMES[stage] ?? "Stage"}</span>
+        <span>Style: {current} · {stageLabel}</span>
       </button>
     );
   }
@@ -84,16 +98,16 @@ export function StyleSwitcher() {
         ))}
       </div>
       <div className="mt-3 mb-1 px-1 text-white/60">Launch stage (only in this browser)</div>
-      <div className="grid grid-cols-3 gap-1">
-        {STAGES.map((s) => (
+      <div className="grid grid-cols-2 gap-1">
+        {STAGE_PICKS.map((p) => (
           <button
-            key={s}
+            key={p.id}
             type="button"
-            onClick={() => setStage(s)}
-            aria-pressed={stage === s}
-            className={cn("rounded-lg px-2.5 py-2 transition-colors", stage === s ? "bg-white text-black" : "text-white/85 hover:bg-white/10")}
+            onClick={() => setStage(p)}
+            aria-pressed={stageId === p.id}
+            className={cn("rounded-lg px-2.5 py-2 transition-colors", stageId === p.id ? "bg-white text-black" : "text-white/85 hover:bg-white/10")}
           >
-            {STAGE_NAMES[s]}
+            {p.label}
           </button>
         ))}
       </div>
