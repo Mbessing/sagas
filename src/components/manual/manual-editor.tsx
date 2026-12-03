@@ -430,6 +430,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
                   <MenuItem key={v.id} icon={<FileText />} label={v.label} hint={v.short} onClick={go(() => exportPdf(v.id))} />
                 ))}
                 <div className="-mx-1 my-1 h-px bg-border" />
+                <MenuItem icon={<Library />} label="SRD reference" onClick={go(() => setSrdOpen(true))} />
                 <MenuItem icon={<BookOpen />} label="Writing guide" onClick={go(() => window.open("/manual/guide", "_blank"))} />
               </>
             );
