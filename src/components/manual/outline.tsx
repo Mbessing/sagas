@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, Plus, FileText, LayoutGrid, MoreHorizontal, Pencil, Trash2, Clapperboard } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, LayoutGrid, MoreHorizontal, Pencil, Trash2, Clapperboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { headings } from "@/lib/manual/blocks";
 import { SETTINGS_FILE } from "@/lib/manual/types";
-import { Button, MenuItem, Popover, Segmented, TextInput, Tip } from "./ui";
+import { Button, MenuItem, MenuLabel, Popover, Segmented, Select, TextInput, Tip } from "./ui";
+import type { Section } from "@/lib/manual/sections";
 
 export const SCENE_H1 = /^#\s+Scene\s+(\d+)\s*[:.–-]\s*(.+)$/im;
 
@@ -15,25 +16,12 @@ export function chapterTitle(name: string, source: string) {
   return h ? h[1].trim() : name.replace(/^\d+-/, "").replace(/\.md$/, "").replace(/-/g, " ");
 }
 
-type Group = { label: string; items: string[] };
-
-/** Front matter, scenes and back matter, read from the chapter titles. */
-export function groupChapters(chapters: string[], files: Record<string, string>): Group[] {
-  const isScene = (n: string) => SCENE_H1.test(files[n] ?? "");
-  const first = chapters.findIndex(isScene);
-  if (first < 0) return [{ label: "Chapters", items: chapters }];
-  let last = first;
-  chapters.forEach((n, i) => isScene(n) && (last = i));
-  return [
-    { label: "Before play", items: chapters.slice(0, first) },
-    { label: "Scenes", items: chapters.slice(first, last + 1) },
-    { label: "Back of the book", items: chapters.slice(last + 1) },
-  ].filter((g) => g.items.length);
-}
+type Drop = { section: number; at: number } | null;
 
 export function Outline({
   files,
   chapters,
+  sections,
   active,
   cursorLine,
   dirty,
@@ -42,11 +30,14 @@ export function Outline({
   onGoToLine,
   onRename,
   onMove,
+  onMoveTo,
+  onSections,
   onDelete,
   onAdd,
 }: {
   files: Record<string, string>;
   chapters: string[];
+  sections: Section[];
   active: string;
   cursorLine: number;
   dirty: (name: string) => boolean;
@@ -55,17 +46,50 @@ export function Outline({
   onGoToLine: (name: string, line: number) => void;
   onRename: (name: string, title: string) => void;
   onMove: (name: string, dir: -1 | 1) => void;
+  onMoveTo: (name: string, section: number, at?: number) => void;
+  onSections: (fn: (s: Section[]) => Section[]) => void;
   onDelete: (name: string) => void;
-  onAdd: (title: string, kind: "scene" | "chapter") => void;
+  onAdd: (title: string, kind: "scene" | "chapter", section: number) => void;
 }) {
-  const groups = groupChapters(chapters, files);
   const [renaming, setRenaming] = React.useState<string | null>(null);
+  const [renamingSection, setRenamingSection] = React.useState<number | null>(null);
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+  const [dragging, setDraggingState] = React.useState<string | null>(null);
+  const [drop, setDropState] = React.useState<Drop>(null);
+  // Refs too: drop and dragend can fire before React has re-rendered with the latest dragover.
+  const dragRef = React.useRef<string | null>(null);
+  const dropRef = React.useRef<Drop>(null);
+  const setDragging = (v: string | null) => ((dragRef.current = v), setDraggingState(v));
+  const setDrop = (v: Drop) => {
+    if (v && dropRef.current && v.section === dropRef.current.section && v.at === dropRef.current.at) return;
+    dropRef.current = v;
+    setDropState(v);
+  };
+  const [addTo, setAddTo] = React.useState<number | null>(null);
   const toggle = (n: string) => setExpanded((e) => { const x = new Set(e); if (x.has(n)) x.delete(n); else x.add(n); return x; });
+  const activeSection = Math.max(0, sections.findIndex((x) => x.chapters.includes(active)));
+  const scenesSection = sections.findIndex((x) => x.chapters.some((c) => SCENE_H1.test(files[c] ?? "")) || /scene/i.test(x.title));
+
+  const endDrag = () => {
+    const d = dragRef.current, at = dropRef.current;
+    if (d && at) onMoveTo(d, at.section, at.at);
+    setDragging(null);
+    setDrop(null);
+  };
+  const editSection = (i: number, fn: (x: Section) => Section | null) =>
+    onSections((secs) => secs.flatMap((x, k) => (k === i ? [fn(x)].filter((y): y is Section => !!y) : [x])));
+  const moveSection = (i: number, dir: -1 | 1) =>
+    onSections((secs) => {
+      const out = [...secs];
+      const j = i + dir;
+      if (j < 0 || j >= out.length) return secs;
+      [out[i], out[j]] = [out[j], out[i]];
+      return out;
+    });
 
   return (
     <nav aria-label="Chapters" className="flex min-h-0 flex-1 flex-col border-r border-border bg-muted/50">
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-2">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-2" onDragEnd={endDrag}>
         <Row
           active={active === SETTINGS_FILE}
           dirty={dirty(SETTINGS_FILE)}
@@ -74,11 +98,72 @@ export function Outline({
           title="Title page"
           onClick={() => onOpen(SETTINGS_FILE)}
         />
-        {groups.map((g) => (
-          <div key={g.label} className="mt-3">
-            <p className="px-2 pb-1 text-[12px] font-medium text-muted-foreground">{g.label}</p>
+        {sections.map((g, si) => (
+          <div
+            key={si}
+            className="mt-3"
+            onDragOver={(e) => {
+              if (!dragRef.current) return;
+              e.preventDefault();
+              // Over the section's empty space or its heading: drop at the end.
+              if (e.target === e.currentTarget || (e.target as HTMLElement).closest("[data-section-head]")) setDrop({ section: si, at: g.chapters.length });
+            }}
+            onDrop={(e) => (e.preventDefault(), endDrag())}
+          >
+            {renamingSection === si ? (
+              <RenameField
+                initial={g.title}
+                label="Section name"
+                onDone={(t) => {
+                  setRenamingSection(null);
+                  if (t && t !== g.title) editSection(si, (x) => ({ ...x, title: t }));
+                }}
+              />
+            ) : (
+              <div data-section-head className="group/sec flex h-7 items-center gap-1 pl-2 pr-1">
+                <p className="min-w-0 flex-1 truncate text-[12px] font-medium text-muted-foreground" onDoubleClick={() => setRenamingSection(si)}>
+                  {g.title}
+                </p>
+                <span className="flex opacity-0 transition-opacity group-hover/sec:opacity-100 group-has-[:focus-visible]/sec:opacity-100 has-[[aria-expanded=true]]:opacity-100">
+                  <Tip label={`New chapter in ${g.title}`}>
+                    <button type="button" aria-label={`New chapter in ${g.title}`} onClick={() => setAddTo(si)} className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
+                      <Plus className="size-3.5" />
+                    </button>
+                  </Tip>
+                  <Popover
+                    align="end"
+                    width={200}
+                    trigger={({ toggle, open }) => (
+                      <button type="button" aria-label="Section actions" aria-expanded={open} onClick={toggle} className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
+                        <MoreHorizontal className="size-4" />
+                      </button>
+                    )}
+                  >
+                    {(close) => (
+                      <>
+                        <MenuItem icon={<Pencil />} label="Rename section" onClick={() => (close(), setRenamingSection(si))} />
+                        <MenuItem icon={<ArrowUp />} label="Move section up" disabled={si === 0} onClick={() => (close(), moveSection(si, -1))} />
+                        <MenuItem icon={<ArrowDown />} label="Move section down" disabled={si === sections.length - 1} onClick={() => (close(), moveSection(si, 1))} />
+                        <MenuItem icon={<ListPlus />} label="Add section below" onClick={() => (close(), onSections((secs) => [...secs.slice(0, si + 1), { title: "New section", chapters: [] }, ...secs.slice(si + 1)]), setRenamingSection(si + 1))} />
+                        <div className="my-1 h-px bg-border" />
+                        {g.chapters.length ? (
+                          <MenuItem icon={<Trash2 />} label="Delete section" hint="Move its chapters out first" disabled onClick={() => {}} />
+                        ) : (
+                          <MenuItem icon={<Trash2 />} danger label="Delete section" disabled={sections.length === 1} onClick={() => (close(), editSection(si, () => null))} />
+                        )}
+                      </>
+                    )}
+                  </Popover>
+                </span>
+              </div>
+            )}
             <ol>
-              {g.items.map((name) => {
+              {!g.chapters.length && (
+                <li className={cn("mx-2 rounded-md border border-dashed px-2 py-1.5 text-[12px] text-muted-foreground", drop?.section === si ? "border-primary text-foreground" : "border-border")}>
+                  {dragging ? "Drop here" : "No chapters yet"}
+                </li>
+              )}
+              {g.chapters.map((name, ci) => {
                 const src = files[name] ?? "";
                 const scene = src.match(SCENE_H1);
                 const glance = /^---[\s\S]*?template:\s*at-a-glance[\s\S]*?---/.test(src);
@@ -88,8 +173,27 @@ export function Outline({
                 const open = expanded.has(name) !== isActive; // the open chapter starts expanded; the arrow flips it
                 const subs = open ? allSubs : [];
                 const here = subs.filter((h) => h.line <= cursorLine).pop();
+                const lineAt = drop?.section === si ? (drop.at === ci ? "before" : drop.at === ci + 1 && ci === g.chapters.length - 1 ? "after" : null) : null;
                 return (
-                  <li key={name}>
+                  <li
+                    key={name}
+                    draggable={renaming !== name}
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", name);
+                      setDragging(name);
+                    }}
+                    onDragOver={(e) => {
+                      if (!dragRef.current) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const r = e.currentTarget.getBoundingClientRect();
+                      setDrop({ section: si, at: e.clientY < r.top + r.height / 2 ? ci : ci + 1 });
+                    }}
+                    onDrop={(e) => (e.preventDefault(), e.stopPropagation(), endDrag())}
+                    className={cn("relative", dragging === name && "opacity-40")}
+                  >
+                    {lineAt && <span className={cn("pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded-full bg-primary", lineAt === "before" ? "-top-px" : "-bottom-px")} />}
                     {renaming === name ? (
                       <RenameField
                         initial={chapterTitle(name, src)}
@@ -115,6 +219,15 @@ export function Outline({
                             <MenuItem icon={<Pencil />} label="Rename" onClick={() => (close(), setRenaming(name))} />
                             <MenuItem icon={<ArrowUp />} label="Move up" disabled={idx === 0} onClick={() => (close(), onMove(name, -1))} />
                             <MenuItem icon={<ArrowDown />} label="Move down" disabled={idx === chapters.length - 1} onClick={() => (close(), onMove(name, 1))} />
+                            {sections.length > 1 && (
+                              <>
+                                <div className="my-1 h-px bg-border" />
+                                <MenuLabel>Move to</MenuLabel>
+                                {sections.map((x, k) =>
+                                  k === si ? null : <MenuItem key={k} icon={<CornerDownRight />} label={x.title} onClick={() => (close(), onMoveTo(name, k))} />,
+                                )}
+                              </>
+                            )}
                             <div className="my-1 h-px bg-border" />
                             <DeleteItem onConfirm={() => (close(), onDelete(name))} />
                           </>
@@ -145,9 +258,27 @@ export function Outline({
             </ol>
           </div>
         ))}
+        <button
+          type="button"
+          onClick={() => {
+            onSections((secs) => [...secs, { title: "New section", chapters: [] }]);
+            setRenamingSection(sections.length);
+          }}
+          className="mt-3 flex h-7 w-full items-center gap-2 rounded-lg px-2 text-[12px] text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
+        >
+          <ListPlus className="size-3.5" /> Add section
+        </button>
       </div>
       <div className="border-t border-border p-2">
-        <NewChapter onAdd={onAdd} nextScene={chapters.filter((n) => SCENE_H1.test(files[n] ?? "")).length + 1} />
+        <NewChapter
+          sections={sections}
+          openFor={addTo}
+          onOpenChange={(o) => !o && setAddTo(null)}
+          defaultSection={activeSection}
+          scenesSection={scenesSection}
+          onAdd={onAdd}
+          nextScene={chapters.filter((n) => SCENE_H1.test(files[n] ?? "")).length + 1}
+        />
       </div>
     </nav>
   );
@@ -250,7 +381,7 @@ function DeleteItem({ onConfirm }: { onConfirm: () => void }) {
   );
 }
 
-function RenameField({ initial, onDone }: { initial: string; onDone: (t: string) => void }) {
+function RenameField({ initial, onDone, label = "Chapter title" }: { initial: string; onDone: (t: string) => void; label?: string }) {
   const [v, setV] = React.useState(initial);
   return (
     <form
@@ -260,21 +391,57 @@ function RenameField({ initial, onDone }: { initial: string; onDone: (t: string)
         onDone(v.trim());
       }}
     >
-      <TextInput autoFocus value={v} onChange={(e) => setV(e.target.value)} onBlur={() => onDone(v.trim())} onKeyDown={(e) => e.key === "Escape" && onDone("")} aria-label="Chapter title" />
+      <TextInput autoFocus value={v} onChange={(e) => setV(e.target.value)} onBlur={() => onDone(v.trim())} onKeyDown={(e) => e.key === "Escape" && onDone("")} aria-label={label} />
     </form>
   );
 }
 
-function NewChapter({ onAdd, nextScene }: { onAdd: (title: string, kind: "scene" | "chapter") => void; nextScene: number }) {
-  const [open, setOpen] = React.useState(false);
-  const [kind, setKind] = React.useState<"scene" | "chapter">("scene");
+function NewChapter({
+  sections,
+  openFor,
+  onOpenChange,
+  defaultSection,
+  scenesSection,
+  onAdd,
+  nextScene,
+}: {
+  sections: Section[];
+  /** A section's "+" opens the form with that section picked. */
+  openFor: number | null;
+  onOpenChange: (o: boolean) => void;
+  defaultSection: number;
+  scenesSection: number;
+  onAdd: (title: string, kind: "scene" | "chapter", section: number) => void;
+  nextScene: number;
+}) {
+  const [open, setOpenState] = React.useState(false);
+  const [kind, setKind] = React.useState<"scene" | "chapter">("chapter");
   const [title, setTitle] = React.useState("");
+  const [section, setSection] = React.useState(0);
+  const [was, setWas] = React.useState<number | null>(null);
+  const setOpen = (o: boolean) => {
+    if (o && !open) {
+      setSection(defaultSection);
+      setKind(defaultSection === scenesSection ? "scene" : "chapter");
+    }
+    setOpenState(o);
+    onOpenChange(o);
+  };
+  // A "+" on a section header opens the form for that section.
+  if (openFor !== was) {
+    setWas(openFor);
+    if (openFor !== null) {
+      setSection(openFor);
+      setKind(openFor === scenesSection ? "scene" : "chapter");
+      setOpenState(true);
+    }
+  }
   return (
     <Popover
       open={open}
       onOpenChange={setOpen}
       side="top"
-      width={260}
+      width={280}
       className="flex w-full"
       trigger={({ toggle }) => (
         <button type="button" onClick={toggle} aria-expanded={open} className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-[13px] text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground aria-expanded:bg-foreground/[0.07]">
@@ -288,7 +455,7 @@ function NewChapter({ onAdd, nextScene }: { onAdd: (title: string, kind: "scene"
           onSubmit={(e) => {
             e.preventDefault();
             if (!title.trim()) return;
-            onAdd(title.trim(), kind);
+            onAdd(title.trim(), kind, section);
             setTitle("");
             close();
           }}
@@ -298,14 +465,18 @@ function NewChapter({ onAdd, nextScene }: { onAdd: (title: string, kind: "scene"
             value={kind}
             onChange={setKind}
             options={[
-              { id: "scene", label: "Scene", icon: <Clapperboard /> },
               { id: "chapter", label: "Chapter", icon: <FileText /> },
+              { id: "scene", label: "Scene", icon: <Clapperboard /> },
             ]}
           />
           <div className="flex items-center gap-2">
             {kind === "scene" && <span className="shrink-0 text-[13px] text-muted-foreground">Scene {nextScene}:</span>}
-            <TextInput autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "scene" ? "The Wedding Feast" : "Appendix: Handouts"} aria-label="Title" />
+            <TextInput autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "scene" ? "The Wedding Feast" : "Handouts"} aria-label="Title" />
           </div>
+          <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+            <span className="shrink-0">Goes in</span>
+            <Select value={String(section)} onChange={(e) => setSection(Number(e.target.value))} options={sections.map((x, i) => ({ value: String(i), label: x.title }))} aria-label="Section" />
+          </label>
           <Button type="submit" variant="primary" disabled={!title.trim()} className="w-full">
             Add {kind}
           </Button>

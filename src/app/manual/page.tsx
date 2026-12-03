@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText } from "lucide-react";
+import { FileText, Library } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { parseSettings } from "@/lib/manual/render";
 import { lastModified, listManuals, readManual } from "@/lib/manual/store";
@@ -32,7 +32,10 @@ export default async function ManualsPage({ searchParams }: { searchParams: Prom
           <RavenMark className="size-5 text-primary" />
         </span>
         <span className="text-[14px] font-medium">Manuals</span>
-        <Link href="/manual/guide" className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-medium hover:bg-muted">
+        <Link href="/manual/srd" className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium hover:bg-muted">
+          <Library className="size-4" /> SRD reference
+        </Link>
+        <Link href="/manual/guide" className=" inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-medium hover:bg-muted">
           <FileText className="size-4" /> Writing guide
         </Link>
       </header>
