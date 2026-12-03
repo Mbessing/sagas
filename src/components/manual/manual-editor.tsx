@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
-  FolderOpen, History, WandSparkles, Save, Settings2, Library, Music, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
-  UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, CloudCheck, CloudAlert, CloudUpload, CloudOff, LoaderCircle, Copy, Eye, PanelLeftOpen, Pencil,
+  FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, MoveHorizontal, RectangleVertical, CloudCheck, CloudAlert, CloudUpload, CloudOff, LoaderCircle, Copy, Eye, PanelLeftOpen, Pencil,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { useSagaStyle } from "@/components/style-provider";
@@ -49,7 +49,7 @@ const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> =
 };
 const TOOLBAR_BLOCKS = ["read-aloud", "tip", "cue", "scene", "npc", "location", "quickstats", "secrets", "scale", "rewards"];
 const MORE_BLOCKS = ["item", "spell", "handout", "map", "sidebar", "rule"];
-const LAYOUT_BLOCKS = ["wide", "column-break", "page-break", "table", "image", "evening"];
+const LAYOUT_BLOCKS = ["column-break", "page-break", "table", "image", "evening"];
 
 /** Scene numbers in the titles follow the chapter order. */
 const sectionsOf = (f: Files) => readSections(f[SETTINGS_FILE] ?? "", Object.keys(f).filter((k) => k !== SETTINGS_FILE), (n) => f[n] ?? "");
@@ -242,6 +242,11 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   // Ctrl/⌘ S works anywhere on the page, not only in the text.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === ",") {
+        e.preventDefault();
+        setSettingsOpen(true);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         save();
@@ -435,10 +440,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
 
   const issueCount = (name: string) => issues.filter((i) => i.file === name).length;
   // Light or dark builder: the Sagas style's day/night pair (shared with the website in this browser).
-  const { style, setStyle } = useSagaStyle();
-  const dark = style === "vanguardnight" || style === "dragon";
-  const PAIR: Record<StyleId, StyleId> = { vanguardgothic: "vanguardnight", vanguardnight: "vanguardgothic", dragonlight: "dragon", dragon: "dragonlight" };
-  const toggleDark = () => setStyle(PAIR[style]);
+  const [appearance, setAppearance] = useAppearance();
 
   const setMode = (v: boolean) => {
     setVisual(v);
@@ -517,7 +519,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuItem icon={<History />} label="Version history" onClick={go(() => setHistoryOpen(true))} />
                   <div className="-mx-1 my-1 h-px bg-border" />
-                  <MenuItem icon={<Settings2 />} label="Manual settings" hint="Theme and look" onClick={go(() => setSettingsOpen(true))} />
+                  <MenuItem icon={<Settings />} label="Settings" hint="Theme, light or dark" kbd={`${mod} ,`} onClick={go(() => setSettingsOpen(true))} />
                   <MenuItem icon={<Palette />} label="Themes" onClick={go(() => window.open("/manual/themes", "_blank"))} />
                   <MenuItem icon={<BookMarked />} label="Title page" onClick={go(() => (setSettingsAsText(false), open(SETTINGS_FILE)))} />
                   <MenuItem icon={<Eye />} label="Print preview" onClick={go(() => setView("pages"))} />
@@ -544,6 +546,26 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
           <AppMenu label="Insert" width={300}>
             {(close) => <InsertItems close={close} onInsert={(sn) => editor.current?.insert(sn.text)} onSrd={() => setSrdOpen(true)} />}
           </AppMenu>
+          <AppMenu label="Format" width={260}>
+            {(close) => {
+              const go = (fn: () => void) => () => (close(), fn());
+              const off = !showEditor || active === SETTINGS_FILE;
+              return (
+                <>
+                  <MenuItem icon={<Bold />} label="Bold" kbd={`${mod} B`} disabled={off} onClick={go(() => editor.current?.wrap("**", "**"))} />
+                  <MenuItem icon={<Italic />} label="Italic" kbd={`${mod} I`} disabled={off} onClick={go(() => editor.current?.wrap("*", "*"))} />
+                  <div className="-mx-1 my-1 h-px bg-border" />
+                  <MenuItem icon={<Heading1 />} label="Chapter title" hint="Starts a new page" disabled={off} onClick={go(() => editor.current?.wrap("# ", ""))} />
+                  <MenuItem icon={<Heading2 />} label="Section heading" hint="Shows in the contents" disabled={off} onClick={go(() => editor.current?.wrap("## ", ""))} />
+                  <MenuItem icon={<Heading3 />} label="Small heading" disabled={off} onClick={go(() => editor.current?.wrap("### ", ""))} />
+                  <div className="-mx-1 my-1 h-px bg-border" />
+                  <MenuLabel>Layout</MenuLabel>
+                  <MenuItem icon={<RectangleHorizontal />} label="Full width" hint="The selected block spans both columns" disabled={off} onClick={go(() => editor.current?.wrapLines(":::wide", ":::"))} />
+                  <MenuItem icon={<AlignJustify />} label="One column chapter" hint="Whole chapter in one column (credits, legal)" disabled={off} onClick={go(() => editor.current?.insert("[one column]"))} />
+                </>
+              );
+            }}
+          </AppMenu>
           <AppMenu label="View" width={240}>
             {(close) => {
               const row = (icon: React.ReactNode, label: string, on: boolean, act: () => void) => <MenuItem icon={icon} label={label} check={on} onClick={() => (act(), close())} />;
@@ -560,7 +582,11 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   {row(<Library />, "SRD reference", srdOpen, () => setSrdOpen((o) => !o))}
                   <div className="-mx-1 my-1 h-px bg-border" />
                   {row(<Code2 />, "Show the plain text (Code)", !visual, () => setMode(!visual))}
-                  {row(<Moon />, "Dark mode", dark, toggleDark)}
+                  <div className="-mx-1 my-1 h-px bg-border" />
+                  <MenuLabel>Pages</MenuLabel>
+                  {row(<BookOpen />, "Two-page spreads", spread, () => setSpread((x) => !x))}
+                  {row(<LocateFixed />, "Follow the cursor", follow, () => setFollow((f) => !f))}
+                  {row(<Crop />, "Show bleed and crop marks", variant === "print", () => setVariant((v) => (v === "print" ? "playtest" : "print")))}
                 </>
               );
             }}
@@ -571,19 +597,32 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <IconButton label={dark ? "Light mode" : "Dark mode"} onClick={toggleDark}>
-            {dark ? <Sun /> : <Moon />}
-          </IconButton>
-          <HistoryMenu
-            slug={slug}
-            open={historyOpen}
-            onOpenChange={setHistoryOpen}
-            onRestore={(m) => {
-              const next = toFiles(m);
-              setFiles(next);
-              if (!(active in next)) setActive(m.chapters[0]?.name ?? SETTINGS_FILE);
+          <Popover
+            align="end"
+            width={230}
+            trigger={({ toggle, open }) => (
+              <Button variant="ghost" onClick={toggle} aria-expanded={open} className="px-2">
+                <LayoutPanelLeft /> Layout <ChevronDown className="text-muted-foreground" />
+              </Button>
+            )}
+          >
+            {(close) => {
+              const row = (icon: React.ReactNode, label: string, on: boolean, act: () => void) => <MenuItem icon={icon} label={label} check={on} onClick={() => (act(), close())} />;
+              return (
+                <>
+                  <MenuLabel>Show</MenuLabel>
+                  {row(<PenLine />, "Writing only", view === "write", () => setView("write"))}
+                  {row(<Columns2 />, "Writing and pages", view === "split", () => setView("split"))}
+                  {row(<FileText />, "Pages only", view === "pages", () => setView("pages"))}
+                  <div className="-mx-1 my-1 h-px bg-border" />
+                  <MenuLabel>Panels</MenuLabel>
+                  {row(<PanelLeft />, "Chapter list", sidebarOpen, () => setSidebarOpen((o) => !o))}
+                  {row(<SlidersHorizontal />, "Block settings", inspectorOpen, () => setInspectorOpen((o) => !o))}
+                  {row(<Library />, "SRD reference", srdOpen, () => setSrdOpen((o) => !o))}
+                </>
+              );
             }}
-          />
+          </Popover>
           {store === "read-only" && (
             <Tip label="Saving is off here. Download this file instead.">
               <Button onClick={downloadFile}>
@@ -628,7 +667,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             inspector={inspectorOpen}
             onInspector={() => setInspectorOpen((o) => !o)}
             onInsert={(sn) => editor.current?.insert(sn.text)}
-            onSrd={() => setSrdOpen(true)}
             onWrap={(x, y) => editor.current?.wrap(x, y)}
           />
           <IconButton label="Find and replace" shortcut={`${mod} F`} onClick={() => editor.current?.find()}>
@@ -715,27 +753,27 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
               <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-border bg-background p-1 shadow-[0_8px_24px_-10px_rgb(0_0_0/0.35)]">
               <Segmented
                 size="xs"
-                value={variant}
-                onChange={setVariant}
-                options={VARIANTS.map((v) => ({ id: v.id, label: v.id === "playtest" ? "Playtest" : "Print", icon: v.id === "playtest" ? <Printer /> : <Crop />, tip: v.short }))}
+                value={spread ? "spread" : "single"}
+                onChange={(v) => setSpread(v === "spread")}
+                options={[
+                  { id: "single", label: "", icon: <RectangleVertical />, tip: "One page at a time" },
+                  { id: "spread", label: "", icon: <BookOpen />, tip: "Two-page spreads, as the book opens" },
+                ]}
               />
-              <IconButton label="Spreads" active={spread} onClick={() => setSpread((s) => !s)}>
-                <BookOpen />
-              </IconButton>
-              <IconButton label="Follow the cursor" active={follow} onClick={() => setFollow((f) => !f)}>
-                <Crosshair />
-              </IconButton>
               <span className="mx-0.5 h-5 w-px bg-border" />
               <IconButton label="Zoom out" onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))}>
                 <Minus />
               </IconButton>
-              <Tip label="Fit to width">
+              <Tip label="Zoom">
                 <button type="button" onClick={fit} className="h-8 w-11 rounded-lg text-[12.5px] tabular-nums text-muted-foreground hover:bg-muted hover:text-foreground">
                   {Math.round(zoom * 100)}%
                 </button>
               </Tip>
               <IconButton label="Zoom in" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))}>
                 <Plus />
+              </IconButton>
+              <IconButton label="Fit to width" onClick={fit}>
+                <MoveHorizontal />
               </IconButton>
             </div>
           </div>
@@ -770,7 +808,19 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
           } else openAt(i.file, i.line);
         }}
       />
+      <HistoryDialog
+        slug={slug}
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        onRestore={(m) => {
+          const next = toFiles(m);
+          setFiles(next);
+          if (!(active in next)) setActive(m.chapters[0]?.name ?? SETTINGS_FILE);
+        }}
+      />
       <SettingsDialog
+        appearance={appearance}
+        onAppearance={setAppearance}
         open={settingsOpen}
         themes={themes}
         value={files[SETTINGS_FILE] ?? ""}
@@ -792,7 +842,7 @@ function setTitle(yml: string, title: string) {
 /** Save state as one small icon, like Docs' cloud: the words live in the tooltip. */
 function SavePill({ store, changes, saving, error, restored, onSave }: { store: StoreKind; changes: number; saving: string; error: string; restored: boolean; onSave: () => void }) {
   let icon = <CloudCheck />;
-  let tip = store === "github" ? "All changes saved to GitHub. File › Version history shows earlier versions." : "All changes saved.";
+  let tip = store === "github" ? "Saved to GitHub" : "Saved";
   let tone = "text-muted-foreground";
   if (saving === "saving") {
     icon = <LoaderCircle className="animate-spin" />;
@@ -800,13 +850,13 @@ function SavePill({ store, changes, saving, error, restored, onSave }: { store: 
   } else if (saving === "error") {
     icon = <CloudAlert />;
     tone = "text-primary";
-    tip = `Not saved. Click to try again. ${error}`;
+    tip = `Not saved · click to retry${error ? `. ${error.length > 90 ? error.slice(0, 88) + "…" : error}` : ""}`;
   } else if (store === "read-only") {
     icon = <CloudOff />;
-    tip = changes ? "Saving is off on this site. Your draft is kept in this browser; use Download to keep a copy." : "Saving is off on this site.";
+    tip = changes ? "Saving is off · draft kept in this browser" : "Saving is off here";
   } else if (changes) {
     icon = <CloudUpload />;
-    tip = restored ? "Unsaved changes from your last visit. Click to save them, or File › Undo all unsaved changes." : `Unsaved changes, saving soon. Click to save now.`;
+    tip = restored ? "Unsaved draft from last time · click to save" : "Unsaved changes · click to save";
   }
   const canSave = store !== "read-only" && changes > 0 && saving !== "saving";
   return (
@@ -831,10 +881,8 @@ function Toolbar({
   onInspector,
   onInsert,
   onWrap,
-  onSrd,
 }: {
   mod: string;
-  onSrd: () => void;
   visual: boolean;
   onVisual: (v: boolean) => void;
   inspector: boolean;
@@ -880,16 +928,6 @@ function Toolbar({
         );
       })}
       <span className="mx-1 h-5 w-px shrink-0 bg-border" />
-      <Popover
-        width={300}
-        trigger={({ toggle, open }) => (
-          <Button variant="ghost" onClick={toggle} aria-expanded={open} className="shrink-0 px-2">
-            <Plus /> Insert <ChevronDown className="text-muted-foreground" />
-          </Button>
-        )}
-      >
-        {(close) => <InsertItems close={close} onInsert={onInsert} onSrd={onSrd} />}
-      </Popover>
       <IconButton label={inspector ? "Hide block settings" : "Edit the block at the cursor as a form"} active={inspector} onClick={onInspector} className="shrink-0">
         <SlidersHorizontal />
       </IconButton>
@@ -900,7 +938,7 @@ function Toolbar({
 type SavedVersion = { sha: string; date: string; message: string; author: string };
 
 /** Saved versions (each save is a commit). Restoring loads a version as a new change, which then saves like any edit. */
-function HistoryMenu({ slug, open, onOpenChange, onRestore }: { slug: string; open: boolean; onOpenChange: (o: boolean) => void; onRestore: (m: ManualSource) => void }) {
+function HistoryDialog({ slug, open, onClose, onRestore }: { slug: string; open: boolean; onClose: () => void; onRestore: (m: ManualSource) => void }) {
   const [versions, setVersions] = React.useState<SavedVersion[] | null>(null);
   const [busy, setBusy] = React.useState("");
   const [error, setError] = React.useState("");
@@ -932,20 +970,8 @@ function HistoryMenu({ slug, open, onOpenChange, onRestore }: { slug: string; op
   };
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
-    <Popover
-      align="end"
-      width={340}
-      open={open}
-      onOpenChange={onOpenChange}
-      trigger={({ toggle, open }) => (
-        <IconButton label="Version history" aria-expanded={open} onClick={toggle}>
-          <History />
-        </IconButton>
-      )}
-    >
-      {(close) => (
-        <div className="max-h-[60vh] overflow-y-auto">
-          <MenuLabel>Saved versions</MenuLabel>
+    <Dialog open={open} title="Version history" onClose={onClose} width={460}>
+      <div className="-mx-2 max-h-[60vh] overflow-y-auto">
           {error && <p className="px-2 py-2 text-[12.5px] text-primary">{error}</p>}
           {!versions && !error && <p className="px-2 py-2 text-[12.5px] text-muted-foreground">Loading…</p>}
           {versions && !versions.length && <p className="px-2 py-2 text-[12.5px] text-muted-foreground">No saved versions yet.</p>}
@@ -954,7 +980,7 @@ function HistoryMenu({ slug, open, onOpenChange, onRestore }: { slug: string; op
               key={v.sha}
               type="button"
               disabled={!!busy}
-              onClick={() => restore(v, close)}
+              onClick={() => restore(v, onClose)}
               className="group flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted disabled:opacity-60"
             >
               <span className="min-w-0 flex-1">
@@ -965,13 +991,29 @@ function HistoryMenu({ slug, open, onOpenChange, onRestore }: { slug: string; op
             </button>
           ))}
           {versions && versions.length > 0 && <p className="border-t border-border px-2 pb-1 pt-2 text-[11.5px] text-muted-foreground">Restoring loads the version as unsaved changes. Save to keep it, or discard.</p>}
-        </div>
-      )}
-    </Popover>
+      </div>
+    </Dialog>
   );
 }
 
-function SettingsDialog({ open, value, themes, onClose, onApply }: { open: boolean; value: string; themes: Theme[]; onClose: () => void; onApply: (v: string) => void }) {
+/** File › Settings: this manual's theme (applied with Apply) and the editor's light or dark look (right away, this browser only). */
+function SettingsDialog({
+  open,
+  value,
+  themes,
+  appearance,
+  onAppearance,
+  onClose,
+  onApply,
+}: {
+  open: boolean;
+  value: string;
+  themes: Theme[];
+  appearance: Appearance;
+  onAppearance: (a: Appearance) => void;
+  onClose: () => void;
+  onApply: (v: string) => void;
+}) {
   const [draft, setDraft] = React.useState(value);
   const [was, setWas] = React.useState(open);
   // Start from the current settings each time the dialog opens.
@@ -982,20 +1024,84 @@ function SettingsDialog({ open, value, themes, onClose, onApply }: { open: boole
   return (
     <Dialog
       open={open}
-      title="Manual settings"
+      title="Settings"
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" onClick={() => (onApply(draft), onClose())} disabled={draft === value}>
-            Apply
-          </Button>
+          <Button onClick={onClose}>{draft === value ? "Close" : "Cancel"}</Button>
+          {draft !== value && (
+            <Button variant="primary" onClick={() => (onApply(draft), onClose())}>
+              Apply theme
+            </Button>
+          )}
         </>
       }
     >
+      <p className="mb-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">This manual</p>
       <ManualSettingsBody value={draft} onChange={setDraft} themes={themes} />
+      <p className="mb-2 mt-6 border-t border-border pt-4 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Editor</p>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-[13px] font-medium">Appearance</p>
+          <p className="text-[12px] text-muted-foreground">The builder only, not the pages. Saved in this browser.</p>
+        </div>
+        <Segmented
+          value={appearance}
+          onChange={onAppearance}
+          options={[
+            { id: "light", label: "Light", icon: <Sun /> },
+            { id: "dark", label: "Dark", icon: <Moon /> },
+            { id: "system", label: "System", icon: <Monitor />, tip: "Follow your computer" },
+          ]}
+        />
+      </div>
     </Dialog>
   );
+}
+
+type Appearance = "light" | "dark" | "system";
+const APPEARANCE_KEY = "sagas-builder-appearance";
+const DAY_NIGHT: Record<StyleId, [StyleId, StyleId]> = {
+  vanguardgothic: ["vanguardgothic", "vanguardnight"],
+  vanguardnight: ["vanguardgothic", "vanguardnight"],
+  dragonlight: ["dragonlight", "dragon"],
+  dragon: ["dragonlight", "dragon"],
+};
+
+/** Light, dark or follow the computer: switches the Sagas style between its day and night version. */
+function useAppearance(): [Appearance, (a: Appearance) => void] {
+  const { style, setStyle } = useSagaStyle();
+  const [appearance, setAppearanceState] = React.useState<Appearance | null>(null);
+  React.useEffect(() => {
+    let a: Appearance | null = null;
+    try {
+      const v = localStorage.getItem(APPEARANCE_KEY);
+      if (v === "light" || v === "dark" || v === "system") a = v;
+    } catch {}
+    setAppearanceState(a ?? (style === "vanguardnight" || style === "dragon" ? "dark" : "light")); // eslint-disable-line react-hooks/set-state-in-effect
+    // Only on first load: afterwards the state is the source.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  React.useEffect(() => {
+    if (!appearance) return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const dark = appearance === "dark" || (appearance === "system" && mq.matches);
+      const want = DAY_NIGHT[style][dark ? 1 : 0];
+      if (want !== style) setStyle(want);
+    };
+    apply();
+    if (appearance !== "system") return;
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [appearance, style, setStyle]);
+  const set = (a: Appearance) => {
+    setAppearanceState(a);
+    try {
+      localStorage.setItem(APPEARANCE_KEY, a);
+    } catch {}
+  };
+  return [appearance ?? "light", set];
 }
 
 /** One menu of the app bar (File, Edit, Insert, View, Help). */

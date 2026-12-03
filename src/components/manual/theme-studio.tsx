@@ -2,10 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Check, ChevronLeft, Copy, Hash, ListOrdered, Minus, Palette, Plus, Shapes, Square, Trash2, Sun, Moon } from "lucide-react";
+import { Check, ChevronLeft, Copy, Hash, ListOrdered, Minus, Palette, Plus, Shapes, Square, Trash2 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
-import { useSagaStyle } from "@/components/style-provider";
-import type { StyleId } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
@@ -13,7 +11,7 @@ import { ACCENTS, type ManualSource } from "@/lib/manual/types";
 import type { StoreKind } from "@/lib/manual/store";
 import { PagePreview } from "./page-preview";
 import { Row, Switch, ThemeSwatch } from "./settings-form";
-import { Button, Field, IconButton, Segmented, Select, TextInput, Tip } from "./ui";
+import { Button, Field, Segmented, Select, TextInput, Tip } from "./ui";
 
 type ManualRef = { slug: string; title: string; theme: string };
 const PAGE_PX = 793.7;
@@ -115,9 +113,6 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
         </Link>
         <span className="text-muted-foreground/60">/</span>
         <span className="px-1 text-[14px] font-medium">Themes</span>
-        <span className="ml-auto">
-          <DarkToggle />
-        </span>
       </header>
 
       <div className="flex min-h-0 flex-1">
@@ -314,17 +309,6 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
         <ThemePreview theme={theme} manuals={manuals} />
       </div>
     </div>
-  );
-}
-
-function DarkToggle() {
-  const { style, setStyle } = useSagaStyle();
-  const dark = style === "vanguardnight" || style === "dragon";
-  const pair: Record<string, StyleId> = { vanguardgothic: "vanguardnight", vanguardnight: "vanguardgothic", dragonlight: "dragon", dragon: "dragonlight" };
-  return (
-    <IconButton label={dark ? "Light mode" : "Dark mode"} onClick={() => setStyle(pair[style])}>
-      {dark ? <Sun /> : <Moon />}
-    </IconButton>
   );
 }
 

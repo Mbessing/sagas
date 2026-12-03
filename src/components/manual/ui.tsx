@@ -29,6 +29,17 @@ export function Tip({ label, side = "bottom", children, className }: { label: st
     );
   };
   const hide = () => setPos(null);
+  // Keep the tooltip on screen: nudge it in from any edge it would cross.
+  const tip = React.useRef<HTMLSpanElement>(null);
+  React.useLayoutEffect(() => {
+    const t = tip.current;
+    if (!t) return;
+    t.style.translate = "";
+    const r = t.getBoundingClientRect();
+    const dx = r.left < 6 ? 6 - r.left : r.right > window.innerWidth - 6 ? window.innerWidth - 6 - r.right : 0;
+    const dy = r.bottom > window.innerHeight - 6 ? window.innerHeight - 6 - r.bottom : r.top < 6 ? 6 - r.top : 0;
+    if (dx || dy) t.style.translate = `${dx}px ${dy}px`;
+  }, [pos]);
   return (
     <span
       ref={ref}
@@ -41,7 +52,7 @@ export function Tip({ label, side = "bottom", children, className }: { label: st
     >
       {children}
       {pos && (
-        <span role="tooltip" style={{ position: "fixed", ...pos }} className="pointer-events-none z-50 whitespace-nowrap rounded-lg bg-foreground px-2 py-1 text-[12px] font-medium text-background">
+        <span ref={tip} role="tooltip" style={{ position: "fixed", ...pos }} className="pointer-events-none z-50 max-w-[320px] whitespace-normal rounded-lg bg-foreground px-2 py-1 text-[12px] font-medium text-background">
           {label}
         </span>
       )}
