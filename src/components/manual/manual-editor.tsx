@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Loader2, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
-  Music, PanelLeft, PenLine, Printer, Crop, PanelRight, Plus, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  Music, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
@@ -673,8 +673,8 @@ function Toolbar({
           </div>
         )}
       </Popover>
-      <IconButton label={inspector ? "Hide block panel" : "Show block panel"} active={inspector} onClick={onInspector} className="ml-auto shrink-0">
-        <PanelRight />
+      <IconButton label={inspector ? "Hide block settings" : "Edit the block at the cursor as a form"} active={inspector} onClick={onInspector} className="shrink-0">
+        <SlidersHorizontal />
       </IconButton>
     </div>
   );

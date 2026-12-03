@@ -10,20 +10,38 @@ import { cn } from "@/lib/utils";
 
 /** Short tooltip on hover or keyboard focus, in the same style as the tier table's. */
 export function Tip({ label, side = "bottom", children, className }: { label: string; side?: "bottom" | "top" | "right"; children: React.ReactNode; className?: string }) {
+  // Fixed to the viewport, so a toolbar that clips its overflow can't cut the tooltip off.
+  const ref = React.useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = React.useState<React.CSSProperties | null>(null);
+  const show = () => {
+    const el = ref.current;
+    if (!el || el.querySelector("[aria-expanded=true]")) return;
+    const r = el.getBoundingClientRect();
+    setPos(
+      side === "right"
+        ? { left: r.right + 6, top: r.top + r.height / 2, transform: "translateY(-50%)" }
+        : side === "top"
+          ? { left: r.left + r.width / 2, bottom: window.innerHeight - r.top + 4, transform: "translateX(-50%)" }
+          : { left: r.left + r.width / 2, top: r.bottom + 4, transform: "translateX(-50%)" },
+    );
+  };
+  const hide = () => setPos(null);
   return (
-    <span className={cn("group/tip relative inline-flex", className)}>
+    <span
+      ref={ref}
+      className={cn("relative inline-flex", className)}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={(e) => e.target.matches(":focus-visible") && show()}
+      onBlur={hide}
+      onMouseDown={hide}
+    >
       {children}
-      <span
-        role="tooltip"
-        className={cn(
-          "pointer-events-none absolute z-50 hidden whitespace-nowrap rounded-lg bg-foreground px-2 py-1 text-[12px] font-medium text-background group-hover/tip:block group-has-[:focus-visible]/tip:block group-has-[[aria-expanded=true]]/tip:hidden!",
-          side === "bottom" && "left-1/2 top-full mt-1 -translate-x-1/2",
-          side === "top" && "bottom-full left-1/2 mb-1 -translate-x-1/2",
-          side === "right" && "left-full top-1/2 ml-1.5 -translate-y-1/2",
-        )}
-      >
-        {label}
-      </span>
+      {pos && (
+        <span role="tooltip" style={{ position: "fixed", ...pos }} className="pointer-events-none z-50 whitespace-nowrap rounded-lg bg-foreground px-2 py-1 text-[12px] font-medium text-background">
+          {label}
+        </span>
+      )}
     </span>
   );
 }
@@ -132,13 +150,38 @@ export function Popover({
       document.removeEventListener("keydown", onKey);
     };
   }, [open, setOpen]);
+  // Fixed to the viewport, so a toolbar that clips its overflow can't hide the menu.
+  const [pos, setPos] = React.useState<React.CSSProperties | null>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = ref.current?.getBoundingClientRect();
+      if (!r) return;
+      const vw = window.innerWidth;
+      const left = align === "end" ? r.right - width : r.left;
+      setPos({
+        position: "fixed",
+        left: Math.max(8, Math.min(left, vw - width - 8)),
+        ...(side === "top" ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+      });
+    };
+    const frame = requestAnimationFrame(place);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      setPos(null);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, align, side, width]);
   return (
     <div ref={ref} className={cn("relative inline-flex", className)}>
       {trigger({ open, toggle: () => setOpen(!open) })}
-      {open && (
+      {open && pos && (
         <div
-          className={cn("absolute z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]", align === "end" ? "right-0" : "left-0", side === "top" ? "bottom-full mb-1" : "top-full mt-1")}
-          style={{ width }}
+          className="z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]"
+          style={{ width, ...pos }}
         >
           {children(() => setOpen(false))}
         </div>
