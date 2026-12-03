@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { manualDocument, renderManual, slugify } from "@/lib/manual/render";
 import { lint } from "@/lib/manual/lint";
 import { blockAt, wordCount } from "@/lib/manual/blocks";
+import { addMissingIds } from "@/lib/manual/model";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { SETTINGS_FILE, VARIANTS, type ManualSource, type Variant } from "@/lib/manual/types";
 import type { StoreKind } from "@/lib/manual/store";
@@ -39,7 +40,8 @@ const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> =
   quickstats: Swords, secrets: KeyRound, scale: Users, rewards: Star,
 };
 const TOOLBAR_BLOCKS = ["read-aloud", "tip", "cue", "scene", "npc", "location", "quickstats", "secrets", "scale", "rewards"];
-const LAYOUT_BLOCKS = ["wide", "column-break", "page-break", "table", "image", "evening", "sidebar", "rule"];
+const MORE_BLOCKS = ["item", "handout", "map", "sidebar", "rule"];
+const LAYOUT_BLOCKS = ["wide", "column-break", "page-break", "table", "image", "evening"];
 
 /** Scene numbers in the titles follow the chapter order. */
 function renumberScenes(files: Files): Files {
@@ -142,7 +144,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
 
   const issues = React.useMemo(() => {
     const out: Issue[] = [];
-    for (const i of rendered.issues) out.push({ ...i, kind: "error" });
+    for (const i of rendered.issues) out.push({ ...i, kind: i.kind ?? "error" });
     for (const name of chapters) for (const h of lint(files[name])) out.push({ file: name, line: h.line, message: h.message, kind: "style" });
     return out;
   }, [rendered.issues, files, chapters]);
@@ -172,7 +174,11 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
     if (!changes || store === "read-only") return;
     setSaving("saving");
     setSaveError("");
-    const snapshot = files;
+    // Blocks without an id get one now, so links and exports never break when a name changes.
+    const fixes = addMissingIds(chapters.map((name) => ({ name, source: files[name] })));
+    const snapshot = { ...files, ...fixes };
+    if (Object.keys(fixes).length) setFiles((f) => ({ ...f, ...fixes }));
+    const toWrite = Object.keys(snapshot).filter((k) => snapshot[k] !== saved[k]);
     try {
       const post = async (body: object) => {
         const res = await fetch(`/api/manual/${slug}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -180,7 +186,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
         if (!res.ok) throw new Error(data.error || `Save failed (${res.status})`);
       };
       // New text first, removals last, so a failed save never loses a chapter.
-      for (const file of changed) {
+      for (const file of toWrite) {
         await post({ file, source: snapshot[file] });
         setSaved((s) => ({ ...s, [file]: snapshot[file] }));
       }
@@ -199,7 +205,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
       setSaving("error");
       setSaveError((e as Error).message);
     }
-  }, [changes, changed, removed, files, slug, store]);
+  }, [changes, chapters, removed, files, saved, slug, store]);
 
   // Ctrl/⌘ S works anywhere on the page, not only in the text.
   React.useEffect(() => {
@@ -618,6 +624,7 @@ function Toolbar({
   onWrap: (a: string, b: string) => void;
 }) {
   const main = TOOLBAR_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
+  const more = MORE_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
   const layout = LAYOUT_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
   return (
     <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-border px-1.5">
@@ -653,6 +660,10 @@ function Toolbar({
       >
         {(close) => (
           <div className="max-h-[70vh] overflow-y-auto">
+            <MenuLabel>More blocks</MenuLabel>
+            {more.map((s) => (
+              <MenuItem key={s.id} label={s.label} hint={s.hint} onClick={() => (close(), onInsert(s))} />
+            ))}
             <MenuLabel>Layout</MenuLabel>
             {layout.map((s) => (
               <MenuItem key={s.id} label={s.label} hint={s.hint} onClick={() => (close(), onInsert(s))} />

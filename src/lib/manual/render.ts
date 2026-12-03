@@ -20,6 +20,7 @@ import { load as yamlLoad } from "js-yaml";
 import { hyphenateSync } from "hyphen/en-us";
 import type { ManualSettings, ManualSource, Variant } from "./types";
 import { CREATURES } from "./snippets";
+import { anchorOf, buildModel, slugId, splitIdArg, type Entity } from "./model";
 
 /* ---------- helpers ---------- */
 
@@ -64,6 +65,7 @@ const raven = (cls = "raven") => `<svg class="${cls}" viewBox="0 0 32 32" aria-h
 
 type Named = { name: string; text: string };
 type StatBlock = {
+  id?: string;
   name: string;
   size?: string;
   type?: string;
@@ -122,7 +124,7 @@ function renderStatBlock(md: MD, src: string) {
   const abil = (["str", "dex", "con", "int", "wis", "cha"] as const)
     .map((k) => `<div><span>${k.toUpperCase()}</span>${mod(s[k])}</div>`)
     .join("");
-  return `<div class="statblock" id="sb-${slugify(s.name)}">
+  return `<div class="statblock" id="sb-${s.id ?? slugId(s.name)}">
 <h4>${inl(s.name)}</h4>${typeLine ? `<p class="sb-type">${esc(typeLine)}</p>` : ""}
 <div class="sb-rule"></div>
 ${line("Armor Class", s.ac)}${line("Hit Points", s.hp)}${line("Speed", s.speed)}
@@ -136,15 +138,15 @@ ${s.source ? `<p class="sb-source">${inl(s.source)}</p>` : ""}
 </div>`;
 }
 
-type Npc = { name: string; role?: string; look?: string; stats?: string; portrait?: string; [k: string]: unknown };
+type Npc = { id?: string; name: string; role?: string; look?: string; stats?: string; portrait?: string; [k: string]: unknown };
 function renderNpc(md: MD, src: string, env: RenderEnv) {
   const n = parseYaml<Npc>(src, "NPC");
   if (!n.name) throw new BlockError("The NPC block needs a name.");
-  const skip = new Set(["name", "role", "look", "stats", "portrait"]);
+  const skip = new Set(["id", "name", "role", "look", "stats", "portrait"]);
   const fields = Object.entries(n).filter(([k]) => !skip.has(k));
   const label = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
   const stats = n.stats ? `<dt>Stats</dt><dd>${statsRef(md, String(n.stats), env)}</dd>` : "";
-  return `<aside class="npc" id="npc-${slugify(n.name)}">
+  return `<aside class="npc" id="npc-${n.id ?? slugId(n.name)}">
 <div class="npc-head">${n.portrait ? `<img class="npc-portrait" src="${esc(n.portrait)}" alt="">` : raven("npc-raven")}<div><h4>${md.renderInline(n.name)}</h4>${n.role ? `<p class="npc-role">${md.renderInline(n.role)}</p>` : ""}</div></div>
 ${n.look ? `<p class="npc-look">${md.renderInline(String(n.look))}</p>` : ""}
 <dl>${stats}${fields.map(([k, v]) => `<dt>${esc(label(k))}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>
@@ -154,8 +156,8 @@ ${n.look ? `<p class="npc-look">${md.renderInline(String(n.look))}</p>` : ""}
 /** "Frost Giant" → the creature's name plus where its full stat block is (a page in this manual, or the DM screen). */
 function statsRef(md: MD, text: string, env: RenderEnv) {
   const name = text.replace(/\s*\(.*\)\s*$/, "").trim();
-  const c = env.creatures.get(slugify(name));
-  if (c?.inManual) return `${md.renderInline(text)} <a class="pref" href="#sb-${slugify(c.stat.name)}"></a>`;
+  const c = env.creatures.get(name) ?? env.creatures.get(slugId(name));
+  if (c?.inManual) return `${md.renderInline(c.stat.name)} <a class="pref" href="#sb-${c.stat.id ?? slugId(c.stat.name)}"></a>`;
   return md.renderInline(text);
 }
 
@@ -168,7 +170,9 @@ function collectCreatures(chapters: string[]): Map<string, Creature> {
   const add = (yaml: string, inManual: boolean) => {
     try {
       const st = yamlLoad(yaml) as StatBlock;
-      if (st?.name) map.set(slugify(st.name), { stat: st, inManual });
+      if (!st?.name) return;
+      map.set(slugId(st.name), { stat: st, inManual });
+      if (st.id) map.set(st.id, { stat: st, inManual });
     } catch {}
   };
   for (const c of CREATURES) {
@@ -195,7 +199,7 @@ function renderQuickStats(md: MD, src: string, env: RenderEnv) {
     const m = head.match(/^(.*?)(?:\s*[×x]\s*(\d+))?$/);
     const name = (m?.[1] ?? head).trim();
     const count = m?.[2] ? ` \u00d7${m[2]}` : "";
-    const c = env.creatures.get(slugify(opt.as ?? name));
+    const c = env.creatures.get(opt.as ?? name) ?? env.creatures.get(slugId(opt.as ?? name));
     if (!c && !(opt.ac && opt.hp)) throw new BlockError(`No stat block called "${opt.as ?? name}". Add one, pick it from the Stat block menu, or write | ac: 13 | hp: 11 yourself.`);
     const st = c?.stat;
     const ac = opt.ac ?? num(st?.ac);
@@ -204,7 +208,7 @@ function renderQuickStats(md: MD, src: string, env: RenderEnv) {
     const where = opt.where
       ? md.renderInline(opt.where)
       : c?.inManual
-        ? `<a class="pref" href="#sb-${slugify(st!.name)}"></a>`
+        ? `<a class="pref" href="#sb-${st!.id ?? slugId(st!.name)}"></a>`
         : "DM screen";
     const as = opt.as && slugify(opt.as) !== slugify(name) ? `<span class="qs-as">${md.renderInline(opt.as)}</span>` : "";
     return `<tr><td class="qs-name">${md.renderInline(name)}${count}${as}</td><td>${esc(ac)}</td><td>${esc(hp)}</td><td>${esc(init)}</td><td>${md.renderInline(opt.key ?? "")}</td><td class="qs-where">${where}</td></tr>`;
@@ -224,11 +228,11 @@ function renderScale(md: MD, src: string) {
 const asText = (v: unknown): string =>
   v && typeof v === "object" ? Object.entries(v).map(([k, x]) => `**${k}:** ${asText(x)}`).join(" ") : String(v ?? "");
 
-type Location = { name: string; map?: string; read?: string; facts?: unknown[] };
+type Location = { id?: string; name: string; map?: string; read?: string; facts?: unknown[] };
 function renderLocation(md: MD, src: string) {
   const l = parseYaml<Location>(src, "location");
   if (!l.name) throw new BlockError("The location block needs a name.");
-  return `<aside class="location" id="loc-${slugify(l.name)}">
+  return `<aside class="location" id="loc-${l.id ?? slugId(l.name)}">
 <div class="loc-head"><h4>${md.renderInline(l.name)}</h4>${l.map ? `<span class="loc-map">${icon("map")}${md.renderInline(String(l.map))}</span>` : ""}</div>
 ${l.read ? `<p class="loc-read">${md.renderInline(String(l.read))}</p>` : ""}
 ${l.facts?.length ? `<ul>${l.facts.map((f) => `<li>${md.renderInline(asText(f))}</li>`).join("")}</ul>` : ""}
@@ -250,6 +254,30 @@ function renderScene(md: MD, src: string) {
   return `<div class="scene-info">${cells.join("")}</div>`;
 }
 
+type Item = { id?: string; name: string; type?: string; rarity?: string; attunement?: boolean | string; look?: string; text?: string; secret?: string; value?: string };
+function renderItem(md: MD, src: string) {
+  const it = parseYaml<Item>(src, "item");
+  if (!it.name) throw new BlockError("The item block needs a name.");
+  const meta = [it.type, it.rarity, it.attunement ? (typeof it.attunement === "string" ? `requires attunement ${it.attunement}` : "requires attunement") : ""].filter(Boolean).join(", ");
+  return `<aside class="item" id="item-${it.id ?? slugId(it.name)}">
+<p class="box-label">${icon("star")} ${md.renderInline(it.name)}</p>${meta ? `<p class="item-meta">${esc(meta)}</p>` : ""}
+${it.look ? `<p class="item-look">${md.renderInline(String(it.look))}</p>` : ""}${it.text ? md.render(String(it.text)) : ""}
+${it.secret ? `<p class="item-secret"><b>DM only.</b> ${md.renderInline(String(it.secret))}</p>` : ""}${it.value ? `<p class="item-meta">Value: ${esc(it.value)}</p>` : ""}
+</aside>`;
+}
+
+type MapInfo = { id?: string; name: string; number?: number; size?: string; squares?: string; areas?: Record<string, string> | string[]; tokens?: unknown[]; file?: string };
+function renderMap(md: MD, src: string) {
+  const m = parseYaml<MapInfo>(src, "map");
+  if (!m.name) throw new BlockError("The map block needs a name.");
+  const areas = Array.isArray(m.areas) ? m.areas.map((a, i) => [String.fromCharCode(65 + i), String(a)]) : Object.entries(m.areas ?? {});
+  const facts = [m.size, m.squares && `${m.squares} squares`].filter(Boolean).join(" · ");
+  return `<aside class="map-card" id="map-${m.id ?? slugId(m.name)}">
+<div class="loc-head"><h4>${m.number ? `Map ${esc(m.number)} · ` : ""}${md.renderInline(m.name)}</h4>${facts ? `<span class="loc-map">${icon("map")}${esc(facts)}</span>` : ""}</div>
+${areas.length ? `<dl>${areas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>` : ""}
+</aside>`;
+}
+
 /* ---------- Markdown setup ---------- */
 
 function buildMd() {
@@ -261,9 +289,10 @@ function buildMd() {
       render(tokens: { nesting: number; info: string; map: [number, number] | null }[], idx: number) {
         const tok = tokens[idx];
         if (tok.nesting !== 1) return opts.label || opts.icon ? "</div></aside>\n" : "</aside>\n";
-        const arg = tok.info.trim().slice(name.length).trim();
+        const { title: arg, id } = splitIdArg(tok.info.trim().slice(name.length).trim());
         const title = opts.label ? opts.label(arg) : arg;
-        const dl = tok.map ? ` data-line="${tok.map[0] + 1}"` : "";
+        const anchor = name === "cue" || name === "handout" ? ` id="${name}-${id ?? slugId(arg || name)}"` : "";
+        const dl = (tok.map ? ` data-line="${tok.map[0] + 1}"` : "") + anchor;
         if (opts.icon || opts.label)
           return `<aside class="${cls}"${dl}>${opts.icon ? icon(opts.icon) : ""}<div class="box-body">${title ? `<p class="box-label">${md.renderInline(title)}</p>` : ""}\n`;
         return `<aside class="${cls}"${dl}>\n`;
@@ -277,6 +306,7 @@ function buildMd() {
   box("rule", "sidebar rule-box", { icon: "book", label: (a) => a || "Rule" });
   box("secrets", "secrets", { icon: "key", label: (a) => a || "Secrets and clues" });
   box("rewards", "rewards", { icon: "star", label: (a) => a || "Rewards" });
+  box("handout", "handout", { icon: "scroll", label: (a) => a || "Handout" });
 
   // :::wide spans both columns; it is a div, not an aside.
   md.use(container, "wide", {
@@ -294,6 +324,8 @@ function buildMd() {
       quickstats: renderQuickStats,
       scale: renderScale,
       location: renderLocation,
+      item: renderItem,
+      map: renderMap,
     };
     const fn = renderers[kind];
     if (!fn) return defaultFence(tokens, idx, options, env, self);
@@ -305,6 +337,29 @@ function buildMd() {
       (env as RenderEnv).errors?.push({ line, message: (e as Error).message });
       return `<div class="block-error">⚠ ${esc((e as Error).message)}${line ? ` (line ${line})` : ""}</div>`;
     }
+  };
+
+  // [[id]] or [[id|label]] links to any entity: the name (or label) plus the page it is on.
+  md.inline.ruler.before("link", "entity_link", (state, silent) => {
+    if (state.src.charCodeAt(state.pos) !== 0x5b || state.src.charCodeAt(state.pos + 1) !== 0x5b) return false;
+    const m = state.src.slice(state.pos).match(/^\[\[([a-z0-9][a-z0-9-]*)(?:\|([^\]]+))?\]\]/);
+    if (!m) return false;
+    if (!silent) {
+      const t = state.push("entity_link", "", 0);
+      t.meta = { id: m[1], label: m[2] };
+    }
+    state.pos += m[0].length;
+    return true;
+  });
+  md.renderer.rules.entity_link = (tokens, idx, _o, env) => {
+    const { id, label } = tokens[idx].meta as { id: string; label?: string };
+    // Blocks render their fields with md.renderInline(text) and no env, so fall back to the chapter's.
+    const ctx = ((env as RenderEnv)?.entities ? env : currentEnv) as RenderEnv;
+    const e = ctx?.entities?.get(id);
+    if (!e) return `<span class="xref-broken">${esc(label ?? id)}</span>`;
+    const href = e.kind === "scene" ? ctx.sceneAnchors.get(e.file) ?? "" : anchorOf(e);
+    const text = md.renderInline(label ?? e.name);
+    return e.file ? `<a class="xref" href="#${href}">${text}</a> <a class="pref" href="#${href}"></a>` : text;
   };
 
   // Images with a title become figures: ![Alt](src "Caption")
@@ -337,6 +392,7 @@ function buildMd() {
 }
 
 let mdSingleton: MD | null = null;
+let currentEnv: RenderEnv | null = null;
 const getMd = () => (mdSingleton ??= buildMd());
 
 type TocItem = { level: 1 | 2; text: string; id: string; file: string };
@@ -348,12 +404,16 @@ type RenderEnv = {
   file?: string;
   creatures: Map<string, Creature>;
   scenes: SceneMeta[];
+  entities: Map<string, Entity>;
+  /** Chapter file → the id of its h1, for links to scenes. */
+  sceneAnchors: Map<string, string>;
 };
 
-export type RenderIssue = { file: string; line: number; message: string };
+export type RenderIssue = { file: string; line: number; message: string; kind?: "error" | "style" };
 
 /** One chapter's Markdown → HTML. */
 function renderChapter(source: string, env: RenderEnv) {
+  currentEnv = env;
   const pre = source
     // One line in, one line out, so source line numbers stay right.
     .replace(/^[ \t]*\[page break\][ \t]*$/gim, '<div class="page-break"></div>')
@@ -451,7 +511,12 @@ export function renderManual(src: ManualSource): RenderedManual {
     .map((p) => sceneOf(p.name, p.meta, p.body))
     .filter((x): x is SceneMeta => x !== null)
     .sort((a, b) => a.num - b.num);
-  const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes };
+  const model = buildModel(src);
+  const entities = new Map(model.entities.map((e) => [e.id, e] as const));
+  const sceneAnchors = new Map(
+    parts.map((p) => [p.name, slugify(p.body.match(/^#\s+(.+)$/m)?.[1] ?? "")] as const),
+  );
+  const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes, entities, sceneAnchors };
   const useTimeline = settings.footer === "timeline";
   const useTabs = settings.tabs !== false;
 
@@ -507,6 +572,8 @@ export function renderManual(src: ManualSource): RenderedManual {
     .map((t) => `<li class="toc-l${t.level}"><a href="#${t.id}">${esc(getMd().utils.unescapeAll(t.text))}</a></li>`)
     .join("");
   const toc = `<section class="toc">${useTabs ? '<div class="tab-run tab-empty"></div>' : ""}<h2 class="toc-title">Contents</h2><ol>${tocItems}</ol></section>`;
+
+  issues.push(...model.issues);
 
   // Order: title page, the at-a-glance spread (pages 2–3, so it opens flat), contents, chapters.
   return { html: title + glance.join("\n") + toc + chapters.join("\n"), settings, issues, toc: env.toc };

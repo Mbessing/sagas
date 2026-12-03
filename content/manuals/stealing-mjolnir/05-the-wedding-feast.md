@@ -2,6 +2,7 @@
 
 :::wide
 ```scene
+id: scene-the-wedding-feast
 time: 50 min
 type: Social
 map: Map 2 · Thrym's hall
@@ -19,7 +20,7 @@ The hall is a cave of ice lit by whale-oil fires. A hundred giants turn to look 
 
 ## Running the feast
 
-- Let each character pick someone to work on: Thrym, his sister, the herald, the guests or the kitchens.
+- Let each character pick someone to work on: [[thrym|Thrym]], [[thryms-sister|his sister]], [[thryms-herald|the herald]], the guests or the kitchens.
 - A good question, a clever lie or a high check earns the next secret below.
 - A bad slip moves the suspicion track up 1. At 5, Thrym lifts the veil.
 
@@ -30,6 +31,7 @@ The hall is a cave of ice lit by whale-oil fires. A hundred giants turn to look 
 :::
 
 ```npc
+id: thrym
 name: Thrym
 role: Lord of the frost giants, the groom
 look: A beard like a frozen waterfall, and a laugh that shakes snow from the rafters.
@@ -39,6 +41,7 @@ voice: Loud, delighted with himself, quick to anger when laughed at.
 ```
 
 ```npc
+id: thryms-sister
 name: Thrym's sister
 role: Hostess, far too helpful
 look: Taller than her brother, smiling with every tooth.

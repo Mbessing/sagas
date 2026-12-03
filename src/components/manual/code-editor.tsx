@@ -74,7 +74,7 @@ const blockLines = ViewPlugin.fromClass(
           const text = line.text;
           let cls = "";
           if (/^:::/.test(text)) cls = "cm-block-fence";
-          else if (/^```(scene|npc|statblock|quickstats|scale|location)/.test(text) || /^```\s*$/.test(text)) cls = "cm-data-fence";
+          else if (/^```(scene|npc|statblock|quickstats|scale|location|item|map)/.test(text) || /^```\s*$/.test(text)) cls = "cm-data-fence";
           else if (/^\[(page|column) break\]\s*$/i.test(text)) cls = "cm-break-line";
           else if (/^# /.test(text)) cls = "cm-chapter-line";
           if (cls) b.add(line.from, line.from, Decoration.line({ class: cls }));
@@ -190,7 +190,14 @@ export const CodeEditor = React.forwardRef<
   React.useEffect(() => {
     const v = view.current;
     if (!v || lastKey.current !== docKey) return;
-    if (v.state.doc.toString() !== value) v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: value } });
+    const cur = v.state.doc.toString();
+    if (cur === value) return;
+    // Replace only the part that differs, so the cursor stays where it was.
+    let a = 0;
+    while (a < cur.length && a < value.length && cur[a] === value[a]) a++;
+    let b = 0;
+    while (b < cur.length - a && b < value.length - a && cur[cur.length - 1 - b] === value[value.length - 1 - b]) b++;
+    v.dispatch({ changes: { from: a, to: cur.length - b, insert: value.slice(a, value.length - b) } });
   }, [value, docKey]);
 
   React.useImperativeHandle(ref, () => ({

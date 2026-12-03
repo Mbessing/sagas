@@ -2,6 +2,7 @@
 
 :::wide
 ```scene
+id: scene-the-frost-road
 time: 35 min
 type: Combat
 map: Map 1 · The ice bridge
@@ -18,6 +19,7 @@ The bridge is a single arch of blue ice, wide enough for the cart and nothing el
 :::
 
 ```location
+id: the-ice-bridge
 name: The ice bridge
 map: Map 1 · A
 read: A single arch of blue ice, slick as glass, over a drop you cannot see the bottom of.
@@ -58,6 +60,7 @@ Wolves fall too. Let the players knock them off the edge: it is faster and funni
 At the far side, Thrym's herald inspects the bride. Ask the bride's player how she greets him, and let the handmaid explain anything strange. Every slip here starts the **suspicion track** on the DM screen at 1.
 
 ```npc
+id: thryms-herald
 name: Thrym's herald
 role: Gatekeeper, pompous, easily flattered
 look: His beard is plaited with icicles that chime when he bows.

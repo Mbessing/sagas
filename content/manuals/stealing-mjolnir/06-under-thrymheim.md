@@ -2,6 +2,7 @@
 
 :::wide
 ```scene
+id: scene-under-thrymheim
 time: 50 min
 type: Exploration
 map: Map 3 · The caverns
@@ -12,6 +13,7 @@ soundtrack: Deep caves
 The heist. Under the hall, the crew finds a rune-lock door, a frozen river and a sleeping guardian. The vault holds the hammer's iron gloves and its belt of strength, but the hammer itself is gone.
 
 ```location
+id: the-rune-lock-door
 name: The rune-lock door
 map: Map 3 · A
 read: Twelve runes glow faintly blue across a door of black ice.
@@ -21,6 +23,7 @@ facts:
 ```
 
 ```location
+id: the-frozen-river
 name: The frozen river
 map: Map 3 · B
 read: A river of ice runs through the cavern, groaning as something moves beneath it.
@@ -30,6 +33,7 @@ facts:
 ```
 
 ```location
+id: the-vault
 name: The vault
 map: Map 3 · C
 read: An empty iron cradle, a pair of iron gloves, a heavy belt, and fresh tracks leading back up.

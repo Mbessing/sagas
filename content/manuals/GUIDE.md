@@ -129,6 +129,50 @@ facts:
 :::
 ```
 
+### Item
+
+Tool cards, treasure and magic items. `look` and `text` are what players may see; `secret` is for the DM only and never reaches a player export.
+
+```
+```item
+id: feather-cloak
+name: The feather cloak
+type: Tool card
+rarity: rare
+look: Freyja's falcon cloak, grey and soft as smoke.
+text: The wearer can fly at a speed of 60 feet for 1 minute, once.
+secret: Thrym's sister knows it by sight.
+```
+```
+
+### Handout
+
+Text the players read for themselves. `{#id}` is optional.
+
+```
+:::handout Loki's note {#lokis-note}
+Meet me at the mead hall. Bring a veil.
+:::
+```
+
+### Battle map
+
+One block per map in the box, usually in a "Battle maps" chapter at the back. Scenes and locations point at it with `map: Map 2 · B`. The Foundry module turns each one into a scene.
+
+```
+```map
+id: map-2
+name: Thrym's hall
+number: 2
+size: A2
+squares: 23 × 16
+file: /manual-images/map-2-thryms-hall.jpg
+areas:
+  A: The high table
+  B: The long fire
+```
+```
+
 ### Sidebar and rule box
 
 ```
@@ -148,6 +192,14 @@ A rule explained in plain words.
 - `[column break]` and `[page break]` on their own line push what follows to the next column or page.
 - `[one column]` anywhere in a chapter sets the whole chapter in one column (good for credits and legal text).
 - `:::wide` (full width across both columns) works best right under the chapter title, like the scene facts.
+
+## IDs and links
+
+Every NPC, creature, location, item, map and scene has an `id:` line. It is how the manual finds things, and how the Foundry module, an Obsidian vault and a Notion import keep their links. You don't have to write it: the builder adds one when you save. Once a manual has been exported, leave ids as they are.
+
+Link to anything with `[[id]]`, or `[[id|other words]]`: "talk to [[thrym|the groom]]" prints as *the groom p. 14*. Copy a block's link from the ID field in the block panel. A link to an id that doesn't exist shows up as a problem.
+
+Text is player-facing or DM-only: read-aloud, handouts, and the `look`, `read` and `text` fields can be shown to players. Everything else is for the DM. See `docs/manual-data-model.md` for the full model.
 
 ## Saga at a glance
 

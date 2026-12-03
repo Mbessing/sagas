@@ -2,6 +2,7 @@
 
 :::wide
 ```scene
+id: scene-the-hallowing
 time: 40 min
 type: Combat
 map: Map 2 · Thrym's hall

@@ -3,6 +3,7 @@
 Every creature in this Saga, from the SRD 5.1. The quick stats tables in each scene point here.
 
 ```statblock
+id: frost-giant
 name: Frost Giant
 size: Huge
 type: giant
@@ -33,6 +34,7 @@ source: SRD 5.1
 ```
 
 ```statblock
+id: troll
 name: Troll
 size: Large
 type: giant
@@ -66,6 +68,7 @@ source: SRD 5.1
 ```
 
 ```statblock
+id: veteran
 name: Veteran
 size: Medium
 type: humanoid (any race)
@@ -96,6 +99,7 @@ source: SRD 5.1
 ```
 
 ```statblock
+id: winter-wolf
 name: Winter Wolf
 size: Large
 type: monstrosity
@@ -130,6 +134,7 @@ source: SRD 5.1
 ```
 
 ```statblock
+id: wolf
 name: Wolf
 size: Medium
 type: beast

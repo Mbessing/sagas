@@ -2,6 +2,7 @@
 
 :::wide
 ```scene
+id: scene-the-job
 time: 20 min
 type: Social
 map: No map, use the item cards
@@ -26,6 +27,7 @@ It drops to the floor. It is not a falcon any more.
 Loki tells the truth, mostly. He needs Mjölnir back before the wedding in three days, and he needs people the giants have never seen. He pays in gold now and in favours later, and he is very clear that the second part is worth more.
 
 ```npc
+id: loki
 name: Loki
 role: Trickster, shape-shifter, your employer
 look: Thin, red-haired, a smile that arrives before the rest of him.
@@ -38,9 +40,31 @@ secret: He told Thrym where the hammer was easiest to hide.
 
 Lay out the three tool cards. Each character picks one, and no card can be picked twice.
 
-- **Sleeping mead.** One cask. Anyone who drinks a full horn must succeed on a DC 13 Constitution saving throw or fall asleep for an hour.
-- **A forged wedding gift.** A silver brooch that Thrym's steward will want to show his master. It opens doors, once.
-- **The feather cloak.** Freyja's falcon cloak. The wearer can fly at a speed of 60 feet for 1 minute, once.
+```item
+id: sleeping-mead
+name: Sleeping mead
+type: Tool card
+look: One cask of dark, honey-sweet mead.
+text: Anyone who drinks a full horn must succeed on a DC 13 Constitution saving throw or fall asleep for an hour.
+```
+
+```item
+id: forged-wedding-gift
+name: A forged wedding gift
+type: Tool card
+look: A silver brooch shaped like a ram's head.
+text: Thrym's steward will want to show it to his master. It opens doors, once.
+secret: The brooch is Loki's own work. If [[thryms-sister]] studies it, she knows at once who sent the bride.
+```
+
+```item
+id: feather-cloak
+name: The feather cloak
+type: Tool card
+rarity: rare
+look: Freyja's falcon cloak, grey and soft as smoke.
+text: The wearer can fly at a speed of 60 feet for 1 minute, once.
+```
 
 :::tip Let them plan, but not for long
 Give the players ten minutes to plan, then have Loki stand up and say the cart is leaving. Plans that are half-finished are more fun to watch go wrong.

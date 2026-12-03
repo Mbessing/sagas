@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { dump, load } from "js-yaml";
-import { BookOpen, Clapperboard, Code2, MessageSquareQuote, KeyRound, Lightbulb, MapPin, Music, Plus, Skull, Sparkles, Star, Swords, Trash2, UserRound, Users, X } from "lucide-react";
+import { BookOpen, Clapperboard, Code2, Link2, Map as MapIcon, ScrollText, Gem, MessageSquareQuote, KeyRound, Lightbulb, MapPin, Music, Plus, Skull, Sparkles, Star, Swords, Trash2, UserRound, Users, X } from "lucide-react";
 import type { BlockAt } from "@/lib/manual/blocks";
 import { CREATURES } from "@/lib/manual/snippets";
+import { slugId } from "@/lib/manual/model";
 import { Field, IconButton, Select, TextArea, TextInput } from "./ui";
 
 /**
@@ -26,11 +27,14 @@ const META: Record<string, { title: string; icon: React.ComponentType<{ classNam
   rule: { title: "Rule box", icon: BookOpen },
   secrets: { title: "Secrets and clues", icon: KeyRound },
   rewards: { title: "Rewards", icon: Star },
+  item: { title: "Item", icon: Gem },
+  map: { title: "Battle map", icon: MapIcon },
+  handout: { title: "Handout", icon: ScrollText },
 };
 
 const SCENE_TYPES = ["Social", "Combat", "Exploration", "Puzzle", "Travel", "Ending"];
 const SOUNDTRACKS = ["Tavern", "Frozen wilds", "Feast", "Deep caves", "Epic battle", "Triumph", "Mystery", "Forest", "Storm"];
-const CONTAINER_TYPES = ["read-aloud", "tip", "cue", "sidebar", "rule", "secrets", "rewards"];
+const CONTAINER_TYPES = ["read-aloud", "tip", "cue", "sidebar", "rule", "secrets", "rewards", "handout"];
 
 const yamlOut = (o: Record<string, unknown>) => dump(o, { lineWidth: -1, noRefs: true }).trimEnd();
 
@@ -81,6 +85,10 @@ export function Inspector({
           <QuickStatsForm block={block} creatures={creatures} onReplace={onReplace} />
         ) : block.kind === "statblock" ? (
           <StatBlockForm block={block} onReplace={onReplace} />
+        ) : block.kind === "item" ? (
+          <YamlForm block={block} onReplace={onReplace} render={(d, set) => <ItemForm d={d} set={set} />} />
+        ) : block.kind === "map" ? (
+          <YamlForm block={block} onReplace={onReplace} render={(d, set) => <MapForm d={d} set={set} />} />
         ) : null}
       </div>
     </aside>
@@ -108,7 +116,73 @@ function YamlForm({ block, onReplace, render }: { block: BlockAt; onReplace: (t:
     else next[k] = v;
     onReplace("```" + block.kind + "\n" + yamlOut(next) + "\n```");
   };
-  return <>{render(d, set)}</>;
+  return (
+    <>
+      {block.kind !== "scale" && <IdField d={d} set={set} kind={block.kind} />}
+      {render(d, set)}
+    </>
+  );
+}
+
+/** The stable id: what [[links]], Foundry and Obsidian use to find this block. */
+function IdField({ d, set, kind }: { d: Data; set: (k: string, v: unknown) => void; kind: string }) {
+  const suggested = kind === "scene" ? "" : slugId(String(d.name ?? ""));
+  const id = typeof d.id === "string" ? d.id : "";
+  const [copied, setCopied] = React.useState(false);
+  return (
+    <Field label="ID" hint={id ? "Link to it anywhere with [[" + id + "]]. Keep it the same once exported." : "Set when you save. Links and exports use it."}>
+      <div className="flex gap-1">
+        <TextInput value={id} placeholder={suggested || "set on save"} onChange={(e) => set("id", e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))} className="font-mono text-[12px]" />
+        <IconButton
+          label={copied ? "Copied" : "Copy link"}
+          disabled={!id}
+          onClick={() => {
+            navigator.clipboard?.writeText(`[[${id}]]`);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1200);
+          }}
+        >
+          <Link2 />
+        </IconButton>
+      </div>
+    </Field>
+  );
+}
+
+function ItemForm({ d, set }: { d: Data; set: (k: string, v: unknown) => void }) {
+  return (
+    <>
+      <Field label="Name"><TextInput value={str(d.name)} onChange={(e) => set("name", e.target.value)} /></Field>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Type"><TextInput value={str(d.type)} placeholder="Wondrous item" onChange={(e) => set("type", e.target.value)} /></Field>
+        <Field label="Rarity"><TextInput value={str(d.rarity)} placeholder="uncommon" onChange={(e) => set("rarity", e.target.value)} /></Field>
+      </div>
+      <Field label="Players see" hint="Printed in italics; goes on the item card."><TextArea value={str(d.look)} onChange={(e) => set("look", e.target.value)} /></Field>
+      <Field label="What it does"><TextArea rows={4} value={str(d.text)} onChange={(e) => set("text", e.target.value)} /></Field>
+      <Field label="DM only" hint="Never shown to players in any export."><TextArea value={str(d.secret)} onChange={(e) => set("secret", e.target.value)} /></Field>
+    </>
+  );
+}
+
+function MapForm({ d, set }: { d: Data; set: (k: string, v: unknown) => void }) {
+  const areas = d.areas && typeof d.areas === "object" && !Array.isArray(d.areas) ? (d.areas as Record<string, unknown>) : {};
+  return (
+    <>
+      <Field label="Name"><TextInput value={str(d.name)} onChange={(e) => set("name", e.target.value)} /></Field>
+      <div className="grid grid-cols-3 gap-2">
+        <Field label="Number"><TextInput value={str(d.number)} onChange={(e) => set("number", e.target.value ? Number(e.target.value) || e.target.value : "")} /></Field>
+        <Field label="Size"><TextInput value={str(d.size)} placeholder="A2" onChange={(e) => set("size", e.target.value)} /></Field>
+        <Field label="Squares"><TextInput value={str(d.squares)} placeholder="24 × 16" onChange={(e) => set("squares", e.target.value)} /></Field>
+      </div>
+      <Field label="Image file" hint="Used as the Foundry scene background."><TextInput value={str(d.file)} placeholder="/manual-images/map-1.jpg" onChange={(e) => set("file", e.target.value)} /></Field>
+      <ListEditor
+        label="Areas (A, B, C…)"
+        items={Object.values(areas).map(str)}
+        onChange={(v) => set("areas", Object.fromEntries(v.map((x, i) => [String.fromCharCode(65 + i), x])))}
+        placeholder="What is in this area"
+      />
+    </>
+  );
 }
 
 const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));

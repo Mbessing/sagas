@@ -389,3 +389,20 @@ a.pref { white-space: nowrap; color: var(--red); font-weight: 600; }
 /* NPC additions: look line to read out, portrait */
 .npc .npc-look { font: italic 400 9.6pt/1.35 var(--ff-body); padding: 2.2mm 3mm 0; margin: 0; text-align: left; }
 .npc .npc-portrait { width: 11mm; height: 11mm; object-fit: cover; border-radius: 50%; border: 0.75pt solid var(--red); flex: none; }
+
+/* ---------- items, maps, handouts, links (data model blocks) ---------- */
+.item { break-inside: avoid; margin: 0 0 4mm; padding: 2.6mm 3mm; border: .35mm solid var(--ink, #111); border-left: 1.4mm solid var(--red); font-family: var(--ff-ui); font-size: 8.4pt; }
+.item .box-label { color: var(--red); }
+.item .box-label .ico { width: 3.6mm; height: 3.6mm; vertical-align: -0.6mm; }
+.item-meta { font-style: italic; color: #555; margin: 0 0 1.2mm; }
+.item-look { font-family: var(--ff-body); font-style: italic; }
+.item-secret { border-top: .25mm dotted #999; padding-top: 1.2mm; margin-top: 1.2mm; }
+.map-card { break-inside: avoid; margin: 0 0 4mm; padding: 2.6mm 3mm; background: var(--tint); font-family: var(--ff-ui); font-size: 8.4pt; }
+.map-card h4 { margin: 0; font: 700 11pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .04em; }
+.map-card dl { display: grid; grid-template-columns: 5mm 1fr; gap: .8mm 2mm; margin: 2mm 0 0; }
+.map-card dt { font-weight: 700; color: var(--red); }
+.map-card dd { margin: 0; }
+.handout { break-inside: avoid; margin: 0 0 4mm; padding: 4mm; border: .35mm dashed #777; font-family: var(--ff-body); background: #fbf8f1; }
+.handout .box-label { font-family: var(--ff-ui); color: #555; }
+a.xref { color: inherit; text-decoration: none; font-weight: 600; }
+.xref-broken { color: var(--red); text-decoration: underline wavy; }

@@ -2,6 +2,7 @@
 
 :::wide
 ```scene
+id: scene-out-of-jotunheim
 time: 15 min
 type: Ending
 map: Map 1 · The ice bridge
