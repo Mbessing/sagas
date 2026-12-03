@@ -4,7 +4,8 @@ import * as React from "react";
 import { EditorView, keymap, Decoration, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { Compartment, EditorState, EditorSelection, RangeSetBuilder } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { HighlightStyle, foldService, syntaxHighlighting } from "@codemirror/language";
+import { yamlFrontmatter, yamlLanguage } from "@codemirror/lang-yaml";
 import { tags as t } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
 import { autocompletion, type Completion, type CompletionContext } from "@codemirror/autocomplete";
@@ -12,7 +13,29 @@ import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { visualPlugin, visualTheme } from "./visual";
 
 const mode = new Compartment();
-const modeExt = (visual: boolean) => (visual ? [visualPlugin, EditorView.editorAttributes.of({ class: "cm-visual" })] : [blockLines]);
+const modeExt = (visual: boolean) => (visual ? [visualPlugin, EditorView.editorAttributes.of({ class: "cm-visual" })] : [blockLines, syntaxHighlighting(codeHighlight), EditorView.editorAttributes.of({ class: "cm-code" })]);
+
+/** Data blocks (```npc, ```statblock …) are YAML: give them YAML highlighting inside the Markdown. */
+const DATA_KINDS = /^(scene|npc|statblock|quickstats|scale|location|item|spell|map|ya?ml)$/;
+const language = yamlFrontmatter({ content: markdown({ codeLanguages: (info) => (DATA_KINDS.test(info.trim()) ? yamlLanguage : null) }) });
+
+/** Fold arrows for every block: ```data``` fences, :::containers and front matter. */
+const blockFolding = foldService.of((state, from) => {
+  const line = state.doc.lineAt(from);
+  const open = line.text.match(/^(```|:::)\s*[\w-]+/) ?? (line.number === 1 && /^---\s*$/.test(line.text) ? ["---", "---"] : null);
+  if (!open) return null;
+  const fence = open[1];
+  let depth = 0;
+  for (let n = line.number + 1; n <= state.doc.lines; n++) {
+    const text = state.doc.line(n).text;
+    if (fence === ":::" && /^:::\s*[\w-]+/.test(text)) depth++;
+    else if (fence === ":::" ? /^:::\s*$/.test(text) : fence === "---" ? /^---\s*$/.test(text) : /^```\s*$/.test(text)) {
+      if (depth-- > 0) continue;
+      return n > line.number + 1 ? { from: line.to, to: state.doc.line(n - 1).to } : null;
+    }
+  }
+  return null;
+});
 
 export type CodeEditorHandle = {
   insert: (snippet: string) => void;
@@ -120,6 +143,21 @@ const blockLines = ViewPlugin.fromClass(
   { decorations: (v) => v.decorations },
 );
 
+/**
+ * Code view colours, after the usual editor conventions (VS Code Light+, GitHub): keys blue, quoted text
+ * green, punctuation and fences dim. Mixed with the text colour, so they also read on the dark styles.
+ */
+const hue = (c: string, pct = 72) => `color-mix(in oklab, ${c} ${pct}%, var(--foreground))`;
+const codeHighlight = HighlightStyle.define([
+  { tag: t.definition(t.propertyName), color: hue("#1d64c8") },
+  { tag: t.string, color: hue("#16803c") },
+  { tag: [t.separator, t.punctuation, t.meta, t.processingInstruction, t.contentSeparator], color: "var(--muted-foreground)" },
+  { tag: t.heading1, fontSize: "1.15em", color: "var(--primary)" },
+  { tag: t.heading2, fontSize: "1.05em", color: "var(--primary)" },
+  { tag: t.link, color: hue("#1d64c8") },
+  { tag: t.lineComment, color: "var(--muted-foreground)", fontStyle: "italic" },
+]);
+
 const highlight = HighlightStyle.define([
   { tag: t.heading1, fontWeight: "700", fontSize: "1.3em", color: "var(--foreground)" },
   { tag: t.heading2, fontWeight: "700", fontSize: "1.12em", color: "var(--foreground)" },
@@ -140,7 +178,17 @@ const theme = EditorView.theme({
   ".cm-scroller": { fontFamily: "var(--font-inter), system-ui, sans-serif", lineHeight: "1.65" },
   ".cm-content": { padding: "28px 0 50vh", maxWidth: "74ch", margin: "0 auto", caretColor: "var(--primary)" },
   ".cm-line": { padding: "0 28px" },
-  ".cm-gutters": { display: "none" },
+  "&.cm-visual .cm-gutters": { display: "none" },
+  // Code view: monospace, line numbers and fold arrows, like any code editor.
+  "&.cm-code .cm-scroller": { fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', fontSize: "13.5px", lineHeight: "1.7" },
+  "&.cm-code .cm-content": { maxWidth: "88ch", margin: "0" },
+  "&.cm-code .cm-line": { padding: "0 24px 0 12px" },
+  ".cm-gutters": { backgroundColor: "var(--background)", borderRight: "1px solid var(--border)", color: "color-mix(in oklab, var(--muted-foreground) 70%, transparent)" },
+  ".cm-lineNumbers .cm-gutterElement": { padding: "0 8px 0 14px", fontSize: "12px" },
+  ".cm-foldGutter .cm-gutterElement": { padding: "0 4px", cursor: "pointer" },
+  ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--foreground)" },
+  ".cm-foldPlaceholder": { backgroundColor: "var(--muted)", border: "1px solid var(--border)", color: "var(--muted-foreground)", padding: "0 6px", borderRadius: "3px" },
+  "&.cm-code .cm-block-fence, &.cm-code .cm-data-fence": { backgroundColor: "color-mix(in oklab, var(--muted) 80%, transparent)", fontSize: "inherit" },
   ".cm-activeLine": { backgroundColor: "color-mix(in oklab, var(--muted) 60%, transparent)" },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: `${tint(18)} !important` },
   ".cm-block-fence": { color: "var(--primary)", fontWeight: "500", fontSize: "13.5px" },
@@ -180,7 +228,8 @@ export const CodeEditor = React.forwardRef<
         doc,
         extensions: [
           basicSetup,
-          markdown(),
+          language,
+          blockFolding,
           syntaxHighlighting(highlight),
           EditorView.lineWrapping,
           mode.of(modeExt(visualRef.current)),

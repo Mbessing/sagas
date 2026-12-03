@@ -44,10 +44,12 @@
       if (!sides.length) continue;
       var svg = document.createElementNS(NS, "svg");
       svg.setAttribute("class", "sketch-ink");
-      svg.setAttribute("width", w);
-      svg.setAttribute("height", h);
+      // Sized in % of the box, not fixed pixels: if the box grows after drawing (late styles, a reflow),
+      // the frame stretches with it instead of a rule ending up across the text.
       svg.setAttribute("viewBox", "0 0 " + w + " " + h);
-      svg.style.cssText = "position:absolute;left:" + -px(cs.borderLeftWidth) + "px;top:" + -px(cs.borderTopWidth) + "px;overflow:visible;pointer-events:none;z-index:1";
+      svg.setAttribute("preserveAspectRatio", "none");
+      var bl = px(cs.borderLeftWidth), bt = px(cs.borderTopWidth), bx = bl + px(cs.borderRightWidth), by = bt + px(cs.borderBottomWidth);
+      svg.style.cssText = "position:absolute;left:" + -bl + "px;top:" + -bt + "px;width:calc(100% + " + bx + "px);height:calc(100% + " + by + "px);overflow:visible;pointer-events:none;z-index:1";
       var rc = rough.svg(svg);
       var seed = 7 + i * 13;
       for (var k = 0; k < sides.length; k++) {
@@ -68,6 +70,8 @@
           seed: seed + k,
         }));
       }
+      var paths = svg.querySelectorAll("path");
+      for (var q = 0; q < paths.length; q++) paths[q].setAttribute("vector-effect", "non-scaling-stroke");
       el.style.borderColor = "transparent";
       if (cs.position === "static") el.style.position = "relative";
       el.appendChild(svg);
