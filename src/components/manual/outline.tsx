@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, LayoutGrid, MoreHorizontal, Pencil, Trash2, Clapperboard } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, LayoutGrid, EllipsisVertical, Copy, PanelLeftClose, Pencil, Trash2, Clapperboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { headings } from "@/lib/manual/blocks";
 import { SETTINGS_FILE } from "@/lib/manual/types";
@@ -33,7 +33,9 @@ export function Outline({
   onMoveTo,
   onSections,
   onDelete,
+  onDuplicate,
   onAdd,
+  onCollapse,
 }: {
   files: Record<string, string>;
   chapters: string[];
@@ -49,6 +51,8 @@ export function Outline({
   onMoveTo: (name: string, section: number, at?: number) => void;
   onSections: (fn: (s: Section[]) => Section[]) => void;
   onDelete: (name: string) => void;
+  onDuplicate: (name: string) => void;
+  onCollapse: () => void;
   onAdd: (title: string, kind: "scene" | "chapter", section: number) => void;
 }) {
   const [renaming, setRenaming] = React.useState<string | null>(null);
@@ -89,7 +93,15 @@ export function Outline({
 
   return (
     <nav aria-label="Chapters" className="flex min-h-0 flex-1 flex-col border-r border-border bg-muted/50">
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-2" onDragEnd={endDrag}>
+      <div className="flex h-10 shrink-0 items-center justify-between pl-4 pr-2">
+        <span className="text-[13px] font-medium">Chapters</span>
+        <Tip label="Hide chapter list" side="right">
+          <button type="button" aria-label="Hide chapter list" onClick={onCollapse} className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
+            <PanelLeftClose className="size-4" />
+          </button>
+        </Tip>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3" onDragEnd={endDrag}>
         <Row
           active={active === SETTINGS_FILE}
           dirty={dirty(SETTINGS_FILE)}
@@ -135,7 +147,7 @@ export function Outline({
                     width={200}
                     trigger={({ toggle, open }) => (
                       <button type="button" aria-label="Section actions" aria-expanded={open} onClick={toggle} className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
-                        <MoreHorizontal className="size-4" />
+                        <EllipsisVertical className="size-4" />
                       </button>
                     )}
                   >
@@ -217,6 +229,7 @@ export function Outline({
                         menu={(close) => (
                           <>
                             <MenuItem icon={<Pencil />} label="Rename" onClick={() => (close(), setRenaming(name))} />
+                            <MenuItem icon={<Copy />} label="Duplicate" onClick={() => (close(), onDuplicate(name))} />
                             <MenuItem icon={<ArrowUp />} label="Move up" disabled={idx === 0} onClick={() => (close(), onMove(name, -1))} />
                             <MenuItem icon={<ArrowDown />} label="Move down" disabled={idx === chapters.length - 1} onClick={() => (close(), onMove(name, 1))} />
                             {sections.length > 1 && (
@@ -356,7 +369,7 @@ function Row({
               width={190}
               trigger={({ toggle }) => (
                 <button type="button" aria-label="Chapter actions" onClick={toggle} className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
-                  <MoreHorizontal className="size-4" />
+                  <EllipsisVertical className="size-4" />
                 </button>
               )}
             >
