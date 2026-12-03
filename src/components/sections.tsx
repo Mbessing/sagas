@@ -138,7 +138,7 @@ export function FaqGrid({ limit = 8 }: { limit?: number }) {
   );
 }
 
-/** The signup band's picture: the Day Zero box with the raven backer coin (PLACEHOLDER AI render; the 48-hour bonus isn't final). */
+/** The signup band's picture: the Day Zero box with the raven backer coin (PLACEHOLDER AI render of the 48-hour backer coin). */
 export function LaunchBox() {
   return (
     <div className="relative mx-auto my-6 w-full max-w-[20rem] sm:max-w-sm md:translate-x-6 lg:max-w-md" aria-hidden>

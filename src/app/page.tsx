@@ -172,7 +172,7 @@ export default function Home() {
 
         {/* Signup: the only accent band (see /design-system#sections) */}
         <section id="signup" className="gutter scroll-mt-24 overflow-hidden bg-primary text-primary-foreground">
-          <div className="shell grid items-center gap-8 py-10 md:grid-cols-2 md:gap-12 md:py-12">
+          <div className="shell grid items-center gap-8 py-10 md:grid-cols-2 md:gap-12 md:py-12 xl:grid-cols-[1fr_1.7fr]">
             <LaunchBox />
             <div className="flex flex-col gap-6">
               <Staged
