@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import Image from "next/image";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { AccentTitle, SagaPoster } from "./sections";
+import { IMAGES } from "@/lib/images";
 import { Button } from "./ui/button";
 import { Zoom } from "./lightbox";
 import { SAGAS, type Product } from "@/lib/products";
@@ -17,21 +19,47 @@ export function Band({ id, raised, doodles, children, className }: { id?: string
   );
 }
 
-/* ---------- The story ---------- */
+/* ---------- The story: a few sentences and one wide atmosphere picture ---------- */
 
 export function SagaStory({ product, details }: { product: Product; details: SagaDetails }) {
+  const img = IMAGES[details.storyImage];
   return (
-    <Band raised className="md:grid md:grid-cols-[1.1fr_1fr] md:items-center md:gap-14">
-      <div className="flex flex-col gap-5">
+    <Band raised>
+      <div className="flex max-w-3xl flex-col gap-5">
         <p className="label text-primary">The story</p>
         <AccentTitle title={details.storyTitle} />
         <p className="text-lg leading-relaxed sm:text-xl">{product.tagline}</p>
         {details.story.map((p) => <p key={p.slice(0, 24)} className="max-w-prose leading-relaxed text-muted-foreground">{p}</p>)}
       </div>
-      <div className="mx-auto w-full max-w-[360px] md:mr-0 md:max-w-[400px]">
-        <Zoom slots={[product.poster]}><SagaPoster saga={product} sizes="(min-width: 768px) 40vw, 100vw" /></Zoom>
-      </div>
+      {img.src && (
+        <Zoom slots={[details.storyImage]} clip={false} className="hover:[&_img]:scale-100">
+          <div className="relative aspect-[16/9] overflow-hidden rounded-md bg-muted md:aspect-[21/9]">
+            <Image src={img.src} alt={img.alt} fill sizes="(min-width: 1280px) 1200px, 100vw" className="object-cover" />
+          </div>
+        </Zoom>
+      )}
     </Band>
+  );
+}
+
+/* ---------- Quick answers: three questions until real reviews take this spot ---------- */
+
+export function SagaFaq({ items }: { items: SagaDetails["faq"] }) {
+  return (
+    <div className="md:grid md:grid-cols-[1fr_1.4fr] md:items-start md:gap-14">
+      <AccentTitle title="Quick answers." />
+      <div className="mt-6 md:mt-0">
+        {items.map((f) => (
+          <details key={f.q} className="group border-b first:border-t">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 [&::-webkit-details-marker]:hidden">
+              <span className="display text-xl leading-tight sm:text-2xl">{f.q}</span>
+              <ChevronDown className="size-5 shrink-0 text-primary transition-transform duration-300 group-open:rotate-180" aria-hidden />
+            </summary>
+            <p className="pb-5 leading-relaxed text-muted-foreground">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
   );
 }
 

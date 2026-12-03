@@ -350,12 +350,14 @@ export function PlayStyle({ ratings, className, compact }: { ratings: Product["r
  * "In the box": the full spread with numbered pins on each part, and a
  * matching list. Asymmetric on desktop: big image left, text right.
  */
-export function InTheBox() {
+export function InTheBox({ head = true, className }: { head?: boolean; className?: string } = {}) {
   return (
-    <div className="grid gap-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-6">
-      <div className="lg:col-span-4 lg:col-start-9 lg:row-start-1">
-        <SectionHead title="Built to be opened." />
-      </div>
+    <div className={cn("grid gap-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-6", className)}>
+      {head && (
+        <div className="lg:col-span-4 lg:col-start-9 lg:row-start-1">
+          <SectionHead title="Built to be opened." />
+        </div>
+      )}
       <div className="relative self-center lg:col-span-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:-ml-6">
         {/* Soft glow so the cut-out spread sits on something. */}
         <div className="absolute inset-[8%] -z-10 rounded-full bg-primary/15 blur-3xl" aria-hidden />
@@ -372,7 +374,7 @@ export function InTheBox() {
           ))}
         </ol>
       </div>
-      <div className="flex flex-col gap-6 lg:col-span-4 lg:col-start-9 lg:row-start-2">
+      <div className={cn("flex flex-col gap-6 lg:col-span-4 lg:col-start-9", head ? "lg:row-start-2" : "lg:row-span-2 lg:row-start-1 lg:self-center")}>
         <ol className="grid gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-1">
           {IN_THE_BOX.map((item, i) => (
             <li key={item.name} className="grid grid-cols-[1.75rem_1fr] gap-x-3 border-t pt-2.5">
