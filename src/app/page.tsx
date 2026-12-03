@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check, Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
-import { AccentTitle, FaqGrid, PosterFan, SagaGrid, TablePhotos, HeroPoints } from "@/components/sections";
+import { AccentTitle, FaqGrid, LaunchBox, SagaGrid, TablePhotos, HeroPoints } from "@/components/sections";
 import { Testimonials } from "@/components/testimonials";
 import { Zoom } from "@/components/lightbox";
 import { TierTable } from "@/components/tier-table";
@@ -173,7 +173,7 @@ export default function Home() {
         {/* Signup: the only accent band (see /design-system#sections) */}
         <section id="signup" className="gutter scroll-mt-24 overflow-hidden bg-primary text-primary-foreground">
           <div className="shell grid items-center gap-8 py-10 md:grid-cols-2 md:gap-12 md:py-12">
-            <PosterFan />
+            <LaunchBox />
             <div className="flex flex-col gap-6">
               <Staged
                 as="div"

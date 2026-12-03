@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -133,6 +134,18 @@ export function FaqGrid({ limit = 8 }: { limit?: number }) {
     <div className="grid gap-x-12 sm:grid-cols-2 sm:items-start">
       <div>{items.slice(0, half).map(item)}</div>
       <div>{items.slice(half).map(item)}</div>
+    </div>
+  );
+}
+
+/** The signup band's picture: the Day Zero box on its own, since Day Zero launches first. */
+export function LaunchBox() {
+  const img = IMAGES.gmScreen;
+  return (
+    <div className="relative mx-auto my-6 w-full max-w-[16rem] -rotate-3 sm:max-w-xs md:translate-x-6 lg:max-w-sm" aria-hidden>
+      <div className="relative aspect-square overflow-hidden rounded-md shadow-2xl ring-1 ring-black/40">
+        <Image src={img.src!} alt="" fill sizes="(min-width: 1024px) 384px, 70vw" className="origin-bottom scale-110 object-cover" />
+      </div>
     </div>
   );
 }

@@ -23,7 +23,6 @@ export const SIGNUP = {
       "First to know the moment we launch on Kickstarter",
       "An exclusive bonus for everyone who backs in the first 48 hours",
       "Kickstarter prices below the later shop price",
-      "A free printable survivor sheet to try at your table now",
     ],
   },
   shop: {
