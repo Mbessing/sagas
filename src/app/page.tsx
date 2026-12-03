@@ -177,7 +177,7 @@ export default function Home() {
             <div className="flex flex-col gap-6">
               <Staged
                 as="div"
-                pre={<SignupBody title={SIGNUP.pre.title} perks={SIGNUP.pre.perks} action={<SignupForm source="final-cta" cta="Get the early bird" note={null} variant="inverse" />} />}
+                pre={<SignupBody title={SIGNUP.pre.title} perks={SIGNUP.pre.perks} action={<SignupForm source="final-cta" cta="Notify me" note={null} variant="inverse" />} />}
                 ks={<SignupBody title={SIGNUP.ks.title} perks={SIGNUP.ks.perks} action={<Button asChild size="lg" variant="secondary" className="w-fit"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>} />}
                 shop={<SignupBody title={SIGNUP.shop.title} perks={SIGNUP.shop.perks} action={<SignupForm source="final-cta" cta="Sign up" note={null} variant="inverse" />} />}
               />

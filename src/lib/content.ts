@@ -20,8 +20,9 @@ export const SIGNUP = {
   pre: {
     title: "Be first at the table.",
     perks: [
-      "48 hours of early access before the Kickstarter opens to everyone",
-      "The early-bird price, the lowest Day Zero will ever be",
+      "First to know the moment we launch on Kickstarter",
+      "An exclusive bonus for everyone who backs in the first 48 hours",
+      "Kickstarter prices below the later shop price",
       "A free printable survivor sheet to try at your table now",
     ],
   },
@@ -36,7 +37,8 @@ export const SIGNUP = {
   ks: {
     title: "Back the campaign.",
     perks: [
-      "The early-bird price for the first 48 hours, the lowest Day Zero will ever be",
+      "An exclusive bonus for everyone who backs in the first 48 hours",
+      "Kickstarter prices below the later shop price",
       "Every box includes the digital files, Foundry VTT module and Pocket Bard soundtrack",
       "You are only charged if the campaign funds",
     ],

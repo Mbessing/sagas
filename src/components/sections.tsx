@@ -75,7 +75,7 @@ export function EditionCards() {
             </ul>
             <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t pt-4">
               <div>
-                <p className="label text-muted-foreground">Early bird</p>
+                <p className="label text-muted-foreground">Kickstarter price</p>
                 <p className="display text-4xl tabular-nums"><Price dkk={ed.earlyBird ?? ed.price} /></p>
                 {ed.earlyBird && <p className="text-sm text-muted-foreground"><s><Price dkk={ed.price} /></s> after launch</p>}
               </div>
