@@ -37,6 +37,7 @@ save("braid-red.svg", braid(400, 5, 14, RED, "#000000", 0.55))
 save("braid-box.svg", braid(400, 5, 14, INK, "#ebe4d6", 0.5))
 save("braid-box-red.svg", braid(400, 5, 14, RED, "#ebe4d6", 0.55))
 save("braid-dark.svg", braid(400, 5, 14, "#3a332c", "#1b1713", 0.5))
+save("braid-head.svg", braid(400, 5, 14, "#9a9186", "#f6f1e7", 0.4))
 
 # Tapered rule (classic stat-block rule): thick at the left, a point at the right.
 save("taper.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 4" preserveAspectRatio="none"><polygon points="0,0 100,2 0,4" fill="{RED}"/></svg>')

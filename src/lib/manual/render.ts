@@ -638,7 +638,7 @@ export function manualDocument(
     (v === "print"
       ? `@page { size: 210mm 297mm; bleed: 3mm; marks: crop; }`
       : v === "playtest"
-        ? `@page { @top-center { content: "${draft.replace(/"/g, "'")}"; } }`
+        ? `@page :left { @top-right { content: "${draft.replace(/"/g, "'")}"; } } @page :right { @top-left { content: "${draft.replace(/"/g, "'")}"; } }`
         : ``);
   return `<!doctype html>
 <html lang="en" data-variant="${v}"${settings.paper === "white" ? ' data-paper="white"' : ""}${settings.ornaments === false ? ' data-ornaments="off"' : ""}${settings.font === "sans" ? ' data-font="sans"' : ""}${settings.sketch ? ' data-sketch="on"' : ""}${settings.size && settings.size !== "normal" ? ` data-size="${settings.size}"` : ""}${opts.interactive ? ' data-interactive="1"' : ""}>

@@ -46,20 +46,21 @@
 @page :left {
   margin-left: 17mm;
   margin-right: 20mm;
-  @top-left { content: "Sagas  \00B7  " string(manual-title); font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); }
+  @top-left { content: "Sagas  \00B7  " string(manual-title); font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; width: 110mm; }
+  @top-right { font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; }
   @bottom-left { content: counter(page); }
   @bottom-right { content: none; }
 }
 @page :right {
   margin-left: 20mm;
   margin-right: 17mm;
-  @top-right { content: string(chapter); font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); }
+  @top-right { content: string(chapter); font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; width: 110mm; }
+  @top-left { font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; }
   @bottom-left { content: none; }
   @bottom-right { content: counter(page); font: 600 9pt/1 var(--ff-display); letter-spacing: .08em; color: var(--ink); }
 }
 /* Playtest label sits in the top centre (set per variant); the scene timeline runs in the bottom centre. */
 @page {
-  @top-center { font: 500 7pt/1 var(--ff-ui); color: var(--grey); letter-spacing: .04em; }
   @bottom-center { content: element(timeline); width: 150mm; }
 }
 /* Scene tabs on the outer edge */
@@ -419,16 +420,16 @@ html { background: var(--paper); }
 .pagedjs_page { background-color: var(--paper); }
 .pagedjs_cover_page { background-color: #000; }
 @page :left {
-  background-image: url(ornaments/braid-paper.svg);
+  background-image: url(ornaments/braid-head.svg);
   background-repeat: no-repeat;
-  background-size: 173mm 2.4mm;
-  background-position: calc(17mm + var(--bleed)) calc(14.2mm + var(--bleed));
+  background-size: 173mm 1.7mm;
+  background-position: calc(17mm + var(--bleed)) calc(14.8mm + var(--bleed));
 }
 @page :right {
-  background-image: url(ornaments/braid-paper.svg);
+  background-image: url(ornaments/braid-head.svg);
   background-repeat: no-repeat;
-  background-size: 173mm 2.4mm;
-  background-position: calc(20mm + var(--bleed)) calc(14.2mm + var(--bleed));
+  background-size: 173mm 1.7mm;
+  background-position: calc(20mm + var(--bleed)) calc(14.8mm + var(--bleed));
 }
 @page cover { background-image: url(ornaments/ringknot-cover.svg); background-repeat: no-repeat; background-size: 190mm 190mm; background-position: calc(60mm + var(--bleed)) calc(-30mm + var(--bleed)); background-color: #000; }
 
@@ -452,7 +453,9 @@ h1 {
 .chapter > h1:first-of-type, .toc-title { background-size: 100% 3.2mm; }
 
 /* Section heads: a short red tapered rule under h2, like the classic books, in Sagas red. */
-h2 { padding-bottom: 1.4mm; background: url(ornaments/taper.svg) left bottom / 100% 0.7mm no-repeat; }
+/* Line hierarchy: chapter = full red rule with a knot; section = a short thick red stroke;
+   boxes = ink lines; stat-block dividers = tapered red. */
+h2 { padding-bottom: 1.8mm; background: linear-gradient(var(--red), var(--red)) left bottom / 12mm 0.9mm no-repeat; }
 
 /* Drop cap on the first paragraph of a chapter. */
 .dropcap {
@@ -578,6 +581,6 @@ html[data-ornaments="off"] .tip { background: none; border-top: 0.4mm solid var(
    images become plain borders first, so there is one line to redraw. */
 html[data-sketch="on"] .read-aloud { border-image: none; border: 0.5mm solid var(--red); }
 html[data-sketch="on"] .chapter:not(.glance) > h1, html[data-sketch="on"] .toc-title { background: none; border-bottom: 0.7mm solid var(--red); padding-bottom: 3mm; }
-html[data-sketch="on"] .chapter h2 { background: none; border-bottom: 0.35mm solid var(--red); }
+html[data-sketch="on"] .chapter h2 { background: none; }
 html[data-sketch="on"] .statblock .sb-rule { background: none; height: 0; border-top: 0.45mm solid var(--red); }
 html[data-sketch="on"] .sketch-ink { break-inside: avoid; }
