@@ -75,7 +75,7 @@ export function IconButton({ label, active, side, shortcut, className, children,
         aria-pressed={active}
         className={cn(
           "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35 aria-expanded:bg-muted aria-expanded:text-foreground [&_svg]:size-4",
-          active && "bg-muted text-foreground",
+          active && "bg-[color-mix(in_oklab,var(--primary)_16%,transparent)] text-primary hover:bg-[color-mix(in_oklab,var(--primary)_22%,transparent)] hover:text-primary",
           className,
         )}
         {...props}
@@ -113,7 +113,7 @@ export function Segmented<T extends string>({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md font-medium transition-colors [&_svg]:size-3.5",
               size === "sm" ? "h-7 px-2.5 text-[13px]" : "h-6 px-2 text-[12px]",
-              value === o.id ? "bg-background text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.12)]" : "text-muted-foreground hover:text-foreground",
+              value === o.id ? "bg-[var(--seg-on,var(--background))] text-foreground shadow-[var(--seg-shadow,0_1px_2px_rgb(0_0_0/0.14))]" : "text-muted-foreground/80 hover:text-foreground",
             )}
           >
             {o.icon}

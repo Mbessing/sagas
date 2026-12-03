@@ -203,3 +203,7 @@
   --lid-text: #f0e0bd;
   --lid-band-text: #2a0607;
 }
+
+/* The chosen option in segmented controls: raised above the track in light styles, lifted (lighter) in dark ones. */
+[data-style="dragon"], [data-style="vanguardnight"] { --seg-on: color-mix(in oklab, var(--foreground) 20%, var(--muted)); --seg-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 14%, transparent); }
+[data-style="vanguardgothic"], [data-style="dragonlight"] { --seg-on: var(--background); --seg-shadow: 0 1px 2px rgb(0 0 0 / 0.14), 0 0 0 1px rgb(0 0 0 / 0.05); }
