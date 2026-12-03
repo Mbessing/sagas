@@ -150,3 +150,66 @@ export async function lastModified(slug: string): Promise<string | null> {
     return null;
   }
 }
+
+/* ---------- history ---------- */
+
+export type Version = { sha: string; date: string; message: string; author: string };
+const SAFE_SHA = /^[0-9a-f]{7,40}$/;
+
+/** Saved versions of a manual, newest first: the commits that touched its folder. */
+export async function history(slug: string): Promise<Version[]> {
+  if (!isSafeSlug(slug)) return [];
+  if (storeKind() === "github") {
+    const commits = await gh<{ sha: string; commit: { message: string; author: { name: string; date: string } } }[]>(
+      `commits?sha=${BRANCH}&path=content/manuals/${slug}&per_page=40`,
+    );
+    return commits.map((c) => ({ sha: c.sha, date: c.commit.author.date, message: c.commit.message.split("\n")[0], author: c.commit.author.name }));
+  }
+  try {
+    const out = await git(["log", "-n", "40", "--format=%H%x1f%aI%x1f%s%x1f%an", "--", `content/manuals/${slug}`]);
+    return out
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => {
+        const [sha, date, message, author] = l.split("\x1f");
+        return { sha, date, message, author };
+      });
+  } catch {
+    return [];
+  }
+}
+
+/** The manual as it was in one saved version. */
+export async function readManualAt(slug: string, sha: string): Promise<ManualSource | null> {
+  if (!isSafeSlug(slug) || !SAFE_SHA.test(sha)) return null;
+  let files: { name: string; source: string }[];
+  if (storeKind() === "github") {
+    try {
+      const items = await gh<GhEntry[]>(`contents/content/manuals/${slug}?ref=${sha}`);
+      files = await Promise.all(
+        items
+          .filter((i) => i.type === "file" && isSafeFile(i.name))
+          .map(async (i) => ({ name: i.name, source: fromB64((await gh<GhFile>(`contents/${i.path}?ref=${sha}`)).content) })),
+      );
+    } catch {
+      return null;
+    }
+  } else {
+    try {
+      const names = (await git(["ls-tree", "--name-only", sha, `content/manuals/${slug}/`])).split("\n").map((p) => p.split("/").pop()!).filter(isSafeFile);
+      files = await Promise.all(names.map(async (name) => ({ name, source: await git(["show", `${sha}:content/manuals/${slug}/${name}`]) })));
+    } catch {
+      return null;
+    }
+  }
+  const settings = files.find((f) => f.name === SETTINGS_FILE)?.source ?? "title: Untitled manual\n";
+  const chapters = files.filter((f) => f.name !== SETTINGS_FILE).sort((a, b) => a.name.localeCompare(b.name));
+  return { slug, settings, chapters };
+}
+
+async function git(args: string[]): Promise<string> {
+  const { execFile } = await import("node:child_process");
+  return new Promise((resolve, reject) =>
+    execFile("git", args, { cwd: process.cwd(), maxBuffer: 8 * 1024 * 1024 }, (err, stdout) => (err ? reject(err) : resolve(stdout))),
+  );
+}

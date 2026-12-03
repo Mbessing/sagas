@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Loader2, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
-  Library, Music, Paintbrush, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  History, LayoutPanelLeft, Library, Music, Paintbrush, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
@@ -81,6 +81,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
   const [view, setView] = React.useState<View>("split");
   const [visual, setVisual] = React.useState(true);
   const [srdOpen, setSrdOpen] = React.useState(false);
+  const [sidebarOpen, setSidebarOpen] = React.useState(true);
   const [zoom, setZoom] = React.useState(0.62);
   const [spread, setSpread] = React.useState(false);
   const [follow, setFollow] = React.useState(true);
@@ -418,18 +419,37 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
         )}
 
         <div className="flex shrink-0 items-center gap-1">
-          <span className="mr-1 hidden md:block">
-            <Segmented
-              value={view}
-              onChange={setView}
-              labelClassName="hidden xl:inline"
-              options={[
-                { id: "write", label: "Write", icon: <PenLine />, tip: "Write" },
-                { id: "split", label: "Split", icon: <Columns2 />, tip: "Split" },
-                { id: "pages", label: "Pages", icon: <FileText />, tip: "Pages" },
-              ]}
-            />
-          </span>
+          <Popover
+            align="end"
+            width={230}
+            trigger={({ toggle, open }) => (
+              <Button variant="ghost" onClick={toggle} aria-expanded={open} className="hidden px-2 md:inline-flex">
+                <LayoutPanelLeft /> <span className="hidden xl:inline">Layout</span> <ChevronDown className="text-muted-foreground" />
+              </Button>
+            )}
+          >
+            {(close) => {
+              const row = (icon: React.ReactNode, label: string, on: boolean, act: () => void) => (
+                <button type="button" onClick={() => (act(), close())} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-muted [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground">
+                  {icon}
+                  <span className="flex-1">{label}</span>
+                  {on && <Check className="!text-foreground" />}
+                </button>
+              );
+              return (
+                <>
+                  <MenuLabel>View</MenuLabel>
+                  {row(<PenLine />, "Write only", view === "write", () => setView("write"))}
+                  {row(<Columns2 />, "Write and pages", view === "split", () => setView("split"))}
+                  {row(<FileText />, "Pages only", view === "pages", () => setView("pages"))}
+                  <div className="-mx-1 my-1 h-px bg-border" />
+                  <MenuLabel>Panels</MenuLabel>
+                  {row(<PanelLeft />, "Chapter list", sidebarOpen, () => setSidebarOpen((o) => !o))}
+                  {row(<SlidersHorizontal />, "Block settings", inspectorOpen, () => setInspectorOpen((o) => !o))}
+                </>
+              );
+            }}
+          </Popover>
           <Popover
             align="end"
             width={330}
@@ -469,6 +489,14 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
               </>
             )}
           </Popover>
+          <HistoryMenu
+            slug={slug}
+            onRestore={(m) => {
+              const next = toFiles(m);
+              setFiles(next);
+              if (!(active in next)) setActive(m.chapters[0]?.name ?? SETTINGS_FILE);
+            }}
+          />
           {store !== "read-only" ? (
             <Tip label={`Save · ${mod} S`}>
               <Button variant="primary" onClick={save} disabled={!changes || saving === "saving"} className="min-w-16">
@@ -487,7 +515,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
 
 
       <div className="flex min-h-0 flex-1">
-        <div className="hidden w-[248px] shrink-0 lg:flex lg:flex-col">
+        <div className={cn("hidden w-[248px] shrink-0 lg:flex-col", sidebarOpen && "lg:flex")}>
           <Outline
             files={files}
             chapters={chapters}
@@ -725,6 +753,81 @@ function Toolbar({
         <SlidersHorizontal />
       </IconButton>
     </div>
+  );
+}
+
+type SavedVersion = { sha: string; date: string; message: string; author: string };
+
+/** Saved versions (each save is a commit). Restoring loads a version as unsaved changes: save to keep it, or discard. */
+function HistoryMenu({ slug, onRestore }: { slug: string; onRestore: (m: ManualSource) => void }) {
+  const [versions, setVersions] = React.useState<SavedVersion[] | null>(null);
+  const [busy, setBusy] = React.useState("");
+  const [error, setError] = React.useState("");
+  const loadList = () => {
+    setVersions(null);
+    setError("");
+    fetch(`/api/manual/${slug}/history`)
+      .then((r) => r.json())
+      .then((d) => (d.error ? setError(d.error) : setVersions(d.versions)))
+      .catch(() => setError("History could not be loaded."));
+  };
+  const restore = async (v: SavedVersion, close: () => void) => {
+    setBusy(v.sha);
+    try {
+      const res = await fetch(`/api/manual/${slug}/history?sha=${v.sha}`);
+      const m = await res.json();
+      if (!res.ok) throw new Error(m.error);
+      onRestore(m);
+      close();
+    } catch (e) {
+      setError((e as Error).message || "That version could not be loaded.");
+    } finally {
+      setBusy("");
+    }
+  };
+  const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return (
+    <Popover
+      align="end"
+      width={340}
+      trigger={({ toggle, open }) => (
+        <IconButton
+          label="History"
+          aria-expanded={open}
+          onClick={() => {
+            if (!open) loadList();
+            toggle();
+          }}
+        >
+          <History />
+        </IconButton>
+      )}
+    >
+      {(close) => (
+        <div className="max-h-[60vh] overflow-y-auto">
+          <MenuLabel>Saved versions</MenuLabel>
+          {error && <p className="px-2 py-2 text-[12.5px] text-primary">{error}</p>}
+          {!versions && !error && <p className="px-2 py-2 text-[12.5px] text-muted-foreground">Loading…</p>}
+          {versions && !versions.length && <p className="px-2 py-2 text-[12.5px] text-muted-foreground">No saved versions yet.</p>}
+          {versions?.map((v, i) => (
+            <button
+              key={v.sha}
+              type="button"
+              disabled={!!busy}
+              onClick={() => restore(v, close)}
+              className="group flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted disabled:opacity-60"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-medium">{i === 0 ? "Latest save" : when(v.date)}</span>
+                <span className="block truncate text-[12px] text-muted-foreground">{i === 0 ? `${when(v.date)} · ` : ""}{v.message.replace(/^Manual: (update )?/, "")}</span>
+              </span>
+              <span className="shrink-0 pt-0.5 text-[12px] text-muted-foreground opacity-0 group-hover:opacity-100">{busy === v.sha ? "Loading…" : "Restore"}</span>
+            </button>
+          ))}
+          {versions && versions.length > 0 && <p className="border-t border-border px-2 pb-1 pt-2 text-[11.5px] text-muted-foreground">Restoring loads the version as unsaved changes. Save to keep it, or discard.</p>}
+        </div>
+      )}
+    </Popover>
   );
 }
 
