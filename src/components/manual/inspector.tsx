@@ -6,7 +6,7 @@ import { BookOpen, Clapperboard, Code2, Link2, Map as MapIcon, ScrollText, Gem, 
 import type { BlockAt } from "@/lib/manual/blocks";
 import { CREATURES } from "@/lib/manual/snippets";
 import { slugId } from "@/lib/manual/model";
-import { Field, IconButton, Select, TextArea, TextInput } from "./ui";
+import { Button, Field, IconButton, Select, TextArea, TextInput } from "./ui";
 
 /**
  * The properties panel for the block under the cursor (like Figma's right panel): proper fields
@@ -58,11 +58,10 @@ export function Inspector({
   return (
     <aside className="flex h-full min-h-0 w-[280px] shrink-0 flex-col border-l border-border bg-background" aria-label="Block properties">
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border pl-3 pr-1">
-        <Icon className="size-4 text-primary" />
-        <span className="label truncate text-[0.68rem]">{meta.title}</span>
-        <span className="text-[11px] tabular-nums text-muted-foreground">line {block.start}</span>
+        <Icon className="size-4 text-muted-foreground" />
+        <span className="truncate text-[13px] font-medium">{meta.title}</span>
         <div className="ml-auto flex">
-          <IconButton label="Show the text" onClick={onShowText}>
+          <IconButton label="Show in text" onClick={onShowText}>
             <Code2 />
           </IconButton>
           <IconButton label="Close panel" onClick={onClose}>
@@ -108,7 +107,7 @@ function YamlForm({ block, onReplace, render }: { block: BlockAt; onReplace: (t:
   } catch (e) {
     error = (e as Error).message.split("\n")[0];
   }
-  if (!data) return <p className="text-[13px] text-primary">This block has a typo, so the form can&apos;t read it: {error}. Fix it in the text.</p>;
+  if (!data) return <p className="text-[13px] text-primary">Can&apos;t read this block: {error}</p>;
   const d = data;
   const set = (k: string, v: unknown) => {
     const next: Data = { ...d };
@@ -130,11 +129,11 @@ function IdField({ d, set, kind }: { d: Data; set: (k: string, v: unknown) => vo
   const id = typeof d.id === "string" ? d.id : "";
   const [copied, setCopied] = React.useState(false);
   return (
-    <Field label="ID" hint={id ? "Link to it anywhere with [[" + id + "]]. Keep it the same once exported." : "Set when you save. Links and exports use it."}>
+    <Field label="ID">
       <div className="flex gap-1">
         <TextInput value={id} placeholder={suggested || "set on save"} onChange={(e) => set("id", e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))} className="font-mono text-[12px]" />
         <IconButton
-          label={copied ? "Copied" : "Copy link"}
+          label={copied ? "Copied" : `Copy [[${id || "id"}]]`}
           disabled={!id}
           onClick={() => {
             navigator.clipboard?.writeText(`[[${id}]]`);
@@ -157,9 +156,11 @@ function ItemForm({ d, set }: { d: Data; set: (k: string, v: unknown) => void })
         <Field label="Type"><TextInput value={str(d.type)} placeholder="Wondrous item" onChange={(e) => set("type", e.target.value)} /></Field>
         <Field label="Rarity"><TextInput value={str(d.rarity)} placeholder="uncommon" onChange={(e) => set("rarity", e.target.value)} /></Field>
       </div>
-      <Field label="Players see" hint="Printed in italics; goes on the item card."><TextArea value={str(d.look)} onChange={(e) => set("look", e.target.value)} /></Field>
+      <Section>Players</Section>
+      <Field label="Look"><TextArea value={str(d.look)} onChange={(e) => set("look", e.target.value)} /></Field>
       <Field label="What it does"><TextArea rows={4} value={str(d.text)} onChange={(e) => set("text", e.target.value)} /></Field>
-      <Field label="DM only" hint="Never shown to players in any export."><TextArea value={str(d.secret)} onChange={(e) => set("secret", e.target.value)} /></Field>
+      <Section>DM only</Section>
+      <Field label="Secret"><TextArea value={str(d.secret)} onChange={(e) => set("secret", e.target.value)} /></Field>
     </>
   );
 }
@@ -174,15 +175,20 @@ function MapForm({ d, set }: { d: Data; set: (k: string, v: unknown) => void }) 
         <Field label="Size"><TextInput value={str(d.size)} placeholder="A2" onChange={(e) => set("size", e.target.value)} /></Field>
         <Field label="Squares"><TextInput value={str(d.squares)} placeholder="24 × 16" onChange={(e) => set("squares", e.target.value)} /></Field>
       </div>
-      <Field label="Image file" hint="Used as the Foundry scene background."><TextInput value={str(d.file)} placeholder="/manual-images/map-1.jpg" onChange={(e) => set("file", e.target.value)} /></Field>
+      <Field label="Image"><TextInput value={str(d.file)} placeholder="/manual-images/map-1.jpg" onChange={(e) => set("file", e.target.value)} /></Field>
       <ListEditor
-        label="Areas (A, B, C…)"
+        label="Areas"
         items={Object.values(areas).map(str)}
         onChange={(v) => set("areas", Object.fromEntries(v.map((x, i) => [String.fromCharCode(65 + i), x])))}
         placeholder="What is in this area"
       />
     </>
   );
+}
+
+/** A small group heading inside a form. */
+function Section({ children }: { children: React.ReactNode }) {
+  return <p className="border-t border-border pt-3 text-[12px] font-medium text-muted-foreground first:border-t-0 first:pt-0">{children}</p>;
 }
 
 const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));
@@ -193,16 +199,18 @@ function NpcForm({ d, set, creatures }: { d: Data; set: (k: string, v: unknown) 
   const extra = Object.keys(d).filter((k) => !["name", "role", "look", "stats", "portrait", "wants", "voice", "secret"].includes(k));
   return (
     <>
+      <Section>Players</Section>
       <Field label="Name">
         <TextInput value={str(d.name)} onChange={(e) => set("name", e.target.value)} />
       </Field>
       <Field label="Role">
         <TextInput value={str(d.role)} onChange={(e) => set("role", e.target.value)} placeholder="Who they are in one line" />
       </Field>
-      <Field label="Look" hint="Printed in italics, to read out.">
+      <Field label="Look">
         <TextArea rows={2} value={str(d.look)} onChange={(e) => set("look", e.target.value)} />
       </Field>
-      <Field label="Stats to use" hint="Adds the page of the full stat block.">
+      <Section>DM only</Section>
+      <Field label="Stats">
         <Select
           value={known ? stats : "__custom"}
           onChange={(e) => set("stats", e.target.value === "__custom" ? stats || "Custom" : e.target.value)}
@@ -219,7 +227,7 @@ function NpcForm({ d, set, creatures }: { d: Data; set: (k: string, v: unknown) 
       <Field label="Secret">
         <TextArea rows={2} value={str(d.secret)} onChange={(e) => set("secret", e.target.value)} />
       </Field>
-      <Field label="Portrait" hint="An image in public/manual-images, e.g. /manual-images/thrym.jpg">
+      <Field label="Portrait">
         <TextInput value={str(d.portrait)} onChange={(e) => set("portrait", e.target.value)} placeholder="/manual-images/…" />
       </Field>
       {extra.map((k) => (
@@ -249,7 +257,7 @@ function SceneForm({ d, set, maps }: { d: Data; set: (k: string, v: unknown) => 
       <Field label="Pocket Bard scene">
         <TextInput value={str(d.soundtrack)} onChange={(e) => set("soundtrack", e.target.value)} list="mb-sound" />
       </Field>
-      <Field label="Opening art" hint="Image across the top of the scene, 2,550 × 700 px">
+      <Field label="Opening art">
         <TextInput value={str(d.art)} onChange={(e) => set("art", e.target.value)} placeholder="/manual-assets/art/scene.jpg" />
       </Field>
       <datalist id="mb-maps">{maps.map((m) => <option key={m} value={m} />)}</datalist>
@@ -269,7 +277,7 @@ function LocationForm({ d, set, maps }: { d: Data; set: (k: string, v: unknown) 
         <TextInput value={str(d.map)} onChange={(e) => set("map", e.target.value)} list="mb-maps2" placeholder="Map 1 · A" />
         <datalist id="mb-maps2">{maps.map((m) => <option key={m} value={m} />)}</datalist>
       </Field>
-      <Field label="Read out" hint="One line, in italics.">
+      <Field label="Read out">
         <TextArea rows={2} value={str(d.read)} onChange={(e) => set("read", e.target.value)} />
       </Field>
       <ListEditor label="DM facts" items={facts} onChange={(v) => set("facts", v)} placeholder="A hazard, a use…" />
@@ -293,7 +301,7 @@ function ScaleForm({ d, set }: { d: Data; set: (k: string, v: unknown) => void }
 function ListEditor({ label, items, onChange, placeholder }: { label: string; items: string[]; onChange: (v: string[]) => void; placeholder?: string }) {
   return (
     <div>
-      <span className="label mb-1 block text-[0.62rem] text-muted-foreground">{label}</span>
+      <span className="mb-1.5 block text-[12.5px] font-medium">{label}</span>
       <div className="space-y-1.5">
         {items.map((f, i) => (
           <div key={i} className="flex gap-1">
@@ -303,9 +311,9 @@ function ListEditor({ label, items, onChange, placeholder }: { label: string; it
             </IconButton>
           </div>
         ))}
-        <button type="button" onClick={() => onChange([...items, ""])} className="label flex h-8 items-center gap-1.5 text-[0.65rem] text-primary hover:underline">
-          <Plus className="size-3.5" /> Add
-        </button>
+        <Button variant="ghost" onClick={() => onChange([...items, ""])} className="-ml-2 px-2 text-muted-foreground">
+          <Plus /> Add
+        </Button>
       </div>
     </div>
   );
@@ -357,7 +365,7 @@ function QuickStatsForm({ block, creatures, onReplace }: { block: BlockAt; creat
               <Field label={`Creature ${i + 1}`} className="min-w-0 flex-1">
                 <TextInput value={r.name} list="mb-creatures" onChange={(e) => update(rows.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
               </Field>
-              <Field label="How many" className="w-16">
+              <Field label="Count" className="w-16">
                 <TextInput inputMode="numeric" value={r.count || "1"} onChange={(e) => update(rows.map((x, j) => (j === i ? { ...x, count: e.target.value.replace(/\D/g, "") } : x)))} />
               </Field>
               <IconButton label="Remove" onClick={() => update(rows.filter((_, j) => j !== i))}>
@@ -380,10 +388,9 @@ function QuickStatsForm({ block, creatures, onReplace }: { block: BlockAt; creat
         );
       })}
       <datalist id="mb-creatures">{creatures.map((c) => <option key={c} value={c} />)}</datalist>
-      <button type="button" onClick={() => update([...rows, { name: creatures[0] ?? "Wolf", count: "", as: "", key: "", rest: "" }])} className="label flex h-8 items-center gap-1.5 text-[0.65rem] text-primary hover:underline">
-        <Plus className="size-3.5" /> Add creature
-      </button>
-      <p className="text-[11.5px] leading-snug text-muted-foreground">AC, HP and initiative come from the stat block. The page of the full block is added when it is in the manual.</p>
+      <Button variant="ghost" onClick={() => update([...rows, { name: creatures[0] ?? "Wolf", count: "", as: "", key: "", rest: "" }])} className="-ml-2 px-2 text-muted-foreground">
+        <Plus /> Add creature
+      </Button>
     </>
   );
 }
@@ -396,10 +403,9 @@ function StatBlockForm({ block, onReplace }: { block: BlockAt; onReplace: (t: st
   const list = CREATURES.filter((c) => c.id !== "blank");
   return (
     <>
-      <p className="text-[13px] leading-snug">
-        <b>{name || "Unnamed creature"}</b>. Stat blocks have many fields, so edit them in the text. Ability modifiers are worked out for you.
-      </p>
-      <Field label="Replace with an SRD creature">
+      <p className="text-[13px] font-medium">{name || "Unnamed creature"}</p>
+      <p className="text-[12.5px] text-muted-foreground">Edit the stats in the text.</p>
+      <Field label="Replace with">
         <Select
           value=""
           onChange={(e) => {
@@ -420,12 +426,12 @@ function ContainerForm({ block, onReplace }: { block: BlockAt; onReplace: (t: st
   const hasTitle = block.kind !== "read-aloud";
   return (
     <>
-      <Field label="Block type" hint="Change the look without retyping the text.">
+      <Field label="Type">
         <Select value={block.kind} onChange={(e) => write(e.target.value, block.arg, block.body)} options={CONTAINER_TYPES.map((k) => ({ value: k, label: META[k].title }))} />
       </Field>
       {hasTitle && (
-        <Field label={block.kind === "cue" ? "Pocket Bard scene" : "Title"} hint={block.kind === "tip" ? 'Empty shows "DM tip".' : undefined}>
-          <TextInput value={block.arg} onChange={(e) => write(block.kind, e.target.value, block.body)} list={block.kind === "cue" ? "mb-sound2" : undefined} />
+        <Field label={block.kind === "cue" ? "Pocket Bard scene" : "Title"}>
+          <TextInput value={block.arg} placeholder={block.kind === "tip" ? "DM tip" : undefined} onChange={(e) => write(block.kind, e.target.value, block.body)} list={block.kind === "cue" ? "mb-sound2" : undefined} />
           <datalist id="mb-sound2">{SOUNDTRACKS.map((m) => <option key={m} value={m} />)}</datalist>
         </Field>
       )}

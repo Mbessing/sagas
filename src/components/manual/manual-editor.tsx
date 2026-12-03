@@ -4,9 +4,10 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle, Bold, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText,
-  GitBranch, HardDrive, Heading1, Heading2, Italic, KeyRound, Lightbulb, Loader2, MapPin, MessageSquareQuote, Minus, Music, PanelRight,
-  PenLine, Plus, Printer, RotateCcw, Save, Skull, Star, Swords, UserRound, Users, BookOpenText, CloudOff,
+  AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
+  Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Loader2, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
+  Music, PanelLeft, PanelRight, Plus, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  UserRound, Users, BookOpenText,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,7 @@ import { PagePreview, type PreviewHandle } from "./page-preview";
 import { Inspector } from "./inspector";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm } from "./settings-form";
-import { IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
+import { Button, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
 
 type Files = Record<string, string>;
 type View = "write" | "split" | "pages";
@@ -37,7 +38,9 @@ const restOf = (n: string) => n.replace(/^\d+-/, "");
 
 const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "read-aloud": MessageSquareQuote, tip: Lightbulb, cue: Music, scene: Clapperboard, npc: UserRound, location: MapPin,
-  quickstats: Swords, secrets: KeyRound, scale: Users, rewards: Star,
+  quickstats: Swords, secrets: KeyRound, scale: Users, rewards: Star, item: Gem, handout: ScrollText, map: MapIcon, sidebar: PanelLeft,
+  rule: BookMarked, table: Table, image: ImageIcon, wide: RectangleHorizontal, "column-break": Columns2, "page-break": SeparatorHorizontal,
+  evening: ListOrdered,
 };
 const TOOLBAR_BLOCKS = ["read-aloud", "tip", "cue", "scene", "npc", "location", "quickstats", "secrets", "scale", "rewards"];
 const MORE_BLOCKS = ["item", "handout", "map", "sidebar", "rule"];
@@ -359,7 +362,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
       {/* Top bar */}
       <header className="relative z-20 flex h-12 shrink-0 items-center gap-2 border-b border-border px-2.5">
         <Tip label="All manuals">
-          <Link href="/manual" className="flex size-8 items-center justify-center rounded-sm hover:bg-muted" aria-label="All manuals">
+          <Link href="/manual" className="flex size-8 items-center justify-center rounded-lg hover:bg-muted" aria-label="All manuals">
             <RavenMark className="size-5 text-primary" />
           </Link>
         </Tip>
@@ -367,8 +370,8 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
         <Popover
           width={280}
           trigger={({ toggle, open }) => (
-            <button type="button" onClick={toggle} aria-expanded={open} className="flex h-8 min-w-0 items-center gap-1.5 rounded-sm px-2 hover:bg-muted">
-              <span className="truncate text-[14px] font-semibold">{rendered.settings.title}</span>
+            <button type="button" onClick={toggle} aria-expanded={open} className="flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-2 hover:bg-muted aria-expanded:bg-muted">
+              <span className="truncate text-[14px] font-medium">{rendered.settings.title}</span>
               <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
             </button>
           )}
@@ -380,7 +383,6 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
                 <MenuItem key={m.slug} icon={m.slug === slug ? <Check /> : <BookOpenText />} label={m.title} onClick={() => m.slug !== slug && router.push(`/manual/${m.slug}`)} />
               ))}
               <div className="my-1 h-px bg-border" />
-              <MenuItem icon={<FileText />} label="Writing guide" hint="Every block and how to use it" onClick={() => window.open("/manual/guide", "_blank")} />
               <MenuItem icon={<BookOpen />} label="All manuals" onClick={() => router.push("/manual")} />
             </>
           )}
@@ -392,9 +394,9 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
             value={view}
             onChange={setView}
             options={[
-              { id: "write", label: "Write", icon: <PenLine />, tip: "Text only" },
-              { id: "split", label: "Split", icon: <Columns2 />, tip: "Text and pages side by side" },
-              { id: "pages", label: "Pages", icon: <FileText />, tip: "Pages only" },
+              { id: "write", label: "Write" },
+              { id: "split", label: "Split" },
+              { id: "pages", label: "Pages" },
             ]}
           />
         </div>
@@ -408,40 +410,32 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
           )}
           <Popover
             align="end"
-            width={320}
+            width={240}
             trigger={({ toggle, open }) => (
-              <button type="button" onClick={toggle} aria-expanded={open} className="label inline-flex h-8 items-center gap-1.5 rounded-sm border border-border px-2.5 text-[0.68rem] hover:bg-muted">
-                <Printer className="size-3.5" /> PDF <ChevronDown className="size-3 text-muted-foreground" />
-              </button>
+              <Button onClick={toggle} aria-expanded={open}>
+                Export <ChevronDown className="text-muted-foreground" />
+              </Button>
             )}
           >
             {(close) => (
               <>
                 {VARIANTS.map((v) => (
-                  <MenuItem key={v.id} icon={<Printer />} label={v.label} hint={v.detail} onClick={() => (close(), exportPdf(v.id))} />
+                  <MenuItem key={v.id} icon={<FileText />} label={v.label} hint={v.short} onClick={() => (close(), exportPdf(v.id))} />
                 ))}
-                <p className="mt-1 border-t border-border px-2 pb-1 pt-2 text-[12px] leading-snug text-muted-foreground">
-                  Opens the print dialog: choose Save as PDF. For the factory&apos;s CMYK file run <code className="bg-muted px-1">npm run manual:pdf -- {slug}</code>.
-                </p>
               </>
             )}
           </Popover>
           {store !== "read-only" ? (
             <Tip label={`Save · ${mod} S`}>
-              <button
-                type="button"
-                onClick={save}
-                disabled={!changes || saving === "saving"}
-                className="label inline-flex h-8 items-center gap-1.5 rounded-sm bg-primary px-3 text-[0.68rem] text-primary-foreground transition-opacity disabled:opacity-40"
-              >
-                {saving === "saving" ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} Save
-              </button>
+              <Button variant="primary" onClick={save} disabled={!changes || saving === "saving"} className="min-w-16">
+                {saving === "saving" ? <Loader2 className="animate-spin" /> : "Save"}
+              </Button>
             </Tip>
           ) : (
             <Tip label="Saving is off here. Download this file instead.">
-              <button type="button" onClick={downloadFile} className="label inline-flex h-8 items-center gap-1.5 rounded-sm bg-foreground px-3 text-[0.68rem] text-background">
-                <Download className="size-3.5" /> Download
-              </button>
+              <Button variant="primary" onClick={downloadFile}>
+                <Download /> Download
+              </Button>
             </Tip>
           )}
         </div>
@@ -450,9 +444,9 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
       {restored && (
         <div className="flex h-9 shrink-0 items-center gap-2.5 border-b border-border bg-muted px-4 text-[13px]">
           <RotateCcw className="size-3.5 text-primary" />
-          Unsaved changes from your last visit were brought back.
-          <button type="button" onClick={discard} className="font-semibold underline underline-offset-2">
-            Throw them away
+          Unsaved changes restored.
+          <button type="button" onClick={discard} className="font-medium underline underline-offset-2">
+            Discard
           </button>
         </div>
       )}
@@ -502,9 +496,9 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
                 </div>
               )}
               {active === SETTINGS_FILE && settingsAsText && (
-                <button type="button" onClick={() => setSettingsAsText(false)} className="label absolute right-3 top-3 z-10 inline-flex h-7 items-center gap-1.5 rounded-sm border border-border bg-background px-2 text-[0.62rem] hover:bg-muted">
-                  Back to the form
-                </button>
+                <Button onClick={() => setSettingsAsText(false)} className="absolute right-3 top-3 z-10">
+                  Form view
+                </Button>
               )}
               <CodeEditor ref={editor} docKey={active} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} />
             </div>
@@ -529,7 +523,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
               size="xs"
               value={variant}
               onChange={setVariant}
-              options={VARIANTS.map((v) => ({ id: v.id, label: v.id === "playtest" ? "Playtest" : "Print + bleed", tip: v.detail.split(".")[0] }))}
+              options={VARIANTS.map((v) => ({ id: v.id, label: v.id === "playtest" ? "Playtest" : "Print", tip: v.short }))}
             />
             <IconButton label="Spreads" active={spread} onClick={() => setSpread((s) => !s)}>
               <BookOpen />
@@ -537,12 +531,11 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
             <IconButton label="Follow the cursor" active={follow} onClick={() => setFollow((f) => !f)}>
               <Crosshair />
             </IconButton>
-            <span className="ml-auto pr-1 text-[12px] tabular-nums text-muted-foreground">{pages ? `${pages} pages` : ""}</span>
-            <IconButton label="Zoom out" onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))}>
+            <IconButton label="Zoom out" className="ml-auto" onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))}>
               <Minus />
             </IconButton>
             <Tip label="Fit to width">
-              <button type="button" onClick={fit} className="h-8 w-11 rounded-sm text-[12px] tabular-nums hover:bg-muted">
+              <button type="button" onClick={fit} className="h-8 w-12 rounded-lg text-[12.5px] tabular-nums text-muted-foreground hover:bg-muted hover:text-foreground">
                 {Math.round(zoom * 100)}%
               </button>
             </Tip>
@@ -557,7 +550,6 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
       </div>
 
       <StatusBar
-        store={store}
         line={active === SETTINGS_FILE ? null : cursorLine}
         words={words}
         pages={pages}
@@ -653,32 +645,33 @@ function Toolbar({
       <Popover
         width={300}
         trigger={({ toggle, open }) => (
-          <button type="button" onClick={toggle} aria-expanded={open} className="label inline-flex h-8 shrink-0 items-center gap-1 rounded-sm px-2 text-[0.65rem] hover:bg-muted">
-            <Plus className="size-3.5" /> Insert <ChevronDown className="size-3 text-muted-foreground" />
-          </button>
+          <Button variant="ghost" onClick={toggle} aria-expanded={open} className="px-2">
+            <Plus /> Insert <ChevronDown className="text-muted-foreground" />
+          </Button>
         )}
       >
         {(close) => (
           <div className="max-h-[70vh] overflow-y-auto">
-            <MenuLabel>More blocks</MenuLabel>
-            {more.map((s) => (
-              <MenuItem key={s.id} label={s.label} hint={s.hint} onClick={() => (close(), onInsert(s))} />
-            ))}
+            <MenuLabel>Blocks</MenuLabel>
+            {more.map((s) => {
+              const I = BLOCK_ICONS[s.id] ?? BookOpen;
+              return <MenuItem key={s.id} icon={<I />} label={s.label} onClick={() => (close(), onInsert(s))} />;
+            })}
+            <div className="-mx-1 my-1 h-px bg-border" />
             <MenuLabel>Layout</MenuLabel>
-            {layout.map((s) => (
-              <MenuItem key={s.id} label={s.label} hint={s.hint} onClick={() => (close(), onInsert(s))} />
-            ))}
-            <MenuLabel>Stat blocks · SRD 5.1</MenuLabel>
+            {layout.map((s) => {
+              const I = BLOCK_ICONS[s.id] ?? BookOpen;
+              return <MenuItem key={s.id} icon={<I />} label={s.label} onClick={() => (close(), onInsert(s))} />;
+            })}
+            <div className="-mx-1 my-1 h-px bg-border" />
+            <MenuLabel>Stat blocks</MenuLabel>
             {CREATURES.map((s) => (
-              <MenuItem key={s.id} icon={<Skull />} label={s.label} hint={s.hint} onClick={() => (close(), onInsert(s))} />
+              <MenuItem key={s.id} icon={<Skull />} label={s.label} suffix={s.hint.match(/^CR [\d/]+/)?.[0]} onClick={() => (close(), onInsert(s))} />
             ))}
           </div>
         )}
       </Popover>
-      <span className="ml-auto hidden shrink-0 items-center gap-1.5 pl-2 text-[12px] text-muted-foreground @[50rem]:flex">
-        Type <Kbd>/</Kbd> for blocks
-      </span>
-      <IconButton label={inspector ? "Hide block panel" : "Show block panel"} active={inspector} onClick={onInspector} className="ml-auto shrink-0 @[50rem]:ml-2">
+      <IconButton label={inspector ? "Hide block panel" : "Show block panel"} active={inspector} onClick={onInspector} className="ml-auto shrink-0">
         <PanelRight />
       </IconButton>
     </div>
@@ -687,50 +680,40 @@ function Toolbar({
 
 function HelpMenu({ mod }: { mod: string }) {
   const rows: [string, string][] = [
-    ["/", "Block menu, at the start of a line"],
-    [`${mod} S`, "Save"],
-    [`${mod} B`, "Bold"],
-    [`${mod} I`, "Italic"],
-    [`${mod} F`, "Find and replace"],
-    [`${mod} Z`, "Undo"],
+    ["Block menu", "/"],
+    ["Save", `${mod} S`],
+    ["Bold", `${mod} B`],
+    ["Italic", `${mod} I`],
+    ["Find and replace", `${mod} F`],
+    ["Undo", `${mod} Z`],
   ];
   return (
     <Popover
       align="end"
-      width={300}
+      width={240}
       trigger={({ toggle, open }) => (
-        <IconButton label="Help and shortcuts" active={open} onClick={toggle}>
+        <IconButton label="Help" aria-expanded={open} onClick={toggle}>
           <CircleHelp />
         </IconButton>
       )}
     >
-      {() => (
-        <div className="p-1">
+      {(close) => (
+        <>
+          <MenuItem icon={<FileText />} label="Writing guide" onClick={() => (close(), window.open("/manual/guide", "_blank"))} />
+          <div className="-mx-1 my-1 h-px bg-border" />
           <MenuLabel>Shortcuts</MenuLabel>
-          <ul className="px-2 pb-1">
-            {rows.map(([k, v]) => (
-              <li key={k} className="flex items-center justify-between gap-3 py-1 text-[13px]">
-                {v} <Kbd>{k}</Kbd>
-              </li>
-            ))}
-          </ul>
-          <MenuLabel>Good to know</MenuLabel>
-          <ul className="space-y-1.5 px-2 pb-2 text-[12.5px] leading-snug text-muted-foreground">
-            <li>Click anything on a page to jump to its text.</li>
-            <li>Put the cursor in a block to edit it as a form in the block panel.</li>
-            <li>Unsaved work stays in this browser, even if you close the tab.</li>
-          </ul>
-          <a href="/manual/guide" target="_blank" className="label flex h-8 items-center justify-center gap-1.5 rounded-sm border border-border text-[0.65rem] hover:bg-muted">
-            <FileText className="size-3.5" /> Open the writing guide
-          </a>
-        </div>
+          {rows.map(([label, k]) => (
+            <div key={label} className="flex items-center gap-3 px-2 py-1 text-[13px]">
+              {label} <Kbd>{k}</Kbd>
+            </div>
+          ))}
+        </>
       )}
     </Popover>
   );
 }
 
 function StatusBar({
-  store,
   line,
   words,
   pages,
@@ -738,7 +721,6 @@ function StatusBar({
   files,
   onGo,
 }: {
-  store: StoreKind;
   line: number | null;
   words: { total: number; here: number };
   pages: number;
@@ -746,19 +728,17 @@ function StatusBar({
   files: Files;
   onGo: (i: Issue) => void;
 }) {
-  const StoreIcon = store === "github" ? GitBranch : store === "files" ? HardDrive : CloudOff;
-  const storeText = store === "github" ? "Saves to GitHub" : store === "files" ? "Saves to local files" : "Saving off · drafts in this browser";
   const byFile: Record<string, Issue[]> = {};
   for (const i of issues) (byFile[i.file] ??= []).push(i);
   const fmt = (n: number) => n.toLocaleString("en-GB");
   return (
-    <footer className="relative z-10 flex h-7 shrink-0 items-center gap-4 border-t border-border bg-muted/50 px-3 text-[11.5px] tabular-nums text-muted-foreground">
-      <span className="flex items-center gap-1.5">
-        <StoreIcon className="size-3.5" /> {storeText}
-      </span>
+    <footer className="relative z-10 flex h-7 shrink-0 items-center gap-2 border-t border-border px-3 text-[12px] tabular-nums text-muted-foreground">
       {line !== null && <span>Line {line}</span>}
-      {line !== null && <span>{fmt(words.here)} words here</span>}
-      <span>{fmt(words.total)} words in all</span>
+      {line !== null && <span aria-hidden>·</span>}
+      <Tip label={line !== null ? "This chapter / whole manual" : "Whole manual"} side="top">
+        <span>{line !== null ? `${fmt(words.here)} / ${fmt(words.total)} words` : `${fmt(words.total)} words`}</span>
+      </Tip>
+      {pages > 0 && <span aria-hidden>·</span>}
       {pages > 0 && <span>{pages} pages</span>}
       <div className="ml-auto">
         <Popover
@@ -766,9 +746,9 @@ function StatusBar({
           side="top"
           width={380}
           trigger={({ toggle }) => (
-            <button type="button" onClick={toggle} disabled={!issues.length} className={cn("flex h-6 items-center gap-1.5 rounded-sm px-1.5", issues.length ? "font-semibold text-primary hover:bg-muted" : "")}>
+            <button type="button" onClick={toggle} disabled={!issues.length} className={cn("flex h-6 items-center gap-1.5 rounded-md px-1.5", issues.length ? "font-medium text-primary hover:bg-muted" : "")}>
               {issues.length ? <AlertTriangle className="size-3.5" /> : <Check className="size-3.5" />}
-              {issues.length ? `${issues.length} to check` : "No problems"}
+              {issues.length ? `${issues.length} ${issues.length === 1 ? "issue" : "issues"}` : "No issues"}
             </button>
           )}
         >
@@ -782,7 +762,7 @@ function StatusBar({
                       key={k}
                       type="button"
                       onClick={() => (close(), onGo(i))}
-                      className="flex w-full items-start gap-2.5 rounded-sm px-2 py-1.5 text-left text-[12.5px] leading-snug hover:bg-muted"
+                      className="flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left text-[12.5px] leading-snug hover:bg-muted"
                     >
                       <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", i.kind === "error" ? "bg-primary" : "bg-muted-foreground")} />
                       <span className="min-w-0 flex-1">{i.message}</span>

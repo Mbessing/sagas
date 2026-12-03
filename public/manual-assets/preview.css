@@ -19,5 +19,5 @@
 /* Editor preview: the block under the cursor, and a hint that blocks are clickable. */
 @media screen {
   html[data-interactive="1"] [data-line] { cursor: text; }
-  .src-hl { outline: 1.5px solid var(--red, #c8102e); outline-offset: 1.5mm; }
+  .src-hl { outline: 1px solid color-mix(in oklab, var(--red, #c8102e) 55%, transparent); outline-offset: 1.5mm; border-radius: 1px; }
 }

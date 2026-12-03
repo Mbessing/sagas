@@ -16,7 +16,7 @@ export function Tip({ label, side = "bottom", children, className }: { label: st
       <span
         role="tooltip"
         className={cn(
-          "label pointer-events-none absolute z-50 hidden whitespace-nowrap bg-foreground px-2 py-1 text-[0.65rem] text-background group-hover/tip:block group-has-[:focus-visible]/tip:block",
+          "pointer-events-none absolute z-50 hidden whitespace-nowrap rounded-lg bg-foreground px-2 py-1 text-[12px] font-medium text-background group-hover/tip:block group-has-[:focus-visible]/tip:block group-has-[[aria-expanded=true]]/tip:hidden!",
           side === "bottom" && "left-1/2 top-full mt-1 -translate-x-1/2",
           side === "top" && "bottom-full left-1/2 mb-1 -translate-x-1/2",
           side === "right" && "left-full top-1/2 ml-1.5 -translate-y-1/2",
@@ -39,8 +39,8 @@ export function IconButton({ label, active, side, shortcut, className, children,
         aria-label={label}
         aria-pressed={active}
         className={cn(
-          "inline-flex size-8 items-center justify-center rounded-sm text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4",
-          active && "bg-foreground text-background hover:bg-foreground",
+          "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35 aria-expanded:bg-muted aria-expanded:text-foreground [&_svg]:size-4",
+          active && "bg-muted text-foreground",
           className,
         )}
         {...props}
@@ -64,7 +64,7 @@ export function Segmented<T extends string>({
   size?: "sm" | "xs";
 }) {
   return (
-    <div role="radiogroup" className="inline-flex rounded-sm border border-border bg-background p-0.5">
+    <div role="radiogroup" className="inline-flex rounded-lg bg-muted p-0.5">
       {options.map((o) => {
         const btn = (
           <button
@@ -74,9 +74,9 @@ export function Segmented<T extends string>({
             aria-checked={value === o.id}
             onClick={() => onChange(o.id)}
             className={cn(
-              "label inline-flex items-center gap-1.5 rounded-[1px] transition-colors [&_svg]:size-3.5",
-              size === "sm" ? "h-7 px-2.5 text-[0.68rem]" : "h-6 px-2 text-[0.62rem]",
-              value === o.id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+              "inline-flex items-center gap-1.5 rounded-md font-medium transition-colors [&_svg]:size-3.5",
+              size === "sm" ? "h-7 px-2.5 text-[13px]" : "h-6 px-2 text-[12px]",
+              value === o.id ? "bg-background text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.12)]" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {o.icon}
@@ -135,7 +135,7 @@ export function Popover({
       {trigger({ open, toggle: () => setOpen(!open) })}
       {open && (
         <div
-          className={cn("absolute z-50 border border-border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]", align === "end" ? "right-0" : "left-0", side === "top" ? "bottom-full mb-1" : "top-full mt-1")}
+          className={cn("absolute z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]", align === "end" ? "right-0" : "left-0", side === "top" ? "bottom-full mb-1" : "top-full mt-1")}
           style={{ width }}
         >
           {children(() => setOpen(false))}
@@ -152,6 +152,7 @@ export function MenuItem({
   onClick,
   danger,
   kbd,
+  suffix,
   disabled,
 }: {
   icon?: React.ReactNode;
@@ -160,6 +161,7 @@ export function MenuItem({
   onClick: () => void;
   danger?: boolean;
   kbd?: string;
+  suffix?: string;
   disabled?: boolean;
 }) {
   return (
@@ -168,51 +170,55 @@ export function MenuItem({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "flex w-full items-start gap-2.5 rounded-sm px-2 py-1.5 text-left text-[13px] hover:bg-muted disabled:pointer-events-none disabled:opacity-40 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0",
-        danger && "text-primary",
+        "flex w-full gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-muted disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+        hint ? "items-start [&_svg]:mt-0.5" : "items-center",
+        danger && "text-primary [&_svg]:text-primary",
       )}
     >
       {icon}
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold leading-snug">{label}</span>
+        <span className="block leading-snug">{label}</span>
         {hint && <span className="block text-[12px] leading-snug text-muted-foreground">{hint}</span>}
       </span>
+      {suffix && <span className="ml-auto shrink-0 pl-3 text-[12px] text-muted-foreground">{suffix}</span>}
       {kbd && <Kbd>{kbd}</Kbd>}
     </button>
   );
 }
 
 export function MenuLabel({ children }: { children: React.ReactNode }) {
-  return <p className="label px-2 pb-1 pt-2 text-[0.62rem] text-muted-foreground">{children}</p>;
+  return <p className="px-2 pb-1 pt-2 text-[12px] font-medium text-muted-foreground">{children}</p>;
 }
 
 export function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="label inline-flex h-5 items-center rounded-sm border border-border bg-muted px-1.5 font-sans text-[0.6rem] text-muted-foreground">{children}</kbd>;
+  return <kbd className="ml-auto inline-flex h-5 shrink-0 items-center rounded-md border border-border bg-muted px-1.5 font-sans text-[11px] tracking-wide text-muted-foreground">{children}</kbd>;
 }
 
 /** Field wrapper for the forms in the inspector and settings. */
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={cn("block", className)}>
-      <span className="label mb-1 block text-[0.62rem] text-muted-foreground">{label}</span>
+      <span className="mb-1.5 block text-[12.5px] font-medium text-foreground">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[11.5px] leading-snug text-muted-foreground">{hint}</span>}
+      {hint && <span className="mt-1 block text-[12px] leading-snug text-muted-foreground">{hint}</span>}
     </label>
   );
 }
 
 const fieldCls =
-  "w-full min-w-0 rounded-sm border border-input bg-card px-2.5 text-[13px] text-card-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring";
+  "w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-[13px] text-foreground shadow-[0_1px_1px_rgb(0_0_0/0.04)] outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-foreground/40 focus-visible:ring-2 focus-visible:ring-foreground/10";
 
 export function TextInput(props: React.ComponentProps<"input">) {
   return <input {...props} className={cn(fieldCls, "h-8", props.className)} />;
 }
 export function TextArea(props: React.ComponentProps<"textarea">) {
-  return <textarea rows={3} {...props} className={cn(fieldCls, "resize-y py-1.5 leading-snug", props.className)} />;
+  return <textarea rows={2} {...props} className={cn(fieldCls, "min-h-14 resize-none py-1.5 leading-snug [field-sizing:content]", props.className)} />;
 }
+const CHEVRON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`;
+
 export function Select({ options, ...props }: React.ComponentProps<"select"> & { options: { value: string; label: string }[] }) {
   return (
-    <select {...props} className={cn(fieldCls, "h-8 pr-6", props.className)}>
+    <select {...props} className={cn(fieldCls, "h-8 appearance-none bg-[length:14px] bg-[right_8px_center] bg-no-repeat pr-8", props.className)} style={{ backgroundImage: CHEVRON, ...props.style }}>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
@@ -226,9 +232,28 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   return (
     <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 py-1 text-left text-[13px]">
       <span>{label}</span>
-      <span className={cn("relative h-4.5 w-8 shrink-0 rounded-full transition-colors", checked ? "bg-primary" : "bg-input")}>
+      <span className={cn("relative h-4.5 w-8 shrink-0 rounded-full transition-colors", checked ? "bg-foreground" : "bg-input")}>
         <span className={cn("absolute top-0.5 size-3.5 rounded-full bg-white transition-[left]", checked ? "left-4" : "left-0.5")} />
       </span>
     </button>
+  );
+}
+
+type ButtonProps = React.ComponentProps<"button"> & { variant?: "primary" | "outline" | "ghost" };
+
+/** Standard 32 px text button. */
+export function Button({ variant = "outline", className, ...props }: ButtonProps) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+        variant === "primary" && "bg-primary text-primary-foreground hover:bg-primary/90",
+        variant === "outline" && "border border-border bg-background hover:bg-muted aria-expanded:bg-muted",
+        variant === "ghost" && "hover:bg-muted aria-expanded:bg-muted",
+        className,
+      )}
+    />
   );
 }

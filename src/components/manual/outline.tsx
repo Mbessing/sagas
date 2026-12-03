@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, BookMarked, FilePlus2, FileText, LayoutGrid, MoreHorizontal, Pencil, Trash2, Clapperboard } from "lucide-react";
+import { ArrowDown, ArrowUp, BookMarked, Plus, FileText, LayoutGrid, MoreHorizontal, Pencil, Trash2, Clapperboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { headings } from "@/lib/manual/blocks";
 import { SETTINGS_FILE } from "@/lib/manual/types";
-import { MenuItem, Popover, Segmented, TextInput } from "./ui";
+import { Button, MenuItem, Popover, Segmented, TextInput } from "./ui";
 
 export const SCENE_H1 = /^#\s+Scene\s+(\d+)\s*[:.–-]\s*(.+)$/im;
 
@@ -74,7 +74,7 @@ export function Outline({
         />
         {groups.map((g) => (
           <div key={g.label} className="mt-3">
-            <p className="label px-2 pb-1 text-[0.6rem] text-muted-foreground">{g.label}</p>
+            <p className="px-2 pb-1 text-[12px] font-medium text-muted-foreground">{g.label}</p>
             <ol>
               {g.items.map((name) => {
                 const src = files[name] ?? "";
@@ -169,13 +169,13 @@ function Row({
   return (
     <div
       className={cn(
-        "group/row relative flex h-8 items-center rounded-sm text-[13px] transition-colors",
-        active ? "bg-background font-semibold shadow-[0_0_0_1px_var(--border)]" : "hover:bg-background/70",
+        "group/row relative flex h-8 items-center rounded-lg text-[13px] transition-colors",
+        active ? "bg-foreground/[0.07] font-medium" : "hover:bg-foreground/[0.04]",
       )}
     >
       <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} className="flex h-full min-w-0 flex-1 items-center gap-2 pl-2 pr-1 text-left">
         {chip ? (
-          <span className={cn("label inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center px-1 text-[0.6rem]", active ? "bg-primary text-primary-foreground" : "bg-foreground/80 text-background")}>
+          <span className={cn("inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-md px-1 text-[11px] font-medium tabular-nums", active ? "bg-primary text-primary-foreground" : "bg-foreground/10 text-muted-foreground")}>
             {chip}
           </span>
         ) : (
@@ -185,7 +185,7 @@ function Row({
       </button>
       <span className="flex shrink-0 items-center gap-1 pr-1">
         {issues > 0 && (
-          <span title={`${issues} to check`} className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/10 px-1 text-[10px] font-semibold tabular-nums text-primary">
+          <span title={`${issues} ${issues === 1 ? "issue" : "issues"}`} className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/10 px-1 text-[10px] font-semibold tabular-nums text-primary">
             {issues}
           </span>
         )}
@@ -198,7 +198,7 @@ function Row({
               align="end"
               width={190}
               trigger={({ toggle }) => (
-                <button type="button" aria-label="Chapter actions" onClick={toggle} className="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+                <button type="button" aria-label="Chapter actions" onClick={toggle} className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
                   <MoreHorizontal className="size-4" />
                 </button>
               )}
@@ -218,8 +218,7 @@ function DeleteItem({ onConfirm }: { onConfirm: () => void }) {
     <MenuItem
       icon={<Trash2 />}
       danger
-      label={sure ? "Click again to delete" : "Delete chapter"}
-      hint={sure ? "Removed for good when you save" : undefined}
+      label={sure ? "Confirm delete" : "Delete"}
       onClick={() => (sure ? onConfirm() : setSure(true))}
     />
   );
@@ -252,8 +251,8 @@ function NewChapter({ onAdd, nextScene }: { onAdd: (title: string, kind: "scene"
       width={260}
       className="flex w-full"
       trigger={({ toggle }) => (
-        <button type="button" onClick={toggle} className="flex h-8 w-full items-center gap-2 rounded-sm px-2 text-[13px] hover:bg-background">
-          <FilePlus2 className="size-4 text-primary" /> New chapter
+        <button type="button" onClick={toggle} aria-expanded={open} className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-[13px] text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground aria-expanded:bg-foreground/[0.07]">
+          <Plus className="size-4" /> New chapter
         </button>
       )}
     >
@@ -278,15 +277,12 @@ function NewChapter({ onAdd, nextScene }: { onAdd: (title: string, kind: "scene"
             ]}
           />
           <div className="flex items-center gap-2">
-            {kind === "scene" && <span className="label shrink-0 text-[0.65rem] text-muted-foreground">Scene {nextScene}:</span>}
+            {kind === "scene" && <span className="shrink-0 text-[13px] text-muted-foreground">Scene {nextScene}:</span>}
             <TextInput autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "scene" ? "The Wedding Feast" : "Appendix: Handouts"} aria-label="Title" />
           </div>
-          <p className="text-[11.5px] leading-snug text-muted-foreground">
-            {kind === "scene" ? "Starts with scene facts and a read-aloud, after the last scene." : "A plain chapter, after the last scene."}
-          </p>
-          <button type="submit" disabled={!title.trim()} className="label h-8 w-full rounded-sm bg-primary text-[0.68rem] text-primary-foreground disabled:opacity-40">
+          <Button type="submit" variant="primary" disabled={!title.trim()} className="w-full">
             Add {kind}
-          </button>
+          </Button>
         </form>
       )}
     </Popover>

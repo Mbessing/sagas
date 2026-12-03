@@ -4,7 +4,7 @@ import * as React from "react";
 import { dump, load } from "js-yaml";
 import { Code2 } from "lucide-react";
 import type { ManualSettings } from "@/lib/manual/types";
-import { Field, Segmented, TextArea, TextInput, Toggle } from "./ui";
+import { Button, Field, Segmented, TextArea, TextInput, Toggle } from "./ui";
 
 /**
  * The title page and manual settings as a form. Each change rewrites only its own line of manual.yml,
@@ -48,49 +48,48 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
       <div className="mx-auto max-w-xl px-7 py-8">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="display text-2xl">Title page.</h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">What goes on the cover and in the running heads. The pages update as you type.</p>
+            <h2 className="text-lg font-semibold">Title page</h2>
           </div>
-          <button type="button" onClick={onShowText} className="label inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm border border-border px-2.5 text-[0.65rem] hover:bg-muted">
-            <Code2 className="size-3.5" /> Edit as text
-          </button>
+          <Button onClick={onShowText}>
+            <Code2 /> Edit as text
+          </Button>
         </div>
-        {error && <p className="mt-4 border-l-2 border-primary bg-muted px-3 py-2 text-[13px]">{error}. Fix it with Edit as text.</p>}
+        {error && <p className="mt-4 border-l-2 border-primary bg-muted px-3 py-2 text-[13px]">{error}</p>}
 
-        <p className="label mt-7 border-b border-border pb-1.5 text-[0.65rem] text-muted-foreground">Cover</p>
-        <div className="mt-3 grid gap-3">
+        <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">Cover</p>
+        <div className="mt-4 grid gap-4">
           {text("title", "Title", "Stealing Mjölnir")}
           <div className="grid grid-cols-2 gap-3">
             {text("subtitle", "Subtitle", "DM manual")}
             {text("series", "Series line", "A Sagas one-shot")}
           </div>
-          <Field label="Tagline" hint="One or two sentences under the title.">
+          <Field label="Tagline">
             <TextArea rows={2} value={str("tagline")} onChange={(e) => set("tagline", e.target.value)} />
           </Field>
         </div>
 
-        <p className="label mt-7 border-b border-border pb-1.5 text-[0.65rem] text-muted-foreground">At the table</p>
-        <div className="mt-3 grid grid-cols-3 gap-3">
+        <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">At the table</p>
+        <div className="mt-4 grid grid-cols-3 gap-3">
           {text("players", "Players", "3–6")}
           {text("level", "Level", "5")}
           {text("length", "Length", "3–4 hours")}
         </div>
 
-        <p className="label mt-7 border-b border-border pb-1.5 text-[0.65rem] text-muted-foreground">Edition</p>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          {text("version", "Version", "0.1", "Shown on playtest pages.")}
+        <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">Edition</p>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {text("version", "Version", "0.1")}
           {text("date", "Date", "December 2026")}
         </div>
 
-        <p className="label mt-7 border-b border-border pb-1.5 text-[0.65rem] text-muted-foreground">Page furniture</p>
-        <div className="mt-3 grid gap-3">
+        <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">Page furniture</p>
+        <div className="mt-4 grid gap-4">
           <Field label="Page footer">
             <Segmented
               value={s.footer === "timeline" ? "timeline" : "page-number"}
               onChange={(v) => set("footer", v === "timeline" ? "timeline" : "")}
               options={[
-                { id: "timeline", label: "Scene timeline", tip: "All scenes along the foot of each page, the current one marked" },
-                { id: "page-number", label: "Page number only" },
+                { id: "timeline", label: "Scene timeline" },
+                { id: "page-number", label: "Page number" },
               ]}
             />
           </Field>
@@ -99,12 +98,12 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
               value={s.paper === "white" ? "white" : "tinted"}
               onChange={(v) => set("paper", v === "white" ? "white" : "")}
               options={[
-                { id: "tinted", label: "Bone tint", tip: "A light warm tint printed on every page" },
-                { id: "white", label: "White", tip: "No tint. Use with cream paper stock" },
+                { id: "tinted", label: "Bone tint" },
+                { id: "white", label: "White", tip: "For cream paper stock" },
               ]}
             />
           </Field>
-          <Toggle label="Scene tabs on the outer page edge" checked={s.tabs !== false} onChange={(v) => set("tabs", v ? "" : false)} />
+          <Toggle label="Scene tabs on the page edge" checked={s.tabs !== false} onChange={(v) => set("tabs", v ? "" : false)} />
         </div>
       </div>
     </div>

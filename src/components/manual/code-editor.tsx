@@ -47,7 +47,7 @@ function slashSource(ctx: CompletionContext) {
     options: SLASH_ITEMS.map(
       (s, i): Completion => ({
         label: s.label,
-        detail: s.hint,
+        detail: s.hint.match(/^CR [\d/]+/)?.[0],
         section: s.section,
         boost: -i / 100,
         apply: (view, _c, from, to) => applySnippet(view, s.text.replace(/\n$/, ""), from - 1, to),
@@ -97,7 +97,7 @@ const highlight = HighlightStyle.define([
   { tag: t.url, color: "var(--muted-foreground)" },
   { tag: t.monospace, color: "var(--muted-foreground)" },
   { tag: t.processingInstruction, color: "var(--muted-foreground)" },
-  { tag: t.list, color: "var(--primary)" },
+  { tag: t.list, color: "var(--foreground)" },
 ]);
 
 /** Colours come from the design-system tokens, so the editor follows the Sagas theme. */
@@ -110,21 +110,21 @@ const theme = EditorView.theme({
   ".cm-gutters": { display: "none" },
   ".cm-activeLine": { backgroundColor: "color-mix(in oklab, var(--muted) 60%, transparent)" },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: `${tint(18)} !important` },
-  ".cm-block-fence": { color: "var(--primary)", fontWeight: "600", backgroundColor: tint(7) },
-  ".cm-data-fence": { color: "var(--muted-foreground)", fontWeight: "600", backgroundColor: "var(--muted)" },
-  ".cm-break-line": { color: "var(--muted-foreground)", backgroundColor: "var(--muted)", fontWeight: "600", letterSpacing: ".04em" },
-  ".cm-chapter-line": { borderBottom: "2px solid var(--primary)", paddingBottom: "4px", marginBottom: "6px" },
+  ".cm-block-fence": { color: "var(--primary)", fontWeight: "500", fontSize: "13.5px" },
+  ".cm-data-fence": { color: "var(--muted-foreground)", fontWeight: "500", fontSize: "13.5px" },
+  ".cm-break-line": { color: "var(--muted-foreground)", fontWeight: "500", fontSize: "13.5px" },
+  ".cm-chapter-line": { borderBottom: "1px solid var(--border)", paddingBottom: "6px", marginBottom: "8px" },
   ".cm-placeholder": { color: "var(--muted-foreground)" },
   "&.cm-focused": { outline: "none" },
-  ".cm-tooltip": { border: "1px solid var(--border)", backgroundColor: "var(--popover)", color: "var(--popover-foreground)", borderRadius: "2px", boxShadow: "0 12px 32px -12px rgb(0 0 0 / .35)" },
+  ".cm-tooltip": { border: "1px solid var(--border)", backgroundColor: "var(--popover)", color: "var(--popover-foreground)", borderRadius: "4px", boxShadow: "0 12px 32px -12px rgb(0 0 0 / .35)" },
   ".cm-tooltip.cm-tooltip-autocomplete > ul": { fontFamily: "var(--font-inter), system-ui, sans-serif", maxHeight: "22rem", minWidth: "22rem", padding: "4px" },
-  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { padding: "5px 8px", borderRadius: "2px", lineHeight: "1.3", display: "flex", flexDirection: "column", alignItems: "flex-start" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { padding: "5px 8px", borderRadius: "4px", lineHeight: "1.3", display: "flex", alignItems: "center", gap: "12px" },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--muted)", color: "var(--foreground)" },
-  ".cm-tooltip-autocomplete .cm-completionLabel": { fontSize: "13px", fontWeight: "600" },
-  ".cm-tooltip-autocomplete .cm-completionDetail": { fontSize: "12px", fontStyle: "normal", color: "var(--muted-foreground)", marginLeft: "0" },
+  ".cm-tooltip-autocomplete .cm-completionLabel": { fontSize: "13px", fontWeight: "500" },
+  ".cm-tooltip-autocomplete .cm-completionDetail": { fontSize: "12px", fontStyle: "normal", color: "var(--muted-foreground)", marginLeft: "auto" },
   ".cm-tooltip-autocomplete .cm-completionMatchedText": { textDecoration: "none", color: "var(--primary)" },
   ".cm-tooltip-autocomplete .cm-completionIcon": { display: "none" },
-  ".cm-tooltip-autocomplete completion-section": { display: "block", padding: "8px 8px 4px", fontFamily: "var(--font-barlow)", textTransform: "uppercase", letterSpacing: ".12em", fontSize: "10.5px", fontWeight: "600", color: "var(--muted-foreground)", border: "0" },
+  ".cm-tooltip-autocomplete completion-section": { display: "block", padding: "8px 8px 4px", fontSize: "12px", fontWeight: "500", color: "var(--muted-foreground)", border: "0" },
 });
 
 export const CodeEditor = React.forwardRef<

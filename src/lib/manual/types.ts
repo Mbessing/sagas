@@ -31,9 +31,9 @@ export type ManualSettings = {
 
 export type Variant = "playtest" | "print" | "screen";
 
-export const VARIANTS: { id: Variant; label: string; detail: string }[] = [
-  { id: "playtest", label: "Playtest PDF", detail: "A4, no bleed, draft label at the top. For printing at home." },
-  { id: "print", label: "Print PDF", detail: "A4 + 3 mm bleed with crop marks. For the factory (convert to CMYK first)." },
+export const VARIANTS: { id: Variant; label: string; short: string; detail: string }[] = [
+  { id: "playtest", label: "Playtest PDF", short: "A4 for printing at home", detail: "A4, no bleed, draft label at the top. For printing at home." },
+  { id: "print", label: "Print PDF", short: "With bleed and crop marks", detail: "A4 + 3 mm bleed with crop marks. For the factory (convert to CMYK first)." },
 ];
 
 export const SETTINGS_FILE = "manual.yml";
