@@ -138,14 +138,11 @@ export function FaqGrid({ limit = 8 }: { limit?: number }) {
   );
 }
 
-/** The signup band's picture: the Day Zero box on its own, since Day Zero launches first. */
+/** The signup band's picture: the Day Zero box with the raven backer coin (PLACEHOLDER AI render; the 48-hour bonus isn't final). */
 export function LaunchBox() {
-  const img = IMAGES.gmScreen;
   return (
-    <div className="relative mx-auto my-6 w-full max-w-[16rem] -rotate-3 sm:max-w-xs md:translate-x-6 lg:max-w-sm" aria-hidden>
-      <div className="relative aspect-square overflow-hidden rounded-md shadow-2xl ring-1 ring-black/40">
-        <Image src={img.src!} alt="" fill sizes="(min-width: 1024px) 384px, 70vw" className="origin-bottom scale-110 object-cover" />
-      </div>
+    <div className="relative mx-auto my-6 w-full max-w-[17rem] sm:max-w-xs md:translate-x-6 lg:max-w-sm" aria-hidden>
+      <Image src="/images/day-zero-box-coin.png" alt="" width={1228} height={1213} sizes="(min-width: 1024px) 384px, 70vw" className="h-auto w-full drop-shadow-[0_24px_30px_rgba(0,0,0,0.45)]" />
     </div>
   );
 }
