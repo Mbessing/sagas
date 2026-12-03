@@ -27,6 +27,18 @@ export type ManualSettings = {
   tabs?: boolean;
   /** "tinted" (default) prints a bone tint on every page; "white" leaves pages white, e.g. for cream paper stock. */
   paper?: "tinted" | "white";
+  /** Norse interlace bands, rune dividers and knot frames (default on). Off gives plain rules. */
+  ornaments?: boolean;
+  /** Body text: "serif" (Crimson Pro, default) or "sans" (Inter). */
+  font?: "serif" | "sans";
+  /** Body text size: "small" 9.6 pt, "normal" 10.4 pt (default), "large" 11.2 pt. */
+  size?: "small" | "normal" | "large";
+  /** Big red first letter at the start of each chapter (default on). */
+  dropCaps?: boolean;
+  /** "Art to come" bands on scene openers that have no art yet (default on). */
+  artPlaceholders?: boolean;
+  /** Hand-inked borders and rules, drawn with Rough.js (default off). */
+  sketch?: boolean;
 };
 
 export type Variant = "playtest" | "print" | "screen";

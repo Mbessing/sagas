@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Loader2, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
-  Music, PanelLeft, PanelRight, Plus, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  Music, PanelLeft, PenLine, Printer, Crop, PanelRight, Plus, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
@@ -387,7 +387,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
             </>
           )}
         </Popover>
-        <SavePill store={store} changes={changes} saving={saving} error={saveError} />
+        <SavePill store={store} changes={changes} saving={saving} error={saveError} restored={restored} />
 
         {showEditor && active !== SETTINGS_FILE ? (
           <>
@@ -409,10 +409,11 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
             <Segmented
               value={view}
               onChange={setView}
+              labelClassName="hidden xl:inline"
               options={[
-                { id: "write", label: "Write" },
-                { id: "split", label: "Split" },
-                { id: "pages", label: "Pages" },
+                { id: "write", label: "Write", icon: <PenLine />, tip: "Write" },
+                { id: "split", label: "Split", icon: <Columns2 />, tip: "Split" },
+                { id: "pages", label: "Pages", icon: <FileText />, tip: "Pages" },
               ]}
             />
           </span>
@@ -455,15 +456,6 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
         </div>
       </header>
 
-      {restored && (
-        <div className="flex h-9 shrink-0 items-center gap-2.5 border-b border-border bg-muted px-4 text-[13px]">
-          <RotateCcw className="size-3.5 text-primary" />
-          Unsaved changes restored.
-          <button type="button" onClick={discard} className="font-medium underline underline-offset-2">
-            Discard
-          </button>
-        </div>
-      )}
 
       <div className="flex min-h-0 flex-1">
         <div className="hidden w-[248px] shrink-0 lg:flex lg:flex-col">
@@ -530,7 +522,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
                 size="xs"
                 value={variant}
                 onChange={setVariant}
-                options={VARIANTS.map((v) => ({ id: v.id, label: v.id === "playtest" ? "Playtest" : "Print", tip: v.short }))}
+                options={VARIANTS.map((v) => ({ id: v.id, label: v.id === "playtest" ? "Playtest" : "Print", icon: v.id === "playtest" ? <Printer /> : <Crop />, tip: v.short }))}
               />
               <IconButton label="Spreads" active={spread} onClick={() => setSpread((s) => !s)}>
                 <BookOpen />
@@ -576,7 +568,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
 
 /* ---------- pieces ---------- */
 
-function SavePill({ store, changes, saving, error }: { store: StoreKind; changes: number; saving: string; error: string }) {
+function SavePill({ store, changes, saving, error, restored }: { store: StoreKind; changes: number; saving: string; error: string; restored: boolean }) {
   let dot = "bg-muted-foreground/40";
   let text = "All saved";
   let tip = store === "github" ? "Saving commits to GitHub" : "Saving writes to the files";
@@ -590,6 +582,10 @@ function SavePill({ store, changes, saving, error }: { store: StoreKind; changes
   } else if (saving === "done") {
     dot = "bg-emerald-600";
     text = store === "github" ? "Saved to GitHub" : "Saved";
+  } else if (restored && changes) {
+    dot = "bg-primary";
+    text = "Draft restored";
+    tip = "Unsaved changes from your last visit. Use the undo arrow to discard them.";
   } else if (store === "read-only") {
     text = changes ? `${changes} changed · in this browser` : "Read only";
     tip = "Saving is off on this site. Drafts stay in this browser.";
@@ -642,7 +638,7 @@ function Toolbar({
       {main.map((b) => {
         const I = BLOCK_ICONS[b.id] ?? BookOpen;
         return (
-          <IconButton key={b.id} label={b.label} onClick={() => onInsert(b)} className={cn(["secrets", "scale", "rewards"].includes(b.id) && "hidden @[38rem]:inline-flex", ["location", "quickstats", "scene"].includes(b.id) && "hidden @[30rem]:inline-flex")}>
+          <IconButton key={b.id} label={b.label} onClick={() => onInsert(b)} className={cn(["secrets", "scale", "rewards"].includes(b.id) && "hidden @[40rem]:inline-flex", ["location", "quickstats", "scene"].includes(b.id) && "hidden @[34rem]:inline-flex")}>
             <I />
           </IconButton>
         );
@@ -651,7 +647,7 @@ function Toolbar({
       <Popover
         width={300}
         trigger={({ toggle, open }) => (
-          <Button variant="ghost" onClick={toggle} aria-expanded={open} className="px-2">
+          <Button variant="ghost" onClick={toggle} aria-expanded={open} className="shrink-0 px-2">
             <Plus /> Insert <ChevronDown className="text-muted-foreground" />
           </Button>
         )}

@@ -282,6 +282,7 @@ ${areas.length ? `<dl>${areas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${md.render
 
 function buildMd() {
   const md = new MarkdownIt({ html: true, typographer: true, linkify: false });
+  md.disable("code"); // indented text stays text, never a monospace code block
   md.set({ quotes: "“”‘’" });
 
   const box = (name: string, cls: string, opts: { icon?: string; label?: (arg: string) => string } = {}) =>
@@ -313,8 +314,7 @@ function buildMd() {
     render: (tokens: { nesting: number }[], idx: number) => (tokens[idx].nesting === 1 ? '<div class="wide">\n' : "</div>\n"),
   });
 
-  const defaultFence = md.renderer.rules.fence!;
-  md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+  md.renderer.rules.fence = (tokens, idx, _options, env) => {
     const tok = tokens[idx];
     const kind = tok.info.trim().split(/\s+/)[0];
     const renderers: Record<string, (m: MD, s: string, e: RenderEnv) => string> = {
@@ -328,7 +328,13 @@ function buildMd() {
       map: renderMap,
     };
     const fn = renderers[kind];
-    if (!fn) return defaultFence(tokens, idx, options, env, self);
+    if (!fn) {
+      // A stray or unclosed ``` would otherwise print the rest of the chapter as raw code across the page.
+      const line = tok.map ? tok.map[0] + 1 : 0;
+      const msg = kind ? `Unknown block "${kind}"` : "A ``` line with no block name, or a block that is never closed";
+      (env as RenderEnv).errors?.push({ line, message: msg });
+      return `<div class="block-error" data-line="${line}">⚠ ${esc(msg)}${line ? ` (line ${line})` : ""}</div>`;
+    }
     try {
       // data-line lets the preview jump back to the source line.
       return fn(md, tok.content, env as RenderEnv).replace(/^(\s*<\w+)/, `$1 data-line="${(tok.map?.[0] ?? 0) + 1}"`);
@@ -544,8 +550,8 @@ export function renderManual(src: ManualSource): RenderedManual {
     const run =
       (useTimeline ? timeline(scenes, sc?.num) : "") +
       (useTabs ? `<div class="tab-run${sc ? "" : " tab-empty"}">${sc ? `<span>Scene</span><b>${sc.num}</b>` : isGlance ? "<span>At a glance</span>" : ""}</div>` : "");
-    if (!isGlance && !oneCol) body = dropCap(body);
-    if (sc) {
+    if (!isGlance && !oneCol && settings.dropCaps !== false) body = dropCap(body);
+    if (sc && (sc.art || settings.artPlaceholders !== false)) {
       // Scene openers get a full-bleed art band above the title: the scene's art, or a placeholder until it exists.
       const art = sc.art
         ? `<div class="opener-art" style="background-image:url('${esc(sc.art)}')"></div>`
@@ -625,14 +631,17 @@ export function manualDocument(
   const body = rendered.html.replace(/(src|href)="\/(?!\/)/g, `$1="${b}/`);
   const draft = v === "playtest" ? `Playtest draft${settings.version ? ` ${settings.version}` : ""}${settings.date ? ` · ${settings.date}` : ""}` : "";
   // The variant's page rules sit after manual.css so they win.
+  // @page rules can't be switched with an attribute, so the plain look adds its own.
+  const plainPages = settings.ornaments === false ? `@page :left { background-image: none; } @page :right { background-image: none; } @page cover { background-image: none; }` : "";
   const pageCss =
-    v === "print"
+    plainPages +
+    (v === "print"
       ? `@page { size: 210mm 297mm; bleed: 3mm; marks: crop; }`
       : v === "playtest"
         ? `@page { @top-center { content: "${draft.replace(/"/g, "'")}"; } }`
-        : ``;
+        : ``);
   return `<!doctype html>
-<html lang="en" data-variant="${v}"${settings.paper === "white" ? ' data-paper="white"' : ""}${opts.interactive ? ' data-interactive="1"' : ""}>
+<html lang="en" data-variant="${v}"${settings.paper === "white" ? ' data-paper="white"' : ""}${settings.ornaments === false ? ' data-ornaments="off"' : ""}${settings.font === "sans" ? ' data-font="sans"' : ""}${settings.sketch ? ' data-sketch="on"' : ""}${settings.size && settings.size !== "normal" ? ` data-size="${settings.size}"` : ""}${opts.interactive ? ' data-interactive="1"' : ""}>
 <head>
 <meta charset="utf-8">
 <title>${esc(settings.title)}${settings.subtitle ? ` – ${esc(settings.subtitle)}` : ""}</title>
@@ -644,12 +653,15 @@ window.PagedConfig = { auto: true, after: function (flow) {
   var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "${b}/manual-assets/preview.css"; css.media = "screen";
   document.head.appendChild(css);
   document.documentElement.dataset.pages = flow.total;
+  if (window.__sketch) window.__sketch();
   window.__manualReady = true;
   window.__manualPages = flow.total;
   try { parent.postMessage({ type: "manual:paged", pages: flow.total }, "*"); } catch (e) {}
   ${opts.autoprint ? "setTimeout(function(){ window.print(); }, 300);" : ""}
 }};
 </script>
+${settings.sketch ? `<script src="${b}/manual-assets/vendor/rough.min.js"></script>
+<script src="${b}/manual-assets/sketch.js"></script>` : ""}
 <script src="${b}/manual-assets/vendor/paged.polyfill.min.js"></script>
 ${opts.interactive ? `<script src="${b}/manual-assets/preview-bridge.js"></script>` : ""}
 </head>

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { dump, load } from "js-yaml";
-import { Code2 } from "lucide-react";
+import { AArrowDown, AArrowUp, CaseSensitive, Code2, Hash, Type, ListOrdered, Palette, Square } from "lucide-react";
 import type { ManualSettings } from "@/lib/manual/types";
 import { Button, Field, Segmented, TextArea, TextInput, Toggle } from "./ui";
 
@@ -88,22 +88,55 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
               value={s.footer === "timeline" ? "timeline" : "page-number"}
               onChange={(v) => set("footer", v === "timeline" ? "timeline" : "")}
               options={[
-                { id: "timeline", label: "Scene timeline" },
-                { id: "page-number", label: "Page number" },
+                { id: "timeline", label: "Scene timeline", icon: <ListOrdered /> },
+                { id: "page-number", label: "Page number", icon: <Hash /> },
               ]}
             />
           </Field>
+          <Toggle label="Scene tabs on the page edge" checked={s.tabs !== false} onChange={(v) => set("tabs", v ? "" : false)} />
+        </div>
+
+        <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">Look</p>
+        <div className="mt-4 grid gap-4">
           <Field label="Paper">
             <Segmented
               value={s.paper === "white" ? "white" : "tinted"}
               onChange={(v) => set("paper", v === "white" ? "white" : "")}
               options={[
-                { id: "tinted", label: "Bone tint" },
-                { id: "white", label: "White", tip: "For cream paper stock" },
+                { id: "tinted", label: "Bone tint", icon: <Palette /> },
+                { id: "white", label: "White", icon: <Square />, tip: "For cream paper stock" },
               ]}
             />
           </Field>
-          <Toggle label="Scene tabs on the page edge" checked={s.tabs !== false} onChange={(v) => set("tabs", v ? "" : false)} />
+          <div className="flex flex-wrap gap-x-6 gap-y-4">
+            <Field label="Body text">
+              <Segmented
+                value={s.font === "sans" ? "sans" : "serif"}
+                onChange={(v) => set("font", v === "sans" ? "sans" : "")}
+                options={[
+                  { id: "serif", label: "Serif", icon: <Type /> },
+                  { id: "sans", label: "Sans", icon: <CaseSensitive /> },
+                ]}
+              />
+            </Field>
+            <Field label="Text size">
+              <Segmented
+                value={s.size === "small" || s.size === "large" ? s.size : "normal"}
+                onChange={(v) => set("size", v === "normal" ? "" : v)}
+                options={[
+                  { id: "small", label: "Small", icon: <AArrowDown /> },
+                  { id: "normal", label: "Normal" },
+                  { id: "large", label: "Large", icon: <AArrowUp /> },
+                ]}
+              />
+            </Field>
+          </div>
+          <div className="grid gap-1">
+            <Toggle label="Hand-inked lines (boxes and rules look drawn)" checked={s.sketch === true} onChange={(v) => set("sketch", v ? true : "")} />
+            <Toggle label="Norse ornaments (interlace, runes, knot frames)" checked={s.ornaments !== false} onChange={(v) => set("ornaments", v ? "" : false)} />
+            <Toggle label="Drop caps" checked={s.dropCaps !== false} onChange={(v) => set("dropCaps", v ? "" : false)} />
+            <Toggle label="Art placeholders on scenes without art" checked={s.artPlaceholders !== false} onChange={(v) => set("artPlaceholders", v ? "" : false)} />
+          </div>
         </div>
       </div>
     </div>

@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, BookMarked, Plus, FileText, LayoutGrid, MoreHorizontal, Pencil, Trash2, Clapperboard } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, Plus, FileText, LayoutGrid, MoreHorizontal, Pencil, Trash2, Clapperboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { headings } from "@/lib/manual/blocks";
 import { SETTINGS_FILE } from "@/lib/manual/types";
-import { Button, MenuItem, Popover, Segmented, TextInput } from "./ui";
+import { Button, MenuItem, Popover, Segmented, TextInput, Tip } from "./ui";
 
 export const SCENE_H1 = /^#\s+Scene\s+(\d+)\s*[:.–-]\s*(.+)$/im;
 
@@ -60,6 +60,8 @@ export function Outline({
 }) {
   const groups = groupChapters(chapters, files);
   const [renaming, setRenaming] = React.useState<string | null>(null);
+  const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+  const toggle = (n: string) => setExpanded((e) => { const x = new Set(e); if (x.has(n)) x.delete(n); else x.add(n); return x; });
 
   return (
     <nav aria-label="Chapters" className="flex min-h-0 flex-1 flex-col border-r border-border bg-muted/50">
@@ -82,7 +84,9 @@ export function Outline({
                 const glance = /^---[\s\S]*?template:\s*at-a-glance[\s\S]*?---/.test(src);
                 const idx = chapters.indexOf(name);
                 const isActive = active === name;
-                const subs = isActive ? headings(src).filter((h) => h.level === 2) : [];
+                const allSubs = headings(src).filter((h) => h.level === 2);
+                const open = expanded.has(name) !== isActive; // the open chapter starts expanded; the arrow flips it
+                const subs = open ? allSubs : [];
                 const here = subs.filter((h) => h.line <= cursorLine).pop();
                 return (
                   <li key={name}>
@@ -99,8 +103,11 @@ export function Outline({
                         active={isActive}
                         dirty={dirty(name)}
                         issues={issueCount(name)}
-                        icon={scene ? undefined : glance ? <LayoutGrid /> : <FileText />}
+                        icon={scene ? <Clapperboard /> : glance ? <LayoutGrid /> : <FileText />}
                         chip={scene ? scene[1] : undefined}
+                        expandable={allSubs.length > 0}
+                        open={open}
+                        onToggle={() => toggle(name)}
                         title={scene ? scene[2].trim() : chapterTitle(name, src)}
                         onClick={() => onOpen(name)}
                         menu={(close) => (
@@ -115,7 +122,7 @@ export function Outline({
                       />
                     )}
                     {subs.length > 0 && (
-                      <ul className="mb-1 ml-[1.4rem] border-l border-border">
+                      <ul className="mb-1 ml-[1.9rem] border-l border-border">
                         {subs.map((h) => (
                           <li key={h.line}>
                             <button
@@ -155,7 +162,13 @@ function Row({
   title,
   onClick,
   menu,
+  expandable,
+  open: expandedOpen,
+  onToggle,
 }: {
+  expandable?: boolean;
+  open?: boolean;
+  onToggle?: () => void;
   active: boolean;
   dirty: boolean;
   issues: number;
@@ -173,23 +186,36 @@ function Row({
         active ? "bg-foreground/[0.07] font-medium" : "hover:bg-foreground/[0.04]",
       )}
     >
-      <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} className="flex h-full min-w-0 flex-1 items-center gap-2 pl-2 pr-1 text-left">
-        {chip ? (
-          <span className={cn("inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-md px-1 text-[11px] font-medium tabular-nums", active ? "bg-primary text-primary-foreground" : "bg-foreground/10 text-muted-foreground")}>
-            {chip}
-          </span>
-        ) : (
-          <span className="flex size-4.5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5">{icon}</span>
+      <span className="flex w-5 shrink-0 justify-center">
+        {expandable && (
+          <button
+            type="button"
+            aria-label={expandedOpen ? "Hide sections" : "Show sections"}
+            onClick={onToggle}
+            className="inline-flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+          >
+            <ChevronRight className={cn("size-3.5 transition-transform", expandedOpen && "rotate-90")} />
+          </button>
         )}
-        <span className="truncate">{title}</span>
+      </span>
+      <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} className="flex h-full min-w-0 flex-1 items-center gap-2 pr-1 text-left">
+        <span className={cn("flex size-4 shrink-0 items-center justify-center [&_svg]:size-4", active ? "text-foreground" : "text-muted-foreground")}>{icon}</span>
+        <span className="truncate">
+          {chip && <span className="mr-1 tabular-nums text-muted-foreground">{chip}.</span>}
+          {title}
+        </span>
       </button>
       <span className="flex shrink-0 items-center gap-1 pr-1">
         {issues > 0 && (
-          <span title={`${issues} ${issues === 1 ? "issue" : "issues"}`} className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/10 px-1 text-[10px] font-semibold tabular-nums text-primary">
-            {issues}
-          </span>
+          <Tip label={`${issues} ${issues === 1 ? "issue" : "issues"} to fix`} side="right">
+            <AlertTriangle tabIndex={0} className="size-3.5 text-primary outline-none" />
+          </Tip>
         )}
-        {dirty && <span title="Unsaved changes" className="size-1.5 rounded-full bg-primary" />}
+        {dirty && (
+          <Tip label="Unsaved changes" side="right">
+            <span tabIndex={0} className="size-1.5 rounded-full bg-foreground/50 outline-none" />
+          </Tip>
+        )}
         {menu && (
           <span className={cn("transition-opacity", open ? "opacity-100" : "opacity-0 group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100")}>
             <Popover

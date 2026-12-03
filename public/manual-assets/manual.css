@@ -555,3 +555,29 @@ td { border-bottom-color: #d9d0bf; }
 .colophon-raven { width: 9mm; height: 9mm; color: var(--red); }
 .colophon span { font: 700 12pt/1 var(--ff-logo); }
 .colophon small { font: 600 6.6pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .2em; color: var(--grey); }
+
+/* ---------- Look settings (manual.yml: font, size, ornaments) ---------- */
+html[data-font="sans"] { --ff-body: "Inter", system-ui, sans-serif; }
+html[data-font="sans"] body { font-size: 9.6pt; line-height: 1.45; }
+html[data-size="small"] body { font-size: 9.6pt; }
+html[data-size="large"] body { font-size: 11.2pt; }
+html[data-font="sans"][data-size="small"] body { font-size: 8.9pt; }
+html[data-font="sans"][data-size="large"] body { font-size: 10.3pt; }
+
+/* Plain look: simple rules instead of interlace, runes and knot frames. */
+html[data-ornaments="off"] .tp-series::after { background: var(--red); height: 0.5mm; }
+html[data-ornaments="off"] .tp-facts::before { display: none; }
+html[data-ornaments="off"] .chapter:not(.glance) > h1, html[data-ornaments="off"] .toc-title { background: none; border-bottom: 0.6mm solid var(--red); }
+html[data-ornaments="off"] .opener-art.placeholder { background-image: none; }
+html[data-ornaments="off"] .read-aloud { border-image: none; border: 0; border-left: 1.2mm solid var(--red); }
+html[data-ornaments="off"] .sidebar { background-image: none; border-top: 1mm solid var(--ink); padding-top: 3mm; }
+html[data-ornaments="off"] .sidebar.rule-box { border-top-color: var(--red); }
+html[data-ornaments="off"] .tip { background: none; border-top: 0.4mm solid var(--ink); padding-top: 2.6mm; }
+
+/* Hand-inked look (sketch: true): sketch.js redraws these borders as ink lines. Frames and rule
+   images become plain borders first, so there is one line to redraw. */
+html[data-sketch="on"] .read-aloud { border-image: none; border: 0.5mm solid var(--red); }
+html[data-sketch="on"] .chapter:not(.glance) > h1, html[data-sketch="on"] .toc-title { background: none; border-bottom: 0.7mm solid var(--red); padding-bottom: 3mm; }
+html[data-sketch="on"] .chapter h2 { background: none; border-bottom: 0.35mm solid var(--red); }
+html[data-sketch="on"] .statblock .sb-rule { background: none; height: 0; border-top: 0.45mm solid var(--red); }
+html[data-sketch="on"] .sketch-ink { break-inside: avoid; }

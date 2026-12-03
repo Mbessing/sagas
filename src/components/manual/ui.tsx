@@ -57,7 +57,9 @@ export function Segmented<T extends string>({
   options,
   onChange,
   size = "sm",
+  labelClassName,
 }: {
+  labelClassName?: string;
   value: T;
   options: { id: T; label: string; icon?: React.ReactNode; tip?: string }[];
   onChange: (v: T) => void;
@@ -80,7 +82,7 @@ export function Segmented<T extends string>({
             )}
           >
             {o.icon}
-            {o.label}
+            {o.icon && labelClassName ? <span className={labelClassName}>{o.label}</span> : o.label}
           </button>
         );
         return o.tip ? (

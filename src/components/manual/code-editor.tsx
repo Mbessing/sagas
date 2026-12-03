@@ -31,6 +31,22 @@ function applySnippet(v: EditorView, raw: string, from: number, to: number) {
   });
 }
 
+/** If line n sits inside a ``` fence, the line number of the fence's closing ```; otherwise null. */
+function fenceEnd(doc: EditorView["state"]["doc"], n: number): number | null {
+  // The chapter's top settings (--- … ---) count as a block too.
+  if (doc.lines > 1 && doc.line(1).text.trim() === "---") {
+    for (let i = 2; i <= doc.lines; i++) if (doc.line(i).text.trim() === "---") {
+      if (n <= i) return i;
+      break;
+    }
+  }
+  let open = false;
+  for (let i = 1; i < n; i++) if (/^\s*```/.test(doc.line(i).text)) open = !open;
+  if (!open) return null;
+  for (let i = n; i <= doc.lines; i++) if (/^\s*```\s*$/.test(doc.line(i).text)) return i;
+  return doc.lines;
+}
+
 /** Typing "/" at the start of a line opens the block menu, like Notion. */
 const SLASH_ITEMS: (Snippet & { section: string })[] = [
   ...BLOCKS.map((b) => ({ ...b, section: ["wide", "column-break", "page-break", "table", "image", "evening"].includes(b.id) ? "Layout" : "Blocks" })),
@@ -41,6 +57,7 @@ function slashSource(ctx: CompletionContext) {
   if (!m) return null;
   const line = ctx.state.doc.lineAt(m.from);
   if (m.from !== line.from) return null;
+  if (fenceEnd(ctx.state.doc, line.number) !== null) return null; // not inside a stat block, NPC etc.
   return {
     from: m.from + 1,
     validFor: /^[\w -]*$/,
@@ -204,7 +221,15 @@ export const CodeEditor = React.forwardRef<
     insert(snippet) {
       const v = view.current;
       if (!v) return;
-      const { from, to } = v.state.selection.main;
+      let { from, to } = v.state.selection.main;
+      // Inside a ```npc / ```quickstats block: put the new block after it instead of breaking it.
+      const end = fenceEnd(v.state.doc, v.state.doc.lineAt(from).number);
+      if (end !== null) {
+        from = to = v.state.doc.line(end).to;
+        applySnippet(v, "\n\n" + snippet + "\n", from, to);
+        v.focus();
+        return;
+      }
       const line = v.state.doc.lineAt(from);
       // Blocks go on their own line, with a blank line around them.
       const atLineStart = from === line.from;

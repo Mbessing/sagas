@@ -325,8 +325,8 @@ type QsRow = { name: string; count: string; as: string; key: string; rest: strin
 function parseQs(body: string): QsRow[] {
   return body
     .split("\n")
+    .filter((l) => /^\s*-\s*\S/.test(l)) // only "- Creature | …" rows
     .map((l) => l.replace(/^\s*-\s*/, "").trim())
-    .filter(Boolean)
     .map((l) => {
       const [head, ...parts] = l.split("|").map((x) => x.trim());
       const m = head.match(/^(.*?)(?:\s*[×x]\s*(\d+))?$/);

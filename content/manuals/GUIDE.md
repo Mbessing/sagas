@@ -252,3 +252,7 @@ npm run manual:pdf -- stealing-mjolnir
 It makes `manual-output/stealing-mjolnir/` with the playtest PDF, the print PDF, a CMYK print PDF and a preflight report (page count, block errors, image resolution). Black text is set to 100% black ink only, so small text stays sharp. Ask Panda which colour profile they want and set it with `CMYK_PROFILE=/path/to/profile.icc`.
 
 **Paper.** Pages print with a light bone tint by default (about 1% cyan, 3% magenta, 7% yellow on every page). If the factory offers cream paper, choose **Settings → Paper → White** (`paper: white`) and let the paper give the warmth instead: cheaper ink, no risk of an uneven tint.
+
+## Page look
+
+**Title page → Look** sets the look of the whole manual: paper tint or white, serif or sans body text, text size, hand-inked lines (borders and rules redrawn as uneven ink lines, the same every time), Norse ornaments, drop caps and the "Art to come" bands. In `manual.yml` these are `paper`, `font`, `size`, `sketch`, `ornaments`, `dropCaps` and `artPlaceholders`.
