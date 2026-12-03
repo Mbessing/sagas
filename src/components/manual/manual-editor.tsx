@@ -770,8 +770,11 @@ function StatusBar({
   files: Files;
   onGo: (i: Issue) => void;
 }) {
+  const [tab, setTab] = React.useState<"all" | "error" | "warning">("all");
+  const errors = issues.filter((i) => i.kind === "error").length;
+  const shown = issues.filter((i) => tab === "all" || (tab === "error" ? i.kind === "error" : i.kind !== "error"));
   const byFile: Record<string, Issue[]> = {};
-  for (const i of issues) (byFile[i.file] ??= []).push(i);
+  for (const i of shown) (byFile[i.file] ??= []).push(i);
   const fmt = (n: number) => n.toLocaleString("en-GB");
   return (
     <footer className="relative z-10 flex h-7 shrink-0 items-center gap-2 border-t border-border px-3 text-[12px] tabular-nums text-muted-foreground">
@@ -796,6 +799,18 @@ function StatusBar({
         >
           {(close) => (
             <div className="max-h-[50vh] overflow-y-auto">
+              <div className="sticky top-0 z-10 bg-popover p-1 pb-2">
+                <Segmented
+                  value={tab}
+                  onChange={setTab}
+                  options={[
+                    { id: "all", label: `All ${issues.length}` },
+                    { id: "error", label: `Errors ${errors}` },
+                    { id: "warning", label: `Warnings ${issues.length - errors}` },
+                  ]}
+                />
+              </div>
+              {!shown.length && <p className="px-2 py-3 text-[12.5px] text-muted-foreground">Nothing here.</p>}
               {Object.entries(byFile).map(([file, list]) => (
                 <div key={file}>
                   <MenuLabel>{chapterTitle(file, files[file] ?? "")}</MenuLabel>
@@ -808,7 +823,11 @@ function StatusBar({
                     >
                       <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", i.kind === "error" ? "bg-primary" : "bg-muted-foreground")} />
                       <span className="min-w-0 flex-1">{i.message}</span>
-                      {i.line > 0 && <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">line {i.line}</span>}
+                      {i.line > 0 && (
+                        <span className="flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-muted-foreground">
+                          line {i.line} <Crosshair className="size-3.5" />
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>

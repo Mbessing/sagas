@@ -133,3 +133,20 @@ export async function deleteFile(slug: string, name: string) {
   }
   await fs.rm(path.join(ROOT, slug, name), { force: true });
 }
+
+/** When the manual last changed: the latest commit touching it on GitHub, or the newest file time on disk. */
+export async function lastModified(slug: string): Promise<string | null> {
+  if (!isSafeSlug(slug)) return null;
+  try {
+    if (storeKind() === "github") {
+      const commits = await gh<{ commit: { committer: { date: string } } }[]>(`commits?sha=${BRANCH}&path=content/manuals/${slug}&per_page=1`);
+      return commits[0]?.commit.committer.date ?? null;
+    }
+    const dir = path.join(ROOT, slug);
+    const names = (await fs.readdir(dir)).filter(isSafeFile);
+    const times = await Promise.all(names.map(async (n) => (await fs.stat(path.join(dir, n))).mtimeMs));
+    return times.length ? new Date(Math.max(...times)).toISOString() : null;
+  } catch {
+    return null;
+  }
+}
