@@ -149,7 +149,7 @@ export const PagePreview = React.forwardRef<
       ))}
       <div
         role="status"
-        className={`pointer-events-none absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-2.5 py-1 text-[12px] text-muted-foreground shadow-sm transition-opacity ${busy ? "opacity-100 delay-300" : "opacity-0"}`}
+        className={`pointer-events-none absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-2.5 py-1 text-[12px] text-muted-foreground shadow-sm transition-opacity ${busy ? "opacity-100 delay-[1500ms]" : "opacity-0"}`}
       >
         <LoaderCircle className="size-3.5 animate-spin" /> Updating
       </div>

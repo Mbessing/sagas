@@ -8,6 +8,7 @@ import {
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
   FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Printer, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, MoveHorizontal, RectangleVertical, CloudCheck, CloudAlert, CloudUpload, CloudOff, LoaderCircle, Copy, Eye, PanelLeftOpen, Pencil,
+  RefreshCw,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { useSagaStyle } from "@/components/style-provider";
@@ -96,6 +97,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [zoom, setZoom] = React.useState(0.62);
   const [spread, setSpread] = React.useState(false);
   const [follow, setFollow] = React.useState(true);
+  const [autoUpdate, setAutoUpdate] = React.useState(true);
   const [inspectorOpen, setInspectorOpen] = React.useState(true);
   const [settingsAsText, setSettingsAsText] = React.useState(false);
   const [variant, setVariant] = React.useState<Variant>("playtest");
@@ -113,9 +115,10 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       const v = localStorage.getItem(VIEW_KEY) as View | null;
       if (v === "write" || v === "split" || v === "pages") setView(v); // eslint-disable-line react-hooks/set-state-in-effect
       if (localStorage.getItem(MODE_KEY) === "code") setVisual(false);
-      const pv = JSON.parse(localStorage.getItem(PAGES_KEY) ?? "{}") as { spread?: boolean; follow?: boolean };
+      const pv = JSON.parse(localStorage.getItem(PAGES_KEY) ?? "{}") as { spread?: boolean; follow?: boolean; auto?: boolean };
       if (typeof pv.spread === "boolean") setSpread(pv.spread);
       if (typeof pv.follow === "boolean") setFollow(pv.follow);
+      if (typeof pv.auto === "boolean") setAutoUpdate(pv.auto);
       const raw = localStorage.getItem(draftKey(slug));
       if (!raw) return;
       const draft = JSON.parse(raw) as { v?: number; files: Files };
@@ -159,12 +162,18 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
     [files, chapters, slug, themes],
   );
 
-  // Debounced render for the pages.
+  // The pages update once typing pauses (like Overleaf's auto-compile), or only on ⌘Enter / ⌘S when auto-update is off.
+  // The old pages stay in view until the new ones are laid out, so nothing flickers.
   const [renderSrc, setRenderSrc] = React.useState(source);
+  const sourceRef = React.useRef(source);
+  sourceRef.current = source;
+  const refreshPreview = React.useCallback(() => setRenderSrc(sourceRef.current), []);
   React.useEffect(() => {
-    const t = setTimeout(() => setRenderSrc(source), 300);
+    if (!autoUpdate) return;
+    const t = setTimeout(() => setRenderSrc(source), 900);
     return () => clearTimeout(t);
-  }, [source]);
+  }, [source, autoUpdate]);
+  const stale = renderSrc !== source;
   const rendered = React.useMemo(() => renderManual(renderSrc), [renderSrc]);
   const [origin, setOrigin] = React.useState("");
   React.useEffect(() => setOrigin(window.location.origin), []); // eslint-disable-line react-hooks/set-state-in-effect
@@ -252,14 +261,22 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         setSettingsOpen(true);
         return;
       }
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        refreshPreview();
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         save();
+        refreshPreview();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [save]);
+    // Capture, so ⌘Enter reaches us before the text editor handles Enter.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [save, refreshPreview]);
 
   const discard = () => {
     setFiles(saved);
@@ -437,9 +454,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       return;
     }
     try {
-      localStorage.setItem(PAGES_KEY, JSON.stringify({ spread, follow }));
+      localStorage.setItem(PAGES_KEY, JSON.stringify({ spread, follow, auto: autoUpdate }));
     } catch {}
-  }, [spread, follow]);
+  }, [spread, follow, autoUpdate]);
 
   React.useEffect(() => {
     try {
@@ -779,6 +796,15 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   { id: "spread", label: "", icon: <BookOpen />, tip: "Two-page spread" },
                 ]}
               />
+              {!autoUpdate && (
+                <>
+                  <span className="mx-0.5 h-5 w-px bg-border" />
+                  <IconButton label="Update preview" shortcut="⌘ Enter" disabled={!stale} onClick={refreshPreview} className="relative">
+                    <RefreshCw />
+                    {stale && <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary" />}
+                  </IconButton>
+                </>
+              )}
               <span className="mx-0.5 h-5 w-px bg-border" />
               <IconButton label="Zoom out" onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))}>
                 <Minus />
@@ -852,6 +878,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         onVisual={setMode}
         follow={follow}
         onFollow={setFollow}
+        autoUpdate={autoUpdate}
+        onAutoUpdate={setAutoUpdate}
         spread={spread}
         onSpread={setSpread}
         onClose={() => setSettingsOpen(false)}
@@ -1038,6 +1066,8 @@ function SettingsDialog({
   onVisual,
   follow,
   onFollow,
+  autoUpdate,
+  onAutoUpdate,
   spread,
   onSpread,
   onClose,
@@ -1052,6 +1082,8 @@ function SettingsDialog({
   onVisual: (v: boolean) => void;
   follow: boolean;
   onFollow: (v: boolean) => void;
+  autoUpdate: boolean;
+  onAutoUpdate: (v: boolean) => void;
   spread: boolean;
   onSpread: (v: boolean) => void;
   onClose: () => void;
@@ -1146,6 +1178,7 @@ function SettingsDialog({
         />,
       )}
       {heading("Pages")}
+      {row("Auto-update", "Refresh the pages when you pause typing. Off: press ⌘ Enter", <Switch checked={autoUpdate} onChange={onAutoUpdate} label="Auto-update" />)}
       {row("Follow the cursor", "The pages scroll to what you are writing", <Switch checked={follow} onChange={onFollow} label="Follow the cursor" />)}
       {row("Two-page spreads", "Show the pages as the book opens", <Switch checked={spread} onChange={onSpread} label="Two-page spreads" />)}
       <p className="mt-3 text-[12px] text-muted-foreground">Editor and page settings are saved in this browser. The theme is saved with the manual.</p>
