@@ -1,0 +1,324 @@
+"use client";
+
+/**
+ * Small building blocks for the manual builder, in the Sagas design system:
+ * tokens (bg-background, bg-muted, border-border, text-muted-foreground, primary), the .label style,
+ * Lucide icons, square-ish corners, no motion beyond colour changes.
+ */
+import * as React from "react";
+import { cn } from "@/lib/utils";
+
+/** Short tooltip on hover or keyboard focus, in the same style as the tier table's. */
+export function Tip({ label, side = "bottom", children, className }: { label: string; side?: "bottom" | "top" | "right"; children: React.ReactNode; className?: string }) {
+  // Fixed to the viewport, so a toolbar that clips its overflow can't cut the tooltip off.
+  const ref = React.useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = React.useState<React.CSSProperties | null>(null);
+  const show = () => {
+    const el = ref.current;
+    if (!el || el.querySelector("[aria-expanded=true]")) return;
+    const r = el.getBoundingClientRect();
+    setPos(
+      side === "right"
+        ? { left: r.right + 6, top: r.top + r.height / 2, transform: "translateY(-50%)" }
+        : side === "top"
+          ? { left: r.left + r.width / 2, bottom: window.innerHeight - r.top + 4, transform: "translateX(-50%)" }
+          : { left: r.left + r.width / 2, top: r.bottom + 4, transform: "translateX(-50%)" },
+    );
+  };
+  const hide = () => setPos(null);
+  return (
+    <span
+      ref={ref}
+      className={cn("relative inline-flex", className)}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={(e) => e.target.matches(":focus-visible") && show()}
+      onBlur={hide}
+      onMouseDown={hide}
+    >
+      {children}
+      {pos && (
+        <span role="tooltip" style={{ position: "fixed", ...pos }} className="pointer-events-none z-50 whitespace-nowrap rounded-lg bg-foreground px-2 py-1 text-[12px] font-medium text-background">
+          {label}
+        </span>
+      )}
+    </span>
+  );
+}
+
+type IconButtonProps = React.ComponentProps<"button"> & { label: string; active?: boolean; side?: "bottom" | "top" | "right"; shortcut?: string };
+
+/** A 32 px icon button with a tooltip. The label doubles as the accessible name. */
+export function IconButton({ label, active, side, shortcut, className, children, ...props }: IconButtonProps) {
+  return (
+    <Tip label={shortcut ? `${label} · ${shortcut}` : label} side={side}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={active}
+        className={cn(
+          "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35 aria-expanded:bg-muted aria-expanded:text-foreground [&_svg]:size-4",
+          active && "bg-muted text-foreground",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </button>
+    </Tip>
+  );
+}
+
+/** Segmented control: one choice out of a few. */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  size = "sm",
+  labelClassName,
+}: {
+  labelClassName?: string;
+  value: T;
+  options: { id: T; label: string; icon?: React.ReactNode; tip?: string }[];
+  onChange: (v: T) => void;
+  size?: "sm" | "xs";
+}) {
+  return (
+    <div role="radiogroup" className="inline-flex rounded-lg bg-muted p-0.5">
+      {options.map((o) => {
+        const btn = (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={value === o.id}
+            onClick={() => onChange(o.id)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md font-medium transition-colors [&_svg]:size-3.5",
+              size === "sm" ? "h-7 px-2.5 text-[13px]" : "h-6 px-2 text-[12px]",
+              value === o.id ? "bg-background text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.12)]" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {o.icon}
+            {o.icon && labelClassName ? <span className={labelClassName}>{o.label}</span> : o.label}
+          </button>
+        );
+        return o.tip ? (
+          <Tip key={o.id} label={o.tip}>
+            {btn}
+          </Tip>
+        ) : (
+          btn
+        );
+      })}
+    </div>
+  );
+}
+
+/** Popover menu anchored to a trigger; closes on outside click or Escape. */
+export function Popover({
+  trigger,
+  children,
+  align = "start",
+  side = "bottom",
+  width = 256,
+  open: openProp,
+  onOpenChange,
+  className,
+}: {
+  trigger: (props: { open: boolean; toggle: () => void }) => React.ReactNode;
+  children: (close: () => void) => React.ReactNode;
+  align?: "start" | "end";
+  side?: "bottom" | "top";
+  width?: number;
+  open?: boolean;
+  onOpenChange?: (o: boolean) => void;
+  className?: string;
+}) {
+  const [inner, setInner] = React.useState(false);
+  const open = openProp ?? inner;
+  const setOpen = React.useCallback((o: boolean) => (onOpenChange ? onOpenChange(o) : setInner(o)), [onOpenChange]);
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, setOpen]);
+  // Fixed to the viewport, so a toolbar that clips its overflow can't hide the menu.
+  const [pos, setPos] = React.useState<React.CSSProperties | null>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = ref.current?.getBoundingClientRect();
+      if (!r) return;
+      const vw = window.innerWidth;
+      const left = align === "end" ? r.right - width : r.left;
+      setPos({
+        position: "fixed",
+        left: Math.max(8, Math.min(left, vw - width - 8)),
+        ...(side === "top" ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+      });
+    };
+    const frame = requestAnimationFrame(place);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      setPos(null);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, align, side, width]);
+  return (
+    <div ref={ref} className={cn("relative inline-flex", className)}>
+      {trigger({ open, toggle: () => setOpen(!open) })}
+      {open && pos && (
+        <div
+          className="z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]"
+          style={{ width, ...pos }}
+        >
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MenuItem({
+  icon,
+  label,
+  hint,
+  onClick,
+  danger,
+  kbd,
+  suffix,
+  disabled,
+}: {
+  icon?: React.ReactNode;
+  label: string;
+  hint?: string;
+  onClick: () => void;
+  danger?: boolean;
+  kbd?: string;
+  suffix?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "flex w-full gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-muted disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+        hint ? "items-start [&_svg]:mt-0.5" : "items-center",
+        danger && "text-primary [&_svg]:text-primary",
+      )}
+    >
+      {icon}
+      <span className="min-w-0 flex-1">
+        <span className="block leading-snug">{label}</span>
+        {hint && <span className="block text-[12px] leading-snug text-muted-foreground">{hint}</span>}
+      </span>
+      {suffix && <span className="ml-auto shrink-0 pl-3 text-[12px] text-muted-foreground">{suffix}</span>}
+      {kbd && <Kbd>{kbd}</Kbd>}
+    </button>
+  );
+}
+
+export function MenuLabel({ children }: { children: React.ReactNode }) {
+  return <p className="px-2 pb-1 pt-2 text-[12px] font-medium text-muted-foreground">{children}</p>;
+}
+
+export function Kbd({ children }: { children: React.ReactNode }) {
+  return <kbd className="ml-auto inline-flex h-5 shrink-0 items-center rounded-md border border-border bg-muted px-1.5 font-sans text-[11px] tracking-wide text-muted-foreground">{children}</kbd>;
+}
+
+/** Field wrapper for the forms in the inspector and settings. */
+export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <label className={cn("block", className)}>
+      <span className="mb-1.5 block text-[12.5px] font-medium text-foreground">{label}</span>
+      {children}
+      {hint && <span className="mt-1 block text-[12px] leading-snug text-muted-foreground">{hint}</span>}
+    </label>
+  );
+}
+
+const fieldCls =
+  "w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-[13px] text-foreground shadow-[0_1px_1px_rgb(0_0_0/0.04)] outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-foreground/40 focus-visible:ring-2 focus-visible:ring-foreground/10";
+
+export function TextInput(props: React.ComponentProps<"input">) {
+  return <input {...props} className={cn(fieldCls, "h-8", props.className)} />;
+}
+export function TextArea(props: React.ComponentProps<"textarea">) {
+  return <textarea rows={2} {...props} className={cn(fieldCls, "min-h-14 resize-none py-1.5 leading-snug [field-sizing:content]", props.className)} />;
+}
+const CHEVRON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`;
+
+export function Select({ options, ...props }: React.ComponentProps<"select"> & { options: { value: string; label: string }[] }) {
+  return (
+    <select {...props} className={cn(fieldCls, "h-8 appearance-none bg-[length:14px] bg-[right_8px_center] bg-no-repeat pr-8", props.className)} style={{ backgroundImage: CHEVRON, ...props.style }}>
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 py-1 text-left text-[13px]">
+      <span>{label}</span>
+      <span className={cn("relative h-4.5 w-8 shrink-0 rounded-full transition-colors", checked ? "bg-foreground" : "bg-input")}>
+        <span className={cn("absolute top-0.5 size-3.5 rounded-full bg-white transition-[left]", checked ? "left-4" : "left-0.5")} />
+      </span>
+    </button>
+  );
+}
+
+type ButtonProps = React.ComponentProps<"button"> & { variant?: "primary" | "outline" | "ghost" };
+
+/** Standard 32 px text button. */
+export function Button({ variant = "outline", className, ...props }: ButtonProps) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+        variant === "primary" && "bg-primary text-primary-foreground hover:bg-primary/90",
+        variant === "outline" && "border border-border bg-background hover:bg-muted aria-expanded:bg-muted",
+        variant === "ghost" && "hover:bg-muted aria-expanded:bg-muted",
+        className,
+      )}
+    />
+  );
+}
+
+/** A centred modal dialog with a title, a body and a footer row (usually Cancel / Apply). */
+export function Dialog({ open, title, onClose, footer, children, width = 520 }: { open: boolean; title: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode; width?: number }) {
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 p-4 pt-[8vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="w-full rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)]" style={{ maxWidth: width }}>
+        <h2 className="border-b border-border px-5 py-3.5 text-[15px] font-semibold">{title}</h2>
+        <div className="px-5 py-4">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>}
+      </div>
+    </div>
+  );
+}

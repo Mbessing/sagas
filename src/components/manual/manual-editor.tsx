@@ -1,0 +1,1003 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
+  Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
+  FolderOpen, History, LayoutPanelLeft, Save, Settings2, Library, Music, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  UserRound, Users, BookOpenText,
+} from "lucide-react";
+import { RavenMark } from "@/components/raven-mark";
+import { cn } from "@/lib/utils";
+import { manualDocument, renderManual, slugify } from "@/lib/manual/render";
+import { lint } from "@/lib/manual/lint";
+import { blockAt, wordCount } from "@/lib/manual/blocks";
+import { addMissingIds } from "@/lib/manual/model";
+import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
+import { SETTINGS_FILE, VARIANTS, type ManualSource, type Variant } from "@/lib/manual/types";
+import type { StoreKind } from "@/lib/manual/store";
+import { CodeEditor, type CodeEditorHandle } from "./code-editor";
+import { PagePreview, type PreviewHandle } from "./page-preview";
+import { Inspector } from "./inspector";
+import { Outline, SCENE_H1, chapterTitle } from "./outline";
+import { ManualSettingsBody, SettingsForm } from "./settings-form";
+import { SrdLibrary } from "./srd-library";
+import { Button, Dialog, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
+
+type Files = Record<string, string>;
+type View = "write" | "split" | "pages";
+type Issue = { file: string; line: number; message: string; kind: "error" | "style" };
+
+const toFiles = (m: ManualSource): Files => ({ [SETTINGS_FILE]: m.settings, ...Object.fromEntries(m.chapters.map((c) => [c.name, c.source])) });
+const draftKey = (slug: string) => `sagas-manual-draft:${slug}`;
+const VIEW_KEY = "sagas-manual-view";
+const MODE_KEY = "sagas-manual-mode";
+const PAGE_PX = 793.7; // 210 mm at 96 dpi
+const prefixOf = (n: string) => n.match(/^(\d+)-/)?.[1];
+const restOf = (n: string) => n.replace(/^\d+-/, "");
+
+const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  "read-aloud": MessageSquareQuote, tip: Lightbulb, cue: Music, scene: Clapperboard, npc: UserRound, location: MapPin,
+  quickstats: Swords, secrets: KeyRound, scale: Users, rewards: Star, item: Gem, handout: ScrollText, map: MapIcon, sidebar: PanelLeft,
+  rule: BookMarked, table: Table, image: ImageIcon, wide: RectangleHorizontal, "column-break": Columns2, "page-break": SeparatorHorizontal,
+  evening: ListOrdered,
+};
+const TOOLBAR_BLOCKS = ["read-aloud", "tip", "cue", "scene", "npc", "location", "quickstats", "secrets", "scale", "rewards"];
+const MORE_BLOCKS = ["item", "handout", "map", "sidebar", "rule"];
+const LAYOUT_BLOCKS = ["wide", "column-break", "page-break", "table", "image", "evening"];
+
+/** Scene numbers in the titles follow the chapter order. */
+function renumberScenes(files: Files): Files {
+  let n = 0;
+  const out = { ...files };
+  for (const name of Object.keys(files).filter((k) => k !== SETTINGS_FILE).sort()) {
+    const src = files[name];
+    if (!SCENE_H1.test(src)) continue;
+    n++;
+    const next = src.replace(SCENE_H1, (m) => m.replace(/Scene\s+\d+/i, `Scene ${n}`));
+    if (next !== src) out[name] = next;
+  }
+  return out;
+}
+
+function useModKey() {
+  const [mod, setMod] = React.useState("Ctrl");
+  React.useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.userAgent)) setMod("⌘"); // eslint-disable-line react-hooks/set-state-in-effect
+  }, []);
+  return mod;
+}
+
+export function ManualEditor({ initial, store, manuals }: { initial: ManualSource; store: StoreKind; manuals: { slug: string; title: string }[] }) {
+  const slug = initial.slug;
+  const mod = useModKey();
+  const router = useRouter();
+  const [saved, setSaved] = React.useState<Files>(() => toFiles(initial));
+  const [files, setFiles] = React.useState<Files>(() => toFiles(initial));
+  const [active, setActive] = React.useState<string>(initial.chapters[0]?.name ?? SETTINGS_FILE);
+  const [cursorLine, setCursorLine] = React.useState(1);
+  const [view, setView] = React.useState<View>("split");
+  const [visual, setVisual] = React.useState(true);
+  const [srdOpen, setSrdOpen] = React.useState(false);
+  const [sidebarOpen, setSidebarOpen] = React.useState(true);
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [historyOpen, setHistoryOpen] = React.useState(false);
+  const [zoom, setZoom] = React.useState(0.62);
+  const [spread, setSpread] = React.useState(false);
+  const [follow, setFollow] = React.useState(true);
+  const [inspectorOpen, setInspectorOpen] = React.useState(true);
+  const [settingsAsText, setSettingsAsText] = React.useState(false);
+  const [variant, setVariant] = React.useState<Variant>("playtest");
+  const [pages, setPages] = React.useState(0);
+  const [saving, setSaving] = React.useState<"idle" | "saving" | "done" | "error">("idle");
+  const [saveError, setSaveError] = React.useState("");
+  const [restored, setRestored] = React.useState(false);
+  const editor = React.useRef<CodeEditorHandle>(null);
+  const preview = React.useRef<PreviewHandle>(null);
+  const previewBox = React.useRef<HTMLDivElement>(null);
+
+  // Bring back unsaved work and the last view from this browser.
+  React.useEffect(() => {
+    try {
+      const v = localStorage.getItem(VIEW_KEY) as View | null;
+      if (v === "write" || v === "split" || v === "pages") setView(v); // eslint-disable-line react-hooks/set-state-in-effect
+      if (localStorage.getItem(MODE_KEY) === "code") setVisual(false);
+      const raw = localStorage.getItem(draftKey(slug));
+      if (!raw) return;
+      const draft = JSON.parse(raw) as { v?: number; files: Files };
+      const next = draft.v === 2 ? draft.files : { ...toFiles(initial), ...draft.files };
+      if (JSON.stringify(next) !== JSON.stringify(toFiles(initial))) {
+        setFiles(next);
+        setRestored(true);
+        if (!(active in next)) setActive(Object.keys(next).filter((k) => k !== SETTINGS_FILE).sort()[0] ?? SETTINGS_FILE);
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const chapters = React.useMemo(() => Object.keys(files).filter((k) => k !== SETTINGS_FILE).sort(), [files]);
+  const changed = React.useMemo(() => Object.keys(files).filter((k) => files[k] !== saved[k]), [files, saved]);
+  const removed = React.useMemo(() => Object.keys(saved).filter((k) => !(k in files)), [files, saved]);
+  const changes = changed.length + removed.length;
+
+  React.useEffect(() => {
+    try {
+      if (!changes) localStorage.removeItem(draftKey(slug));
+      else localStorage.setItem(draftKey(slug), JSON.stringify({ v: 2, files, at: Date.now() }));
+    } catch {}
+  }, [changes, files, slug]);
+
+  React.useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (changes && store !== "read-only") e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [changes, store]);
+
+  const source: ManualSource = React.useMemo(
+    () => ({ slug, settings: files[SETTINGS_FILE] ?? "", chapters: chapters.map((name) => ({ name, source: files[name] })) }),
+    [files, chapters, slug],
+  );
+
+  // Debounced render for the pages.
+  const [renderSrc, setRenderSrc] = React.useState(source);
+  React.useEffect(() => {
+    const t = setTimeout(() => setRenderSrc(source), 450);
+    return () => clearTimeout(t);
+  }, [source]);
+  const rendered = React.useMemo(() => renderManual(renderSrc), [renderSrc]);
+  const [origin, setOrigin] = React.useState("");
+  React.useEffect(() => setOrigin(window.location.origin), []); // eslint-disable-line react-hooks/set-state-in-effect
+  const doc = React.useMemo(() => (origin ? manualDocument(rendered, { variant, base: origin, interactive: true }) : ""), [rendered, variant, origin]);
+
+  const issues = React.useMemo(() => {
+    const out: Issue[] = [];
+    for (const i of rendered.issues) out.push({ ...i, kind: i.kind ?? "error" });
+    for (const name of chapters) for (const h of lint(files[name])) out.push({ file: name, line: h.line, message: h.message, kind: "style" });
+    return out;
+  }, [rendered.issues, files, chapters]);
+
+  const words = React.useMemo(() => {
+    let total = 0;
+    for (const n of chapters) total += wordCount(files[n]);
+    return { total, here: active === SETTINGS_FILE ? 0 : wordCount(files[active] ?? "") };
+  }, [files, chapters, active]);
+
+  // What the inspector offers in its pickers.
+  const pickers = React.useMemo(() => {
+    const creatures = new Set(CREATURES.filter((c) => c.id !== "blank").map((c) => c.label));
+    const maps = new Set<string>();
+    for (const n of chapters) {
+      for (const m of files[n].matchAll(/```statblock\n(?:[\s\S]*?\n)?name:\s*(.+)\n/g)) creatures.add(m[1].trim());
+      for (const m of files[n].matchAll(/^map:\s*(.+)$/gm)) maps.add(m[1].trim().replace(/^["']|["']$/g, ""));
+    }
+    return { creatures: [...creatures].sort(), maps: [...maps].sort() };
+  }, [files, chapters]);
+
+  const block = React.useMemo(() => (active === SETTINGS_FILE ? null : blockAt(files[active] ?? "", cursorLine)), [files, active, cursorLine]);
+
+  /* ---------- actions ---------- */
+
+  const save = React.useCallback(async () => {
+    if (!changes || store === "read-only") return;
+    setSaving("saving");
+    setSaveError("");
+    // Blocks without an id get one now, so links and exports never break when a name changes.
+    const fixes = addMissingIds(chapters.map((name) => ({ name, source: files[name] })));
+    const snapshot = { ...files, ...fixes };
+    if (Object.keys(fixes).length) setFiles((f) => ({ ...f, ...fixes }));
+    const toWrite = Object.keys(snapshot).filter((k) => snapshot[k] !== saved[k]);
+    try {
+      const post = async (body: object) => {
+        const res = await fetch(`/api/manual/${slug}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Save failed (${res.status})`);
+      };
+      // New text first, removals last, so a failed save never loses a chapter.
+      for (const file of toWrite) {
+        await post({ file, source: snapshot[file] });
+        setSaved((s) => ({ ...s, [file]: snapshot[file] }));
+      }
+      for (const file of removed) {
+        await post({ file, delete: true });
+        setSaved((s) => {
+          const n = { ...s };
+          delete n[file];
+          return n;
+        });
+      }
+      setSaving("done");
+      setRestored(false);
+      setTimeout(() => setSaving("idle"), 1800);
+    } catch (e) {
+      setSaving("error");
+      setSaveError((e as Error).message);
+    }
+  }, [changes, chapters, removed, files, saved, slug, store]);
+
+  // Autosave, like Google Docs: a short pause after the last edit. Each save is one commit on GitHub,
+  // so the pause is long enough to group a burst of typing. A draft restored from an earlier visit
+  // waits for a click, so it is never saved by surprise.
+  React.useEffect(() => {
+    if (!changes || store === "read-only" || restored || saving === "saving" || saving === "error") return;
+    const t = setTimeout(save, store === "github" ? 15000 : 3000);
+    return () => clearTimeout(t);
+  }, [changes, store, restored, saving, save]);
+
+  // Ctrl/⌘ S works anywhere on the page, not only in the text.
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        save();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [save]);
+
+  const discard = () => {
+    setFiles(saved);
+    setRestored(false);
+    if (!(active in saved)) setActive(initial.chapters[0]?.name ?? SETTINGS_FILE);
+  };
+
+  const exportPdf = (v: Variant) => {
+    const html = manualDocument(renderManual(source), { variant: v, base: window.location.origin, autoprint: true });
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    window.open(url, "_blank");
+    setTimeout(() => URL.revokeObjectURL(url), 120_000);
+  };
+
+  const downloadFile = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([files[active] ?? ""], { type: "text/plain" }));
+    a.download = active;
+    a.click();
+  };
+
+  const headingIdAbove = (file: string, line: number) => {
+    const lines = (files[file] ?? "").split("\n").slice(0, line);
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const m = lines[i].match(/^#{1,3}\s+(.+)$/);
+      if (m) return slugify(m[1].replace(/[*_`]/g, ""));
+    }
+  };
+
+  const open = (name: string) => {
+    setActive(name);
+    if (name === SETTINGS_FILE) setSettingsAsText(false);
+    setTimeout(() => preview.current?.scrollToFile(name), 0);
+  };
+
+  const openAt = React.useCallback((file: string, line: number) => {
+    setActive(file);
+    setTimeout(() => editor.current?.goToLine(line), 30);
+  }, []);
+
+  const onSourceClick = React.useCallback(
+    (file: string, line: number) => {
+      if (!(file in files)) return;
+      setView((v) => (v === "pages" ? "split" : v));
+      openAt(file, line);
+    },
+    [files, openAt],
+  );
+
+  const renameChapter = (name: string, title: string) => {
+    const src = files[name];
+    const next = /^#\s+.+$/m.test(src) ? src.replace(/^#\s+.+$/m, `# ${title}`) : `# ${title}\n\n${src}`;
+    let file = `${prefixOf(name) ?? "50"}-${slugify(title.replace(/^Scene\s+\d+\s*[:.–-]\s*/i, "")) || "chapter"}.md`;
+    if (file !== name && file in files) file = file.replace(/\.md$/, "-2.md");
+    setFiles((f) => {
+      const n = { ...f };
+      delete n[name];
+      n[file] = next;
+      return renumberScenes(n);
+    });
+    if (active === name) setActive(file);
+  };
+
+  const moveChapter = (name: string, dir: -1 | 1) => {
+    const i = chapters.indexOf(name);
+    const other = chapters[i + dir];
+    if (!other) return;
+    const [pa, pb] = [prefixOf(name), prefixOf(other)];
+    if (!pa || !pb || pa === pb) return;
+    const a = `${pb}-${restOf(name)}`;
+    const b = `${pa}-${restOf(other)}`;
+    setFiles((f) => {
+      const n = { ...f };
+      delete n[name];
+      delete n[other];
+      n[a] = f[name];
+      n[b] = f[other];
+      return renumberScenes(n);
+    });
+    if (active === name) setActive(a);
+    else if (active === other) setActive(b);
+  };
+
+  const deleteChapter = (name: string) => {
+    const i = chapters.indexOf(name);
+    setFiles((f) => {
+      const n = { ...f };
+      delete n[name];
+      return renumberScenes(n);
+    });
+    if (active === name) setActive(chapters[i + 1] ?? chapters[i - 1] ?? SETTINGS_FILE);
+  };
+
+  const addChapter = (title: string, kind: "scene" | "chapter") => {
+    const nums = chapters.map((k) => parseInt(k, 10)).filter((n) => !isNaN(n) && n < 90);
+    const next = String((nums.length ? Math.max(...nums) : 0) + 1).padStart(2, "0");
+    let name = `${next}-${slugify(title) || "chapter"}.md`;
+    if (name in files) name = name.replace(/\.md$/, "-2.md");
+    const n = chapters.filter((k) => SCENE_H1.test(files[k])).length + 1;
+    const body =
+      kind === "scene"
+        ? `# Scene ${n}: ${title}\n\n:::wide\n\`\`\`scene\ntime: 30 min\ntype: Social\nmap: Map 1 · Name\nsoundtrack: Scene name\n\`\`\`\n:::\n\n:::read-aloud\nDescribe what the characters see, hear and smell.\n:::\n`
+        : `# ${title}\n\nStart writing here.\n`;
+    setFiles((f) => renumberScenes({ ...f, [name]: body }));
+    setActive(name);
+    setTimeout(() => preview.current?.scrollToFile(name), 900);
+  };
+
+  /* ---------- pages: fit, follow the cursor ---------- */
+
+  const fit = React.useCallback(() => {
+    const w = previewBox.current?.clientWidth;
+    if (!w) return;
+    const z = (w - 56) / (PAGE_PX * (spread ? 2 : 1));
+    setZoom(+Math.min(1.25, Math.max(0.25, z)).toFixed(2));
+  }, [spread]);
+
+  React.useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {}
+    const t = setTimeout(fit, 0);
+    return () => clearTimeout(t);
+  }, [view, spread, fit]);
+
+  React.useEffect(() => {
+    if (active === SETTINGS_FILE || view === "write") return;
+    const t = setTimeout(() => preview.current?.highlight(active, cursorLine, follow), 140);
+    return () => clearTimeout(t);
+  }, [active, cursorLine, follow, view, doc]);
+
+  const issueCount = (name: string) => issues.filter((i) => i.file === name).length;
+  const showEditor = view !== "pages";
+  const showPages = view !== "write";
+  const settingsForm = active === SETTINGS_FILE && !settingsAsText;
+
+  return (
+    <div className="flex h-dvh flex-col bg-background font-sans text-foreground">
+      {/* Top bar */}
+      <header className="relative z-20 flex h-12 shrink-0 items-center gap-2 border-b border-border px-2.5">
+        <Tip label="All manuals">
+          <Link href="/manual" className="flex size-8 items-center justify-center rounded-lg hover:bg-muted" aria-label="All manuals">
+            <RavenMark className="size-5 text-primary" />
+          </Link>
+        </Tip>
+        <span className="text-muted-foreground/60">/</span>
+        <Popover
+          width={280}
+          trigger={({ toggle, open }) => (
+            <button type="button" onClick={toggle} aria-expanded={open} className="flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-2 hover:bg-muted aria-expanded:bg-muted">
+              <span className="max-w-[180px] truncate text-[14px] font-medium">{rendered.settings.title}</span>
+              <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+            </button>
+          )}
+        >
+          {() => (
+            <>
+              <MenuLabel>Manuals</MenuLabel>
+              {manuals.map((m) => (
+                <MenuItem key={m.slug} icon={m.slug === slug ? <Check /> : <BookOpenText />} label={m.title} onClick={() => m.slug !== slug && router.push(`/manual/${m.slug}`)} />
+              ))}
+              <div className="my-1 h-px bg-border" />
+              <MenuItem icon={<BookOpen />} label="All manuals" onClick={() => router.push("/manual")} />
+            </>
+          )}
+        </Popover>
+        <Popover
+          width={260}
+          trigger={({ toggle, open }) => (
+            <Button variant="ghost" onClick={toggle} aria-expanded={open} className="px-2">
+              File
+            </Button>
+          )}
+        >
+          {(close) => {
+            const go = (fn: () => void) => () => (close(), fn());
+            return (
+              <>
+                <MenuItem icon={<Plus />} label="New manual" onClick={go(() => router.push("/manual?new=1"))} />
+                <MenuItem icon={<FolderOpen />} label="Open" onClick={go(() => router.push("/manual"))} />
+                <div className="-mx-1 my-1 h-px bg-border" />
+                <MenuItem icon={<Settings2 />} label="Manual settings" onClick={go(() => setSettingsOpen(true))} />
+                <MenuItem icon={<BookMarked />} label="Title page" onClick={go(() => open(SETTINGS_FILE))} />
+                <MenuItem icon={<History />} label="Version history" onClick={go(() => setHistoryOpen(true))} />
+                {changes > 0 && store !== "read-only" && <MenuItem icon={<Save />} label="Save now" kbd={`${mod} S`} onClick={go(save)} />}
+                {changes > 0 && <MenuItem icon={<RotateCcw />} label="Undo all unsaved changes" onClick={go(discard)} />}
+                <div className="-mx-1 my-1 h-px bg-border" />
+                <MenuLabel>Download PDF</MenuLabel>
+                {VARIANTS.map((v) => (
+                  <MenuItem key={v.id} icon={<FileText />} label={v.label} hint={v.short} onClick={go(() => exportPdf(v.id))} />
+                ))}
+                <div className="-mx-1 my-1 h-px bg-border" />
+                <MenuItem icon={<BookOpen />} label="Writing guide" onClick={go(() => window.open("/manual/guide", "_blank"))} />
+              </>
+            );
+          }}
+        </Popover>
+        <SavePill store={store} changes={changes} saving={saving} error={saveError} restored={restored} onSave={save} />
+
+        {showEditor && active !== SETTINGS_FILE ? (
+          <>
+            <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+            <Toolbar
+              mod={mod}
+              visual={visual}
+              onVisual={(v) => {
+                setVisual(v);
+                try {
+                  localStorage.setItem(MODE_KEY, v ? "visual" : "code");
+                } catch {}
+              }}
+              inspector={inspectorOpen}
+              onInspector={() => setInspectorOpen((o) => !o)}
+              onInsert={(s) => editor.current?.insert(s.text)}
+              onSrd={() => setSrdOpen(true)}
+              onWrap={(a, b) => editor.current?.wrap(a, b)}
+            />
+          </>
+        ) : (
+          <span className="flex-1" />
+        )}
+
+        <div className="flex shrink-0 items-center gap-1">
+          <Popover
+            align="end"
+            width={230}
+            trigger={({ toggle, open }) => (
+              <Button variant="ghost" onClick={toggle} aria-expanded={open} className="hidden px-2 md:inline-flex">
+                <LayoutPanelLeft /> <span className="hidden xl:inline">Layout</span> <ChevronDown className="text-muted-foreground" />
+              </Button>
+            )}
+          >
+            {(close) => {
+              const row = (icon: React.ReactNode, label: string, on: boolean, act: () => void) => (
+                <button type="button" onClick={() => (act(), close())} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-muted [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground">
+                  {icon}
+                  <span className="flex-1">{label}</span>
+                  {on && <Check className="!text-foreground" />}
+                </button>
+              );
+              return (
+                <>
+                  <MenuLabel>View</MenuLabel>
+                  {row(<PenLine />, "Write only", view === "write", () => setView("write"))}
+                  {row(<Columns2 />, "Write and pages", view === "split", () => setView("split"))}
+                  {row(<FileText />, "Pages only", view === "pages", () => setView("pages"))}
+                  <div className="-mx-1 my-1 h-px bg-border" />
+                  <MenuLabel>Panels</MenuLabel>
+                  {row(<PanelLeft />, "Chapter list", sidebarOpen, () => setSidebarOpen((o) => !o))}
+                  {row(<SlidersHorizontal />, "Block settings", inspectorOpen, () => setInspectorOpen((o) => !o))}
+                </>
+              );
+            }}
+          </Popover>
+          <HelpMenu mod={mod} />
+          <Popover
+            align="end"
+            width={240}
+            trigger={({ toggle, open }) => (
+              <Button onClick={toggle} aria-expanded={open}>
+                Export <ChevronDown className="text-muted-foreground" />
+              </Button>
+            )}
+          >
+            {(close) => (
+              <>
+                {VARIANTS.map((v) => (
+                  <MenuItem key={v.id} icon={<FileText />} label={v.label} hint={v.short} onClick={() => (close(), exportPdf(v.id))} />
+                ))}
+              </>
+            )}
+          </Popover>
+          <HistoryMenu
+            slug={slug}
+            open={historyOpen}
+            onOpenChange={setHistoryOpen}
+            onRestore={(m) => {
+              const next = toFiles(m);
+              setFiles(next);
+              if (!(active in next)) setActive(m.chapters[0]?.name ?? SETTINGS_FILE);
+            }}
+          />
+          {store === "read-only" && (
+            <Tip label="Saving is off here. Download this file instead.">
+              <Button variant="primary" onClick={downloadFile}>
+                <Download /> Download
+              </Button>
+            </Tip>
+          )}
+        </div>
+      </header>
+
+
+      <div className="flex min-h-0 flex-1">
+        <div className={cn("hidden w-[248px] shrink-0 lg:flex-col", sidebarOpen && "lg:flex")}>
+          <Outline
+            files={files}
+            chapters={chapters}
+            active={active}
+            cursorLine={cursorLine}
+            dirty={(n) => files[n] !== saved[n]}
+            issueCount={issueCount}
+            onOpen={open}
+            onGoToLine={(n, line) => {
+              openAt(n, line);
+              setTimeout(() => preview.current?.scrollToFile(n, headingIdAbove(n, line)), 40);
+            }}
+            onRename={renameChapter}
+            onMove={moveChapter}
+            onDelete={deleteChapter}
+            onAdd={addChapter}
+          />
+        </div>
+
+        {/* Writing */}
+        <section className={cn("min-w-0 flex-1 flex-col", showEditor ? "flex" : "hidden", showPages && "border-r border-border")}>
+          <div className="flex min-h-0 flex-1">
+            <div className="relative min-h-0 min-w-0 flex-1">
+              {settingsForm && (
+                <div className="absolute inset-0 z-10 bg-background">
+                  <SettingsForm
+                    value={files[SETTINGS_FILE] ?? ""}
+                    onChange={(v) => setFiles((f) => ({ ...f, [SETTINGS_FILE]: v }))}
+                    onShowText={() => setSettingsAsText(true)}
+                    error={rendered.issues.find((i) => i.file === SETTINGS_FILE)?.message}
+                  />
+                </div>
+              )}
+              {active === SETTINGS_FILE && settingsAsText && (
+                <Button onClick={() => setSettingsAsText(false)} className="absolute right-3 top-3 z-10">
+                  Form view
+                </Button>
+              )}
+              <CodeEditor ref={editor} docKey={active} visual={visual} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} />
+            </div>
+            {inspectorOpen && block && (
+              <Inspector
+                key={`${active}:${block.start}`}
+                block={block}
+                creatures={pickers.creatures}
+                maps={pickers.maps}
+                onReplace={(text) => editor.current?.replaceLines(block.start, block.end, text)}
+                onClose={() => setInspectorOpen(false)}
+                onShowText={() => editor.current?.goToLine(block.start)}
+              />
+            )}
+          </div>
+        </section>
+
+        {/* Pages */}
+        <section className={cn("min-w-0 flex-col", showPages ? "flex" : "hidden", showEditor ? "w-[42%] shrink-0" : "flex-1")}>
+          <div ref={previewBox} className="relative min-h-0 flex-1">
+            {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} />}
+              <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-border bg-background p-1 shadow-[0_8px_24px_-10px_rgb(0_0_0/0.35)]">
+              <Segmented
+                size="xs"
+                value={variant}
+                onChange={setVariant}
+                options={VARIANTS.map((v) => ({ id: v.id, label: v.id === "playtest" ? "Playtest" : "Print", icon: v.id === "playtest" ? <Printer /> : <Crop />, tip: v.short }))}
+              />
+              <IconButton label="Spreads" active={spread} onClick={() => setSpread((s) => !s)}>
+                <BookOpen />
+              </IconButton>
+              <IconButton label="Follow the cursor" active={follow} onClick={() => setFollow((f) => !f)}>
+                <Crosshair />
+              </IconButton>
+              <span className="mx-0.5 h-5 w-px bg-border" />
+              <IconButton label="Zoom out" onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))}>
+                <Minus />
+              </IconButton>
+              <Tip label="Fit to width">
+                <button type="button" onClick={fit} className="h-8 w-11 rounded-lg text-[12.5px] tabular-nums text-muted-foreground hover:bg-muted hover:text-foreground">
+                  {Math.round(zoom * 100)}%
+                </button>
+              </Tip>
+              <IconButton label="Zoom in" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))}>
+                <Plus />
+              </IconButton>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <StatusBar
+        line={active === SETTINGS_FILE ? null : cursorLine}
+        words={words}
+        pages={pages}
+        issues={issues}
+        files={files}
+        onGo={(i) => {
+          if (!(i.file in files)) return;
+          setView((v) => (v === "pages" ? "split" : v));
+          if (i.file === SETTINGS_FILE) {
+            setActive(SETTINGS_FILE);
+            setSettingsAsText(true);
+          } else openAt(i.file, i.line);
+        }}
+      />
+      <SettingsDialog
+        open={settingsOpen}
+        value={files[SETTINGS_FILE] ?? ""}
+        onClose={() => setSettingsOpen(false)}
+        onApply={(v) => setFiles((f) => ({ ...f, [SETTINGS_FILE]: v }))}
+      />
+      <SrdLibrary open={srdOpen} onClose={() => setSrdOpen(false)} onInsert={(t) => editor.current?.insert(t)} />
+    </div>
+  );
+}
+
+/* ---------- pieces ---------- */
+
+function SavePill({ store, changes, saving, error, restored, onSave }: { store: StoreKind; changes: number; saving: string; error: string; restored: boolean; onSave: () => void }) {
+  let dot = "bg-muted-foreground/40";
+  let text = store === "github" ? "Saved to GitHub" : "All changes saved";
+  let tip = "Changes save by themselves a few seconds after you stop typing. File › Version history shows earlier versions.";
+  if (saving === "saving") {
+    dot = "bg-primary";
+    text = "Saving…";
+  } else if (saving === "error") {
+    dot = "bg-primary";
+    text = "Not saved · retry";
+    tip = error;
+  } else if (restored && changes) {
+    dot = "bg-primary";
+    text = "Draft restored";
+    tip = "Unsaved changes from your last visit. Click to save them, or use File › Undo all unsaved changes.";
+  } else if (store === "read-only") {
+    text = changes ? "Draft kept in this browser" : "Read only";
+    tip = "Saving is off on this site. Drafts stay in this browser; use Download to keep a copy.";
+  } else if (changes) {
+    dot = "bg-amber-500";
+    text = "Unsaved changes";
+    tip = "Saving soon. Click to save now.";
+  }
+  const canSave = store !== "read-only" && changes > 0 && saving !== "saving";
+  return (
+    <Tip label={tip}>
+      <button
+        type="button"
+        onClick={canSave ? onSave : undefined}
+        className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2 text-[12px] outline-none", canSave ? "hover:bg-muted" : "cursor-default", saving === "error" ? "text-primary" : "text-muted-foreground")}
+      >
+        <span className={cn("size-1.5 rounded-full", dot)} />
+        {text}
+      </button>
+    </Tip>
+  );
+}
+
+function Toolbar({
+  mod,
+  visual,
+  onVisual,
+  inspector,
+  onInspector,
+  onInsert,
+  onWrap,
+  onSrd,
+}: {
+  mod: string;
+  onSrd: () => void;
+  visual: boolean;
+  onVisual: (v: boolean) => void;
+  inspector: boolean;
+  onInspector: () => void;
+  onInsert: (s: Snippet) => void;
+  onWrap: (a: string, b: string) => void;
+}) {
+  const main = TOOLBAR_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
+  const more = MORE_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
+  const layout = LAYOUT_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
+  return (
+    <div className="@container flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
+      <span className="mr-1 shrink-0">
+        <Segmented
+          value={visual ? "visual" : "code"}
+          onChange={(v) => onVisual(v === "visual")}
+          options={[
+            { id: "visual", label: "Visual", tip: "Blocks shown as cards, marks hidden" },
+            { id: "code", label: "Code", tip: "The plain text, with every mark" },
+          ]}
+        />
+      </span>
+      <IconButton label="Chapter title" onClick={() => onWrap("# ", "")}>
+        <Heading1 />
+      </IconButton>
+      <IconButton label="Section heading" onClick={() => onWrap("## ", "")}>
+        <Heading2 />
+      </IconButton>
+      <IconButton label="Bold" shortcut={`${mod} B`} onClick={() => onWrap("**", "**")}>
+        <Bold />
+      </IconButton>
+      <IconButton label="Italic" shortcut={`${mod} I`} onClick={() => onWrap("*", "*")}>
+        <Italic />
+      </IconButton>
+      <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+      {main.map((b) => {
+        const I = BLOCK_ICONS[b.id] ?? BookOpen;
+        return (
+          <IconButton key={b.id} label={b.label} onClick={() => onInsert(b)} className={cn(
+              // As the bar narrows, the less used blocks drop out first (all of them stay in Insert and "/").
+              ["read-aloud", "tip", "npc"].includes(b.id) ? "hidden @[34rem]:inline-flex" : ["cue", "scene", "location"].includes(b.id) ? "hidden @[44rem]:inline-flex" : "hidden @[54rem]:inline-flex",
+            )}>
+            <I />
+          </IconButton>
+        );
+      })}
+      <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+      <Popover
+        width={300}
+        trigger={({ toggle, open }) => (
+          <Button variant="ghost" onClick={toggle} aria-expanded={open} className="shrink-0 px-2">
+            <Plus /> Insert <ChevronDown className="text-muted-foreground" />
+          </Button>
+        )}
+      >
+        {(close) => (
+          <div className="max-h-[70vh] overflow-y-auto">
+            <MenuItem icon={<Library />} label="SRD library" suffix="monsters, spells, items" onClick={() => (close(), onSrd())} />
+            <div className="-mx-1 my-1 h-px bg-border" />
+            <MenuLabel>Blocks</MenuLabel>
+            {more.map((s) => {
+              const I = BLOCK_ICONS[s.id] ?? BookOpen;
+              return <MenuItem key={s.id} icon={<I />} label={s.label} onClick={() => (close(), onInsert(s))} />;
+            })}
+            <MenuItem icon={<Skull />} label="Blank stat block" onClick={() => (close(), onInsert(CREATURES[0]))} />
+            <div className="-mx-1 my-1 h-px bg-border" />
+            <MenuLabel>Layout</MenuLabel>
+            {layout.map((s) => {
+              const I = BLOCK_ICONS[s.id] ?? BookOpen;
+              return <MenuItem key={s.id} icon={<I />} label={s.label} onClick={() => (close(), onInsert(s))} />;
+            })}
+            <div className="-mx-1 my-1 h-px bg-border" />
+          </div>
+        )}
+      </Popover>
+      <IconButton label={inspector ? "Hide block settings" : "Edit the block at the cursor as a form"} active={inspector} onClick={onInspector} className="shrink-0">
+        <SlidersHorizontal />
+      </IconButton>
+    </div>
+  );
+}
+
+type SavedVersion = { sha: string; date: string; message: string; author: string };
+
+/** Saved versions (each save is a commit). Restoring loads a version as a new change, which then saves like any edit. */
+function HistoryMenu({ slug, open, onOpenChange, onRestore }: { slug: string; open: boolean; onOpenChange: (o: boolean) => void; onRestore: (m: ManualSource) => void }) {
+  const [versions, setVersions] = React.useState<SavedVersion[] | null>(null);
+  const [busy, setBusy] = React.useState("");
+  const [error, setError] = React.useState("");
+  const loadList = React.useCallback(() => {
+    fetch(`/api/manual/${slug}/history`)
+      .then((r) => r.json())
+      .then((d) => {
+        setError(d.error ?? "");
+        if (!d.error) setVersions(d.versions);
+      })
+      .catch(() => setError("History could not be loaded."));
+  }, [slug]);
+  React.useEffect(() => {
+    if (open) loadList();
+  }, [open, loadList]);
+  const restore = async (v: SavedVersion, close: () => void) => {
+    setBusy(v.sha);
+    try {
+      const res = await fetch(`/api/manual/${slug}/history?sha=${v.sha}`);
+      const m = await res.json();
+      if (!res.ok) throw new Error(m.error);
+      onRestore(m);
+      close();
+    } catch (e) {
+      setError((e as Error).message || "That version could not be loaded.");
+    } finally {
+      setBusy("");
+    }
+  };
+  const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return (
+    <Popover
+      align="end"
+      width={340}
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={({ toggle, open }) => (
+        <IconButton label="Version history" aria-expanded={open} onClick={toggle}>
+          <History />
+        </IconButton>
+      )}
+    >
+      {(close) => (
+        <div className="max-h-[60vh] overflow-y-auto">
+          <MenuLabel>Saved versions</MenuLabel>
+          {error && <p className="px-2 py-2 text-[12.5px] text-primary">{error}</p>}
+          {!versions && !error && <p className="px-2 py-2 text-[12.5px] text-muted-foreground">Loading…</p>}
+          {versions && !versions.length && <p className="px-2 py-2 text-[12.5px] text-muted-foreground">No saved versions yet.</p>}
+          {versions?.map((v, i) => (
+            <button
+              key={v.sha}
+              type="button"
+              disabled={!!busy}
+              onClick={() => restore(v, close)}
+              className="group flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted disabled:opacity-60"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-medium">{i === 0 ? "Latest save" : when(v.date)}</span>
+                <span className="block truncate text-[12px] text-muted-foreground">{i === 0 ? `${when(v.date)} · ` : ""}{v.message.replace(/^Manual: (update )?/, "")}</span>
+              </span>
+              <span className="shrink-0 pt-0.5 text-[12px] text-muted-foreground opacity-0 group-hover:opacity-100">{busy === v.sha ? "Loading…" : "Restore"}</span>
+            </button>
+          ))}
+          {versions && versions.length > 0 && <p className="border-t border-border px-2 pb-1 pt-2 text-[11.5px] text-muted-foreground">Restoring loads the version as unsaved changes. Save to keep it, or discard.</p>}
+        </div>
+      )}
+    </Popover>
+  );
+}
+
+function SettingsDialog({ open, value, onClose, onApply }: { open: boolean; value: string; onClose: () => void; onApply: (v: string) => void }) {
+  const [draft, setDraft] = React.useState(value);
+  const [was, setWas] = React.useState(open);
+  // Start from the current settings each time the dialog opens.
+  if (open !== was) {
+    setWas(open);
+    if (open) setDraft(value);
+  }
+  return (
+    <Dialog
+      open={open}
+      title="Manual settings"
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" onClick={() => (onApply(draft), onClose())} disabled={draft === value}>
+            Apply
+          </Button>
+        </>
+      }
+    >
+      <ManualSettingsBody value={draft} onChange={setDraft} />
+    </Dialog>
+  );
+}
+
+function HelpMenu({ mod }: { mod: string }) {
+  const rows: [string, string][] = [
+    ["Block menu", "/"],
+    ["Save", `${mod} S`],
+    ["Bold", `${mod} B`],
+    ["Italic", `${mod} I`],
+    ["Find and replace", `${mod} F`],
+    ["Undo", `${mod} Z`],
+  ];
+  return (
+    <Popover
+      align="end"
+      width={240}
+      trigger={({ toggle, open }) => (
+        <IconButton label="Help" aria-expanded={open} onClick={toggle}>
+          <CircleHelp />
+        </IconButton>
+      )}
+    >
+      {(close) => (
+        <>
+          <MenuItem icon={<FileText />} label="Writing guide" onClick={() => (close(), window.open("/manual/guide", "_blank"))} />
+          <div className="-mx-1 my-1 h-px bg-border" />
+          <MenuLabel>Shortcuts</MenuLabel>
+          {rows.map(([label, k]) => (
+            <div key={label} className="flex items-center gap-3 px-2 py-1 text-[13px]">
+              {label} <Kbd>{k}</Kbd>
+            </div>
+          ))}
+        </>
+      )}
+    </Popover>
+  );
+}
+
+function StatusBar({
+  line,
+  words,
+  pages,
+  issues,
+  files,
+  onGo,
+}: {
+  line: number | null;
+  words: { total: number; here: number };
+  pages: number;
+  issues: Issue[];
+  files: Files;
+  onGo: (i: Issue) => void;
+}) {
+  const [tab, setTab] = React.useState<"all" | "error" | "warning">("all");
+  const errors = issues.filter((i) => i.kind === "error").length;
+  const shown = issues.filter((i) => tab === "all" || (tab === "error" ? i.kind === "error" : i.kind !== "error"));
+  const byFile: Record<string, Issue[]> = {};
+  for (const i of shown) (byFile[i.file] ??= []).push(i);
+  const fmt = (n: number) => n.toLocaleString("en-GB");
+  return (
+    <footer className="relative z-10 flex h-7 shrink-0 items-center gap-2 border-t border-border px-3 text-[12px] tabular-nums text-muted-foreground">
+      {line !== null && <span>Line {line}</span>}
+      {line !== null && <span aria-hidden>·</span>}
+      <Tip label={line !== null ? "This chapter / whole manual" : "Whole manual"} side="top">
+        <span>{line !== null ? `${fmt(words.here)} / ${fmt(words.total)} words` : `${fmt(words.total)} words`}</span>
+      </Tip>
+      {pages > 0 && <span aria-hidden>·</span>}
+      {pages > 0 && <span>{pages} pages</span>}
+      <div className="ml-auto">
+        <Popover
+          align="end"
+          side="top"
+          width={380}
+          trigger={({ toggle }) => (
+            <button type="button" onClick={toggle} disabled={!issues.length} className={cn("flex h-6 items-center gap-1.5 rounded-md px-1.5", issues.length ? "font-medium text-primary hover:bg-muted" : "")}>
+              {issues.length ? <AlertTriangle className="size-3.5" /> : <Check className="size-3.5" />}
+              {issues.length ? `${issues.length} ${issues.length === 1 ? "issue" : "issues"}` : "No issues"}
+            </button>
+          )}
+        >
+          {(close) => (
+            <div className="max-h-[50vh] overflow-y-auto">
+              <div className="sticky top-0 z-10 bg-popover p-1 pb-2">
+                <Segmented
+                  value={tab}
+                  onChange={setTab}
+                  options={[
+                    { id: "all", label: `All ${issues.length}` },
+                    { id: "error", label: `Errors ${errors}` },
+                    { id: "warning", label: `Warnings ${issues.length - errors}` },
+                  ]}
+                />
+              </div>
+              {!shown.length && <p className="px-2 py-3 text-[12.5px] text-muted-foreground">Nothing here.</p>}
+              {Object.entries(byFile).map(([file, list]) => (
+                <div key={file}>
+                  <MenuLabel>{chapterTitle(file, files[file] ?? "")}</MenuLabel>
+                  {list.map((i, k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => (close(), onGo(i))}
+                      className="flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left text-[12.5px] leading-snug hover:bg-muted"
+                    >
+                      <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", i.kind === "error" ? "bg-primary" : "bg-muted-foreground")} />
+                      <span className="min-w-0 flex-1">{i.message}</span>
+                      {i.line > 0 && (
+                        <span className="flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-muted-foreground">
+                          line {i.line} <Crosshair className="size-3.5" />
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </Popover>
+      </div>
+    </footer>
+  );
+}

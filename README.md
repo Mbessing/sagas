@@ -65,3 +65,13 @@ All in `src/lib/site.ts` unless noted:
 - `headline`: uses "D&D"; switch to "5e" if the trademark check says so.
 - `HERO_VIDEO.src` and `FOUNDER_PHOTO.src` in `src/lib/images.ts`.
 - Prices per currency: `src/lib/currency.ts`.
+
+## Manual builder (/manual)
+
+Write the DM manuals in the browser and get print-ready A4 pages as you type.
+
+- Content: `content/manuals/<saga>/` — `manual.yml` (title page) plus one Markdown file per chapter. Writing guide: `/manual/guide` (source `content/manuals/GUIDE.md`).
+- Pages: Paged.js lays out `public/manual-assets/manual.css` (two columns, running heads, page numbers, contents with page numbers, hyphenation).
+- Access: set `MANUAL_PASSWORD` on Vercel (browser asks for it). Without it, /manual is open locally and on previews and returns 404 on production.
+- Saving on Vercel: set `MANUAL_GITHUB_TOKEN` (fine-grained token, Contents read/write on this repo; optional `MANUAL_GITHUB_BRANCH`, default `main`). Each save is a commit. Without a token, saving only works with `npm run dev`; drafts are kept in the browser.
+- PDFs: `npm run manual:pdf -- stealing-mjolnir` → `manual-output/stealing-mjolnir/`: playtest PDF, print PDF (3 mm bleed, crop marks, TrimBox), CMYK print PDF (needs Ghostscript; black text on K only; `CMYK_PROFILE=/path/profile.icc` for the factory's profile) and a preflight report (block errors, image ppi).
