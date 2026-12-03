@@ -26,7 +26,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/manual/[slug]">
       await deleteFile(slug, file);
       return NextResponse.json({ ok: true });
     } catch (e) {
-      return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+      return NextResponse.json({ error: (e as Error).message, detail: (e as { detail?: string }).detail }, { status: 500 });
     }
   }
   if (!file || typeof source !== "string" || !isSafeFile(file)) {
@@ -37,6 +37,6 @@ export async function POST(req: Request, ctx: RouteContext<"/api/manual/[slug]">
     await writeFile(slug, file, source);
     return NextResponse.json({ ok: true, store: storeKind() });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    return NextResponse.json({ error: (e as Error).message, detail: (e as { detail?: string }).detail }, { status: 500 });
   }
 }

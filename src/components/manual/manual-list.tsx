@@ -19,7 +19,7 @@ const ago = (iso: string | null) => {
 };
 
 /** All manuals as a simple searchable list, newest change first. */
-export function ManualList({ rows, startNew = false }: { rows: ManualRow[]; startNew?: boolean }) {
+export function ManualList({ rows, startNew = false, canSave = true }: { rows: ManualRow[]; startNew?: boolean; canSave?: boolean }) {
   const [q, setQ] = React.useState("");
   // File › New manual in the editor lands here with the form already open.
   const [newOpen, setNewOpen] = React.useState(startNew);
@@ -49,7 +49,7 @@ export function ManualList({ rows, startNew = false }: { rows: ManualRow[]; star
             </Button>
           )}
         >
-          {() => <NewManual taken={rows.map((r) => r.slug)} />}
+          {() => <NewManual taken={rows.map((r) => r.slug)} canSave={canSave} />}
         </Popover>
       </div>
       <table className="mt-4 w-full text-left text-[14px]">
@@ -101,18 +101,18 @@ const slugify = (t: string) =>
     .slice(0, 60);
 
 /** Makes a new manual with the Sagas defaults: a title page and a first chapter. */
-function NewManual({ taken }: { taken: string[] }) {
+function NewManual({ taken, canSave }: { taken: string[]; canSave: boolean }) {
   const router = useRouter();
   const [title, setTitle] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState("");
+  const [error, setError] = React.useState<{ message: string; detail?: string } | null>(null);
   const slug = slugify(title);
   const clash = taken.includes(slug);
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!slug || clash) return;
     setBusy(true);
-    setError("");
+    setError(null);
     const files: [string, string][] = [
       ["manual.yml", `title: ${JSON.stringify(title.trim())}\nsubtitle: DM manual\nseries: A Sagas one-shot\nplayers: 3–6\nversion: "0.1"\n`],
       ["01-introduction.md", "# Introduction\n\nWhat this Saga is about, in two or three sentences.\n"],
@@ -120,16 +120,28 @@ function NewManual({ taken }: { taken: string[] }) {
     try {
       for (const [file, source] of files) {
         const res = await fetch(`/api/manual/${slug}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ file, source }) });
-        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not create the manual.");
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw Object.assign(new Error(data.error ?? "Could not create the manual."), { detail: data.detail });
+        }
       }
       router.push(`/manual/${slug}`);
     } catch (err) {
-      setError((err as Error).message);
+      setError({ message: (err as Error).message, detail: (err as { detail?: string }).detail });
       setBusy(false);
     }
   };
   return (
     <form onSubmit={create} className="grid gap-2 p-2">
+      {!canSave && (
+        <div className="rounded-md bg-muted px-2.5 py-2 text-[12px]">
+          <p>Saving isn&apos;t set up on this site yet, so new manuals can&apos;t be created here.</p>
+          <details className="mt-1 text-muted-foreground">
+            <summary className="cursor-pointer select-none">Details</summary>
+            <p className="mt-1">Set MANUAL_GITHUB_TOKEN (a fine-grained GitHub token with Contents: read and write on this repository) and MANUAL_PASSWORD in the Vercel project settings, then redeploy.</p>
+          </details>
+        </div>
+      )}
       <label className="text-[12.5px] font-medium" htmlFor="new-manual-title">
         Title
       </label>
@@ -142,8 +154,18 @@ function NewManual({ taken }: { taken: string[] }) {
         className="h-9 rounded-lg border border-border bg-background px-3 text-[14px] outline-none placeholder:text-muted-foreground focus:border-foreground/40"
       />
       {clash && <p className="text-[12px] text-primary">A manual with that name already exists.</p>}
-      {error && <p className="text-[12px] text-primary">{error}</p>}
-      <Button variant="primary" type="submit" disabled={!slug || clash || busy} className="mt-1 justify-center">
+      {error && (
+        <div className="text-[12px]">
+          <p className="text-primary">{error.message}</p>
+          {error.detail && (
+            <details className="mt-1 text-muted-foreground">
+              <summary className="cursor-pointer select-none">Details</summary>
+              <p className="mt-1">{error.detail}</p>
+            </details>
+          )}
+        </div>
+      )}
+      <Button variant="primary" type="submit" disabled={!canSave || !slug || clash || busy} className="mt-1 justify-center">
         {busy ? "Creating…" : "Create"}
       </Button>
     </form>

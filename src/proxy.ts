@@ -4,12 +4,13 @@ import { currencyForCountry, GEO_COOKIE } from "@/lib/currency";
 /**
  * The manual builder (/manual and /api/manual) is the unpublished product, so it sits behind a password.
  * Set MANUAL_PASSWORD in Vercel (any user name works in the browser prompt). Without it the builder
- * is open on your own computer and on preview deployments, and hidden (404) on the live site.
+ * is open only on your own computer and on read-only preview deployments; it is hidden (404) on the
+ * live site and on any deployment that can save (MANUAL_GITHUB_TOKEN set), so saving always needs the password.
  */
 function guardManual(request: NextRequest): NextResponse | null {
   const password = process.env.MANUAL_PASSWORD;
   if (!password) {
-    if (process.env.VERCEL_ENV === "production") return new NextResponse("Not found", { status: 404 });
+    if (process.env.VERCEL_ENV === "production" || process.env.MANUAL_GITHUB_TOKEN) return new NextResponse("Not found", { status: 404 });
     return null;
   }
   const header = request.headers.get("authorization") ?? "";

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FileText, Library } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { parseSettings } from "@/lib/manual/render";
-import { lastModified, listManuals, readManual } from "@/lib/manual/store";
+import { lastModified, listManuals, readManual, storeKind } from "@/lib/manual/store";
 import { ManualList, type ManualRow } from "@/components/manual/manual-list";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +43,7 @@ export default async function ManualsPage({ searchParams }: { searchParams: Prom
       <div className="mx-auto max-w-3xl px-5 py-12">
         <h1 className="display text-4xl">DM manuals.</h1>
 
-        <ManualList rows={rows} startNew={startNew} />
+        <ManualList rows={rows} startNew={startNew} canSave={storeKind() !== "read-only"} />
       </div>
     </main>
   );

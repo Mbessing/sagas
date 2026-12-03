@@ -88,10 +88,18 @@ export async function readManual(slug: string): Promise<ManualSource | null> {
   return { slug, settings, chapters };
 }
 
+/** Saving isn't set up on this deployment: a plain message for the person, the fix as detail. */
+export class SavingOff extends Error {
+  detail = "Set MANUAL_GITHUB_TOKEN (a fine-grained GitHub token with Contents: read and write on this repository) and MANUAL_PASSWORD in the Vercel project settings, then redeploy. On your own computer, npm run dev saves to the files.";
+  constructor() {
+    super("Saving isn't set up on this site yet, so nothing can be saved here.");
+  }
+}
+
 export async function writeFile(slug: string, name: string, source: string) {
   if (!isSafeSlug(slug) || !isSafeFile(name)) throw new Error("That file name is not allowed.");
   const kind = storeKind();
-  if (kind === "read-only") throw new Error("Saving is off here. Set MANUAL_GITHUB_TOKEN on Vercel, or run the site with npm run dev.");
+  if (kind === "read-only") throw new SavingOff();
   if (kind === "github") {
     const p = `content/manuals/${slug}/${name}`;
     let sha: string | undefined;
@@ -119,7 +127,7 @@ export async function writeFile(slug: string, name: string, source: string) {
 export async function deleteFile(slug: string, name: string) {
   if (!isSafeSlug(slug) || !isSafeFile(name) || name === "manual.yml") throw new Error("That file can't be deleted.");
   const kind = storeKind();
-  if (kind === "read-only") throw new Error("Saving is off here.");
+  if (kind === "read-only") throw new SavingOff();
   if (kind === "github") {
     const p = `content/manuals/${slug}/${name}`;
     let sha: string;
