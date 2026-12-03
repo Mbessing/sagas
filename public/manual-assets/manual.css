@@ -578,3 +578,15 @@ html[data-ornaments="off"] .tip { background: none; border-top: 0.4mm solid var(
 .spell-facts { margin: 0 0 1.4mm; }
 .spell-facts p { margin: 0; text-align: left; }
 .srd-legal { column-span: all; font: 400 7pt/1.35 var(--ff-ui); color: var(--grey); margin-top: 6mm; text-align: left; }
+
+/* ---------- Texture: faint paper and box grain (generated noise, very low ink) ----------
+   Pages on bone tint get a soft paper mottle; with paper: white the page stays clean (real cream stock
+   brings its own). Boxes get a fine grain on their flat fill so they don't look like screen colour. */
+.pagedjs_page .pagedjs_sheet { background-image: url(textures/paper.svg); background-size: 160mm 160mm; }
+html[data-paper="white"] .pagedjs_page .pagedjs_sheet { background-image: none; }
+.read-aloud, .location, .map-card, .handout, .item, .npc, .quickstats, .scene-info, .statblock, .secrets, .rewards, .cue {
+  background-image: url(textures/grain.svg); background-size: 40mm 40mm;
+}
+.sidebar { background-image: url(ornaments/braid-box.svg), url(textures/grain.svg); background-repeat: no-repeat, repeat; background-size: 100% 2.4mm, 40mm 40mm; background-position: left 1.6mm, 0 0; }
+.sidebar.rule-box { background-image: url(ornaments/braid-box-red.svg), url(textures/grain.svg); }
+html[data-ornaments="off"] .sidebar { background-image: url(textures/grain.svg); background-size: 40mm 40mm; background-repeat: repeat; }
