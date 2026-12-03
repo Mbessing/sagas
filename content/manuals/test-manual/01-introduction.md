@@ -18,8 +18,6 @@ text: |-
 source: SRD 5.1
 rarity: uncommon
 ```
-:::
-
 ```npc
 id: name
 name: Name
