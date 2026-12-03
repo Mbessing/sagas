@@ -21,7 +21,7 @@ import { flatten, readSections, writeSections, type Section } from "@/lib/manual
 import { addMissingIds } from "@/lib/manual/model";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { SETTINGS_FILE, VARIANTS, type ManualSource, type Variant } from "@/lib/manual/types";
-import type { Theme } from "@/lib/manual/themes";
+import { themeSummary, type Theme } from "@/lib/manual/themes";
 import type { StoreKind } from "@/lib/manual/store";
 import { CodeEditor, type CodeEditorHandle } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
@@ -165,9 +165,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   // The pages update once typing pauses (like Overleaf's auto-compile), or only on ⌘Enter / ⌘S when auto-update is off.
   // The old pages stay in view until the new ones are laid out, so nothing flickers.
   const [renderSrc, setRenderSrc] = React.useState(source);
-  const sourceRef = React.useRef(source);
-  sourceRef.current = source;
-  const refreshPreview = React.useCallback(() => setRenderSrc(sourceRef.current), []);
+  const refreshPreview = React.useCallback(() => setRenderSrc(source), [source]);
   React.useEffect(() => {
     if (!autoUpdate) return;
     const t = setTimeout(() => setRenderSrc(source), 900);
@@ -1133,7 +1131,7 @@ function SettingsDialog({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px]">{t.name}</span>
                     <span className="block truncate text-[12px] text-muted-foreground">
-                      {t.ornaments === "norse" ? "Norse ornaments" : "Simple rules"} · {t.paper === "white" ? "white" : "bone"} paper
+                      {themeSummary(t)}
                     </span>
                   </span>
                   {t.id === current && <Check className="size-4 shrink-0" />}

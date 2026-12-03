@@ -2,23 +2,23 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Check, ChevronLeft, Copy, Hash, ListOrdered, Minus, Palette, Plus, Shapes, Square, Trash2 } from "lucide-react";
+import { ChevronLeft, Copy, Plus, Trash2 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
-import { cn } from "@/lib/utils";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
-import { ACCENTS, type ManualSource } from "@/lib/manual/types";
+import { ThemeFields } from "./theme-fields";
+import type { ManualSource } from "@/lib/manual/types";
 import type { StoreKind } from "@/lib/manual/store";
 import { PagePreview } from "./page-preview";
-import { Row, Switch, ThemeSwatch } from "./settings-form";
-import { Button, Field, Segmented, Select, TextInput, Tip } from "./ui";
+import { ThemeSwatch } from "./settings-form";
+import { Button, Field, Select, TextInput, Tip } from "./ui";
 
 type ManualRef = { slug: string; title: string; theme: string };
 const PAGE_PX = 793.7;
 
 /**
  * The Themes page: make, change, copy and delete the looks manuals can use, with the pages of a real
- * manual next to it so every change shows at once. Nothing is stored until Save.
+ * manual next to it so every change shows at once. Nothing is stored until Save (⌘S).
  */
 export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; store: StoreKind; manuals: ManualRef[] }) {
   const [saved, setSaved] = React.useState<Theme[]>(initial);
@@ -156,7 +156,7 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
         </nav>
 
         {/* Editor */}
-        <section className="w-[400px] shrink-0 overflow-y-auto border-r border-border">
+        <section className="w-[440px] shrink-0 overflow-y-auto border-r border-border">
           {theme ? (
             <div className="px-6 py-6">
               <div className="flex items-center gap-2">
@@ -195,92 +195,9 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
                   <TextInput value={theme.name} onChange={(e) => edit({ name: e.target.value })} />
                 </Field>
               </div>
-
-              <p className="mt-6 border-b border-border pb-2 text-[13px] font-medium">Look</p>
-              <Row label="Colour" hint="Headings, rules and ornaments">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {ACCENTS.map((a) => {
-                    const on = theme.accent === a.hex;
-                    return (
-                      <Tip key={a.id} label={a.label}>
-                        <button
-                          type="button"
-                          aria-label={a.label}
-                          aria-pressed={on}
-                          onClick={() => edit({ accent: a.hex })}
-                          className="grid size-6 place-items-center rounded-full ring-offset-2 ring-offset-background aria-pressed:ring-2 aria-pressed:ring-foreground"
-                          style={{ background: a.hex }}
-                        >
-                          {on && <Check className="size-3.5 text-white" />}
-                        </button>
-                      </Tip>
-                    );
-                  })}
-                  <Tip label="Any colour">
-                    <label
-                      className={cn(
-                        "relative grid size-6 cursor-pointer place-items-center rounded-full ring-offset-2 ring-offset-background",
-                        !ACCENTS.some((a) => a.hex === theme.accent) && "ring-2 ring-foreground",
-                      )}
-                      style={{ background: "conic-gradient(#c8102e, #9a6f0e, #4a6b23, #0d6a6a, #24508f, #6a2f80, #c8102e)" }}
-                    >
-                      <input type="color" aria-label="Any colour" value={theme.accent} onChange={(e) => edit({ accent: e.target.value })} className="absolute inset-0 cursor-pointer opacity-0" />
-                    </label>
-                  </Tip>
-                </div>
-              </Row>
-              {!ACCENTS.some((a) => a.hex === theme.accent) && (
-                <div className="-mt-1 mb-1 grid grid-cols-[150px_1fr] gap-4">
-                  <span />
-                  <TextInput
-                    aria-label="Colour code"
-                    value={theme.accent}
-                    onChange={(e) => /^#[0-9a-f]{6}$/i.test(e.target.value) && edit({ accent: e.target.value.toLowerCase() })}
-                    className="w-28 font-mono"
-                  />
-                </div>
-              )}
-              <Row label="Ornaments">
-                <Segmented
-                  value={theme.ornaments}
-                  onChange={(v) => edit({ ornaments: v })}
-                  options={[
-                    { id: "norse", label: "Norse", icon: <Shapes />, tip: "Interlace bands, rune dividers, knot frames" },
-                    { id: "simple", label: "Simple", icon: <Minus />, tip: "Plain rules, for any setting" },
-                  ]}
-                />
-              </Row>
-              <Row label="Paper">
-                <Segmented
-                  value={theme.paper}
-                  onChange={(v) => edit({ paper: v })}
-                  options={[
-                    { id: "tinted", label: "Bone tint", icon: <Palette /> },
-                    { id: "white", label: "White", icon: <Square />, tip: "For cream paper stock" },
-                  ]}
-                />
-              </Row>
-
-              <p className="mt-6 border-b border-border pb-2 text-[13px] font-medium">Pages</p>
-              <Row label="Page footer">
-                <Segmented
-                  value={theme.footer}
-                  onChange={(v) => edit({ footer: v })}
-                  options={[
-                    { id: "timeline", label: "Timeline", icon: <ListOrdered />, tip: "Every scene along the foot of the page" },
-                    { id: "page-number", label: "Number", icon: <Hash />, tip: "Just the page number" },
-                  ]}
-                />
-              </Row>
-              <Row label="Scene tabs" hint="Numbered tabs on the page edge">
-                <Switch checked={theme.tabs} onChange={(v) => edit({ tabs: v })} label="Scene tabs" />
-              </Row>
-              <Row label="Art frames" hint="Where scene art will go">
-                <Switch checked={theme.artPlaceholders} onChange={(v) => edit({ artPlaceholders: v })} label="Art frames" />
-              </Row>
-
+              <ThemeFields theme={theme} onChange={(t) => edit(t)} />
               <p className="mt-6 text-[12px] text-muted-foreground">
-                {usedBy(theme.id).length ? `Used by ${usedBy(theme.id).map((m) => m.title).join(", ")}. ` : ""}Type, sizes and layout are the same in every theme.
+                {usedBy(theme.id).length ? `Used by ${usedBy(theme.id).map((m) => m.title).join(", ")}.` : "Not used by any manual yet."}
               </p>
               {error && <p className="mt-3 border-l-2 border-primary bg-muted px-3 py-2 text-[13px]">{error}</p>}
 

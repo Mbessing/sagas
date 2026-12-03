@@ -4,7 +4,7 @@ import * as React from "react";
 import { dump, load } from "js-yaml";
 import { Check, Code2, ExternalLink } from "lucide-react";
 import type { ManualSettings } from "@/lib/manual/types";
-import { LOOK_KEYS, type Theme } from "@/lib/manual/themes";
+import { LOOK_KEYS, themeSummary, type Theme } from "@/lib/manual/themes";
 import { Button, Field, TextArea, TextInput } from "./ui";
 
 /**
@@ -143,7 +143,7 @@ export function ThemeCard({ theme: t, selected, onClick }: { theme: Theme; selec
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13px] font-medium">{t.name}</span>
         <span className="block truncate text-[12px] text-muted-foreground">
-          {t.ornaments === "norse" ? "Norse ornaments" : "Simple rules"} · {t.paper === "white" ? "white" : "bone"}
+          {themeSummary(t)}
         </span>
       </span>
       {selected && <Check className="size-4 shrink-0" />}
@@ -151,19 +151,19 @@ export function ThemeCard({ theme: t, selected, onClick }: { theme: Theme; selec
   );
 }
 
-export function ThemeSwatch({ theme: t, size = 36 }: { theme: Pick<Theme, "accent" | "paper" | "ornaments">; size?: number }) {
+export function ThemeSwatch({ theme: t, size = 36 }: { theme: Theme; size?: number }) {
   return (
     <span
       aria-hidden
       className="relative shrink-0 overflow-hidden rounded-md border border-black/10"
-      style={{ width: size, height: size * 1.3, background: t.paper === "white" ? "#fff" : "#f3ede2" }}
+      style={{ width: size, height: size * 1.3, background: t.colors.paper }}
     >
-      <span className="absolute inset-x-[18%] top-[22%] h-[9%]" style={{ background: "#111" }} />
-      <span className="absolute inset-x-[18%] top-[36%]" style={{ height: t.ornaments === "norse" ? 3 : 1.5, background: t.accent }} />
+      <span className="absolute inset-x-[18%] top-[22%] h-[9%]" style={{ background: t.colors.ink }} />
+      <span className="absolute inset-x-[18%] top-[36%]" style={{ height: t.ornaments.set === "plain" ? 1.5 : 3, background: t.colors.accent }} />
       <span className="absolute inset-x-[18%] top-[50%] h-px bg-black/30" />
       <span className="absolute inset-x-[18%] top-[60%] h-px bg-black/30" />
       <span className="absolute left-[18%] right-[40%] top-[70%] h-px bg-black/30" />
-      <span className="absolute right-0 top-[30%] h-[16%] w-[10%]" style={{ background: t.accent }} />
+      <span className="absolute right-0 top-[30%] h-[16%] w-[10%]" style={{ background: t.colors.accent }} />
     </span>
   );
 }

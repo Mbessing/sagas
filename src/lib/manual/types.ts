@@ -41,8 +41,7 @@ export type ManualSettings = {
   accent?: string;
 };
 
-/** Accent colours a manual can pick. Recoloured ornaments for each live in manual-assets/ornaments/<id>/
- * (scripts/manual-ornaments.py makes them; keep the two lists in step). */
+/** Accent colour presets (a theme can use any colour; ornaments are drawn in it by src/lib/manual/ornaments.ts). */
 export const ACCENTS: { id: string; label: string; hex: string }[] = [
   { id: "red", label: "Red", hex: "#c8102e" },
   { id: "rust", label: "Rust", hex: "#a8401a" },
