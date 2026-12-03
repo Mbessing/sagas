@@ -7,7 +7,7 @@ import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
   FolderOpen, History, WandSparkles, LayoutPanelLeft, Save, Settings2, Library, Music, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
-  UserRound, Users, BookOpenText,
+  UserRound, Users, BookOpenText, CloudCheck, CloudAlert, CloudUpload, CloudOff, LoaderCircle, Copy, Eye, PanelLeftOpen, Pencil,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { cn } from "@/lib/utils";
@@ -257,6 +257,31 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
     setTimeout(() => URL.revokeObjectURL(url), 120_000);
   };
 
+  /** File › Make a copy: every file, as it is now, under a new slug. */
+  const makeCopy = async () => {
+    const taken = new Set(manuals.map((m) => m.slug));
+    let to = `${slug}-copy`;
+    for (let i = 2; taken.has(to); i++) to = `${slug}-copy-${i}`;
+    const title = `Copy of ${rendered.settings.title}`;
+    const all = { ...files, [SETTINGS_FILE]: setTitle(files[SETTINGS_FILE] ?? "", title) };
+    try {
+      for (const [file, source] of Object.entries(all)) {
+        const res = await fetch(`/api/manual/${to}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ file, source }) });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not make the copy.");
+      }
+      router.push(`/manual/${to}`);
+    } catch (err) {
+      setSaveError((err as Error).message);
+      setSaving("error");
+    }
+  };
+
+  const [renamingTitle, setRenamingTitle] = React.useState(false);
+  const renameManual = (t: string) => {
+    setRenamingTitle(false);
+    if (t.trim() && t.trim() !== rendered.settings.title) setFiles((f) => ({ ...f, [SETTINGS_FILE]: setTitle(f[SETTINGS_FILE] ?? "", t.trim()) }));
+  };
+
   const downloadFile = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([files[active] ?? ""], { type: "text/plain" }));
@@ -345,6 +370,21 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
     if (active === name) setActive(chapters[i + 1] ?? chapters[i - 1] ?? SETTINGS_FILE);
   };
 
+  /** A copy right below the original, titled "… (copy)". */
+  const duplicateChapter = (name: string) => {
+    let copy = name.replace(/\.md$/, "-copy.md");
+    for (let i = 2; copy in files; i++) copy = name.replace(/\.md$/, `-copy-${i}.md`);
+    // Ids must stay unique: drop them and let the next save give the copy new ones.
+    const body = (files[name] ?? "").replace(/^(#\s+.+)$/m, "$1 (copy)").replace(/^id:.*\n/gm, "");
+    setFiles((f) =>
+      renumberScenes({
+        ...withSections(f, (secs) => secs.map((x) => (x.chapters.includes(name) ? { ...x, chapters: x.chapters.flatMap((c) => (c === name ? [c, copy] : [c])) } : x))),
+        [copy]: body,
+      }),
+    );
+    setActive(copy);
+  };
+
   const addChapter = (title: string, kind: "scene" | "chapter", section: number) => {
     const nums = chapters.map((k) => parseInt(k, 10)).filter((n) => !isNaN(n) && n < 90);
     const next = String((nums.length ? Math.max(...nums) : 0) + 1).padStart(2, "0");
@@ -401,6 +441,20 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
           </Link>
         </Tip>
         <span className="text-muted-foreground/60">/</span>
+        {renamingTitle ? (
+          <input
+            autoFocus
+            defaultValue={rendered.settings.title}
+            aria-label="Manual name"
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={(e) => renameManual(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+              if (e.key === "Escape") setRenamingTitle(false);
+            }}
+            className="h-8 w-[200px] rounded-lg border border-ring bg-background px-2 text-[14px] font-medium outline-none"
+          />
+        ) : (
         <Popover
           width={280}
           trigger={({ toggle, open }) => (
@@ -421,6 +475,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
             </>
           )}
         </Popover>
+        )}
         <Popover
           width={260}
           trigger={({ toggle, open }) => (
@@ -435,17 +490,22 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
               <>
                 <MenuItem icon={<Plus />} label="New manual" onClick={go(() => router.push("/manual?new=1"))} />
                 <MenuItem icon={<FolderOpen />} label="Open" onClick={go(() => router.push("/manual"))} />
-                <div className="-mx-1 my-1 h-px bg-border" />
-                <MenuItem icon={<Settings2 />} label="Manual settings" onClick={go(() => setSettingsOpen(true))} />
-                <MenuItem icon={<BookMarked />} label="Title page" onClick={go(() => open(SETTINGS_FILE))} />
-                <MenuItem icon={<History />} label="Version history" onClick={go(() => setHistoryOpen(true))} />
-                {changes > 0 && store !== "read-only" && <MenuItem icon={<Save />} label="Save now" kbd={`${mod} S`} onClick={go(save)} />}
-                {changes > 0 && <MenuItem icon={<RotateCcw />} label="Undo all unsaved changes" onClick={go(discard)} />}
+                {store !== "read-only" && <MenuItem icon={<Copy />} label="Make a copy" onClick={go(makeCopy)} />}
                 <div className="-mx-1 my-1 h-px bg-border" />
                 <MenuLabel>Download PDF</MenuLabel>
                 {VARIANTS.map((v) => (
                   <MenuItem key={v.id} icon={<FileText />} label={v.label} hint={v.short} onClick={go(() => exportPdf(v.id))} />
                 ))}
+                <div className="-mx-1 my-1 h-px bg-border" />
+                <MenuItem icon={<Pencil />} label="Rename" onClick={go(() => setRenamingTitle(true))} />
+                {changes > 0 && store !== "read-only" && <MenuItem icon={<Save />} label="Save now" kbd={`${mod} S`} onClick={go(save)} />}
+                {changes > 0 && <MenuItem icon={<RotateCcw />} label="Undo all unsaved changes" onClick={go(discard)} />}
+                <div className="-mx-1 my-1 h-px bg-border" />
+                <MenuItem icon={<History />} label="Version history" onClick={go(() => setHistoryOpen(true))} />
+                <div className="-mx-1 my-1 h-px bg-border" />
+                <MenuItem icon={<Settings2 />} label="Manual settings" onClick={go(() => setSettingsOpen(true))} />
+                <MenuItem icon={<BookMarked />} label="Title page" onClick={go(() => (setSettingsAsText(false), open(SETTINGS_FILE)))} />
+                <MenuItem icon={<Eye />} label="Print preview" onClick={go(() => setView("pages"))} />
                 <div className="-mx-1 my-1 h-px bg-border" />
                 <MenuItem icon={<Library />} label="SRD reference" onClick={go(() => setSrdOpen(true))} />
                 <MenuItem icon={<BookOpen />} label="Writing guide" onClick={go(() => window.open("/manual/guide", "_blank"))} />
@@ -550,6 +610,15 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
 
 
       <div className="flex min-h-0 flex-1">
+        {!sidebarOpen && (
+          <div className="hidden shrink-0 flex-col items-center border-r border-border bg-muted/50 px-1.5 pt-1.5 lg:flex">
+            <Tip label="Show chapter list" side="right">
+              <button type="button" aria-label="Show chapter list" onClick={() => setSidebarOpen(true)} className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
+                <PanelLeftOpen className="size-4" />
+              </button>
+            </Tip>
+          </div>
+        )}
         <div className={cn("hidden w-[248px] shrink-0 lg:flex-col", sidebarOpen && "lg:flex")}>
           <Outline
             files={files}
@@ -569,7 +638,9 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
             onRename={renameChapter}
             onMove={moveChapter}
             onDelete={deleteChapter}
+            onDuplicate={duplicateChapter}
             onAdd={addChapter}
+            onCollapse={() => setSidebarOpen(false)}
           />
         </div>
 
@@ -670,39 +741,41 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
 
 /* ---------- pieces ---------- */
 
+/** manual.yml with its title line replaced (or added at the top). */
+function setTitle(yml: string, title: string) {
+  const line = `title: ${JSON.stringify(title)}`;
+  return /^title\s*:.*$/m.test(yml) ? yml.replace(/^title\s*:.*$/m, line) : `${line}\n${yml}`;
+}
+
+/** Save state as one small icon, like Docs' cloud: the words live in the tooltip. */
 function SavePill({ store, changes, saving, error, restored, onSave }: { store: StoreKind; changes: number; saving: string; error: string; restored: boolean; onSave: () => void }) {
-  let dot = "bg-muted-foreground/40";
-  let text = store === "github" ? "Saved to GitHub" : "All changes saved";
-  let tip = "Changes save by themselves a few seconds after you stop typing. File › Version history shows earlier versions.";
+  let icon = <CloudCheck />;
+  let tip = store === "github" ? "All changes saved to GitHub. File › Version history shows earlier versions." : "All changes saved.";
+  let tone = "text-muted-foreground";
   if (saving === "saving") {
-    dot = "bg-primary";
-    text = "Saving…";
+    icon = <LoaderCircle className="animate-spin" />;
+    tip = "Saving…";
   } else if (saving === "error") {
-    dot = "bg-primary";
-    text = "Not saved · retry";
-    tip = error;
-  } else if (restored && changes) {
-    dot = "bg-primary";
-    text = "Draft restored";
-    tip = "Unsaved changes from your last visit. Click to save them, or use File › Undo all unsaved changes.";
+    icon = <CloudAlert />;
+    tone = "text-primary";
+    tip = `Not saved. Click to try again. ${error}`;
   } else if (store === "read-only") {
-    text = changes ? "Draft kept in this browser" : "Read only";
-    tip = "Saving is off on this site. Drafts stay in this browser; use Download to keep a copy.";
+    icon = <CloudOff />;
+    tip = changes ? "Saving is off on this site. Your draft is kept in this browser; use Download to keep a copy." : "Saving is off on this site.";
   } else if (changes) {
-    dot = "bg-amber-500";
-    text = "Unsaved changes";
-    tip = "Saving soon. Click to save now.";
+    icon = <CloudUpload />;
+    tip = restored ? "Unsaved changes from your last visit. Click to save them, or File › Undo all unsaved changes." : `Unsaved changes, saving soon. Click to save now.`;
   }
   const canSave = store !== "read-only" && changes > 0 && saving !== "saving";
   return (
     <Tip label={tip}>
       <button
         type="button"
+        aria-label={tip}
         onClick={canSave ? onSave : undefined}
-        className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2 text-[12px] outline-none", canSave ? "hover:bg-muted" : "cursor-default", saving === "error" ? "text-primary" : "text-muted-foreground")}
+        className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-lg outline-none [&_svg]:size-[18px]", canSave ? "hover:bg-muted" : "cursor-default", tone)}
       >
-        <span className={cn("size-1.5 rounded-full", dot)} />
-        {text}
+        {icon}
       </button>
     </Tip>
   );

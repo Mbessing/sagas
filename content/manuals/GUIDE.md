@@ -234,7 +234,7 @@ The bar under the editor flags these:
 
 ## Saving
 
-- **On the website:** changes save by themselves a few seconds after you stop typing (Ctrl/⌘ S saves at once). Each save is a GitHub commit, so **File › Version history** can bring any version back.
+- **On the website:** changes save by themselves a few seconds after you stop typing (Ctrl/⌘ S saves at once). The cloud icon next to the File menu shows whether everything is saved; hover it for details. Each save is a GitHub commit, so **File › Version history** can bring any version back.
 - **On your computer** (`npm run dev`): Save writes straight to the files.
 
 ## Getting PDFs
