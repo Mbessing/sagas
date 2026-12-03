@@ -8,3 +8,5 @@ level: "5"
 length: 3½–4 hours
 version: "0.1"
 date: December 2026
+# Scene timeline along the foot of every page: timeline or page-number
+footer: timeline

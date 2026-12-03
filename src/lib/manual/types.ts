@@ -21,12 +21,16 @@ export type ManualSettings = {
   /** Shown on the title page and in the playtest footer. */
   date?: string;
   credits?: string;
+  /** "timeline": the scene timeline runs along the foot of every page. */
+  footer?: "timeline" | "page-number";
+  /** Scene number tabs on the outer page edge (default on). */
+  tabs?: boolean;
 };
 
 export type Variant = "playtest" | "print" | "screen";
 
 export const VARIANTS: { id: Variant; label: string; detail: string }[] = [
-  { id: "playtest", label: "Playtest PDF", detail: "A4, no bleed, draft label in the footer. For printing at home." },
+  { id: "playtest", label: "Playtest PDF", detail: "A4, no bleed, draft label at the top. For printing at home." },
   { id: "print", label: "Print PDF", detail: "A4 + 3 mm bleed with crop marks. For the factory (convert to CMYK first)." },
 ];
 

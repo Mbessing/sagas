@@ -18,17 +18,6 @@ So Loki hires mortals. The characters travel to Thrymheim as the bride's retinue
 The story comes from *Þrymskviða*, a poem in the *Poetic Edda* written down in Iceland in the 13th century. In the poem Thor wears the veil himself and Loki plays the handmaid. Here the characters take their places, and the giant's sister has plans of her own.
 :::
 
-## The shape of the evening
-
-| Scene | What happens | Time |
-|---|---|---|
-| 1. The Job | Loki hires the crew and they make a plan. | 20 min |
-| 2. The Frost Road | A troll's toll, wolves and the herald. | 35 min |
-| 3. The Wedding Feast | Mingle, eat an ox, gather clues. | 50 min |
-| 4. Under Thrymheim | The heist, and an empty vault. | 50 min |
-| 5. The Hallowing | The hammer is laid in the bride's lap. | 40 min |
-| 6. Out of Jötunheim | Escape, then the saga is sung. | 15 min |
-
 :::tip Running long?
 If you are short on time, cut the wolves in scene 2 and start scene 3 at the hall doors. The story still works, and the crew arrives with more of their tools left.
 :::

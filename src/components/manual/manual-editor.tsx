@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   AlertTriangle, BookOpen, Bold, Check, ChevronDown, Columns2, Download, FilePlus2, FileText, Heading1, Heading2,
   Italic, Lightbulb, Loader2, Music, Printer, RotateCcw, Save, Settings2, Skull, Sparkles, SquareStack, Table2,
-  UserRound, ZoomIn, ZoomOut,
+  UserRound, ZoomIn, ZoomOut, Swords, KeyRound, Users, MapPin,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ function chapterTitle(name: string, source: string) {
 }
 
 const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  "read-aloud": BookOpen, tip: Lightbulb, cue: Music, scene: Sparkles, npc: UserRound, table: Table2,
+  "read-aloud": BookOpen, tip: Lightbulb, cue: Music, scene: Sparkles, npc: UserRound, table: Table2, quickstats: Swords, secrets: KeyRound, scale: Users, location: MapPin,
 };
 
 export function ManualEditor({ initial, store }: { initial: ManualSource; store: StoreKind }) {
@@ -353,7 +353,7 @@ function SaveState({ store, dirty, saving, error }: { store: StoreKind; dirty: n
 }
 
 function Toolbar({ disabled, onInsert, onWrap }: { disabled: boolean; onInsert: (s: Snippet) => void; onWrap: (a: string, b: string) => void }) {
-  const main = BLOCKS.filter((b) => ["read-aloud", "tip", "cue", "scene", "npc", "table"].includes(b.id));
+  const main = BLOCKS.filter((b) => ["read-aloud", "tip", "cue", "scene", "npc", "quickstats", "secrets", "scale", "location"].includes(b.id));
   const more = BLOCKS.filter((b) => !main.includes(b));
   const btn = "flex h-8 items-center gap-1.5 rounded px-2 text-[12.5px] hover:bg-[#f2f1ef] disabled:opacity-30";
   return (

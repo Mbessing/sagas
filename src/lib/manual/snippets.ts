@@ -7,6 +7,12 @@ export const BLOCKS: Snippet[] = [
   { id: "cue", label: "Soundtrack cue", hint: "Which Pocket Bard scene to start", text: ":::cue ¦Scene name¦\nStart this scene in Pocket Bard when…\n:::\n" },
   { id: "scene", label: "Scene facts", hint: "Time, type, map and soundtrack under a scene title", text: ":::wide\n```scene\ntime: ¦30 min¦\ntype: Social\nmap: Map 1 · Name\nsoundtrack: Scene name\n```\n:::\n" },
   { id: "npc", label: "NPC", hint: "A character card for someone the crew meets", text: "```npc\nname: ¦Name¦\nrole: Who they are in one line\nlook: What the players notice first.\nwants: What they want right now.\nvoice: How to play them at the table.\nsecret: What they are hiding.\n```\n" },
+  { id: "quickstats", label: "Quick stats", hint: "One line per creature: AC, HP and initiative filled in for you", text: "```quickstats\n- ¦Wolf ×3¦ | key: Pack Tactics, bite knocks prone\n```\n" },
+  { id: "secrets", label: "Secrets and clues", hint: "Numbered facts the DM hands out for good questions", text: ":::secrets\n1. ¦A fact the players can discover.¦\n2. Another one.\n:::\n" },
+  { id: "scale", label: "Scaling", hint: "What to change for 3, 4 and 5–6 players", text: "```scale\n3: ¦Fewer enemies¦\n4: As written\n5-6: More enemies\n```\n" },
+  { id: "location", label: "Location", hint: "A place: one line to read out and two facts for the DM", text: "```location\nname: ¦Place¦\nmap: Map 1 · A\nread: One line to read out.\nfacts:\n  - A hazard.\n  - A use.\n```\n" },
+  { id: "rewards", label: "Rewards", hint: "What the characters get", text: ":::rewards\n- ¦Gold, an item, a favour¦\n:::\n" },
+  { id: "evening", label: "Scene list", hint: "All scenes with times and maps, made from the scene chapters", text: "[evening]\n" },
   { id: "sidebar", label: "Sidebar", hint: "Lore, background or a variant", text: ":::sidebar ¦Title¦\nText.\n:::\n" },
   { id: "rule", label: "Rule box", hint: "A rule explained in plain words", text: ":::rule ¦Rule name¦\nHow it works.\n:::\n" },
   { id: "table", label: "Table", hint: "A simple table", text: "| ¦Roll¦ | Result |\n|---|---|\n| 1 | … |\n| 2 | … |\n" },
@@ -119,6 +125,36 @@ actions:
     text: "*Melee Weapon Attack:* +7 to hit, reach 5 ft., one target. *Hit:* 7 (1d6 + 4) piercing damage."
   - name: Claw
     text: "*Melee Weapon Attack:* +7 to hit, reach 5 ft., one target. *Hit:* 11 (2d6 + 4) slashing damage."`),
+  },
+  {
+    id: "veteran", label: "Veteran", hint: "CR 3 humanoid (guards, heralds, captains)",
+    text: sb(`
+name: Veteran
+size: Medium
+type: humanoid (any race)
+alignment: any alignment
+ac: 17 (splint)
+hp: 58 (9d8 + 18)
+speed: 30 ft.
+str: 16
+dex: 13
+con: 14
+int: 10
+wis: 11
+cha: 10
+skills: Athletics +5, Perception +2
+senses: passive Perception 12
+languages: any one language (usually Common)
+cr: 3 (700 XP)
+actions:
+  - name: Multiattack
+    text: The veteran makes two longsword attacks. If it has a shortsword drawn, it can also make a shortsword attack.
+  - name: Longsword
+    text: "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. *Hit:* 7 (1d8 + 3) slashing damage, or 8 (1d10 + 3) slashing damage if used with two hands."
+  - name: Shortsword
+    text: "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. *Hit:* 6 (1d6 + 3) piercing damage."
+  - name: Heavy Crossbow
+    text: "*Ranged Weapon Attack:* +3 to hit, range 100/400 ft., one target. *Hit:* 6 (1d10 + 1) piercing damage."`),
   },
   {
     id: "frost-giant", label: "Frost Giant", hint: "CR 8 giant",

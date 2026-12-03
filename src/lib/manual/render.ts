@@ -19,6 +19,7 @@ import container from "markdown-it-container";
 import { load as yamlLoad } from "js-yaml";
 import { hyphenateSync } from "hyphen/en-us";
 import type { ManualSettings, ManualSource, Variant } from "./types";
+import { CREATURES } from "./snippets";
 
 /* ---------- helpers ---------- */
 
@@ -49,6 +50,7 @@ const ICONS: Record<string, string> = {
   book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   hourglass: '<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>',
+  key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
   star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
 };
 export const icon = (name: string) =>
@@ -134,15 +136,102 @@ ${s.source ? `<p class="sb-source">${inl(s.source)}</p>` : ""}
 </div>`;
 }
 
-type Npc = { name: string; role?: string; look?: string; wants?: string; voice?: string; secret?: string; stats?: string; [k: string]: unknown };
-function renderNpc(md: MD, src: string) {
+type Npc = { name: string; role?: string; look?: string; stats?: string; portrait?: string; [k: string]: unknown };
+function renderNpc(md: MD, src: string, env: RenderEnv) {
   const n = parseYaml<Npc>(src, "NPC");
   if (!n.name) throw new BlockError("The NPC block needs a name.");
-  const fields = Object.entries(n).filter(([k]) => k !== "name" && k !== "role");
+  const skip = new Set(["name", "role", "look", "stats", "portrait"]);
+  const fields = Object.entries(n).filter(([k]) => !skip.has(k));
   const label = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
+  const stats = n.stats ? `<dt>Stats</dt><dd>${statsRef(md, String(n.stats), env)}</dd>` : "";
   return `<aside class="npc" id="npc-${slugify(n.name)}">
-<div class="npc-head">${raven("npc-raven")}<div><h4>${md.renderInline(n.name)}</h4>${n.role ? `<p class="npc-role">${md.renderInline(n.role)}</p>` : ""}</div></div>
-<dl>${fields.map(([k, v]) => `<dt>${esc(label(k))}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>
+<div class="npc-head">${n.portrait ? `<img class="npc-portrait" src="${esc(n.portrait)}" alt="">` : raven("npc-raven")}<div><h4>${md.renderInline(n.name)}</h4>${n.role ? `<p class="npc-role">${md.renderInline(n.role)}</p>` : ""}</div></div>
+${n.look ? `<p class="npc-look">${md.renderInline(String(n.look))}</p>` : ""}
+<dl>${stats}${fields.map(([k, v]) => `<dt>${esc(label(k))}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>
+</aside>`;
+}
+
+/** "Frost Giant" → the creature's name plus where its full stat block is (a page in this manual, or the DM screen). */
+function statsRef(md: MD, text: string, env: RenderEnv) {
+  const name = text.replace(/\s*\(.*\)\s*$/, "").trim();
+  const c = env.creatures.get(slugify(name));
+  if (c?.inManual) return `${md.renderInline(text)} <a class="pref" href="#sb-${slugify(c.stat.name)}"></a>`;
+  return md.renderInline(text);
+}
+
+/* ---------- creatures, quick stats, scaling, locations ---------- */
+
+type Creature = { stat: StatBlock; inManual: boolean };
+
+function collectCreatures(chapters: string[]): Map<string, Creature> {
+  const map = new Map<string, Creature>();
+  const add = (yaml: string, inManual: boolean) => {
+    try {
+      const st = yamlLoad(yaml) as StatBlock;
+      if (st?.name) map.set(slugify(st.name), { stat: st, inManual });
+    } catch {}
+  };
+  for (const c of CREATURES) {
+    const m = c.text.match(/```statblock\n([\s\S]*?)```/);
+    if (m && c.id !== "blank") add(m[1], false);
+  }
+  for (const src of chapters) for (const m of src.matchAll(/^```statblock[^\n]*\n([\s\S]*?)^```/gm)) add(m[1], true);
+  return map;
+}
+
+const num = (v: unknown) => String(v ?? "").split(/\s/)[0];
+const signed = (n: number) => (n >= 0 ? `+${n}` : `\u2212${Math.abs(n)}`);
+
+function renderQuickStats(md: MD, src: string, env: RenderEnv) {
+  const rows = src.split("\n").map((l) => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean);
+  if (!rows.length) throw new BlockError("The quick stats block is empty. Write one creature per line, like: - Wolf ×3 | key: Pack Tactics");
+  const body = rows.map((row) => {
+    const [head, ...parts] = row.split("|").map((x) => x.trim());
+    const opt: Record<string, string> = {};
+    for (const p of parts) {
+      const i = p.indexOf(":");
+      if (i > 0) opt[p.slice(0, i).trim().toLowerCase()] = p.slice(i + 1).trim();
+    }
+    const m = head.match(/^(.*?)(?:\s*[×x]\s*(\d+))?$/);
+    const name = (m?.[1] ?? head).trim();
+    const count = m?.[2] ? ` \u00d7${m[2]}` : "";
+    const c = env.creatures.get(slugify(opt.as ?? name));
+    if (!c && !(opt.ac && opt.hp)) throw new BlockError(`No stat block called "${opt.as ?? name}". Add one, pick it from the Stat block menu, or write | ac: 13 | hp: 11 yourself.`);
+    const st = c?.stat;
+    const ac = opt.ac ?? num(st?.ac);
+    const hp = opt.hp ?? num(st?.hp);
+    const init = opt.init ?? (typeof st?.dex === "number" ? signed(Math.floor((st.dex - 10) / 2)) : "\u2014");
+    const where = opt.where
+      ? md.renderInline(opt.where)
+      : c?.inManual
+        ? `<a class="pref" href="#sb-${slugify(st!.name)}"></a>`
+        : "DM screen";
+    const as = opt.as && slugify(opt.as) !== slugify(name) ? `<span class="qs-as">${md.renderInline(opt.as)}</span>` : "";
+    return `<tr><td class="qs-name">${md.renderInline(name)}${count}${as}</td><td>${esc(ac)}</td><td>${esc(hp)}</td><td>${esc(init)}</td><td>${md.renderInline(opt.key ?? "")}</td><td class="qs-where">${where}</td></tr>`;
+  });
+  return `<div class="quickstats"><p class="box-label">${icon("swords")} Quick stats</p><table><thead><tr><th>Creature</th><th>AC</th><th>HP</th><th>Init</th><th>Watch for</th><th>Full stats</th></tr></thead><tbody>${body.join("")}</tbody></table></div>`;
+}
+
+function renderScale(md: MD, src: string) {
+  const data = parseYaml<Record<string, unknown>>(src, "scaling");
+  const rows = Object.entries(data).map(
+    ([k, v]) => `<div class="sc-row"><span class="sc-n">${esc(k.replace(/-/g, "\u2013"))}</span><span>${md.renderInline(String(v))}</span></div>`,
+  );
+  return `<aside class="scale"><p class="box-label">${icon("users")} Players</p>${rows.join("")}</aside>`;
+}
+
+/** YAML turns "Crossing in a hurry: DC 12" into an object; put it back together as text. */
+const asText = (v: unknown): string =>
+  v && typeof v === "object" ? Object.entries(v).map(([k, x]) => `**${k}:** ${asText(x)}`).join(" ") : String(v ?? "");
+
+type Location = { name: string; map?: string; read?: string; facts?: unknown[] };
+function renderLocation(md: MD, src: string) {
+  const l = parseYaml<Location>(src, "location");
+  if (!l.name) throw new BlockError("The location block needs a name.");
+  return `<aside class="location" id="loc-${slugify(l.name)}">
+<div class="loc-head"><h4>${md.renderInline(l.name)}</h4>${l.map ? `<span class="loc-map">${icon("map")}${md.renderInline(String(l.map))}</span>` : ""}</div>
+${l.read ? `<p class="loc-read">${md.renderInline(String(l.read))}</p>` : ""}
+${l.facts?.length ? `<ul>${l.facts.map((f) => `<li>${md.renderInline(asText(f))}</li>`).join("")}</ul>` : ""}
 </aside>`;
 }
 
@@ -185,6 +274,8 @@ function buildMd() {
   box("cue", "cue", { icon: "music", label: (a) => (a ? `Pocket Bard · ${a}` : "Pocket Bard") });
   box("sidebar", "sidebar", { label: (a) => a });
   box("rule", "sidebar rule-box", { icon: "book", label: (a) => a || "Rule" });
+  box("secrets", "secrets", { icon: "key", label: (a) => a || "Secrets and clues" });
+  box("rewards", "rewards", { icon: "star", label: (a) => a || "Rewards" });
 
   // :::wide spans both columns; it is a div, not an aside.
   md.use(container, "wide", {
@@ -195,15 +286,18 @@ function buildMd() {
   md.renderer.rules.fence = (tokens, idx, options, env, self) => {
     const tok = tokens[idx];
     const kind = tok.info.trim().split(/\s+/)[0];
-    const renderers: Record<string, (m: MD, s: string) => string> = {
+    const renderers: Record<string, (m: MD, s: string, e: RenderEnv) => string> = {
       statblock: renderStatBlock,
       npc: renderNpc,
       scene: renderScene,
+      quickstats: renderQuickStats,
+      scale: renderScale,
+      location: renderLocation,
     };
     const fn = renderers[kind];
     if (!fn) return defaultFence(tokens, idx, options, env, self);
     try {
-      return fn(md, tok.content);
+      return fn(md, tok.content, env as RenderEnv);
     } catch (e) {
       const line = tok.map ? tok.map[0] + 1 : 0;
       (env as RenderEnv).errors?.push({ line, message: (e as Error).message });
@@ -239,7 +333,15 @@ let mdSingleton: MD | null = null;
 const getMd = () => (mdSingleton ??= buildMd());
 
 type TocItem = { level: 1 | 2; text: string; id: string; file: string };
-type RenderEnv = { ids: Set<string>; toc: TocItem[]; errors: { line: number; message: string }[]; file?: string };
+type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string };
+type RenderEnv = {
+  ids: Set<string>;
+  toc: TocItem[];
+  errors: { line: number; message: string }[];
+  file?: string;
+  creatures: Map<string, Creature>;
+  scenes: SceneMeta[];
+};
 
 export type RenderIssue = { file: string; line: number; message: string };
 
@@ -247,12 +349,74 @@ export type RenderIssue = { file: string; line: number; message: string };
 function renderChapter(source: string, env: RenderEnv) {
   const pre = source
     .replace(/^[ \t]*\[page break\][ \t]*$/gim, '\n<div class="page-break"></div>\n')
-    .replace(/^[ \t]*\[column break\][ \t]*$/gim, '\n<div class="column-break"></div>\n');
+    .replace(/^[ \t]*\[column break\][ \t]*$/gim, '\n<div class="column-break"></div>\n')
+    .replace(/^[ \t]*\[evening\][ \t]*$/gim, () => "\n" + eveningTable(env) + "\n");
   const html = getMd().render(pre, env);
   // Hyphenate running text only (soft hyphens), never headings or stat-block labels.
   return html.replace(/<(p|li|dd)( [^>]*)?>([\s\S]*?)<\/\1>/g, (m: string, tag: string, attrs: string = "", inner: string) =>
     /<(h\d|table|svg)/.test(inner) ? m : `<${tag}${attrs}>${hyphenateSync(inner, { minWordLength: 7 })}</${tag}>`,
   );
+}
+
+/** [evening]: every scene with its time, type and map, read from the scene chapters. */
+function eveningTable(env: RenderEnv) {
+  if (!env.scenes.length) return `<div class="block-error">⚠ [evening] lists the scene chapters, but there are none yet. Scene chapters start with # Scene 1: Title.</div>`;
+  const md = getMd();
+  const rows = env.scenes
+    .map(
+      (sc) =>
+        `<tr><td class="ev-n">${sc.num}</td><td><a href="#${sc.id}">${md.renderInline(sc.title)}</a></td><td>${md.renderInline(sc.type ?? "")}</td><td>${md.renderInline(sc.map ?? "")}</td><td class="ev-t">${esc(sc.time ?? "")}</td></tr>`,
+    )
+    .join("");
+  return `<table class="evening"><thead><tr><th>#</th><th>Scene</th><th>Type</th><th>Map</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+/** Optional YAML front matter at the top of a chapter file: ---\ntemplate: at-a-glance\n--- */
+type ChapterMeta = { template?: string; keywords?: string[]; scene?: number; short?: string };
+function splitFrontMatter(source: string): { meta: ChapterMeta; body: string; offset: number; error?: string } {
+  const m = source.match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*(\n|$)/);
+  if (!m) return { meta: {}, body: source, offset: 0 };
+  // Keep the line count so error line numbers still match the editor.
+  const blank = "\n".repeat(m[0].split("\n").length - 1);
+  try {
+    return { meta: (yamlLoad(m[1]) ?? {}) as ChapterMeta, body: blank + source.slice(m[0].length), offset: 0 };
+  } catch (e) {
+    return { meta: {}, body: blank + source.slice(m[0].length), offset: 0, error: `The settings at the top of this chapter have a typo: ${(e as Error).message.split("\n")[0]}` };
+  }
+}
+
+const SCENE_RE = /^#\s+Scene\s+(\d+)\s*[:.–-]\s*(.+)$/im;
+
+function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | null {
+  const h = body.match(SCENE_RE);
+  const h1 = body.match(/^#\s+(.+)$/m)?.[1]?.trim();
+  const n = meta.scene ?? (h ? Number(h[1]) : NaN);
+  if (!h1 || isNaN(n)) return null;
+  const title = h ? h[2].trim() : h1;
+  const info = body.match(/^```scene[^\n]*\n([\s\S]*?)^```/m);
+  let extra: Partial<SceneMeta> = {};
+  try {
+    if (info) extra = (yamlLoad(info[1]) ?? {}) as Partial<SceneMeta>;
+  } catch {}
+  return {
+    num: n,
+    title,
+    short: meta.short ?? title.replace(/^(the|a|an)\s+/i, ""),
+    id: slugify(h1),
+    file: name,
+    time: extra.time ? String(extra.time) : undefined,
+    map: extra.map ? String(extra.map) : undefined,
+    type: extra.type ? String(extra.type) : undefined,
+  };
+}
+
+/** The running footer: every scene in order, the current one highlighted. */
+function timeline(scenes: SceneMeta[], current?: number) {
+  if (!scenes.length) return "";
+  const items = scenes
+    .map((sc) => `<span class="tl-item${sc.num === current ? " now" : ""}"><b>${sc.num}</b> ${esc(sc.short)}</span>`)
+    .join('<span class="tl-arrow"></span>');
+  return `<div class="timeline-run">${items}</div>`;
 }
 
 export function parseSettings(text: string): { settings: ManualSettings; error?: string } {
@@ -269,16 +433,47 @@ export type RenderedManual = { html: string; settings: ManualSettings; issues: R
 export function renderManual(src: ManualSource): RenderedManual {
   const { settings, error } = parseSettings(src.settings);
   const issues: RenderIssue[] = error ? [{ file: "manual.yml", line: 0, message: error }] : [];
-  const env: RenderEnv = { ids: new Set(), toc: [], errors: [] };
 
-  const chapters = src.chapters.map((c) => {
-    env.file = c.name;
-    env.errors = [];
-    const oneCol = /^[ \t]*\[one column\][ \t]*$/im.test(c.source);
-    const body = renderChapter(c.source.replace(/^[ \t]*\[one column\][ \t]*$/gim, ""), env);
-    issues.push(...env.errors.map((e) => ({ file: c.name, ...e })));
-    return `<section class="chapter${oneCol ? " one-column" : ""}" data-file="${esc(c.name)}">${body}</section>`;
+  const parts = src.chapters.map((c) => {
+    const fm = splitFrontMatter(c.source);
+    if (fm.error) issues.push({ file: c.name, line: 1, message: fm.error });
+    return { name: c.name, ...fm };
   });
+  const scenes = parts
+    .map((p) => sceneOf(p.name, p.meta, p.body))
+    .filter((x): x is SceneMeta => x !== null)
+    .sort((a, b) => a.num - b.num);
+  const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes };
+  const useTimeline = settings.footer === "timeline";
+  const useTabs = settings.tabs !== false;
+
+  const glance: string[] = [];
+  const chapters: string[] = [];
+  for (const p of parts) {
+    env.file = p.name;
+    env.errors = [];
+    const sc = scenes.find((x) => x.file === p.name);
+    const isGlance = p.meta.template === "at-a-glance";
+    const oneCol = /^[ \t]*\[one column\][ \t]*$/im.test(p.body);
+    let body = renderChapter(p.body.replace(/^[ \t]*\[one column\][ \t]*$/gim, ""), env);
+    if (isGlance) {
+      const facts = [
+        settings.level && `Level ${settings.level}`,
+        settings.players && `${settings.players} players`,
+        settings.length,
+      ].filter(Boolean);
+      const kw = (p.meta.keywords ?? []).map((k) => `<span class="kw">${esc(k)}</span>`).join("");
+      const bar = `<div class="glance-bar">${kw}${facts.length ? `<span class="kw-facts">${facts.map((f) => esc(String(f))).join(" · ")}</span>` : ""}</div>`;
+      body = body.replace(/(<\/h1>)/, `$1${bar}`);
+    }
+    issues.push(...env.errors.map((e) => ({ file: p.name, ...e })));
+    const run =
+      (useTimeline ? timeline(scenes, sc?.num) : "") +
+      (useTabs ? `<div class="tab-run${sc ? "" : " tab-empty"}">${sc ? `<span>Scene</span><b>${sc.num}</b>` : isGlance ? "<span>At a glance</span>" : ""}</div>` : "");
+    const cls = ["chapter", oneCol && "one-column", isGlance && "glance", sc && "scene"].filter(Boolean).join(" ");
+    const html = `<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>`;
+    (isGlance ? glance : chapters).push(html);
+  }
 
   const facts = [
     settings.players && [icon("users"), `${settings.players} players`],
@@ -298,12 +493,15 @@ export function renderManual(src: ManualSource): RenderedManual {
   <p class="tp-badge">5E-compatible</p>
 </section>`;
 
+  const glanceFiles = new Set(parts.filter((p) => p.meta.template === "at-a-glance").map((p) => p.name));
   const tocItems = env.toc
+    .filter((t) => !glanceFiles.has(t.file) || t.level === 1)
     .map((t) => `<li class="toc-l${t.level}"><a href="#${t.id}">${esc(getMd().utils.unescapeAll(t.text))}</a></li>`)
     .join("");
-  const toc = `<section class="toc"><h2 class="toc-title">Contents</h2><ol>${tocItems}</ol></section>`;
+  const toc = `<section class="toc">${useTabs ? '<div class="tab-run tab-empty"></div>' : ""}<h2 class="toc-title">Contents</h2><ol>${tocItems}</ol></section>`;
 
-  return { html: title + toc + chapters.join("\n"), settings, issues, toc: env.toc };
+  // Order: title page, the at-a-glance spread (pages 2–3, so it opens flat), contents, chapters.
+  return { html: title + glance.join("\n") + toc + chapters.join("\n"), settings, issues, toc: env.toc };
 }
 
 /* ---------- the full HTML document the preview and the PDF use ---------- */
@@ -323,7 +521,7 @@ export function manualDocument(
     v === "print"
       ? `@page { size: 210mm 297mm; bleed: 3mm; marks: crop; }`
       : v === "playtest"
-        ? `@page { @bottom-center { content: "${draft.replace(/"/g, "'")}"; } }`
+        ? `@page { @top-center { content: "${draft.replace(/"/g, "'")}"; } }`
         : ``;
   return `<!doctype html>
 <html lang="en" data-variant="${v}">

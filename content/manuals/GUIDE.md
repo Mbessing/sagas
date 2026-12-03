@@ -55,13 +55,14 @@ soundtrack: Feast
 
 ### NPC card
 
-Any line you add (`fears:`, `knows:`) becomes another row.
+`look:` is printed in italics so you can read it out. `stats:` names the stat block to use and adds its page number. `portrait:` shows a round picture. Any other line you add (`fears:`, `knows:`) becomes another row.
 
 ```
 ```npc
 name: Loki
 role: Trickster, your employer
-look: Thin, red-haired.
+look: Thin, red-haired, a smile that arrives before the rest of him.
+stats: none
 wants: The hammer back.
 voice: Fast and warm.
 secret: He told Thrym where to hide it.
@@ -71,6 +72,62 @@ secret: He told Thrym where to hide it.
 ### Stat block
 
 Pick a creature from **Stat block** in the toolbar, or fill in the blank one. Ability modifiers are worked out for you. Only use creatures from the SRD 5.1.
+
+### Quick stats
+
+One line per creature. AC, HP and initiative are filled in from the stat block, and the last column says which page the full stat block is on (or "DM screen" if it isn't in the manual). Put full stat blocks in a Creatures chapter at the back.
+
+```
+```quickstats
+- Winter Wolf | key: Cold Breath, bite knocks prone
+- Wolf ×3 | key: Pack Tactics
+- Thrym | as: Frost Giant | key: Two greataxe hits a turn
+```
+```
+
+`as:` uses another creature's stats for a named character. `ac:`, `hp:`, `init:` and `where:` override the numbers.
+
+### Secrets and clues
+
+A numbered list in a dotted box. The DM hands one out for any good question or high roll.
+
+```
+:::secrets
+1. Thrym's sister has not slept in the hall for three nights.
+2. The rune-lock answers to a woman's voice.
+:::
+```
+
+### Scaling (players)
+
+```
+```scale
+3: 1 winter wolf, 2 wolves
+4: 1 winter wolf, 3 wolves
+5-6: 2 winter wolves, 4 wolves
+```
+```
+
+### Location
+
+```
+```location
+name: The ice bridge
+map: Map 1 · A
+read: A single arch of blue ice over a drop you cannot see.
+facts:
+  - "Prone near the edge: DC 12 Dexterity or slide off."
+  - The fog hides the drop.
+```
+```
+
+### Rewards
+
+```
+:::rewards
+- Loki's favour, repaid once.
+:::
+```
 
 ### Sidebar and rule box
 
@@ -91,6 +148,24 @@ A rule explained in plain words.
 - `[column break]` and `[page break]` on their own line push what follows to the next column or page.
 - `[one column]` anywhere in a chapter sets the whole chapter in one column (good for credits and legal text).
 - `:::wide` (full width across both columns) works best right under the chapter title, like the scene facts.
+
+## Saga at a glance
+
+The two-page run-sheet that opens every manual. A DM who reads only this spread can run the game. Start a chapter file with:
+
+```
+---
+template: at-a-glance
+keywords: [Heist, Retrieval, Jötunheim]
+---
+# Stealing Mjölnir at a glance
+```
+
+It always lands on pages 2–3 so it lies open flat, gets a red title banner and a keyword bar, and can use every block. `[evening]` on its own line makes the scene list (number, title, type, map, time) from the scene chapters.
+
+## Scenes, timeline and tabs
+
+A chapter whose title starts with `# Scene 3: …` is a scene. Scenes get a numbered red tab on the outer page edge, and with `footer: timeline` in the settings every page shows all scenes along the bottom with the current one highlighted. Short names come from the title without "The"; set your own with `short: Feast` in the chapter's top settings.
 
 ## House rules (checked as you type)
 
