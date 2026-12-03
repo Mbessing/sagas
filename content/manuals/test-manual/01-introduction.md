@@ -20,3 +20,13 @@ rarity: uncommon
 ```
 :::
 
+```npc
+id: name
+name: Name
+role: Who they are in one line
+look: What the players notice first.
+wants: What they want right now.
+voice: How to play them at the table.
+secret: What they are hiding.
+```
+
