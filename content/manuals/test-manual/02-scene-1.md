@@ -1,5 +1,11 @@
 # Scene 1: Scene 1
 
+:::cue Scene name
+Start this scene in Pocket Bard when…
+:::
+
+
+
 :::wide
 ```scene
 id: scene-scene-1
