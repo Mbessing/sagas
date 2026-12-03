@@ -26,7 +26,7 @@ const STAGE_COPY = {
     notifyCta: "Notify me on Kickstarter",
     ctaShort: "Notify me",
     launchAnswer: "In 2027. Sign up and you'll be the first to know.",
-    earlyBirdAnswer: "Yes. Kickstarter prices are lower than the later shop price, and everyone who backs in the first 48 hours gets a brass raven coin.",
+    earlyBirdAnswer: "Yes. Kickstarter prices are lower than the later shop price, and everyone who backs in the first 48 hours gets a brass raven inspiration coin.",
   },
   kickstarter: {
     kickstarterUrl: KICKSTARTER_URL as string | null,
@@ -35,7 +35,7 @@ const STAGE_COPY = {
     notifyCta: "Back us on Kickstarter",
     ctaShort: "Back it",
     launchAnswer: "Now. The campaign is live on Kickstarter, so back it before it ends.",
-    earlyBirdAnswer: "Yes. Kickstarter prices are lower than the later shop price, and everyone who backs in the first 48 hours gets a brass raven coin.",
+    earlyBirdAnswer: "Yes. Kickstarter prices are lower than the later shop price, and everyone who backs in the first 48 hours gets a brass raven inspiration coin.",
   },
   shop: {
     kickstarterUrl: null as string | null,
@@ -44,7 +44,7 @@ const STAGE_COPY = {
     notifyCta: "Shop Day Zero",
     ctaShort: "Shop",
     launchAnswer: "Day Zero is out now. Stealing Mjölnir and Nine Days Dead are next, so sign up to hear first.",
-    earlyBirdAnswer: "Kickstarter backers got lower prices, and early backers a brass raven coin. Sign up and you'll hear first about the next one-shot.",
+    earlyBirdAnswer: "Kickstarter backers got lower prices, and early backers a brass raven inspiration coin. Sign up and you'll hear first about the next one-shot.",
   },
 };
 /** Copy for each stage, for <Staged pre={…} ks={…} shop={…}>. */

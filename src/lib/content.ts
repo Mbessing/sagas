@@ -21,7 +21,7 @@ export const SIGNUP = {
     title: "Be first at the table.",
     perks: [
       "First to know the moment we launch on Kickstarter",
-      "A brass raven coin for everyone who backs in the first 48 hours",
+      "A brass raven inspiration coin for everyone who backs in the first 48 hours",
       "Kickstarter prices below the later shop price",
     ],
   },
@@ -36,7 +36,7 @@ export const SIGNUP = {
   ks: {
     title: "Back the campaign.",
     perks: [
-      "A brass raven coin for everyone who backs in the first 48 hours",
+      "A brass raven inspiration coin for everyone who backs in the first 48 hours",
       "Kickstarter prices below the later shop price",
       "Every box includes the digital files, Foundry VTT module and Pocket Bard soundtrack",
       "You are only charged if the campaign funds",
