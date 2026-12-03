@@ -141,8 +141,8 @@ export function FaqGrid({ limit = 8 }: { limit?: number }) {
 /** The signup band's picture: the Day Zero box with the raven backer coin (PLACEHOLDER AI render; the 48-hour bonus isn't final). */
 export function LaunchBox() {
   return (
-    <div className="relative mx-auto my-6 w-full max-w-[17rem] sm:max-w-xs md:translate-x-6 lg:max-w-sm" aria-hidden>
-      <Image src="/images/day-zero-box-coin.png" alt="" width={1228} height={1213} sizes="(min-width: 1024px) 384px, 70vw" className="h-auto w-full drop-shadow-[0_24px_30px_rgba(0,0,0,0.45)]" />
+    <div className="relative mx-auto my-6 w-full max-w-[20rem] sm:max-w-sm md:translate-x-6 lg:max-w-md" aria-hidden>
+      <Image src="/images/day-zero-box-coin.png" alt="" width={1228} height={1213} sizes="(min-width: 1024px) 448px, 80vw" className="h-auto w-full drop-shadow-[0_24px_30px_rgba(0,0,0,0.45)]" />
     </div>
   );
 }
