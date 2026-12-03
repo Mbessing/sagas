@@ -3,3 +3,10 @@ subtitle: DM manual
 series: A Sagas one-shot
 players: 3–6
 version: "0.1"
+sections:
+  - title: Before play
+    chapters: [01-introduction.md]
+  - title: Scenes
+    chapters: [02-scene-1.md]
+  - title: Back of the book
+    chapters: []
