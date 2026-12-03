@@ -775,8 +775,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                 value={spread ? "spread" : "single"}
                 onChange={(v) => setSpread(v === "spread")}
                 options={[
-                  { id: "single", label: "", icon: <RectangleVertical />, tip: "One page at a time" },
-                  { id: "spread", label: "", icon: <BookOpen />, tip: "Two-page spreads, as the book opens" },
+                  { id: "single", label: "", icon: <RectangleVertical />, tip: "Single page" },
+                  { id: "spread", label: "", icon: <BookOpen />, tip: "Two-page spread" },
                 ]}
               />
               <span className="mx-0.5 h-5 w-px bg-border" />

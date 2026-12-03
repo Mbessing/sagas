@@ -10,6 +10,7 @@ import { tags as t } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
 import { redo, undo } from "@codemirror/commands";
 import { openSearchPanel } from "@codemirror/search";
+import { findBar } from "./find-bar";
 import { autocompletion, type Completion, type CompletionContext } from "@codemirror/autocomplete";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { visualPlugin, visualTheme } from "./visual";
@@ -190,6 +191,10 @@ const theme = EditorView.theme({
   "&.cm-code .cm-scroller": { fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', fontSize: "13.5px", lineHeight: "1.7" },
   "&.cm-code .cm-content": { maxWidth: "88ch", margin: "0" },
   "&.cm-code .cm-line": { padding: "0 24px 0 12px" },
+  ".cm-panels": { backgroundColor: "var(--background)", color: "var(--foreground)", minWidth: "0", overflow: "hidden" },
+  ".cm-panels.cm-panels-top": { borderBottom: "none" },
+  ".cm-searchMatch": { backgroundColor: "color-mix(in oklab, var(--primary) 18%, transparent)", outline: "none" },
+  ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "color-mix(in oklab, var(--primary) 38%, transparent)" },
   ".cm-gutters": { backgroundColor: "var(--background)", borderRight: "1px solid var(--border)", color: "color-mix(in oklab, var(--muted-foreground) 70%, transparent)" },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 8px 0 14px", fontSize: "12px" },
   ".cm-foldGutter .cm-gutterElement": { padding: "0 4px", cursor: "pointer" },
@@ -235,6 +240,7 @@ export const CodeEditor = React.forwardRef<
         doc,
         extensions: [
           basicSetup,
+          findBar,
           language,
           blockFolding,
           syntaxHighlighting(highlight),

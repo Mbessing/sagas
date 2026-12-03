@@ -12,7 +12,8 @@
     flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 8mm 0;
     width: calc(var(--pagedjs-width) * 2); margin: 0 auto;
   }
-  html[data-spread="1"] .pagedjs_first_page { margin-left: var(--pagedjs-width) !important; }
+  /* The cover sits alone, centred above the spreads (it is a right-hand page in print). */
+  html[data-spread="1"] .pagedjs_first_page { margin: 0 calc(var(--pagedjs-width) / 2) !important; }
   html[data-spread="1"] .pagedjs_page { box-shadow: 0 10px 30px -12px rgb(0 0 0 / .35); }
 }
 

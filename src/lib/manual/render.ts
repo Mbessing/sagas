@@ -437,6 +437,21 @@ type RenderEnv = {
   sceneAnchors: Map<string, string>;
 };
 
+/** ":::name" blocks that never get their closing ":::" line (they would swallow the rest of the chapter). */
+export function unclosedBlocks(source: string) {
+  const open: { line: number; name: string }[] = [];
+  let fence = false;
+  source.split("\n").forEach((text, i) => {
+    const t = text.trim();
+    if (t.startsWith("```")) fence = !fence;
+    if (fence) return;
+    const m = t.match(/^:::\s*([\w-]+)/);
+    if (m) open.push({ line: i + 1, name: m[1] });
+    else if (/^:::\s*$/.test(t)) open.pop();
+  });
+  return open.map((o) => ({ line: o.line, message: `The ":::${o.name}" block on this line is never closed. Add a line with just ":::" where it should end, or delete it.` }));
+}
+
 export type RenderIssue = { file: string; line: number; message: string; kind?: "error" | "style" };
 
 /** One chapter's Markdown → HTML. */
@@ -537,6 +552,7 @@ export function renderManual(source: ManualSource): RenderedManual {
   const parts = src.chapters.map((c) => {
     const fm = splitFrontMatter(c.source);
     if (fm.error) issues.push({ file: c.name, line: 1, message: fm.error });
+    issues.push(...unclosedBlocks(c.source).map((e) => ({ file: c.name, ...e })));
     return { name: c.name, ...fm };
   });
   const scenes = parts
