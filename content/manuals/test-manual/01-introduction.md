@@ -30,3 +30,8 @@ voice: How to play them at the table.
 secret: What they are hiding.
 ```
 
+```quickstats
+
+```
+
+/mons
