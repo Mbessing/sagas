@@ -88,7 +88,7 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
         <div ref={ctaRef} className="flex flex-col gap-3">
           <Staged
             as="div"
-            pre={<SignupForm source="product" edition={edition.id} cta={PRE.notifyCta} note={`Early bird ${formatPrice(price)} on Kickstarter. One email when it opens. No payment now.`} />}
+            pre={<SignupForm source="product" edition={edition.id} cta={PRE.notifyCta} note={`Kickstarter price ${formatPrice(price)}. One email when it opens. No payment now.`} />}
             ks={<Button asChild size="lg" className="w-full"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>}
             shop={<Button size="lg" className="w-full" onClick={() => add(product.handle, edition.id)}><ShoppingBag className="size-4" aria-hidden />Add to basket</Button>}
           />
@@ -115,7 +115,7 @@ export function BuyBox({ product, initialEdition }: { product: Product; initialE
         }}
       >
         <div className="min-w-0">
-          <p className="label truncate"><Staged pre="Early bird" ks="Early bird" shop="Price" /> · {edition.name}</p>
+          <p className="label truncate"><Staged pre="Kickstarter" ks="Kickstarter" shop="Price" /> · {edition.name}</p>
           <p className="display text-xl tabular-nums"><Staged pre={formatPrice(price)} ks={formatPrice(price)} shop={formatPrice(edition.price)} /></p>
         </div>
         <Staged

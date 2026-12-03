@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+  <!-- Fine grain for boxes (read-aloud, NPC cards, sidebars): a touch of tooth on the flat fill. -->
+  <filter id="g" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" stitchTiles="stitch"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.30  0 0 0 0 0.23  0 0 0 0 0.14  0.26 0 0 0 -0.10"/>
+  </filter>
+  <rect width="300" height="300" filter="url(#g)"/>
+</svg>

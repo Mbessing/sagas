@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -75,7 +76,7 @@ export function EditionCards() {
             </ul>
             <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t pt-4">
               <div>
-                <p className="label text-muted-foreground">Early bird</p>
+                <p className="label text-muted-foreground">Kickstarter price</p>
                 <p className="display text-4xl tabular-nums"><Price dkk={ed.earlyBird ?? ed.price} /></p>
                 {ed.earlyBird && <p className="text-sm text-muted-foreground"><s><Price dkk={ed.price} /></s> after launch</p>}
               </div>
@@ -133,6 +134,15 @@ export function FaqGrid({ limit = 8 }: { limit?: number }) {
     <div className="grid gap-x-12 sm:grid-cols-2 sm:items-start">
       <div>{items.slice(0, half).map(item)}</div>
       <div>{items.slice(half).map(item)}</div>
+    </div>
+  );
+}
+
+/** The signup band's picture: the Day Zero box with the raven backer coin (PLACEHOLDER AI render; the 48-hour bonus isn't final). */
+export function LaunchBox() {
+  return (
+    <div className="relative mx-auto my-6 w-full max-w-[20rem] sm:max-w-sm md:translate-x-6 lg:max-w-md" aria-hidden>
+      <Image src="/images/day-zero-box-coin.png" alt="" width={1228} height={1213} sizes="(min-width: 1024px) 448px, 80vw" className="h-auto w-full drop-shadow-[0_24px_30px_rgba(0,0,0,0.45)]" />
     </div>
   );
 }
@@ -376,7 +386,7 @@ export function InTheBox({ head = true, className }: { head?: boolean; className
             </li>
           ))}
         </ol>
-        <p className="label text-xs text-muted-foreground">Plus a QR soundtrack card. Break the seal, read the brief, run the table.</p>
+        <p className="label text-xs text-muted-foreground">Plus an adaptive soundtrack via Pocket Bard. Break the seal, read the brief, run the table.</p>
       </div>
     </div>
   );

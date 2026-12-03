@@ -25,7 +25,7 @@ type Props = {
 
 const TIER_NAMES: Record<string, string> = { digital: "Digital", core: "Core box", collectors: "Collector's box" };
 
-export function SignupForm({ source, edition: editionProp, cta = "Get the early-bird price", note = "One email when the Kickstarter opens. Unsubscribe any time.", variant = "default", compact, className }: Props) {
+export function SignupForm({ source, edition: editionProp, cta = "Notify me", note = "One email when the Kickstarter opens. Unsubscribe any time.", variant = "default", compact, className }: Props) {
   const inverse = variant === "inverse";
   const { style } = useSagaStyle();
   const picked = useTierPick();
@@ -66,7 +66,7 @@ export function SignupForm({ source, edition: editionProp, cta = "Get the early-
         <span className={cn("mt-0.5 grid size-7 shrink-0 place-items-center rounded-full", inverse ? "bg-background text-foreground" : "bg-primary text-primary-foreground")}><Check className="size-4" /></span>
         <div>
           <p className="display text-2xl">You&apos;re on the list.</p>
-          <p className={cn("text-sm", inverse ? "opacity-85" : "text-muted-foreground")}>We&apos;ll email you the moment Day Zero goes live, with your early-bird link.</p>
+          <p className={cn("text-sm", inverse ? "opacity-85" : "text-muted-foreground")}>We&apos;ll email you the moment Day Zero goes live, with the link to back it.</p>
         </div>
       </div>
     );

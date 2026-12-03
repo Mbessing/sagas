@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check, Star } from "lucide-react";
 import { ContentsSpread } from "@/components/contents-spread";
 import { HeroMedia, HeroProof } from "@/components/home-blocks";
-import { AccentTitle, FaqGrid, PosterFan, SagaGrid, TablePhotos, HeroPoints } from "@/components/sections";
+import { AccentTitle, FaqGrid, LaunchBox, SagaGrid, TablePhotos, HeroPoints } from "@/components/sections";
 import { Testimonials } from "@/components/testimonials";
 import { Zoom } from "@/components/lightbox";
 import { TierTable } from "@/components/tier-table";
@@ -63,7 +63,7 @@ export default function Home() {
               </div>
               <p className="order-4 max-w-md text-lg text-muted-foreground md:max-w-lg">
                 <span className="md:hidden">5E-compatible one-shots in a box. Unbox the full experience, or start tonight with the digital edition.</span>
-                <span className="hidden md:inline">5E-compatible one-shots in a box. DM manual, maps, tokens, dice, character sheets and an original soundtrack. Unbox the full experience, or start tonight with the digital edition.</span>
+                <span className="hidden md:inline">5E-compatible one-shots in a box. DM manual, maps, tokens, dice, character sheets and an adaptive Pocket Bard soundtrack. Unbox the full experience, or start tonight with the digital edition.</span>
               </p>
               <div className="order-5 grid gap-2 sm:w-fit sm:gap-3 xl:grid-flow-col xl:auto-cols-fr">
                 <Staged
@@ -173,11 +173,11 @@ export default function Home() {
         {/* Signup: the only accent band (see /design-system#sections) */}
         <section id="signup" className="gutter scroll-mt-24 overflow-hidden bg-primary text-primary-foreground">
           <div className="shell grid items-center gap-8 py-10 md:grid-cols-2 md:gap-12 md:py-12">
-            <PosterFan />
+            <LaunchBox />
             <div className="flex flex-col gap-6">
               <Staged
                 as="div"
-                pre={<SignupBody title={SIGNUP.pre.title} perks={SIGNUP.pre.perks} action={<SignupForm source="final-cta" cta="Get the early bird" note={null} variant="inverse" />} />}
+                pre={<SignupBody title={SIGNUP.pre.title} perks={SIGNUP.pre.perks} action={<SignupForm source="final-cta" cta="Notify me" note={null} variant="inverse" />} />}
                 ks={<SignupBody title={SIGNUP.ks.title} perks={SIGNUP.ks.perks} action={<Button asChild size="lg" variant="secondary" className="w-fit"><a href={KS.kickstarterUrl!} {...KS_TARGET}>{KS.notifyCta}</a></Button>} />}
                 shop={<SignupBody title={SIGNUP.shop.title} perks={SIGNUP.shop.perks} action={<SignupForm source="final-cta" cta="Sign up" note={null} variant="inverse" />} />}
               />

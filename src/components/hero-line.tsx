@@ -22,12 +22,12 @@ function Countdown() {
     return () => clearInterval(id);
   }, [end]);
   if (end === null || left === 0) return <>Live on Kickstarter now</>;
-  if (left === null) return <>Early bird ends soon</>;
+  if (left === null) return <>48-hour bonus ends soon</>;
   const s = Math.floor(left / 1000);
   const d = Math.floor(s / 86400);
   const h = Math.floor(s / 3600);
   const text = d >= 2 ? `${d} days ${h % 24} h` : `${h} h ${pad(Math.floor((s % 3600) / 60))} m ${pad(s % 60)} s`;
-  return <>Early bird ends in <span className="tabular-nums">{text}</span></>;
+  return <>48-hour bonus ends in <span className="tabular-nums">{text}</span></>;
 }
 
 function Rating() {

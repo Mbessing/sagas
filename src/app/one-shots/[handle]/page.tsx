@@ -50,6 +50,7 @@ const GALLERY: Record<Edition["id"], GallerySlide[]> = {
   digital: [
     { slot: "posterDayZero", tablet: true, label: "The DM manual as a PDF" },
     { slot: "heroSheets", tablet: true, label: "Printable survivor sheets" },
+    { slot: "mapsTokens", tablet: true, label: "Maps and tokens in Foundry VTT" },
     { slot: "tablePhoto1", label: "At the table" },
     { slot: "heroSheets", label: "Printed at home" },
   ],
