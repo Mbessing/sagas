@@ -59,7 +59,7 @@ function Inline({ text }: { text: string }) {
 }
 
 /** Paragraphs, bullet lines and simple | tables from the SRD text. */
-function Prose({ text }: { text: string }) {
+function Prose({ text, lead }: { text: string; lead?: React.ReactNode }) {
   const blocks = text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
   return (
     <>
@@ -83,6 +83,7 @@ function Prose({ text }: { text: string }) {
         }
         return (
           <p key={i} className="my-2 whitespace-pre-line">
+            {i === 0 && lead}
             <Inline text={b} />
           </p>
         );
@@ -105,8 +106,8 @@ export function SrdEntryView({ e }: { e: Entry }) {
       <section className="mt-4">
         {title && <h3 className="mb-1 border-b border-primary/40 pb-0.5 text-[13px] font-semibold uppercase tracking-wide text-primary">{title}</h3>}
         {list.map((a) => (
-          <div key={a.name} className="my-2">
-            <strong className="italic">{a.name}.</strong> <Prose text={a.text} />
+          <div key={a.name}>
+            <Prose text={a.text} lead={<><strong className="italic">{a.name}.</strong> </>} />
           </div>
         ))}
       </section>
@@ -153,7 +154,7 @@ export function SrdEntryView({ e }: { e: Entry }) {
           {line("Components", "components")}
           {line("Duration", "duration")}
           <div className="mt-3"><Prose text={s("text")} /></div>
-          {s("higher") && <div className="mt-2"><strong className="italic">At higher levels.</strong> <Prose text={s("higher")} /></div>}
+          {s("higher") && <Prose text={s("higher")} lead={<><strong className="italic">At higher levels.</strong> </>} />}
         </>
       )}
       {e.kind === "item" && (
