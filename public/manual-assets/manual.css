@@ -298,6 +298,12 @@ html[data-variant="print"] .pagedjs_margin-left-middle .tab-run { margin-left: -
 table.evening td.ev-n { font: 700 11pt/1 var(--ff-display); color: var(--red); width: 6mm; }
 table.evening td.ev-t { white-space: nowrap; text-align: right; }
 table.evening th:last-child { text-align: right; }
+/* Fixed column widths: Safari gives an auto-width table in a column more room than the column has. */
+table.evening { table-layout: fixed; }
+table.evening th:first-child { width: 6mm; }
+table.evening th:nth-child(3) { width: 17mm; }
+table.evening th:last-child { width: 13mm; }
+table { max-width: 100%; }
 
 /* ---------- more blocks, each with its own shape so they read in black and white ---------- */
 
