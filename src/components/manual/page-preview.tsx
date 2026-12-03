@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LoaderCircle } from "lucide-react";
 
 export type PreviewHandle = {
   scrollToFile: (file: string, headingId?: string) => void;
@@ -9,8 +10,12 @@ export type PreviewHandle = {
 };
 
 /**
- * Live A4 pages. Two iframes take turns: the next version lays out hidden, then swaps in at the same
- * scroll position, so typing never makes the preview flash or jump.
+ * Live A4 pages. Two iframes take turns: the next version lays out behind the one you see, then swaps
+ * in at the same scroll position, so typing never makes the preview flash or jump.
+ *
+ * The back frame stays "visible" (just stacked underneath). Browsers pause animation frames in hidden
+ * frames, and Paged.js lays out on animation frames, so a hidden back frame could stall until
+ * something (like a scroll) woke it up.
  */
 export const PagePreview = React.forwardRef<
   PreviewHandle,
@@ -20,8 +25,9 @@ export const PagePreview = React.forwardRef<
   const [front, setFront] = React.useState(0);
   const frontRef = React.useRef(0);
   const pending = React.useRef<number | null>(null);
+  const gen = React.useRef(0);
   const [busy, setBusy] = React.useState(false);
-  const lastHl = React.useRef<{ file: string; line: number } | null>(null);
+  const lastHl = React.useRef<{ file: string; line: number; scroll: boolean } | null>(null);
   const clickRef = React.useRef(onSourceClick);
   clickRef.current = onSourceClick;
   const zoomRef = React.useRef({ zoom, spread });
@@ -46,7 +52,9 @@ export const PagePreview = React.forwardRef<
     if (!f) return;
     pending.current = back;
     setBusy(true);
-    f.srcdoc = html;
+    // Tag each version so a late message from an older version can never swap in stale pages.
+    const n = ++gen.current;
+    f.srcdoc = html.replace("<head>", `<head><script>window.__manualGen=${n}</script>`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html]);
 
@@ -59,6 +67,7 @@ export const PagePreview = React.forwardRef<
       if (e.data?.type !== "manual:paged") return;
       const idx = frames.findIndex((r) => r.current?.contentWindow === e.source);
       if (idx < 0 || idx !== pending.current) return;
+      if (e.data.gen !== undefined && Number(e.data.gen) !== gen.current) return;
       const prev = frames[frontRef.current].current;
       const next = frames[idx].current;
       const prevWin = prev?.contentWindow;
@@ -69,7 +78,7 @@ export const PagePreview = React.forwardRef<
       pending.current = null;
       setFront(idx);
       setBusy(false);
-      if (lastHl.current) next?.contentWindow?.postMessage({ type: "manual:highlight", ...lastHl.current, scroll: false }, "*");
+      if (lastHl.current) next?.contentWindow?.postMessage({ type: "manual:highlight", ...lastHl.current }, "*");
       onPages(Number(e.data.pages) || 0);
     };
     window.addEventListener("message", onMsg);
@@ -79,7 +88,7 @@ export const PagePreview = React.forwardRef<
 
   React.useImperativeHandle(ref, () => ({
     highlight(file, line, scroll) {
-      lastHl.current = { file, line };
+      lastHl.current = { file, line, scroll };
       frames[frontRef.current].current?.contentWindow?.postMessage({ type: "manual:highlight", file, line, scroll }, "*");
     },
     scrollToFile(file, headingId) {
@@ -107,15 +116,18 @@ export const PagePreview = React.forwardRef<
           key={i}
           ref={r}
           title={i === front ? "Manual preview" : "Manual preview (updating)"}
-          className="absolute inset-0 h-full w-full border-0"
-          style={{ visibility: i === front ? "visible" : "hidden" }}
+          className="absolute inset-0 h-full w-full border-0 bg-muted"
+          style={{ zIndex: i === front ? 1 : 0, pointerEvents: i === front ? "auto" : "none" }}
+          aria-hidden={i !== front}
+          tabIndex={i === front ? 0 : -1}
           sandbox="allow-scripts allow-same-origin allow-modals"
         />
       ))}
       <div
-        className={`label pointer-events-none absolute right-3 top-3 bg-foreground px-2 py-1 text-[0.62rem] text-background transition-opacity ${busy ? "opacity-100" : "opacity-0"}`}
+        role="status"
+        className={`pointer-events-none absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-2.5 py-1 text-[12px] text-muted-foreground shadow-sm transition-opacity ${busy ? "opacity-100 delay-300" : "opacity-0"}`}
       >
-        Updating pages
+        <LoaderCircle className="size-3.5 animate-spin" /> Updating
       </div>
     </div>
   );

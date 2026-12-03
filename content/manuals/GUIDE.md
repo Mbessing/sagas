@@ -251,16 +251,16 @@ npm run manual:pdf -- stealing-mjolnir
 
 It makes `manual-output/stealing-mjolnir/` with the playtest PDF, the print PDF, a CMYK print PDF and a preflight report (page count, block errors, image resolution). Black text is set to 100% black ink only, so small text stays sharp. Ask Panda which colour profile they want and set it with `CMYK_PROFILE=/path/to/profile.icc`.
 
-**Paper.** Pages print with a light bone tint by default (about 1% cyan, 3% magenta, 7% yellow on every page). If the factory offers cream paper, choose **Settings → Paper → White** (`paper: white`) and let the paper give the warmth instead: cheaper ink, no risk of an uneven tint.
+**Paper.** Pages print with a light bone tint by default (about 1% cyan, 3% magenta, 7% yellow on every page). If the factory offers cream paper, use a theme with **Paper: White** on the Themes page and let the paper give the warmth instead: cheaper ink, no risk of an uneven tint.
 
 ## Page look and themes
 
-The look of a manual comes from its **theme**: accent colour, ornaments (Norse interlace and runes, or simple rules), paper (bone tint or white), page footer, scene tabs and the frames where scene art will go. Pick the theme under **File › Manual settings**. Type, sizes and layout are fixed, so every Saga stays in the house style.
+The look of a manual comes from its **theme**: accent colour, ornaments (Norse interlace and runes, or simple rules), paper (bone tint or white), page footer, scene tabs and the frames where scene art will go. Pick the theme under **File › Settings**. Type, sizes and layout are fixed, so every Saga stays in the house style.
 
 Make and change themes on the **Themes** page (File › Themes, or Themes on the manuals list). New, duplicate, rename and delete are there, and the pages of a manual show every change as you make it. A theme only changes once you press Save. A theme can't be deleted while a manual uses it.
 
-Themes are saved in `content/manual-themes/`, and a manual names its theme with `theme: norse` in `manual.yml`. Older look settings written straight into `manual.yml` (`accent`, `ornaments`, `paper`, `footer`, `tabs`, `artPlaceholders`) still win over the theme; Manual settings offers to remove them.
+Themes are saved in `content/manual-themes/`, and a manual names its theme with `theme: norse` in `manual.yml`. Older look settings written straight into `manual.yml` (`accent`, `ornaments`, `paper`, `footer`, `tabs`, `artPlaceholders`) still win over the theme; File › Settings offers to remove them.
 
 ## Finding your way around
 
-The top bar has the menus (File, Edit, Insert, View, Help), the cloud save icon, dark mode, version history and Export. The bar under it holds only editing tools. The book icon on the right edge opens the **SRD reference** next to the pages, so you can look things up and insert them while you write.
+The top bar has the menus (File, Edit, Insert, Format, View, Help), the cloud save icon and Export. Insert adds things (blocks, images, breaks); Format changes what is there (headings, bold, Full width). Version history and Settings (theme, light or dark, Visual or Code, follow the cursor, spreads) are in File; settings apply at once. The bar under it holds only editing tools, and the small bar on the pages only changes how you look at them (one page or spreads, zoom). Bleed and crop marks can be shown from View. The book icon on the right edge opens the **SRD reference** as a drawer over the pages. Search the list, click an entry to read it in full, and press **Insert** (on the row or the entry) to put it in at the cursor. Esc goes back, then closes.

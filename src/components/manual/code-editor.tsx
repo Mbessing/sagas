@@ -46,6 +46,8 @@ export type CodeEditorHandle = {
   /** Replace lines start..end (1-based, inclusive) with text; the cursor stays inside the block. */
   replaceLines: (start: number, end: number, text: string) => void;
   focus: () => void;
+  /** Put whole lines (the selected ones, or the cursor's) inside an opening and closing line, like :::wide … :::. */
+  wrapLines: (open: string, close: string) => void;
   undo: () => void;
   redo: () => void;
   find: () => void;
@@ -339,6 +341,16 @@ export const CodeEditor = React.forwardRef<
       v.dispatch({ changes: { from: a.from, to: b.to, insert: text }, selection: EditorSelection.cursor(Math.min(keep, a.from + text.length)) });
     },
     focus: () => view.current?.focus(),
+    wrapLines(open, close) {
+      const v = view.current;
+      if (!v) return;
+      const { from, to } = v.state.selection.main;
+      const a = v.state.doc.lineAt(from);
+      const b = v.state.doc.lineAt(to);
+      const body = v.state.sliceDoc(a.from, b.to);
+      v.dispatch({ changes: { from: a.from, to: b.to, insert: `${open}\n${body}\n${close}` }, selection: EditorSelection.cursor(a.from + open.length + 1) });
+      v.focus();
+    },
     undo: () => view.current && (undo(view.current), view.current.focus()),
     redo: () => view.current && (redo(view.current), view.current.focus()),
     find: () => view.current && openSearchPanel(view.current),

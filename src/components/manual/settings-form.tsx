@@ -90,6 +90,16 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
  * Manual settings: which theme the manual uses. The theme holds the whole look (colour, ornaments,
  * paper, footer, tabs, art frames); themes are made and changed on the Themes page.
  */
+/** The theme a manual names, and the look keys it sets itself (which win over the theme). */
+export function themeOf(value: string) {
+  const s = read(value);
+  return { current: typeof s.theme === "string" ? s.theme : "", overrides: LOOK_KEYS.filter((k) => s[k] !== undefined) };
+}
+/** Clear the manual's own look keys, so the theme decides. */
+export const clearLook = (value: string) => LOOK_KEYS.reduce((text, k) => setYamlKey(text, k, ""), value);
+/** Use this theme (and drop the manual's own look keys). */
+export const withThemeId = (value: string, id: string) => clearLook(setYamlKey(value, "theme", id));
+
 export function ManualSettingsBody({ value, onChange, themes }: { value: string; onChange: (v: string) => void; themes: Theme[] }) {
   const s = read(value);
   const current = typeof s.theme === "string" ? s.theme : "";

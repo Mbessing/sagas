@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { dump } from "js-yaml";
-import { Plus, Search, X } from "lucide-react";
-import { Button, Segmented } from "./ui";
+import { Check, ChevronLeft, Plus, Search, X } from "lucide-react";
+import { Button, IconButton, Segmented } from "./ui";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,6 +39,17 @@ export function srdBlock(e: Entry) {
     return `:::rule ${name}\n${text}\n<!-- ${source} -->\n:::\n`;
   }
   return "```" + e.kind + "\n" + dump(e.data, { lineWidth: -1, noRefs: true }).trimEnd() + "\n```\n";
+}
+
+/** Entries that match every search word; best name matches first (monsters by CR when not searching). */
+function filterRows(rows: Entry[] | null, q: string, cat: Category) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const t = q.trim().toLowerCase();
+  const rank = (e: Entry) => (e.name.toLowerCase() === t ? 0 : e.name.toLowerCase().startsWith(t) ? 1 : 2);
+  return (rows ?? [])
+    .filter((e) => words.every((w) => `${e.name} ${e.meta}`.toLowerCase().includes(w)))
+    .sort((a, b) => (!t ? (cat === "monsters" ? crValue(a.meta) - crValue(b.meta) || a.name.localeCompare(b.name) : 0) : rank(a) - rank(b) || a.name.localeCompare(b.name)))
+    .slice(0, 400);
 }
 
 const crValue = (meta: string) => {
@@ -211,16 +222,7 @@ export function SrdBrowser({
     };
   }, [version, cat]);
 
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = (rows ?? [])
-    .filter((e) => words.every((w) => `${e.name} ${e.meta}`.toLowerCase().includes(w)))
-    .sort((a, b) => {
-      if (!q) return cat === "monsters" ? crValue(a.meta) - crValue(b.meta) || a.name.localeCompare(b.name) : 0;
-      // Exact name first, then names that start with the search, then the rest.
-      const rank = (e: Entry) => (e.name.toLowerCase() === q.trim().toLowerCase() ? 0 : e.name.toLowerCase().startsWith(q.trim().toLowerCase()) ? 1 : 2);
-      return rank(a) - rank(b) || a.name.localeCompare(b.name);
-    })
-    .slice(0, 400);
+  const shown = filterRows(rows, q, cat);
   const current = shown[Math.min(sel, shown.length - 1)];
 
   const insert = (e?: Entry) => {
@@ -325,6 +327,176 @@ export function SrdBrowser({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The SRD reference as a drawer beside the pages: search and browse a list, open an entry to read it in
+ * full, and insert it at the cursor. Insert is on every row (on hover) and on the open entry.
+ */
+export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => void; onClose: () => void }) {
+  const [cat, setCat] = React.useState<Category>("monsters");
+  const [version, setVersion] = React.useState<Version>("2014");
+  const [q, setQ] = React.useState("");
+  const [rows, setRows] = React.useState<Entry[] | null>(null);
+  const [sel, setSel] = React.useState(0);
+  const [open, setOpen] = React.useState<Entry | null>(null);
+  const [done, setDone] = React.useState<string | null>(null);
+  const list = React.useRef<HTMLUListElement>(null);
+  const search = React.useRef<HTMLInputElement>(null);
+  const listTop = React.useRef(0);
+
+  React.useEffect(() => setVersion(readVersion()), []); // eslint-disable-line react-hooks/set-state-in-effect
+  React.useEffect(() => {
+    let live = true;
+    load(version, cat).then((r) => live && setRows(r));
+    return () => {
+      live = false;
+      setRows(null);
+    };
+  }, [version, cat]);
+  React.useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setDone(null), 1400);
+    return () => clearTimeout(t);
+  }, [done]);
+
+  const shown = filterRows(rows, q, cat);
+  const insert = (e: Entry) => {
+    onInsert(srdBlock(e));
+    setDone(e.id);
+  };
+  const show = (e: Entry) => {
+    listTop.current = list.current?.scrollTop ?? 0;
+    setOpen(e);
+  };
+  const back = () => {
+    setOpen(null);
+    requestAnimationFrame(() => {
+      if (list.current) list.current.scrollTop = listTop.current;
+      search.current?.focus();
+    });
+  };
+  React.useEffect(() => {
+    list.current?.querySelector(`[data-i="${sel}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [sel]);
+
+  const insertButton = (e: Entry, primary: boolean) => {
+    const ok = done === e.id;
+    return (
+      <Button variant={primary ? "primary" : "outline"} className={cn(!primary && "h-7 px-2 text-[12.5px]")} onClick={(ev) => (ev.stopPropagation(), insert(e))}>
+        {ok ? <Check /> : <Plus />} {ok ? "Inserted" : "Insert"}
+      </Button>
+    );
+  };
+
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          if (open) back();
+          else onClose();
+        } else if (open) {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) insert(open);
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          setSel((i) => Math.min(i + 1, shown.length - 1));
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          setSel((i) => Math.max(i - 1, 0));
+        } else if (e.key === "Enter" && shown[sel]) {
+          e.preventDefault();
+          if (e.metaKey || e.ctrlKey) insert(shown[sel]);
+          else show(shown[sel]);
+        }
+      }}
+    >
+      {open ? (
+        <>
+          <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-1.5">
+            <Button variant="ghost" className="px-2" onClick={back}>
+              <ChevronLeft /> {CATS.find((c) => c.id === cat)!.label}
+            </Button>
+            <div className="ml-auto flex items-center gap-1">
+              {insertButton(open, true)}
+              <IconButton label="Close" onClick={onClose}>
+                <X />
+              </IconButton>
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <SrdEntryView e={open} />
+          </div>
+          <p className="shrink-0 border-t border-border px-4 py-2 text-[12px] text-muted-foreground">Goes in at the cursor. The SRD credit is added to the end of the manual.</p>
+        </>
+      ) : (
+        <>
+          <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border pl-3 pr-1.5">
+            <Search className="size-4 shrink-0 text-muted-foreground" />
+            <input
+              ref={search}
+              autoFocus
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setSel(0);
+              }}
+              placeholder={`Search ${CATS.find((c) => c.id === cat)!.label.toLowerCase()}`}
+              aria-label="Search the SRD"
+              className="h-10 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
+            />
+            <IconButton label="Close" onClick={onClose}>
+              <X />
+            </IconButton>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+            <Segmented
+              value={cat}
+              onChange={(c) => {
+                setCat(c);
+                setSel(0);
+                if (list.current) list.current.scrollTop = 0;
+              }}
+              options={CATS}
+            />
+            <Segmented
+              value={version}
+              onChange={(v) => {
+                setVersion(v);
+                setSel(0);
+                try {
+                  localStorage.setItem(VERSION_KEY, v);
+                } catch {}
+              }}
+              options={[
+                { id: "2014", label: "2014", tip: "2014 rules (SRD 5.1)" },
+                { id: "2024", label: "2024", tip: "2024 rules (SRD 5.2)" },
+              ]}
+            />
+          </div>
+          <ul ref={list} className="min-h-0 flex-1 overflow-y-auto p-1">
+            {rows === null && <li className="px-3 py-6 text-[13px] text-muted-foreground">Loading…</li>}
+            {rows !== null && !shown.length && <li className="px-3 py-6 text-[13px] text-muted-foreground">Nothing matches “{q}”.</li>}
+            {shown.map((e, i) => (
+              <li key={e.id} data-i={i} className="group relative">
+                <button
+                  type="button"
+                  onClick={() => show(e)}
+                  onMouseEnter={() => setSel(i)}
+                  className={cn("flex w-full flex-col rounded-md py-1.5 pl-3 pr-24 text-left", i === sel && "bg-muted")}
+                >
+                  <span className="truncate text-[14px] font-medium">{e.name}</span>
+                  <span className="truncate text-[12px] text-muted-foreground">{e.meta}</span>
+                </button>
+                <div className={cn("absolute right-2 top-1/2 -translate-y-1/2", i === sel || done === e.id ? "block" : "hidden group-hover:block")}>{insertButton(e, false)}</div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

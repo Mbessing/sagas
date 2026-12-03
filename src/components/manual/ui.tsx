@@ -6,7 +6,7 @@
  * Lucide icons, square-ish corners, no motion beyond colour changes.
  */
 import * as React from "react";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Short tooltip on hover or keyboard focus, in the same style as the tier table's. */
@@ -29,6 +29,17 @@ export function Tip({ label, side = "bottom", children, className }: { label: st
     );
   };
   const hide = () => setPos(null);
+  // Keep the tooltip on screen: nudge it in from any edge it would cross.
+  const tip = React.useRef<HTMLSpanElement>(null);
+  React.useLayoutEffect(() => {
+    const t = tip.current;
+    if (!t) return;
+    t.style.translate = "";
+    const r = t.getBoundingClientRect();
+    const dx = r.left < 6 ? 6 - r.left : r.right > window.innerWidth - 6 ? window.innerWidth - 6 - r.right : 0;
+    const dy = r.bottom > window.innerHeight - 6 ? window.innerHeight - 6 - r.bottom : r.top < 6 ? 6 - r.top : 0;
+    if (dx || dy) t.style.translate = `${dx}px ${dy}px`;
+  }, [pos]);
   return (
     <span
       ref={ref}
@@ -41,7 +52,7 @@ export function Tip({ label, side = "bottom", children, className }: { label: st
     >
       {children}
       {pos && (
-        <span role="tooltip" style={{ position: "fixed", ...pos }} className="pointer-events-none z-50 whitespace-nowrap rounded-lg bg-foreground px-2 py-1 text-[12px] font-medium text-background">
+        <span ref={tip} role="tooltip" style={{ position: "fixed", ...pos }} className="pointer-events-none z-50 max-w-[320px] whitespace-normal rounded-lg bg-foreground px-2 py-1 text-[12px] font-medium text-background">
           {label}
         </span>
       )}
@@ -322,7 +333,12 @@ export function Dialog({ open, title, onClose, footer, children, width = 520 }: 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 p-4 pt-[8vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={title} className="w-full rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)]" style={{ maxWidth: width }}>
-        <h2 className="border-b border-border px-5 py-3.5 text-[15px] font-semibold">{title}</h2>
+        <div className="flex items-center justify-between border-b border-border py-2.5 pl-5 pr-2.5">
+          <h2 className="text-[15px] font-semibold">{title}</h2>
+          <IconButton label="Close" onClick={onClose}>
+            <X />
+          </IconButton>
+        </div>
         <div className="px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>}
       </div>
