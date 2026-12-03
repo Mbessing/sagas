@@ -7,7 +7,8 @@ import { ManualList, type ManualRow } from "@/components/manual/manual-list";
 
 export const dynamic = "force-dynamic";
 
-export default async function ManualsPage() {
+export default async function ManualsPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
+  const startNew = (await searchParams).new === "1";
   const slugs = await listManuals();
   const manuals = (await Promise.all(slugs.map(readManual))).filter((m) => m !== null);
   const rows: ManualRow[] = await Promise.all(
@@ -39,7 +40,7 @@ export default async function ManualsPage() {
       <div className="mx-auto max-w-3xl px-5 py-12">
         <h1 className="display text-4xl">DM manuals.</h1>
 
-        <ManualList rows={rows} />
+        <ManualList rows={rows} startNew={startNew} />
       </div>
     </main>
   );

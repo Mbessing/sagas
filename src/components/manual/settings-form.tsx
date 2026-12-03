@@ -4,7 +4,7 @@ import * as React from "react";
 import { dump, load } from "js-yaml";
 import { Check, Code2, Hash, ListOrdered, Minus, Palette, Shapes, Square } from "lucide-react";
 import { ACCENTS, type ManualSettings } from "@/lib/manual/types";
-import { Button, Field, Segmented, TextArea, TextInput, Tip, Toggle } from "./ui";
+import { Button, Field, Segmented, TextArea, TextInput, Tip } from "./ui";
 
 /**
  * The title page as a form (StyleSettings below holds the manual-wide look). Each change rewrites only its own line of manual.yml,
@@ -86,70 +86,107 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
 }
 
 /**
- * Manual-wide style, kept to a few choices so every Saga keeps the house style:
- * ornament set and accent colour for the setting's mood, paper, and a handful of page features.
+ * Manual settings: the few choices that apply to the whole document, kept short so every Saga keeps the
+ * house style. Opens from File → Manual settings as a dialog; nothing changes until Apply.
  */
-export function StyleSettings({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function ManualSettingsBody({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const s = read(value);
   const set = (k: keyof ManualSettings, v: unknown) => onChange(setYamlKey(value, k, v));
   return (
-    <div className="grid gap-4 p-3">
-      <Field label="Ornaments">
-        <Segmented
-          value={s.ornaments === false ? "simple" : "norse"}
-          onChange={(v) => set("ornaments", v === "simple" ? false : "")}
-          options={[
-            { id: "norse", label: "Norse", icon: <Shapes />, tip: "Interlace bands, rune dividers, knot frames" },
-            { id: "simple", label: "Simple", icon: <Minus />, tip: "Plain rules, for any setting" },
-          ]}
-        />
-      </Field>
-      <Field label="Accent colour">
-        <div className="flex h-8 items-center gap-1.5">
-          {ACCENTS.map((a) => {
-            const on = (s.accent ?? "red") === a.id;
-            return (
-              <Tip key={a.id} label={a.label}>
-                <button
-                  type="button"
-                  aria-label={a.label}
-                  aria-pressed={on}
-                  onClick={() => set("accent", a.id === "red" ? "" : a.id)}
-                  className="grid size-6 place-items-center rounded-full ring-offset-2 ring-offset-background aria-pressed:ring-2 aria-pressed:ring-foreground"
-                  style={{ background: a.hex }}
-                >
-                  {on && <Check className="size-3.5 text-white" />}
-                </button>
-              </Tip>
-            );
-          })}
-        </div>
-      </Field>
-      <Field label="Paper">
-        <Segmented
-          value={s.paper === "white" ? "white" : "tinted"}
-          onChange={(v) => set("paper", v === "white" ? "white" : "")}
-          options={[
-            { id: "tinted", label: "Bone tint", icon: <Palette /> },
-            { id: "white", label: "White", icon: <Square />, tip: "For cream paper stock" },
-          ]}
-        />
-      </Field>
-      <Field label="Page footer">
-        <Segmented
-          value={s.footer === "timeline" ? "timeline" : "page-number"}
-          onChange={(v) => set("footer", v === "timeline" ? "timeline" : "")}
-          options={[
-            { id: "timeline", label: "Scene timeline", icon: <ListOrdered /> },
-            { id: "page-number", label: "Page number", icon: <Hash /> },
-          ]}
-        />
-      </Field>
-      <div className="-mx-1 grid gap-0.5 border-t border-border pt-3">
-        <Toggle label="Hand-inked lines" checked={s.sketch === true} onChange={(v) => set("sketch", v ? true : "")} />
-        <Toggle label="Scene tabs on the page edge" checked={s.tabs !== false} onChange={(v) => set("tabs", v ? "" : false)} />
-        <Toggle label="Frames where scene art will go" checked={s.artPlaceholders !== false} onChange={(v) => set("artPlaceholders", v ? "" : false)} />
-      </div>
+    <div className="grid gap-5">
+      <section>
+        <p className="mb-1 text-[12px] font-medium text-muted-foreground">Look</p>
+        <Row label="Ornaments" hint="Norse fits Norse Sagas only">
+          <Segmented
+            value={s.ornaments === false ? "simple" : "norse"}
+            onChange={(v) => set("ornaments", v === "simple" ? false : "")}
+            options={[
+              { id: "norse", label: "Norse", icon: <Shapes />, tip: "Interlace bands, rune dividers, knot frames" },
+              { id: "simple", label: "Simple", icon: <Minus />, tip: "Plain rules, for any setting" },
+            ]}
+          />
+        </Row>
+        <Row label="Accent colour">
+          <div className="flex items-center gap-1.5">
+            {ACCENTS.map((a) => {
+              const on = (s.accent ?? "red") === a.id;
+              return (
+                <Tip key={a.id} label={a.label}>
+                  <button
+                    type="button"
+                    aria-label={a.label}
+                    aria-pressed={on}
+                    onClick={() => set("accent", a.id === "red" ? "" : a.id)}
+                    className="grid size-6 place-items-center rounded-full ring-offset-2 ring-offset-background aria-pressed:ring-2 aria-pressed:ring-foreground"
+                    style={{ background: a.hex }}
+                  >
+                    {on && <Check className="size-3.5 text-white" />}
+                  </button>
+                </Tip>
+              );
+            })}
+          </div>
+        </Row>
+        <Row label="Paper">
+          <Segmented
+            value={s.paper === "white" ? "white" : "tinted"}
+            onChange={(v) => set("paper", v === "white" ? "white" : "")}
+            options={[
+              { id: "tinted", label: "Bone tint", icon: <Palette /> },
+              { id: "white", label: "White", icon: <Square />, tip: "For cream paper stock" },
+            ]}
+          />
+        </Row>
+        <Row label="Hand-inked lines" hint="Boxes and rules look drawn">
+          <Switch checked={s.sketch === true} onChange={(v) => set("sketch", v ? true : "")} label="Hand-inked lines" />
+        </Row>
+      </section>
+      <section className="border-t border-border pt-4">
+        <p className="mb-1 text-[12px] font-medium text-muted-foreground">Pages</p>
+        <Row label="Page footer">
+          <Segmented
+            value={s.footer === "timeline" ? "timeline" : "page-number"}
+            onChange={(v) => set("footer", v === "timeline" ? "timeline" : "")}
+            options={[
+              { id: "timeline", label: "Scene timeline", icon: <ListOrdered /> },
+              { id: "page-number", label: "Page number", icon: <Hash /> },
+            ]}
+          />
+        </Row>
+        <Row label="Scene tabs" hint="Numbered tabs on the page edge">
+          <Switch checked={s.tabs !== false} onChange={(v) => set("tabs", v ? "" : false)} label="Scene tabs" />
+        </Row>
+        <Row label="Art frames" hint="Where scene art will go">
+          <Switch checked={s.artPlaceholders !== false} onChange={(v) => set("artPlaceholders", v ? "" : false)} label="Art frames" />
+        </Row>
+      </section>
     </div>
+  );
+}
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[150px_1fr] items-center gap-4 py-2">
+      <div>
+        <p className="text-[13px] font-medium">{label}</p>
+        {hint && <p className="text-[12px] text-muted-foreground">{hint}</p>}
+      </div>
+      <div className="justify-self-start">{children}</div>
+    </div>
+  );
+}
+
+function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative h-5 w-9 rounded-full transition-colors ${checked ? "bg-foreground" : "bg-muted-foreground/30"}`}
+    >
+      <span className={`absolute top-0.5 size-4 rounded-full bg-background transition-transform ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+    </button>
   );
 }

@@ -19,8 +19,10 @@ const ago = (iso: string | null) => {
 };
 
 /** All manuals as a simple searchable list, newest change first. */
-export function ManualList({ rows }: { rows: ManualRow[] }) {
+export function ManualList({ rows, startNew = false }: { rows: ManualRow[]; startNew?: boolean }) {
   const [q, setQ] = React.useState("");
+  // File › New manual in the editor lands here with the form already open.
+  const [newOpen, setNewOpen] = React.useState(startNew);
   const shown = rows
     .filter((r) => !q || `${r.title} ${r.subtitle ?? ""} ${r.slug}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (b.modified ?? "").localeCompare(a.modified ?? ""));
@@ -39,6 +41,8 @@ export function ManualList({ rows }: { rows: ManualRow[] }) {
         <Popover
           align="end"
           width={300}
+          open={newOpen}
+          onOpenChange={setNewOpen}
           trigger={({ toggle, open }) => (
             <Button variant="primary" onClick={toggle} aria-expanded={open} className="h-9">
               <Plus /> New manual

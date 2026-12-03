@@ -302,3 +302,23 @@ export function Button({ variant = "outline", className, ...props }: ButtonProps
     />
   );
 }
+
+/** A centred modal dialog with a title, a body and a footer row (usually Cancel / Apply). */
+export function Dialog({ open, title, onClose, footer, children, width = 520 }: { open: boolean; title: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode; width?: number }) {
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 p-4 pt-[8vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="w-full rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)]" style={{ maxWidth: width }}>
+        <h2 className="border-b border-border px-5 py-3.5 text-[15px] font-semibold">{title}</h2>
+        <div className="px-5 py-4">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>}
+      </div>
+    </div>
+  );
+}

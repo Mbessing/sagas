@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, CircleHelp, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
-  Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Loader2, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
-  History, LayoutPanelLeft, Library, Music, Paintbrush, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
+  FolderOpen, History, LayoutPanelLeft, Save, Settings2, Library, Music, PanelLeft, PenLine, Printer, Crop, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
@@ -22,9 +22,9 @@ import { CodeEditor, type CodeEditorHandle } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { Inspector } from "./inspector";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
-import { SettingsForm, StyleSettings } from "./settings-form";
+import { ManualSettingsBody, SettingsForm } from "./settings-form";
 import { SrdLibrary } from "./srd-library";
-import { Button, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
+import { Button, Dialog, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
 
 type Files = Record<string, string>;
 type View = "write" | "split" | "pages";
@@ -82,6 +82,8 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
   const [visual, setVisual] = React.useState(true);
   const [srdOpen, setSrdOpen] = React.useState(false);
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [historyOpen, setHistoryOpen] = React.useState(false);
   const [zoom, setZoom] = React.useState(0.62);
   const [spread, setSpread] = React.useState(false);
   const [follow, setFollow] = React.useState(true);
@@ -215,6 +217,15 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
       setSaveError((e as Error).message);
     }
   }, [changes, chapters, removed, files, saved, slug, store]);
+
+  // Autosave, like Google Docs: a short pause after the last edit. Each save is one commit on GitHub,
+  // so the pause is long enough to group a burst of typing. A draft restored from an earlier visit
+  // waits for a click, so it is never saved by surprise.
+  React.useEffect(() => {
+    if (!changes || store === "read-only" || restored || saving === "saving" || saving === "error") return;
+    const t = setTimeout(save, store === "github" ? 15000 : 3000);
+    return () => clearTimeout(t);
+  }, [changes, store, restored, saving, save]);
 
   // Ctrl/⌘ S works anywhere on the page, not only in the text.
   React.useEffect(() => {
@@ -393,7 +404,38 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
             </>
           )}
         </Popover>
-        <SavePill store={store} changes={changes} saving={saving} error={saveError} restored={restored} />
+        <Popover
+          width={260}
+          trigger={({ toggle, open }) => (
+            <Button variant="ghost" onClick={toggle} aria-expanded={open} className="px-2">
+              File
+            </Button>
+          )}
+        >
+          {(close) => {
+            const go = (fn: () => void) => () => (close(), fn());
+            return (
+              <>
+                <MenuItem icon={<Plus />} label="New manual" onClick={go(() => router.push("/manual?new=1"))} />
+                <MenuItem icon={<FolderOpen />} label="Open" onClick={go(() => router.push("/manual"))} />
+                <div className="-mx-1 my-1 h-px bg-border" />
+                <MenuItem icon={<Settings2 />} label="Manual settings" onClick={go(() => setSettingsOpen(true))} />
+                <MenuItem icon={<BookMarked />} label="Title page" onClick={go(() => open(SETTINGS_FILE))} />
+                <MenuItem icon={<History />} label="Version history" onClick={go(() => setHistoryOpen(true))} />
+                {changes > 0 && store !== "read-only" && <MenuItem icon={<Save />} label="Save now" kbd={`${mod} S`} onClick={go(save)} />}
+                {changes > 0 && <MenuItem icon={<RotateCcw />} label="Undo all unsaved changes" onClick={go(discard)} />}
+                <div className="-mx-1 my-1 h-px bg-border" />
+                <MenuLabel>Download PDF</MenuLabel>
+                {VARIANTS.map((v) => (
+                  <MenuItem key={v.id} icon={<FileText />} label={v.label} hint={v.short} onClick={go(() => exportPdf(v.id))} />
+                ))}
+                <div className="-mx-1 my-1 h-px bg-border" />
+                <MenuItem icon={<BookOpen />} label="Writing guide" onClick={go(() => window.open("/manual/guide", "_blank"))} />
+              </>
+            );
+          }}
+        </Popover>
+        <SavePill store={store} changes={changes} saving={saving} error={saveError} restored={restored} onSave={save} />
 
         {showEditor && active !== SETTINGS_FILE ? (
           <>
@@ -450,28 +492,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
               );
             }}
           </Popover>
-          <Popover
-            align="end"
-            width={330}
-            trigger={({ toggle, open }) => (
-              <IconButton label="Manual style" onClick={toggle} aria-expanded={open}>
-                <Paintbrush />
-              </IconButton>
-            )}
-          >
-            {() => (
-              <>
-                <MenuLabel>Manual style</MenuLabel>
-                <StyleSettings value={files[SETTINGS_FILE] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [SETTINGS_FILE]: v }))} />
-              </>
-            )}
-          </Popover>
           <HelpMenu mod={mod} />
-          {changes > 0 && (
-            <IconButton label="Discard changes" onClick={discard}>
-              <RotateCcw />
-            </IconButton>
-          )}
           <Popover
             align="end"
             width={240}
@@ -491,19 +512,15 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
           </Popover>
           <HistoryMenu
             slug={slug}
+            open={historyOpen}
+            onOpenChange={setHistoryOpen}
             onRestore={(m) => {
               const next = toFiles(m);
               setFiles(next);
               if (!(active in next)) setActive(m.chapters[0]?.name ?? SETTINGS_FILE);
             }}
           />
-          {store !== "read-only" ? (
-            <Tip label={`Save · ${mod} S`}>
-              <Button variant="primary" onClick={save} disabled={!changes || saving === "saving"} className="min-w-16">
-                {saving === "saving" ? <Loader2 className="animate-spin" /> : "Save"}
-              </Button>
-            </Tip>
-          ) : (
+          {store === "read-only" && (
             <Tip label="Saving is off here. Download this file instead.">
               <Button variant="primary" onClick={downloadFile}>
                 <Download /> Download
@@ -619,6 +636,12 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
           } else openAt(i.file, i.line);
         }}
       />
+      <SettingsDialog
+        open={settingsOpen}
+        value={files[SETTINGS_FILE] ?? ""}
+        onClose={() => setSettingsOpen(false)}
+        onApply={(v) => setFiles((f) => ({ ...f, [SETTINGS_FILE]: v }))}
+      />
       <SrdLibrary open={srdOpen} onClose={() => setSrdOpen(false)} onInsert={(t) => editor.current?.insert(t)} />
     </div>
   );
@@ -626,38 +649,40 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
 
 /* ---------- pieces ---------- */
 
-function SavePill({ store, changes, saving, error, restored }: { store: StoreKind; changes: number; saving: string; error: string; restored: boolean }) {
+function SavePill({ store, changes, saving, error, restored, onSave }: { store: StoreKind; changes: number; saving: string; error: string; restored: boolean; onSave: () => void }) {
   let dot = "bg-muted-foreground/40";
-  let text = "All saved";
-  let tip = store === "github" ? "Saving commits to GitHub" : "Saving writes to the files";
+  let text = store === "github" ? "Saved to GitHub" : "All changes saved";
+  let tip = "Changes save by themselves a few seconds after you stop typing. File › Version history shows earlier versions.";
   if (saving === "saving") {
     dot = "bg-primary";
-    text = "Saving";
+    text = "Saving…";
   } else if (saving === "error") {
     dot = "bg-primary";
-    text = "Not saved";
+    text = "Not saved · retry";
     tip = error;
-  } else if (saving === "done") {
-    dot = "bg-emerald-600";
-    text = store === "github" ? "Saved to GitHub" : "Saved";
   } else if (restored && changes) {
     dot = "bg-primary";
     text = "Draft restored";
-    tip = "Unsaved changes from your last visit. Use the undo arrow to discard them.";
+    tip = "Unsaved changes from your last visit. Click to save them, or use File › Undo all unsaved changes.";
   } else if (store === "read-only") {
-    text = changes ? `${changes} changed · in this browser` : "Read only";
-    tip = "Saving is off on this site. Drafts stay in this browser.";
+    text = changes ? "Draft kept in this browser" : "Read only";
+    tip = "Saving is off on this site. Drafts stay in this browser; use Download to keep a copy.";
   } else if (changes) {
-    dot = "bg-primary";
-    text = `${changes} unsaved`;
-    tip = "Kept in this browser until you save";
+    dot = "bg-amber-500";
+    text = "Unsaved changes";
+    tip = "Saving soon. Click to save now.";
   }
+  const canSave = store !== "read-only" && changes > 0 && saving !== "saving";
   return (
     <Tip label={tip}>
-      <span tabIndex={0} className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2 text-[12px] outline-none", saving === "error" ? "text-primary" : "text-muted-foreground")}>
+      <button
+        type="button"
+        onClick={canSave ? onSave : undefined}
+        className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2 text-[12px] outline-none", canSave ? "hover:bg-muted" : "cursor-default", saving === "error" ? "text-primary" : "text-muted-foreground")}
+      >
         <span className={cn("size-1.5 rounded-full", dot)} />
         {text}
-      </span>
+      </button>
     </Tip>
   );
 }
@@ -758,19 +783,23 @@ function Toolbar({
 
 type SavedVersion = { sha: string; date: string; message: string; author: string };
 
-/** Saved versions (each save is a commit). Restoring loads a version as unsaved changes: save to keep it, or discard. */
-function HistoryMenu({ slug, onRestore }: { slug: string; onRestore: (m: ManualSource) => void }) {
+/** Saved versions (each save is a commit). Restoring loads a version as a new change, which then saves like any edit. */
+function HistoryMenu({ slug, open, onOpenChange, onRestore }: { slug: string; open: boolean; onOpenChange: (o: boolean) => void; onRestore: (m: ManualSource) => void }) {
   const [versions, setVersions] = React.useState<SavedVersion[] | null>(null);
   const [busy, setBusy] = React.useState("");
   const [error, setError] = React.useState("");
-  const loadList = () => {
-    setVersions(null);
-    setError("");
+  const loadList = React.useCallback(() => {
     fetch(`/api/manual/${slug}/history`)
       .then((r) => r.json())
-      .then((d) => (d.error ? setError(d.error) : setVersions(d.versions)))
+      .then((d) => {
+        setError(d.error ?? "");
+        if (!d.error) setVersions(d.versions);
+      })
       .catch(() => setError("History could not be loaded."));
-  };
+  }, [slug]);
+  React.useEffect(() => {
+    if (open) loadList();
+  }, [open, loadList]);
   const restore = async (v: SavedVersion, close: () => void) => {
     setBusy(v.sha);
     try {
@@ -790,15 +819,10 @@ function HistoryMenu({ slug, onRestore }: { slug: string; onRestore: (m: ManualS
     <Popover
       align="end"
       width={340}
+      open={open}
+      onOpenChange={onOpenChange}
       trigger={({ toggle, open }) => (
-        <IconButton
-          label="History"
-          aria-expanded={open}
-          onClick={() => {
-            if (!open) loadList();
-            toggle();
-          }}
-        >
+        <IconButton label="Version history" aria-expanded={open} onClick={toggle}>
           <History />
         </IconButton>
       )}
@@ -828,6 +852,33 @@ function HistoryMenu({ slug, onRestore }: { slug: string; onRestore: (m: ManualS
         </div>
       )}
     </Popover>
+  );
+}
+
+function SettingsDialog({ open, value, onClose, onApply }: { open: boolean; value: string; onClose: () => void; onApply: (v: string) => void }) {
+  const [draft, setDraft] = React.useState(value);
+  const [was, setWas] = React.useState(open);
+  // Start from the current settings each time the dialog opens.
+  if (open !== was) {
+    setWas(open);
+    if (open) setDraft(value);
+  }
+  return (
+    <Dialog
+      open={open}
+      title="Manual settings"
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" onClick={() => (onApply(draft), onClose())} disabled={draft === value}>
+            Apply
+          </Button>
+        </>
+      }
+    >
+      <ManualSettingsBody value={draft} onChange={setDraft} />
+    </Dialog>
   );
 }
 
