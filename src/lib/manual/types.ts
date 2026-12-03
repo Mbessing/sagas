@@ -31,8 +31,6 @@ export type ManualSettings = {
   ornaments?: boolean;
   /** "Art to come" bands on scene openers that have no art yet (default on). */
   artPlaceholders?: boolean;
-  /** Hand-inked borders and rules, drawn with Rough.js (default off). */
-  sketch?: boolean;
   /** Accent colour for headings, rules and ornaments: one of ACCENTS (default red). */
   accent?: string;
 };

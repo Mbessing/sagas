@@ -137,9 +137,6 @@ export function ManualSettingsBody({ value, onChange }: { value: string; onChang
             ]}
           />
         </Row>
-        <Row label="Hand-inked lines" hint="Boxes and rules look drawn">
-          <Switch checked={s.sketch === true} onChange={(v) => set("sketch", v ? true : "")} label="Hand-inked lines" />
-        </Row>
       </section>
       <section className="border-t border-border pt-4">
         <p className="mb-1 text-[12px] font-medium text-muted-foreground">Pages</p>

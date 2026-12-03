@@ -671,8 +671,8 @@ h1, .toc-title { background-image: url(${o}/rule-diamond.svg); }
 .sidebar.rule-box { background-image: url(${o}/braid-box-red.svg); }
 .tip { background-image: url(${o}/runes.svg); }
 .statblock .sb-rule { background-image: url(${o}/taper.svg); }
-html[data-ornaments="off"] h1, html[data-ornaments="off"] .toc-title, html[data-ornaments="off"] .tip, html[data-ornaments="off"] .sidebar.rule-box, html[data-sketch="on"] h1, html[data-sketch="on"] .toc-title { background-image: none; }
-html[data-ornaments="off"] .read-aloud, html[data-sketch="on"] .read-aloud { border-image-source: none; }
+html[data-ornaments="off"] h1, html[data-ornaments="off"] .toc-title, html[data-ornaments="off"] .tip, html[data-ornaments="off"] .sidebar.rule-box { background-image: none; }
+html[data-ornaments="off"] .read-aloud { border-image-source: none; }
 `
     : "";
   const pageCss =
@@ -684,7 +684,7 @@ html[data-ornaments="off"] .read-aloud, html[data-sketch="on"] .read-aloud { bor
         ? `@page :left { @top-right { content: "${draft.replace(/"/g, "'")}"; } } @page :right { @top-left { content: "${draft.replace(/"/g, "'")}"; } }`
         : ``);
   return `<!doctype html>
-<html lang="en" data-variant="${v}"${settings.paper === "white" ? ' data-paper="white"' : ""}${settings.ornaments === false ? ' data-ornaments="off"' : ""}${settings.sketch ? ' data-sketch="on"' : ""}${opts.interactive ? ' data-interactive="1"' : ""}>
+<html lang="en" data-variant="${v}"${settings.paper === "white" ? ' data-paper="white"' : ""}${settings.ornaments === false ? ' data-ornaments="off"' : ""}${opts.interactive ? ' data-interactive="1"' : ""}>
 <head>
 <meta charset="utf-8">
 <title>${esc(settings.title)}${settings.subtitle ? ` – ${esc(settings.subtitle)}` : ""}</title>
@@ -696,15 +696,13 @@ window.PagedConfig = { auto: true, after: function (flow) {
   var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "${b}/manual-assets/preview.css"; css.media = "screen";
   document.head.appendChild(css);
   document.documentElement.dataset.pages = flow.total;
-  if (window.__sketch) window.__sketch();
   window.__manualReady = true;
   window.__manualPages = flow.total;
   try { parent.postMessage({ type: "manual:paged", pages: flow.total }, "*"); } catch (e) {}
   ${opts.autoprint ? "setTimeout(function(){ window.print(); }, 300);" : ""}
 }};
 </script>
-${settings.sketch ? `<script src="${b}/manual-assets/vendor/rough.min.js"></script>
-<script src="${b}/manual-assets/sketch.js"></script>` : ""}
+
 <script src="${b}/manual-assets/vendor/paged.polyfill.min.js"></script>
 ${opts.interactive ? `<script src="${b}/manual-assets/preview-bridge.js"></script>` : ""}
 </head>
