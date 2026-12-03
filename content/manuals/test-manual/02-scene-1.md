@@ -19,3 +19,7 @@ facts:
   - A use.
 ```
 
+| Roll | Result |
+|---|---|
+| 1 |Jubi|
+| 2 | … |
