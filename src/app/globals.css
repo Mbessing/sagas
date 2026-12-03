@@ -35,6 +35,10 @@
   * {
     border-color: var(--border);
   }
+  /* A caret you can see on any background, in every field. */
+  input, textarea, [contenteditable] {
+    caret-color: var(--primary);
+  }
   html {
     background: var(--background);
   }

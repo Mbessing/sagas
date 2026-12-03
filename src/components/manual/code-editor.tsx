@@ -202,7 +202,9 @@ const theme = EditorView.theme({
   ".cm-foldPlaceholder": { backgroundColor: "var(--muted)", border: "1px solid var(--border)", color: "var(--muted-foreground)", padding: "0 6px", borderRadius: "3px" },
   "&.cm-code .cm-block-fence, &.cm-code .cm-data-fence": { backgroundColor: "color-mix(in oklab, var(--muted) 80%, transparent)", fontSize: "inherit" },
   ".cm-activeLine": { backgroundColor: "color-mix(in oklab, var(--muted) 60%, transparent)" },
-  ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: `${tint(18)} !important` },
+  // A clear caret in both light and dark: 2px, in the accent colour.
+  ".cm-cursor, .cm-dropCursor, &.cm-focused .cm-cursor": { borderLeft: "2px solid var(--primary) !important", marginLeft: "-1px" },
+  ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: `${tint(30)} !important` },
   ".cm-block-fence": { color: "var(--primary)", fontWeight: "500", fontSize: "13.5px" },
   ".cm-data-fence": { color: "var(--muted-foreground)", fontWeight: "500", fontSize: "13.5px" },
   ".cm-break-line": { color: "var(--muted-foreground)", fontWeight: "500", fontSize: "13.5px" },
