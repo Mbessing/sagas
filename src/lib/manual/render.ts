@@ -670,7 +670,7 @@ export function manualDocument(
 .tp-facts::before { background-image: url(${o}/rule-center.svg); }
 h1, .toc-title { background-image: url(${o}/rule-diamond.svg); }
 .read-aloud { border-image-source: url(${o}/frame-red.svg); }
-.sidebar.rule-box { background-image: url(${o}/braid-box-red.svg); }
+.sidebar.rule-box { background-image: url(${o}/braid-box-red.svg), url(${b}/manual-assets/textures/grain.svg); }
 .tip { background-image: url(${o}/runes.svg); }
 .statblock .sb-rule { background-image: url(${o}/taper.svg); }
 html[data-ornaments="off"] h1, html[data-ornaments="off"] .toc-title, html[data-ornaments="off"] .tip, html[data-ornaments="off"] .sidebar.rule-box { background-image: none; }
