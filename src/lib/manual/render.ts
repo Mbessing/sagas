@@ -22,6 +22,8 @@ import { ACCENTS, type ManualSettings, type ManualSource, type Variant } from ".
 import { CREATURES } from "./snippets";
 import { anchorOf, buildModel, slugId, splitIdArg, type Entity } from "./model";
 import { orderSource } from "./sections";
+import { accentHex, applyTheme } from "./themes";
+import { RED_ORNAMENTS } from "./ornament-svgs";
 
 /* ---------- helpers ---------- */
 
@@ -527,8 +529,10 @@ export type RenderedManual = { html: string; settings: ManualSettings; issues: R
 
 export function renderManual(source: ManualSource): RenderedManual {
   const src = orderSource(source);
-  const { settings, error } = parseSettings(src.settings);
-  const issues: RenderIssue[] = error ? [{ file: "manual.yml", line: 0, message: error }] : [];
+  const parsed = parseSettings(src.settings);
+  const settings = applyTheme(parsed.settings, src.theme);
+  const issues: RenderIssue[] = parsed.error ? [{ file: "manual.yml", line: 0, message: parsed.error }] : [];
+  if (parsed.settings.theme && !src.theme) issues.push({ file: "manual.yml", line: 0, message: `There is no theme called "${parsed.settings.theme}". Pick one in File › Manual settings.` });
 
   const parts = src.chapters.map((c) => {
     const fm = splitFrontMatter(c.source);
@@ -661,22 +665,26 @@ export function manualDocument(
   // The variant's page rules sit after manual.css so they win.
   // @page rules can't be switched with an attribute, so the plain look adds its own.
   const plainPages = settings.ornaments === false ? `@page :left { background-image: none; } @page :right { background-image: none; } @page cover { background-image: none; }` : "";
-  // Accent colour: swap the red for the chosen colour, and the red ornaments for recoloured copies.
-  const accent = ACCENTS.find((a) => a.id === settings.accent && a.id !== "red");
-  const o = accent ? `${b}/manual-assets/ornaments/${accent.id}` : "";
-  const accentCss = accent
-    ? `:root { --red: ${accent.hex}; }
-.tp-series::after { background-image: url(${o}/braid-red.svg); }
-.tp-facts::before { background-image: url(${o}/rule-center.svg); }
-h1, .toc-title { background-image: url(${o}/rule-diamond.svg); }
-.read-aloud { border-image-source: url(${o}/frame-red.svg); }
-.sidebar.rule-box { background-image: url(${o}/braid-box-red.svg), url(${b}/manual-assets/textures/grain.svg); }
-.tip { background-image: url(${o}/runes.svg); }
-.statblock .sb-rule { background-image: url(${o}/taper.svg); }
+  // Accent colour: swap the red for the chosen colour, and the red ornaments for recoloured copies
+  // (ready-made for the presets, recoloured here for any other colour).
+  const hex = accentHex(settings.accent);
+  const preset = ACCENTS.find((a) => a.hex === hex);
+  const orn = (name: string) =>
+    preset ? `url(${b}/manual-assets/ornaments/${preset.id}/${name}.svg)` : `url("data:image/svg+xml,${encodeURIComponent(RED_ORNAMENTS[name].replaceAll("#c8102e", hex))}")`;
+  const accentCss =
+    hex !== "#c8102e"
+      ? `:root { --red: ${hex}; }
+.tp-series::after { background-image: ${orn("braid-red")}; }
+.tp-facts::before { background-image: ${orn("rule-center")}; }
+h1, .toc-title { background-image: ${orn("rule-diamond")}; }
+.read-aloud { border-image-source: ${orn("frame-red")}; }
+.sidebar.rule-box { background-image: ${orn("braid-box-red")}, url(${b}/manual-assets/textures/grain.svg); }
+.tip { background-image: ${orn("runes")}; }
+.statblock .sb-rule { background-image: ${orn("taper")}; }
 html[data-ornaments="off"] h1, html[data-ornaments="off"] .toc-title, html[data-ornaments="off"] .tip, html[data-ornaments="off"] .sidebar.rule-box { background-image: none; }
 html[data-ornaments="off"] .read-aloud { border-image-source: none; }
 `
-    : "";
+      : "";
   const pageCss =
     plainPages +
     accentCss +

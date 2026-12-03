@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { dump, load } from "js-yaml";
-import { Check, Code2, Hash, ListOrdered, Minus, Palette, Shapes, Square } from "lucide-react";
-import { ACCENTS, type ManualSettings } from "@/lib/manual/types";
-import { Button, Field, Segmented, TextArea, TextInput, Tip } from "./ui";
+import { Check, Code2, ExternalLink } from "lucide-react";
+import type { ManualSettings } from "@/lib/manual/types";
+import { LOOK_KEYS, type Theme } from "@/lib/manual/themes";
+import { Button, Field, TextArea, TextInput } from "./ui";
 
 /**
  * The title page as a form (StyleSettings below holds the manual-wide look). Each change rewrites only its own line of manual.yml,
@@ -86,82 +87,78 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
 }
 
 /**
- * Manual settings: the few choices that apply to the whole document, kept short so every Saga keeps the
- * house style. Opens from File → Manual settings as a dialog; nothing changes until Apply.
+ * Manual settings: which theme the manual uses. The theme holds the whole look (colour, ornaments,
+ * paper, footer, tabs, art frames); themes are made and changed on the Themes page.
  */
-export function ManualSettingsBody({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function ManualSettingsBody({ value, onChange, themes }: { value: string; onChange: (v: string) => void; themes: Theme[] }) {
   const s = read(value);
-  const set = (k: keyof ManualSettings, v: unknown) => onChange(setYamlKey(value, k, v));
+  const current = typeof s.theme === "string" ? s.theme : "";
+  const overrides = LOOK_KEYS.filter((k) => s[k] !== undefined);
+  const pick = (id: string) => onChange(LOOK_KEYS.reduce((text, k) => setYamlKey(text, k, ""), setYamlKey(value, "theme", id)));
   return (
-    <div className="grid gap-5">
-      <section>
-        <p className="mb-1 text-[12px] font-medium text-muted-foreground">Look</p>
-        <Row label="Ornaments" hint="Norse fits Norse Sagas only">
-          <Segmented
-            value={s.ornaments === false ? "simple" : "norse"}
-            onChange={(v) => set("ornaments", v === "simple" ? false : "")}
-            options={[
-              { id: "norse", label: "Norse", icon: <Shapes />, tip: "Interlace bands, rune dividers, knot frames" },
-              { id: "simple", label: "Simple", icon: <Minus />, tip: "Plain rules, for any setting" },
-            ]}
-          />
-        </Row>
-        <Row label="Accent colour">
-          <div className="flex items-center gap-1.5">
-            {ACCENTS.map((a) => {
-              const on = (s.accent ?? "red") === a.id;
-              return (
-                <Tip key={a.id} label={a.label}>
-                  <button
-                    type="button"
-                    aria-label={a.label}
-                    aria-pressed={on}
-                    onClick={() => set("accent", a.id === "red" ? "" : a.id)}
-                    className="grid size-6 place-items-center rounded-full ring-offset-2 ring-offset-background aria-pressed:ring-2 aria-pressed:ring-foreground"
-                    style={{ background: a.hex }}
-                  >
-                    {on && <Check className="size-3.5 text-white" />}
-                  </button>
-                </Tip>
-              );
-            })}
-          </div>
-        </Row>
-        <Row label="Paper">
-          <Segmented
-            value={s.paper === "white" ? "white" : "tinted"}
-            onChange={(v) => set("paper", v === "white" ? "white" : "")}
-            options={[
-              { id: "tinted", label: "Bone tint", icon: <Palette /> },
-              { id: "white", label: "White", icon: <Square />, tip: "For cream paper stock" },
-            ]}
-          />
-        </Row>
-      </section>
-      <section className="border-t border-border pt-4">
-        <p className="mb-1 text-[12px] font-medium text-muted-foreground">Pages</p>
-        <Row label="Page footer">
-          <Segmented
-            value={s.footer === "timeline" ? "timeline" : "page-number"}
-            onChange={(v) => set("footer", v === "timeline" ? "timeline" : "")}
-            options={[
-              { id: "timeline", label: "Scene timeline", icon: <ListOrdered /> },
-              { id: "page-number", label: "Page number", icon: <Hash /> },
-            ]}
-          />
-        </Row>
-        <Row label="Scene tabs" hint="Numbered tabs on the page edge">
-          <Switch checked={s.tabs !== false} onChange={(v) => set("tabs", v ? "" : false)} label="Scene tabs" />
-        </Row>
-        <Row label="Art frames" hint="Where scene art will go">
-          <Switch checked={s.artPlaceholders !== false} onChange={(v) => set("artPlaceholders", v ? "" : false)} label="Art frames" />
-        </Row>
-      </section>
+    <div className="grid gap-3">
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] font-medium">Theme</p>
+        <a href="/manual/themes" target="_blank" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground">
+          Edit themes <ExternalLink className="size-3" />
+        </a>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {themes.map((t) => (
+          <ThemeCard key={t.id} theme={t} selected={current === t.id} onClick={() => pick(t.id)} />
+        ))}
+      </div>
+      {!themes.length && <p className="text-[13px] text-muted-foreground">No themes yet. Make one on the Themes page.</p>}
+      {current && !themes.some((t) => t.id === current) && <p className="text-[13px] text-primary">The theme &ldquo;{current}&rdquo; doesn&apos;t exist any more. Pick another.</p>}
+      {overrides.length > 0 && (
+        <div className="flex items-center justify-between gap-3 rounded-md bg-muted px-3 py-2 text-[12px]">
+          <span>This manual sets its own {overrides.join(", ")}, which win over the theme.</span>
+          <Button onClick={() => onChange(LOOK_KEYS.reduce((text, k) => setYamlKey(text, k, ""), value))}>Use the theme</Button>
+        </div>
+      )}
     </div>
   );
 }
 
-function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+/** A small picture of a theme: its colour, ornament style and paper. */
+export function ThemeCard({ theme: t, selected, onClick }: { theme: Theme; selected?: boolean; onClick?: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className="group flex items-center gap-3 rounded-lg border border-border p-2 text-left hover:bg-muted aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground"
+    >
+      <ThemeSwatch theme={t} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] font-medium">{t.name}</span>
+        <span className="block truncate text-[12px] text-muted-foreground">
+          {t.ornaments === "norse" ? "Norse ornaments" : "Simple rules"} · {t.paper === "white" ? "white" : "bone"}
+        </span>
+      </span>
+      {selected && <Check className="size-4 shrink-0" />}
+    </button>
+  );
+}
+
+export function ThemeSwatch({ theme: t, size = 36 }: { theme: Pick<Theme, "accent" | "paper" | "ornaments">; size?: number }) {
+  return (
+    <span
+      aria-hidden
+      className="relative shrink-0 overflow-hidden rounded-md border border-black/10"
+      style={{ width: size, height: size * 1.3, background: t.paper === "white" ? "#fff" : "#f3ede2" }}
+    >
+      <span className="absolute inset-x-[18%] top-[22%] h-[9%]" style={{ background: "#111" }} />
+      <span className="absolute inset-x-[18%] top-[36%]" style={{ height: t.ornaments === "norse" ? 3 : 1.5, background: t.accent }} />
+      <span className="absolute inset-x-[18%] top-[50%] h-px bg-black/30" />
+      <span className="absolute inset-x-[18%] top-[60%] h-px bg-black/30" />
+      <span className="absolute left-[18%] right-[40%] top-[70%] h-px bg-black/30" />
+      <span className="absolute right-0 top-[30%] h-[16%] w-[10%]" style={{ background: t.accent }} />
+    </span>
+  );
+}
+
+export function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[150px_1fr] items-center gap-4 py-2">
       <div>
@@ -173,7 +170,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   );
 }
 
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
       type="button"
@@ -183,7 +180,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: 
       onClick={() => onChange(!checked)}
       className={`relative h-5 w-9 rounded-full transition-colors ${checked ? "bg-foreground" : "bg-muted-foreground/30"}`}
     >
-      <span className={`absolute top-0.5 size-4 rounded-full bg-background transition-transform ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+      <span className={`absolute left-0 top-0.5 size-4 rounded-full bg-background transition-transform ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
     </button>
   );
 }

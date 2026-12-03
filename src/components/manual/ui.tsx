@@ -6,10 +6,11 @@
  * Lucide icons, square-ish corners, no motion beyond colour changes.
  */
 import * as React from "react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Short tooltip on hover or keyboard focus, in the same style as the tier table's. */
-export function Tip({ label, side = "bottom", children, className }: { label: string; side?: "bottom" | "top" | "right"; children: React.ReactNode; className?: string }) {
+export function Tip({ label, side = "bottom", children, className }: { label: string; side?: "bottom" | "top" | "right" | "left"; children: React.ReactNode; className?: string }) {
   // Fixed to the viewport, so a toolbar that clips its overflow can't cut the tooltip off.
   const ref = React.useRef<HTMLSpanElement>(null);
   const [pos, setPos] = React.useState<React.CSSProperties | null>(null);
@@ -20,6 +21,8 @@ export function Tip({ label, side = "bottom", children, className }: { label: st
     setPos(
       side === "right"
         ? { left: r.right + 6, top: r.top + r.height / 2, transform: "translateY(-50%)" }
+        : side === "left"
+          ? { right: window.innerWidth - r.left + 6, top: r.top + r.height / 2, transform: "translateY(-50%)" }
         : side === "top"
           ? { left: r.left + r.width / 2, bottom: window.innerHeight - r.top + 4, transform: "translateX(-50%)" }
           : { left: r.left + r.width / 2, top: r.bottom + 4, transform: "translateX(-50%)" },
@@ -46,7 +49,7 @@ export function Tip({ label, side = "bottom", children, className }: { label: st
   );
 }
 
-type IconButtonProps = React.ComponentProps<"button"> & { label: string; active?: boolean; side?: "bottom" | "top" | "right"; shortcut?: string };
+type IconButtonProps = React.ComponentProps<"button"> & { label: string; active?: boolean; side?: "bottom" | "top" | "right" | "left"; shortcut?: string };
 
 /** A 32 px icon button with a tooltip. The label doubles as the accessible name. */
 export function IconButton({ label, active, side, shortcut, className, children, ...props }: IconButtonProps) {
@@ -199,6 +202,7 @@ export function MenuItem({
   kbd,
   suffix,
   disabled,
+  check,
 }: {
   icon?: React.ReactNode;
   label: string;
@@ -208,6 +212,8 @@ export function MenuItem({
   kbd?: string;
   suffix?: string;
   disabled?: boolean;
+  /** Shows a tick at the end, for on/off and pick-one items. */
+  check?: boolean;
 }) {
   return (
     <button
@@ -227,6 +233,7 @@ export function MenuItem({
       </span>
       {suffix && <span className="ml-auto shrink-0 pl-3 text-[12px] text-muted-foreground">{suffix}</span>}
       {kbd && <Kbd>{kbd}</Kbd>}
+      {check && <Check className="!text-foreground" />}
     </button>
   );
 }

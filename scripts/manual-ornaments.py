@@ -120,3 +120,18 @@ for name, hex_ in ACCENTS.items():
     for f in RED_FILES:
         svg = open(os.path.join(OUT, f)).read().replace(RED, hex_)
         open(os.path.join(OUT, name, f), "w").write(svg)
+
+# The same red ornaments as text for themes with any other colour (src/lib/manual/ornament-svgs.ts).
+import json
+TS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "lib", "manual", "ornament-svgs.ts")
+lines = [
+    "/**",
+    " * The red ornaments as text, so a theme whose colour has no ready-made set can recolour them",
+    " * (render.ts swaps the red and inlines them). Made by scripts/manual-ornaments.py; don't edit by hand.",
+    " */",
+    "export const RED_ORNAMENTS: Record<string, string> = {",
+]
+for f in RED_FILES:
+    lines.append(f"  {json.dumps(f[:-4])}: {json.dumps(open(os.path.join(OUT, f)).read().strip())},")
+lines.append("};\n")
+open(TS, "w").write("\n".join(lines))
