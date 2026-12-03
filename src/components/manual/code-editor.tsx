@@ -2,13 +2,17 @@
 
 import * as React from "react";
 import { EditorView, keymap, Decoration, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
-import { EditorState, EditorSelection, RangeSetBuilder } from "@codemirror/state";
+import { Compartment, EditorState, EditorSelection, RangeSetBuilder } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
 import { autocompletion, type Completion, type CompletionContext } from "@codemirror/autocomplete";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
+import { visualPlugin, visualTheme } from "./visual";
+
+const mode = new Compartment();
+const modeExt = (visual: boolean) => (visual ? [visualPlugin, EditorView.editorAttributes.of({ class: "cm-visual" })] : [blockLines]);
 
 export type CodeEditorHandle = {
   insert: (snippet: string) => void;
@@ -146,8 +150,8 @@ const theme = EditorView.theme({
 
 export const CodeEditor = React.forwardRef<
   CodeEditorHandle,
-  { value: string; docKey: string; onChange: (v: string) => void; onCursorLine?: (line: number) => void; onSave?: () => void }
->(function CodeEditor({ value, docKey, onChange, onCursorLine, onSave }, ref) {
+  { value: string; docKey: string; visual?: boolean; onChange: (v: string) => void; onCursorLine?: (line: number) => void; onSave?: () => void }
+>(function CodeEditor({ value, docKey, visual = false, onChange, onCursorLine, onSave }, ref) {
   const host = React.useRef<HTMLDivElement>(null);
   const view = React.useRef<EditorView | null>(null);
   const cb = React.useRef({ onChange, onCursorLine, onSave });
@@ -156,6 +160,8 @@ export const CodeEditor = React.forwardRef<
   // One editor per open file; switching files swaps the whole state (own undo history per file).
   const states = React.useRef(new Map<string, EditorState>());
 
+  const visualRef = React.useRef(visual);
+  visualRef.current = visual;
   const makeState = React.useCallback(
     (doc: string) =>
       EditorState.create({
@@ -165,7 +171,8 @@ export const CodeEditor = React.forwardRef<
           markdown(),
           syntaxHighlighting(highlight),
           EditorView.lineWrapping,
-          blockLines,
+          mode.of(modeExt(visualRef.current)),
+          visualTheme,
           autocompletion({ override: [slashSource], icons: false }),
           theme,
           keymap.of([
@@ -202,6 +209,13 @@ export const CodeEditor = React.forwardRef<
     lastKey.current = docKey;
     v.focus();
   }, [docKey, value, makeState]);
+
+  // Code / Visual switch.
+  React.useEffect(() => {
+    const v = view.current;
+    if (v) v.dispatch({ effects: mode.reconfigure(modeExt(visual)) });
+    for (const [k, st] of states.current) states.current.set(k, st.update({ effects: mode.reconfigure(modeExt(visual)) }).state);
+  }, [visual]);
 
   // Outside changes to the open file (e.g. "discard changes").
   React.useEffect(() => {

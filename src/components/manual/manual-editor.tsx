@@ -32,6 +32,7 @@ type Issue = { file: string; line: number; message: string; kind: "error" | "sty
 const toFiles = (m: ManualSource): Files => ({ [SETTINGS_FILE]: m.settings, ...Object.fromEntries(m.chapters.map((c) => [c.name, c.source])) });
 const draftKey = (slug: string) => `sagas-manual-draft:${slug}`;
 const VIEW_KEY = "sagas-manual-view";
+const MODE_KEY = "sagas-manual-mode";
 const PAGE_PX = 793.7; // 210 mm at 96 dpi
 const prefixOf = (n: string) => n.match(/^(\d+)-/)?.[1];
 const restOf = (n: string) => n.replace(/^\d+-/, "");
@@ -77,6 +78,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
   const [active, setActive] = React.useState<string>(initial.chapters[0]?.name ?? SETTINGS_FILE);
   const [cursorLine, setCursorLine] = React.useState(1);
   const [view, setView] = React.useState<View>("split");
+  const [visual, setVisual] = React.useState(true);
   const [zoom, setZoom] = React.useState(0.62);
   const [spread, setSpread] = React.useState(false);
   const [follow, setFollow] = React.useState(true);
@@ -96,6 +98,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
     try {
       const v = localStorage.getItem(VIEW_KEY) as View | null;
       if (v === "write" || v === "split" || v === "pages") setView(v); // eslint-disable-line react-hooks/set-state-in-effect
+      if (localStorage.getItem(MODE_KEY) === "code") setVisual(false);
       const raw = localStorage.getItem(draftKey(slug));
       if (!raw) return;
       const draft = JSON.parse(raw) as { v?: number; files: Files };
@@ -394,6 +397,13 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
             <span className="mx-1 h-5 w-px shrink-0 bg-border" />
             <Toolbar
               mod={mod}
+              visual={visual}
+              onVisual={(v) => {
+                setVisual(v);
+                try {
+                  localStorage.setItem(MODE_KEY, v ? "visual" : "code");
+                } catch {}
+              }}
               inspector={inspectorOpen}
               onInspector={() => setInspectorOpen((o) => !o)}
               onInsert={(s) => editor.current?.insert(s.text)}
@@ -513,7 +523,7 @@ export function ManualEditor({ initial, store, manuals }: { initial: ManualSourc
                   Form view
                 </Button>
               )}
-              <CodeEditor ref={editor} docKey={active} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} />
+              <CodeEditor ref={editor} docKey={active} visual={visual} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} />
             </div>
             {inspectorOpen && block && (
               <Inspector
@@ -622,12 +632,16 @@ function SavePill({ store, changes, saving, error, restored }: { store: StoreKin
 
 function Toolbar({
   mod,
+  visual,
+  onVisual,
   inspector,
   onInspector,
   onInsert,
   onWrap,
 }: {
   mod: string;
+  visual: boolean;
+  onVisual: (v: boolean) => void;
   inspector: boolean;
   onInspector: () => void;
   onInsert: (s: Snippet) => void;
@@ -638,6 +652,16 @@ function Toolbar({
   const layout = LAYOUT_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
   return (
     <div className="@container flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
+      <span className="mr-1 shrink-0">
+        <Segmented
+          value={visual ? "visual" : "code"}
+          onChange={(v) => onVisual(v === "visual")}
+          options={[
+            { id: "visual", label: "Visual", tip: "Blocks shown as cards, marks hidden" },
+            { id: "code", label: "Code", tip: "The plain text, with every mark" },
+          ]}
+        />
+      </span>
       <IconButton label="Chapter title" onClick={() => onWrap("# ", "")}>
         <Heading1 />
       </IconButton>
