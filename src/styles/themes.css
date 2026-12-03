@@ -88,7 +88,7 @@
   --label-weight: 600;
   --body-size: 16px;
   --shadow: 0 0 0 1px var(--border), 0 12px 28px -20px #11111133;
-  --grain: 0;
+  --grain: 0.06;
 
   --lid-bg: #111111;
   --lid-ink: #000000;
@@ -142,7 +142,7 @@
   --label-weight: 600;
   --body-size: 16px;
   --shadow: 0 0 0 1px var(--border), 0 18px 40px -24px #000;
-  --grain: 0;
+  --grain: 0.07;
 
   --lid-bg: #0c0c0d;
   --lid-ink: #000000;

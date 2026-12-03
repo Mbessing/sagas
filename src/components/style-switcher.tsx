@@ -47,6 +47,8 @@ export function StyleSwitcher() {
   const onSystem = path.startsWith("/design-system");
   const [open, setOpen] = React.useState(false);
   const current = STYLES.find((s) => s.id === style)?.name ?? "Style";
+  if (path.startsWith("/manual")) return null; // the manual builder has its own full-screen UI
+
 
   if (!open) {
     return (
