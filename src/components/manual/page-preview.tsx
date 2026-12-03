@@ -58,6 +58,28 @@ export const PagePreview = React.forwardRef<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html]);
 
+  const onPagesRef = React.useRef(onPages);
+  onPagesRef.current = onPages;
+  /** Show the back frame once its pages are laid out (only the newest version, never an older one). */
+  const swap = React.useCallback(
+    (idx: number, pages: number) => {
+      if (idx !== pending.current) return;
+      const prev = frames[frontRef.current].current;
+      const next = frames[idx].current;
+      const ratioTop = prev?.contentWindow ? prev.contentWindow.scrollY : 0;
+      applyView(next);
+      next?.contentWindow?.scrollTo(0, ratioTop);
+      frontRef.current = idx;
+      pending.current = null;
+      setFront(idx);
+      setBusy(false);
+      if (lastHl.current) next?.contentWindow?.postMessage({ type: "manual:highlight", ...lastHl.current }, "*");
+      onPagesRef.current(pages || 0);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [applyView],
+  );
+
   React.useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.data?.type === "manual:click") {
@@ -66,25 +88,27 @@ export const PagePreview = React.forwardRef<
       }
       if (e.data?.type !== "manual:paged") return;
       const idx = frames.findIndex((r) => r.current?.contentWindow === e.source);
-      if (idx < 0 || idx !== pending.current) return;
+      if (idx < 0) return;
       if (e.data.gen !== undefined && Number(e.data.gen) !== gen.current) return;
-      const prev = frames[frontRef.current].current;
-      const next = frames[idx].current;
-      const prevWin = prev?.contentWindow;
-      const ratioTop = prevWin ? prevWin.scrollY : 0;
-      applyView(next);
-      next?.contentWindow?.scrollTo(0, ratioTop);
-      frontRef.current = idx;
-      pending.current = null;
-      setFront(idx);
-      setBusy(false);
-      if (lastHl.current) next?.contentWindow?.postMessage({ type: "manual:highlight", ...lastHl.current }, "*");
-      onPages(Number(e.data.pages) || 0);
+      swap(idx, Number(e.data.pages));
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applyView, onPages]);
+  }, [swap]);
+
+  // Safety net: if the "done" message goes missing (some browsers drop it), look at the frame itself.
+  React.useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => {
+      const idx = pending.current;
+      if (idx === null) return;
+      const w = frames[idx].current?.contentWindow as (Window & { __manualReady?: boolean; __manualGen?: number; __manualPages?: number }) | null | undefined;
+      if (w?.__manualReady && w.__manualGen === gen.current) swap(idx, Number(w.__manualPages));
+    }, 400);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy, swap]);
 
   React.useImperativeHandle(ref, () => ({
     highlight(file, line, scroll) {
