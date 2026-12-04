@@ -74,3 +74,4 @@ Death saves work as normal. But anyone who dies tonight does not stay down: they
 :::sidebar Why no magic?
 Day Zero is set in our world, so the survivors have no spells and no magic items. They level up like 5E characters and use the same checks, saves and attacks, but their tools are crowbars, medicine kits and electrician's tools. If you run Day Zero with other characters, keep magic out: it breaks the clock.
 :::
+
