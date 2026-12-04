@@ -1,4 +1,4 @@
-import { BOX_IDS, CARD_IDS, RULED_BOXES, kindOf, mixHex, palette, type BoxId, type CardId, type LineRole, type Material, type RoleLine, type Theme, type Use } from "./themes";
+import { BOX_IDS, CARD_IDS, RULED_BOXES, kindOf, mixHex, palette, type BoxId, type CardId, type LineRole, type Material, type RoleLine, type SurfaceTarget, type Theme, type Use, SURFACE_TARGETS } from "./themes";
 import { fontById, fontFaces, fontStack } from "./fonts";
 import { LINE_LOOKS, handRuleSvg, svgUrl } from "./ornaments";
 
@@ -37,7 +37,6 @@ export function themeCss(t: Theme, base: string) {
   const c = palette(t.colors);
   const strip = t.boxes.headers === "accent" ? c.accent : c.dark;
   const onStrip = t.boxes.headers === "accent" ? c.onAccent : c.onDark;
-  const grain = t.colors.grain ? `url(${base}/manual-assets/textures/grain.svg)` : "";
   const out: string[] = [];
 
   out.push(fontFaces(Object.values(t.fonts), base));
@@ -79,7 +78,6 @@ export function themeCss(t: Theme, base: string) {
       ...[1, 2, 3, 4].flatMap((n) => ["l", "r"].map((side) => `.pagedjs_sheet[data-paper="${n}${side}"]::before { background-image: url(${base}/manual-assets/textures/paper-${n}${side}.jpg); }`)),
       `.pagedjs_sheet[data-flip]::before { transform: scaleX(-1); }`,
     );
-  if (grain) out.push(`.read-aloud, .map-card, .handout, .item, .statblock, .secrets, .rewards, .cue, .sidebar, .tip { background-image: ${grain}; background-size: 40mm 40mm; }`);
 
   if (!t.brand.badge) out.push(`.tp-badge { display: none; }`);
 
@@ -181,24 +179,43 @@ export function themeCss(t: Theme, base: string) {
 
   // Cards: a line above each NPC, place, item or spell.
   const CARD_SEL: Record<CardId, string> = { npc: ".npc", location: ".location", item: ".item:not(.spell)", spell: ".item.spell", map: ".map-card" };
+  const BOX_SEL: Record<BoxId, string> = { readAloud: ".read-aloud", tip: ".tip", sidebar: ".sidebar:not(.rule-box)", ruleBox: ".sidebar.rule-box", secrets: ".secrets", rewards: ".rewards", cue: ".cue", scale: ".scale", handout: ".handout" };
+
+  // Surfaces: every box, card and the stat block sits on Panel, Frame, Quiet, or nothing. Set before the lines,
+  // so a line drawn on a box (as a background image) wins over the surface's grain.
+  const SURF_SEL: Record<SurfaceTarget, string> = { ...BOX_SEL, ...CARD_SEL, statblock: ".statblock" };
+  for (const id of SURFACE_TARGETS) {
+    const u = P.surface[id];
+    const sel = SURF_SEL[id];
+    if (u === "none") {
+      out.push(`${sel} { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }`);
+      continue;
+    }
+    const S = t.surfaces[u];
+    const fill = S.fill === "none" ? "transparent" : S.fill === "light" ? c.box : mixHex(c.box, c.ink, 0.1);
+    const border = S.border === "thin" ? `inset 0 0 0 0.5pt ${c.line}` : S.border === "regular" ? `inset 0 0 0 1pt ${c.line}` : "none";
+    const grainImg = S.grain && S.fill !== "none" ? `background-image: url(${base}/manual-assets/textures/grain.svg) !important; background-size: 40mm 40mm !important; background-repeat: repeat !important;` : "background-image: none !important;";
+    const boxed = S.fill !== "none" || S.border !== "none";
+    out.push(
+      `${sel} { background-color: ${fill} !important; ${grainImg} box-shadow: ${border} !important; border: ${S.border === "dashed" ? `0.7pt dashed ${c.line}` : "0"} !important; border-radius: ${S.corners === "rounded" ? "1.6mm" : "0"} !important;${boxed ? " padding-left: 3.6mm !important; padding-right: 3.6mm !important;" : " padding-left: 0 !important; padding-right: 0 !important;"} }`,
+    );
+  }
   for (const id of CARD_IDS) {
     const u = P.card[id];
     if (!isRole(u)) continue;
     const l = line(u, 84, 41);
-    out.push(`${CARD_SEL[id]} { background: ${l.url} left top / 100% ${l.h}mm no-repeat !important; padding-top: ${(l.h + 0.8).toFixed(2)}mm !important; }`);
+    out.push(`${CARD_SEL[id]} { background-image: ${l.url} !important; background-position: left top !important; background-size: 100% ${l.h}mm !important; background-repeat: no-repeat !important; padding-top: ${(l.h + 0.8).toFixed(2)}mm !important; }`);
   }
 
   // Last page: above the name.
   if (isRole(P.lastPage)) out.push(`.colophon { background: ${bg(P.lastPage, 70, 11, "center top")}; }`);
 
   // Boxes: every box follows "All boxes" (fill and the rules above and below it), unless it has its own.
-  const BOX_SEL: Record<BoxId, string> = { readAloud: ".read-aloud", tip: ".tip", sidebar: ".sidebar:not(.rule-box)", ruleBox: ".sidebar.rule-box", secrets: ".secrets", rewards: ".rewards", cue: ".cue", scale: ".scale", handout: ".handout" };
   // Boxes without rules of their own (read-aloud, cue, scaling, handout): a line above and below when set.
   for (const id of BOX_IDS.filter((b) => !RULED_BOXES.includes(b))) {
     const own = P.box[id].line;
     if (own === "same" || own === "arrows") continue;
     const sel = BOX_SEL[id];
-    if (id === "handout") out.push(`${sel} { border: 0 !important; }`);
     if (isRole(own)) {
       const l = line(own, 84, 17);
       out.push(`${sel} { background-image: ${l.url}, ${l.url} !important; background-position: left top, left bottom !important; background-size: 100% ${l.h}mm, 100% ${l.h}mm !important; background-repeat: no-repeat !important; padding-top: ${(l.h * 0.7 + 1).toFixed(2)}mm !important; padding-bottom: ${(l.h * 0.7 + 1).toFixed(2)}mm !important; }`);
@@ -207,7 +224,7 @@ export function themeCss(t: Theme, base: string) {
   for (const id of RULED_BOXES) {
     const own = P.box[id].line;
     const r = own === "same" ? t.boxes.rules : own;
-    if (r === "arrows" && own === "same") continue;
+    if (r === "arrows") continue;
     const sel = BOX_SEL[id];
     const both = `${sel}::before, ${sel}::after`;
     if (r === "none") out.push(`${both} { display: none !important; }`);
@@ -216,23 +233,6 @@ export function themeCss(t: Theme, base: string) {
       out.push(`${both} { display: block !important; clip-path: none !important; -webkit-mask: none !important; mask: none !important; left: 0 !important; right: 0 !important; height: ${l.h}mm !important; background: ${l.url} center / 100% 100% no-repeat !important; }
 ${sel}::before { top: ${(-l.h / 2 + 0.3).toFixed(2)}mm !important; } ${sel}::after { bottom: ${(-l.h / 2 + 0.3).toFixed(2)}mm !important; }`);
     }
-  }
-
-  // Fill.
-  if (t.boxes.style === "outlined") {
-    out.push(`:root { --box: transparent; --box-2: transparent; }
-.sidebar, .tip, .map-card, .item, .handout { box-shadow: inset 0 0 0 0.5pt var(--line); }
-tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--line-soft) 40%, transparent); }`);
-  }
-  for (const id of BOX_IDS) {
-    const f = P.box[id].fill;
-    if (f === "same") continue;
-    const sel = BOX_SEL[id];
-    if (f === "filled") out.push(`${sel} { background-color: ${c.box} !important; box-shadow: none !important; }`);
-    else out.push(`${sel} { background-color: transparent !important; box-shadow: inset 0 0 0 0.5pt var(--line) !important; }`);
-  }
-  if (t.boxes.corners === "rounded") {
-    out.push(`.read-aloud, .sidebar, .tip, .map-card, .handout, .item, .statblock, .cue, .secrets, .opener-art.placeholder { border-radius: 1.6mm; }`, `.scene-flow .sf-card { border-radius: 1.2mm; }`);
   }
 
   // Read-aloud: a label in the box-label style, or a small speaking-head icon (never both), or an accent edge.

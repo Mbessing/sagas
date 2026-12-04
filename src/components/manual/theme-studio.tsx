@@ -70,7 +70,7 @@ const PICK: { sel: string; field: string; label: string; edge?: number }[] = [
   { sel: ".sidebar", field: "parts.box.sidebar.line", label: "Boxes · Sidebar" },
   { sel: ".secrets", field: "parts.box.secrets.line", label: "Boxes · Secrets and clues" },
   { sel: ".rewards", field: "parts.box.rewards.line", label: "Boxes · Rewards" },
-  { sel: BOXES, field: "boxes.style", label: "Boxes · Style" },
+  { sel: BOXES, field: "surfaces.panel.fill", label: "Surfaces" },
   { sel: "h1, h2, h3, h4, .toc-title", field: "fonts.display", label: "Type · Headings" },
   { sel: "p, li, td, th, .toc", field: "fonts.body", label: "Type · Text" },
   { sel: ".pagedjs_sheet", field: "colors.paper", label: "Colour · Paper" },
@@ -83,7 +83,6 @@ const SPOT: Record<string, string> = {
   "colors.ink": ".chapter p",
   "colors.dark": ".title-page",
   "colors.texture": ".pagedjs_sheet",
-  "colors.grain": ".read-aloud, .sidebar, .location, .npc, .statblock, .handout, .item",
   "fonts.display": "h1, h2, h3, .tp-title, .toc-title",
   "fonts.body": ".chapter p, .tp-tagline",
   "fonts.logo": ".tp-brand, .colophon",
@@ -102,9 +101,6 @@ const SPOT: Record<string, string> = {
   "page.coverBrand": ".tp-top",
   "page.leaders": ".toc",
   "page.signOff": ".colophon",
-  "boxes.style": BOXES,
-  "boxes.corners": BOXES,
-  "boxes.rules": ".sidebar, .tip, .secrets, .rewards",
   "boxes.readAloud": ".read-aloud",
   "lines.major.look": ".ch-title, .toc-title, .tp-series",
   "lines.minor.look": ".sidebar, .tip, .secrets, .rewards",
@@ -117,7 +113,6 @@ const SPOT: Record<string, string> = {
   "parts.sceneTitle": ".scene .ch-title",
   "parts.sceneFacts": ".scene-info",
   "parts.statBars": ".statblock",
-  "parts.statFill": ".statblock",
   "parts.cover": ".tp-series, .tp-facts",
   "parts.lastPage": ".colophon",
   "parts.card.npc": ".npc",
@@ -197,6 +192,10 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
   }, []);
 
   const theme = themes.find((t) => t.id === selected);
+  const themeRef = React.useRef(theme);
+  React.useEffect(() => {
+    themeRef.current = theme;
+  }, [theme]);
   const dirty = themes.filter((t) => savedYaml[t.id] !== themeYaml(t));
   const usedBy = (id: string) => manuals.filter((m) => m.theme === id);
   const canSave = store !== "read-only";
@@ -352,7 +351,21 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
   }, []);
   /** A hovered row or setting marks its part on the pages for a moment. */
   const spot = React.useCallback((field: string | null) => {
-    const sel = field?.startsWith("block:") ? (BLOCK_SEL[field.slice(6)] ?? null) : field ? (SPOT[field] ?? null) : null;
+    const surfaceSel = (x: string) =>
+      Object.entries(themeRef.current?.parts.surface ?? {})
+        .filter(([, u]) => u === x)
+        .map(([k]) => BLOCK_SEL[k])
+        .filter(Boolean)
+        .join(", ") || null;
+    const sel = field?.startsWith("block:")
+      ? (BLOCK_SEL[field.slice(6)] ?? null)
+      : field?.startsWith("surfaces.")
+        ? surfaceSel(field.split(".")[1])
+        : field?.startsWith("parts.surface.")
+          ? (BLOCK_SEL[field.split(".")[2]] ?? null)
+          : field
+            ? (SPOT[field] ?? null)
+            : null;
     preview.current?.spot(sel);
   }, []);
 

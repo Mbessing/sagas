@@ -53,6 +53,15 @@ export const RULED_BOXES: BoxId[] = ["tip", "sidebar", "ruleBox", "secrets", "re
 export type CardId = "npc" | "location" | "item" | "spell" | "map";
 export const CARD_IDS: CardId[] = ["npc", "location", "item", "spell", "map"];
 export type Rows = "same" | "stripes" | Use;
+/** The three kinds of box a theme defines (Foundations → Surfaces). Each box and card picks one of them, or none. */
+export type SurfaceId = "panel" | "frame" | "quiet";
+export const SURFACE_IDS: SurfaceId[] = ["panel", "frame", "quiet"];
+export type SurfaceUse = SurfaceId | "none";
+export const SURFACE_USES: SurfaceUse[] = ["panel", "frame", "quiet", "none"];
+export type Surface = { fill: "none" | "light" | "strong"; border: "none" | "thin" | "regular" | "dashed"; corners: "square" | "rounded"; grain: boolean };
+/** Everything that sits on a surface: the boxes, the cards and the stat block. */
+export type SurfaceTarget = BoxId | CardId | "statblock";
+export const SURFACE_TARGETS: SurfaceTarget[] = [...BOX_IDS, ...CARD_IDS, "statblock"];
 export type BoxOwn = { fill: "same" | "filled" | "outlined"; line: "same" | BoxRules };
 /** Where each component uses a line, and the looks a box or card has of its own. */
 export type ThemeParts = {
@@ -74,6 +83,8 @@ export type ThemeParts = {
   lastPage: Use;
   box: Record<BoxId, BoxOwn>;
   card: Record<CardId, Use>;
+  /** The surface each box, card and the stat block sits on. */
+  surface: Record<SurfaceTarget, SurfaceUse>;
 };
 
 export type BoxRules = "arrows" | Use;
@@ -102,6 +113,8 @@ export type Theme = {
   lines: Record<LineRole, RoleLine>;
   /** Each component's line and own look (Components). */
   parts: ThemeParts;
+  /** The three surfaces (Foundations → Surfaces). */
+  surfaces: Record<SurfaceId, Surface>;
   ornaments: {
     /** The ORNAMENT_SETS id it started from (a label; line, ends and mark below are what count). */
     set: string;
@@ -322,6 +335,12 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     lastPage: "major",
     box: Object.fromEntries(BOX_IDS.map((b) => [b, { fill: "same", line: "same" }])) as Record<BoxId, BoxOwn>,
     card: Object.fromEntries(CARD_IDS.map((c) => [c, "none"])) as Record<CardId, Use>,
+    surface: { ...Object.fromEntries(BOX_IDS.map((b) => [b, "panel"])), handout: "frame", npc: "quiet", location: "quiet", item: "quiet", spell: "quiet", map: "panel", statblock: "panel" } as Record<SurfaceTarget, SurfaceUse>,
+  },
+  surfaces: {
+    panel: { fill: "light", border: "none", corners: "square", grain: true },
+    frame: { fill: "none", border: "dashed", corners: "square", grain: false },
+    quiet: { fill: "none", border: "none", corners: "square", grain: false },
   },
 };
 
@@ -418,6 +437,32 @@ export function normalizeTheme(data: Obj): Theme {
   const dp = d.parts;
   const bx = obj(pa.box);
   const cd = obj(pa.card);
+  // Themes from before Surfaces: All boxes → Fill and each box's own fill pick Panel or Frame.
+  const sf = obj(data.surfaces);
+  const oldStyle = pick(b.style, ["filled", "outlined"] as const, "filled");
+  const oldRound = pick(b.corners, ["square", "rounded"] as const, "square");
+  const fromOld = !data.surfaces;
+  const surf = (id: SurfaceId): Surface => {
+    const x = obj(sf[id]);
+    const fb = d.surfaces[id];
+    const base = fromOld ? { ...fb, corners: oldRound, ...(id === "panel" ? { grain: bool(c.grain, fb.grain) } : {}), ...(id === "frame" && oldStyle === "outlined" ? { border: "thin" as const } : {}) } : fb;
+    return {
+      fill: pick(x.fill, ["none", "light", "strong"] as const, base.fill),
+      border: pick(x.border, ["none", "thin", "regular", "dashed"] as const, base.border),
+      corners: pick(x.corners, ["square", "rounded"] as const, base.corners),
+      grain: bool(x.grain, base.grain),
+    };
+  };
+  const ps = obj(pa.surface);
+  const oldSurface = (id: SurfaceTarget): SurfaceUse => {
+    if ((BOX_IDS as string[]).includes(id)) {
+      const f = obj(bx[id]).fill;
+      const v = f === "filled" || f === "outlined" ? f : oldStyle;
+      return id === "handout" && f !== "filled" && f !== "outlined" ? "frame" : v === "outlined" ? "frame" : "panel";
+    }
+    if (id === "statblock") return pa.statFill === "none" ? "quiet" : "panel";
+    return dp.surface[id];
+  };
   const parts: ThemeParts = {
     chapterTitle: asUse(pa.chapterTitle, offList.includes("headings") ? "hairline" : dp.chapterTitle),
     sectionTitle: asUse(pa.sectionTitle, dp.sectionTitle),
@@ -436,10 +481,14 @@ export function normalizeTheme(data: Obj): Theme {
     box: Object.fromEntries(
       BOX_IDS.map((id) => {
         const x = obj(bx[id]);
-        return [id, { fill: pick(x.fill, ["same", "filled", "outlined"] as const, "same"), line: pick(x.line, ["same", ...BOX_RULES] as const, "same") }];
+        // "Same" lines follow the old All boxes → Lines for ruled boxes; the others had none.
+        const ln = pick(x.line, ["same", ...BOX_RULES] as const, "same");
+        const own: BoxRules = ln !== "same" ? ln : RULED_BOXES.includes(id) ? pick(oldRules, BOX_RULES, d.boxes.rules) : "none";
+        return [id, { fill: "same", line: own }];
       }),
     ) as Record<BoxId, BoxOwn>,
     card: Object.fromEntries(CARD_IDS.map((id) => [id, asUse(cd[id], "none")])) as Record<CardId, Use>,
+    surface: Object.fromEntries(SURFACE_TARGETS.map((id) => [id, pick(ps[id], SURFACE_USES, oldSurface(id))])) as Record<SurfaceTarget, SurfaceUse>,
   };
   return {
     id: str(data.id, ""),
@@ -499,6 +548,7 @@ export function normalizeTheme(data: Obj): Theme {
       hairline: role("hairline", d.lines.hairline),
     },
     parts,
+    surfaces: { panel: surf("panel"), frame: surf("frame"), quiet: surf("quiet") },
   };
 }
 
