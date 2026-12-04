@@ -169,32 +169,6 @@ bonus:
     text: The Colossus moves 15 feet in a straight line. Each creature in its path must succeed on a DC 14 Strength saving throw or be knocked prone.
 ```
 
-```statblock
-id: creature
-name: Creature
-size: Medium
-type: humanoid
-alignment: neutral
-ac: 12
-hp: 11 (2d8 + 2)
-speed: 30 ft.
-str: 10
-dex: 10
-con: 10
-int: 10
-wis: 10
-cha: 10
-senses: passive Perception 10
-languages: Common
-cr: 1/4 (50 XP)
-traits:
-  - name: Trait
-    text: What it does.
-actions:
-  - name: Attack
-    text: "*Melee Weapon Attack:* +2 to hit, reach 5 ft., one target. *Hit:* 3 (1d6) bludgeoning damage."
-```
-
 :::rule The horde
 A horde is hundreds of zombies filling an area, such as a street, the bridge, or the King's Gate and 30 feet around it. It cannot be killed. Run it as a moving danger, not a monster: it moves 10 feet towards the loudest noise every round, and its area is difficult terrain.
 
