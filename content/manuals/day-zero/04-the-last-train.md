@@ -9,7 +9,7 @@ template: at-a-glance
 id: scene-the-last-train
 time: 25 min
 type: Social, Combat
-map: Map 1 · A
+map: Map 1 A
 soundtrack: Dark city
 place: norreport
 leads-to: scene-norreport
