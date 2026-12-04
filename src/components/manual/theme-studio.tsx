@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpenText, LocateFixed, Check, Eye, Palette, ChevronDown, ChevronLeft, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, BookOpenText, LocateFixed, Check, Eye, Palette, ChevronDown, ChevronLeft, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
 import { FONTS, fontFaces } from "@/lib/manual/fonts";
@@ -374,7 +374,6 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
   const mod = typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘" : "Ctrl";
   const section = SECTIONS.find((c) => c.id === category) ?? SECTIONS[0];
   const open = componentById(sub);
-  const h = hist;
   const blockId = open?.id ?? null;
   /** Where the open block is used on the pages: how many, and which one is showing. */
   const [uses, setUses] = React.useState<{ n: number; i: number }>({ n: 0, i: 0 });
@@ -509,13 +508,6 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
           </Popover>
 
           <div className="flex items-center justify-end gap-1">
-            <IconButton label="Undo" shortcut={`${mod} Z`} disabled={!h.past.length} onClick={undo}>
-              <Undo2 />
-            </IconButton>
-            <IconButton label="Redo" shortcut={`⇧ ${mod} Z`} disabled={!h.future.length} onClick={redo}>
-              <Redo2 />
-            </IconButton>
-            <span className="mx-1.5 h-6 w-px bg-border" />
             <SaveStatus store={store} changes={dirty.length} saving={saving} error={error} onSave={save} />
           </div>
           </div>
