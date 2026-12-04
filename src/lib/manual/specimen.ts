@@ -8,7 +8,7 @@ const note = (where: string) => `<p class="guide-note">Theme: ${where}</p>`;
 
 const foundations = `# Foundations
 
-Every page of a manual is built from four colours, a few fonts and one drawn line. Set them first: the boxes, scenes and brand that follow are made from them. Under each part is the theme setting that changes it.
+Every page of a manual is built from four colours, a few fonts and three drawn lines (major, minor and hairline). Set them first: the boxes, scenes and brand that follow are made from them. Under each part is the theme setting that changes it.
 
 ## Colour
 
@@ -43,7 +43,7 @@ Read-aloud text is the text font in italics, set in from both sides so the DM ca
 
 ${note("Lines")}
 
-The line under the chapter title at the top of this page is the theme's line. The same line can go on the cover and on the last page.
+The line under the chapter title at the top of this page is the Major line. Section titles, boxes, tables and cards each pick one of the three lines, or none.
 
 A divider between two entries of the same kind is a short space:
 
