@@ -22,7 +22,7 @@ ornaments:
   mark: none
   hand: light
   worn: false
-  'off': []
+  'off': [cover]
   sceneLine: false
 brand:
   name: Sagas
