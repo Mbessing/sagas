@@ -199,6 +199,11 @@ export function themeCss(t: Theme, base: string) {
     out.push(
       `${sel} { background-color: ${fill} !important; ${grainImg} box-shadow: ${border} !important; border: ${S.border === "dashed" ? `0.7pt dashed ${c.line}` : "0"} !important; border-radius: ${S.corners === "rounded" ? "1.6mm" : "0"} !important;${boxed ? " padding-left: 3.6mm !important; padding-right: 3.6mm !important;" : " padding-left: 0 !important; padding-right: 0 !important;"} }`,
     );
+    // On a filled surface, stripes vanish into the fill: rows get a thin line between them instead, and the box
+    // gets even padding all round.
+    if (S.fill !== "none" && id !== "statblock") {
+      out.push(`${sel} { padding-top: 2.6mm !important; padding-bottom: 2.6mm !important; } ${sel} > .sc-row, ${sel} tbody tr { background: none !important; } ${sel} > .sc-row { padding-left: 0 !important; padding-right: 0 !important; border-top: 0.5pt solid ${c.line}; } ${sel} > .sc-row:nth-child(2) { border-top: 0; } ${sel} tbody td { border-top: 0.5pt solid ${c.line} !important; } ${sel} > .box-label { margin-bottom: 1mm !important; }`);
+    }
   }
   for (const id of CARD_IDS) {
     const u = P.card[id];

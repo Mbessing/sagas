@@ -443,7 +443,7 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
       const k = id as BoxId;
       const o = P.box[k];
       const filled = P.surface[k] !== "none" && t.surfaces[P.surface[k] as SurfaceId]?.fill !== "none";
-      const ln = o.line === "same" ? "none" : o.line;
+      const ln = o.line === "same" ? (RULED_BOXES.includes(k) ? "arrows" : "none") : o.line;
       return (
         <>
           {surfaceChoice(k)}
