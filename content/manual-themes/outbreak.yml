@@ -2,11 +2,11 @@
 name: Outbreak
 colors:
   accent: '#c8102e'
-  paper: '#f6f1e7'
+  paper: '#726e67'
   ink: '#000000'
   dark: '#000000'
   material: paper
-  texture: none
+  texture: aged
   kind: ''
   grain: true
 fonts:
