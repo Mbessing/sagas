@@ -18,7 +18,7 @@ import { manualDocument, renderManual, slugify } from "@/lib/manual/render";
 import { lint } from "@/lib/manual/lint";
 import { wordCount } from "@/lib/manual/blocks";
 import { flatten, readSections, writeSections, type Section } from "@/lib/manual/sections";
-import { addMissingIds } from "@/lib/manual/model";
+import { addMissingIds, slugId } from "@/lib/manual/model";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { SETTINGS_FILE, VARIANTS, type ManualSource, type Variant } from "@/lib/manual/types";
 import { themeSummary, type Theme } from "@/lib/manual/themes";
@@ -217,7 +217,17 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       for (const m of files[n].matchAll(/```statblock\n(?:[\s\S]*?\n)?name:\s*(.+)\n/g)) creatures.add(m[1].trim());
       for (const m of files[n].matchAll(/^map:\s*(.+)$/gm)) maps.add(m[1].trim().replace(/^["']|["']$/g, ""));
     }
-    return { creatures: [...creatures].sort(), maps: [...maps].sort(), slug };
+    // Scenes the "Leads to" field offers: number, title and id, in book order.
+    const scenes: { id: string; label: string }[] = [];
+    for (const n of flatten(sectionsOf(files))) {
+      const src = files[n] ?? "";
+      const h = src.match(/^#\s+Scene\s+(\d+)\s*[:.–-]\s*(.+)$/im);
+      if (!h) continue;
+      const block = src.match(/^```scene\n([\s\S]*?)^```/m)?.[1] ?? "";
+      const id = block.match(/^id:\s*["']?([a-z0-9-]+)/m)?.[1] ?? `scene-${slugId(h[2].trim())}`;
+      scenes.push({ id, label: `${h[1]}. ${h[2].trim()}` });
+    }
+    return { creatures: [...creatures].sort(), maps: [...maps].sort(), slug, scenes };
   }, [files, chapters, slug]);
 
   React.useEffect(() => setCardEnv(pickers), [pickers]);
@@ -764,7 +774,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
 
         {view === "map" && (
           <section className="flex min-w-0 flex-1 flex-col">
-            <SceneMap source={source} onOpen={(file, line) => (setView("split"), openAt(file, line))} />
+            <SceneMap source={source} onOpen={(file, line) => (setView("split"), openAt(file, line))} onEdit={(file, text) => setFiles((f) => ({ ...f, [file]: text }))} />
           </section>
         )}
 

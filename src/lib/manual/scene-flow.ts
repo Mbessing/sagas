@@ -178,3 +178,33 @@ export function layoutFlow(flow: Flow, w: number, h: number, gapX: number, gapY:
   for (const s of main) placed.set(s.id, { id: s.id, x: cx.get(s.id)! - minX, y: depth.get(s.id)! * (h + gapY) });
   return { placed, width: maxX - minX, height: rows.length * (h + gapY) - gapY };
 }
+
+/**
+ * The chapter text with its scene block's leads-to replaced, leaving every other line as it was.
+ * `rows` undefined removes the field (play follows the book), "end" marks an ending.
+ */
+export function writeLeadsTo(source: string, rows: { to: string; label?: string }[] | "end" | undefined): string {
+  const m = source.match(/^```scene[^\n]*\n([\s\S]*?)^```/m);
+  if (!m || m.index === undefined) return source;
+  const lines = m[1].replace(/\n$/, "").split("\n");
+  // Drop the old field and its indented or list lines.
+  let at = lines.findIndex((l) => /^leads-to\s*:/.test(l));
+  if (at >= 0) {
+    let end = at + 1;
+    while (end < lines.length && /^(\s+|-\s)/.test(lines[end])) end++;
+    lines.splice(at, end - at);
+  } else {
+    const art = lines.findIndex((l) => /^art(-[a-z]+)?\s*:/.test(l));
+    at = art >= 0 ? art : lines.length;
+  }
+  let add: string[] = [];
+  if (rows === "end") add = ["leads-to: end"];
+  else if (rows && rows.length) {
+    const q = (s: string) => (/^[\w][\w .,!?'’-]*$/.test(s) && !/^(yes|no|true|false|null|on|off)$/i.test(s) ? s : JSON.stringify(s));
+    if (rows.length === 1 && !rows[0].label) add = [`leads-to: ${rows[0].to}`];
+    else add = ["leads-to:", ...rows.map((r) => (r.label ? `  - ${r.to}: ${q(r.label)}` : `  - ${r.to}`))];
+  }
+  lines.splice(at, 0, ...add);
+  const start = m.index + m[0].indexOf("\n") + 1;
+  return source.slice(0, start) + lines.join("\n") + "\n" + source.slice(start + m[1].length);
+}

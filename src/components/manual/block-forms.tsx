@@ -8,6 +8,7 @@ import { ICON_PATHS } from "@/lib/manual/srd-icons";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 import { iconPath, loadIconIndex, loadIcons } from "@/lib/manual/game-icons";
 import { cn } from "@/lib/utils";
+import { parseLeadsTo } from "@/lib/manual/scene-flow";
 
 /**
  * The forms inside the block cards of the Visual editor. Each form gets the block's fields (`d`) and a
@@ -440,7 +441,7 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
 
 /* ---------- scene facts ---------- */
 
-export function SceneForm({ d, set, maps, slug }: { d: Data; set: Set; maps: string[]; slug: string }) {
+export function SceneForm({ d, set, maps, slug, scenes = [] }: { d: Data; set: Set; maps: string[]; slug: string; scenes?: { id: string; label: string }[] }) {
   const times = useListId("times");
   const mapList = useListId("maps");
   const sound = useListId("sound");
@@ -461,6 +462,7 @@ export function SceneForm({ d, set, maps, slug }: { d: Data; set: Set; maps: str
         <Field label="Map"><TextInput value={str(d.map)} onChange={(e) => set("map", e.target.value)} list={mapList} placeholder="Map 1 · Name" /></Field>
         <Field label="Music"><TextInput value={str(d.soundtrack)} onChange={(e) => set("soundtrack", e.target.value)} list={sound} placeholder="None" /></Field>
       </div>
+      <LeadsTo d={d} set={set} scenes={scenes} />
       <div className="space-y-1.5 border-t border-border pt-3">
         <div className="flex items-center justify-between gap-3">
           <span className="text-[12.5px] font-medium text-foreground">Scene art</span>
@@ -478,6 +480,82 @@ export function SceneForm({ d, set, maps, slug }: { d: Data; set: Set; maps: str
       <datalist id={mapList}>{maps.map((m) => <option key={m} value={m} />)}</datalist>
       <datalist id={sound}>{SOUNDTRACKS.map((m) => <option key={m} value={m} />)}</datalist>
     </>
+  );
+}
+
+/** Where play goes after this scene: the next scene in the book, one or more chosen scenes (a choice), or an ending. */
+function LeadsTo({ d, set, scenes }: { d: Data; set: Set; scenes: { id: string; label: string }[] }) {
+  const parsed = parseLeadsTo(d["leads-to"]);
+  const rows = Array.isArray(parsed) ? parsed : [];
+  const mode = parsed === "end" ? "end" : rows.length ? "pick" : "next";
+  const self = str(d.id);
+  const others = scenes.filter((s) => s.id !== self);
+  const write = (r: { to: string; label?: string }[]) => {
+    const clean = r.filter((x) => x.to);
+    if (!clean.length) return set("leads-to", undefined);
+    set("leads-to", clean.length === 1 && !clean[0].label ? clean[0].to : clean.map((x) => (x.label ? { [x.to]: x.label } : x.to)));
+  };
+  const setMode = (m: string) => {
+    if (m === "end") set("leads-to", "end");
+    else if (m === "next") set("leads-to", undefined);
+    else {
+      const i = scenes.findIndex((s) => s.id === self);
+      set("leads-to", scenes[i + 1]?.id ?? others[0]?.id ?? undefined);
+    }
+  };
+  const here = scenes.findIndex((s) => s.id === self);
+  const following = here >= 0 ? scenes[here + 1] : undefined;
+  return (
+    <div className="space-y-2 border-t border-border pt-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[12.5px] font-medium text-foreground">Leads to</span>
+        <Select
+          aria-label="Where play goes next"
+          value={mode}
+          onChange={(e) => setMode(e.target.value)}
+          className="h-7 w-auto"
+          options={[
+            { value: "next", label: following ? `Next scene (${following.label})` : "Next scene" },
+            { value: "pick", label: "Chosen scenes" },
+            { value: "end", label: "Ending" },
+          ]}
+        />
+      </div>
+      {mode === "pick" && (
+        <div className="space-y-1.5">
+          {rows.map((r, i) => (
+            <div key={i} className="flex items-center gap-1.5">
+              <Select
+                aria-label="Scene"
+                value={r.to}
+                onChange={(e) => write(rows.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))}
+                className="h-8 min-w-0 flex-1"
+                options={[...(others.some((s) => s.id === r.to) ? [] : [{ value: r.to, label: r.to }]), ...others.map((s) => ({ value: s.id, label: s.label }))]}
+              />
+              <TextInput
+                aria-label="Choice"
+                value={r.label ?? ""}
+                placeholder={rows.length > 1 ? "Choice, e.g. Help Signe" : "Choice (optional)"}
+                onChange={(e) => write(rows.map((x, j) => (j === i ? { ...x, label: e.target.value || undefined } : x)))}
+                className="min-w-0 flex-1"
+              />
+              <IconButton label="Remove" onClick={() => write(rows.filter((_, j) => j !== i))}>
+                <Trash2 />
+              </IconButton>
+            </div>
+          ))}
+          <Button
+            onClick={() => {
+              const used = new Set(rows.map((r) => r.to));
+              const next = others.find((s) => !used.has(s.id));
+              if (next) write([...rows, { to: next.id }]);
+            }}
+          >
+            <Plus /> Add scene
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }
 
