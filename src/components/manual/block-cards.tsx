@@ -20,7 +20,7 @@ import {
   ArrowDown, ArrowUp, BookMarked, ChevronDown, ChevronRight, Clapperboard, Code2, Gem, KeyRound, Lightbulb, Link2, Map as MapIcon, MapPin,
   MessageSquareQuote, MoreHorizontal, Music, PanelLeft, Plus, RectangleHorizontal, ScrollText, Search, Settings2, Skull, Sparkles, Star, Swords, Table, Trash2, UserRound, Users, WandSparkles, X,
 } from "lucide-react";
-import { Button, IconButton, MenuItem, MenuLabel, Popover, Segmented, TextInput, Field } from "./ui";
+import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Segmented, TextInput, Field } from "./ui";
 import { ItemForm, LocationForm, MapForm, NpcForm, QuickStatsForm, ScaleForm, SceneForm, SpellForm, StatBlockForm, IconPicker, parseQs, statSummary, str, writeQs, SOUNDTRACKS, type Data } from "./block-forms";
 import { SrdPicker, type SrdCategory, type SrdEntry } from "./srd-library";
 import { cn } from "@/lib/utils";
@@ -169,7 +169,9 @@ function build(state: EditorState): CardState {
   const out: Range<Decoration>[] = [];
   for (const u of units) {
     const selected = !sel.empty && sel.from <= u.from && sel.to >= u.to;
-    if (u.type === "fence" || u.type === "front" || u.type === "table") {
+    if (u.type === "fence" && u.kind === "scene") {
+      out.push(hiddenScene.range(u.from, u.to));
+    } else if (u.type === "fence" || u.type === "front" || u.type === "table") {
       const text = state.doc.sliceString(u.from, u.to);
       out.push(Decoration.replace({ widget: new CardWidget(u.type, u.kind, text, selected), block: true }).range(u.from, u.to));
     } else if (u.type === "container") {
@@ -919,3 +921,63 @@ const cardTheme = EditorView.theme({
   ".cm-box-read": { backgroundColor: "color-mix(in oklab, var(--primary) 6%, var(--background))", borderLeft: "3px solid var(--primary)" },
 });
 
+
+/* ---------- the scene's settings, outside the text ---------- */
+
+/** Where a chapter's scene block sits: the YAML between ```scene and its closing fence (first one only). */
+export function sceneBlock(text: string) {
+  const m = /^```\s*scene\s*\n([\s\S]*?)^```\s*$/m.exec(text);
+  if (!m) return null;
+  const from = m.index + m[0].indexOf("\n") + 1;
+  return { from, to: from + m[1].length, yaml: m[1] };
+}
+
+/** In Visual mode the scene block is not shown in the text: its fields live in the Scene settings pop-up. */
+class HiddenWidget extends WidgetType {
+  eq() {
+    return true;
+  }
+  toDOM() {
+    const d = document.createElement("div");
+    d.className = "cm-hidden-block";
+    d.style.display = "none";
+    return d;
+  }
+  get estimatedHeight() {
+    return 0;
+  }
+}
+export const hiddenScene = Decoration.replace({ widget: new HiddenWidget(), block: true });
+
+/** The scene's facts as a pop-up form: time, type, map, music, where it leads, scene art. Writes back into the text. */
+export function SceneSettingsDialog({ open, onClose, text, onChange }: { open: boolean; onClose: () => void; text: string; onChange: (next: string) => void }) {
+  const { maps, slug, scenes } = useEnv();
+  const b = sceneBlock(text);
+  let d: Data | null = null;
+  try {
+    const v = b ? load(b.yaml) : null;
+    d = v && typeof v === "object" && !Array.isArray(v) ? (v as Data) : b ? {} : null;
+  } catch {
+    d = null;
+  }
+  const set = (k: string | Data, v?: unknown) => {
+    if (!b || !d) return;
+    const next: Data = { ...d };
+    for (const [key, val] of Object.entries(typeof k === "string" ? { [k]: v } : k)) {
+      if (val === "" || val === undefined || (Array.isArray(val) && !val.length)) delete next[key];
+      else next[key] = val;
+    }
+    onChange(text.slice(0, b.from) + yamlOut(next) + "\n" + text.slice(b.to));
+  };
+  return (
+    <Dialog open={open} title="Scene settings" onClose={onClose} width={640} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
+      {d ? (
+        <div className="grid gap-4">
+          <SceneForm d={d} set={set} maps={maps} slug={slug} scenes={scenes.filter((s) => s.id !== str(d!.id))} />
+        </div>
+      ) : (
+        <p className="text-[13px] text-muted-foreground">{b ? "The scene settings have a typo. Fix them in Code." : "This chapter has no scene settings."}</p>
+      )}
+    </Dialog>
+  );
+}

@@ -27,7 +27,7 @@ import { CodeEditor, type CodeEditorHandle } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
 import { SavePill } from "./save-pill";
-import { setCardEnv } from "./block-cards";
+import { SceneSettingsDialog, sceneBlock, setCardEnv } from "./block-cards";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, Switch, clearLook, setYamlKey, themeOf, withThemeId } from "./settings-form";
 import { SrdPanel } from "./srd-library";
@@ -108,6 +108,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   /** The writing layout to come back to from another mode (writing only, or writing and pages). */
   const writeLayout = React.useRef<View>("split");
   const [visual, setVisual] = React.useState(true);
+  const [sceneOpen, setSceneOpen] = React.useState(false);
   const [srdOpen, setSrdOpen] = React.useState(false);
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
   const [split, setSplit] = React.useState(SPLIT_DEFAULT);
@@ -890,6 +891,11 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             onInsert={(sn) => editor.current?.insert(sn.text)}
             onWrap={(x, y) => editor.current?.wrap(x, y)}
           />
+          {sceneBlock(files[active] ?? "") && (
+            <Button variant="ghost" className="shrink-0" onClick={() => setSceneOpen(true)}>
+              Scene settings
+            </Button>
+          )}
           <IconButton label="Find and replace" shortcut={`${mod} F`} onClick={() => editor.current?.find()}>
             <Search />
           </IconButton>
@@ -1080,6 +1086,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
           } else openAt(i.file, i.line);
         }}
       />
+      <SceneSettingsDialog open={sceneOpen} onClose={() => setSceneOpen(false)} text={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} />
       <HistoryDialog
         slug={slug}
         open={historyOpen}
