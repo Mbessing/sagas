@@ -30,7 +30,14 @@ export function themeCss(t: Theme, base: string) {
 }`);
 
   // Paper and grain.
-  if (t.colors.texture) out.push(`.pagedjs_page .pagedjs_sheet { background-image: url(${base}/manual-assets/textures/paper.svg); background-size: 160mm 160mm; }`);
+  // Paper texture: four page-size sheets (mottle, worn edges, faint stains), picked and mirrored per page by the
+  // page script, so no two pages next to each other look the same. Multiplied over the paper colour.
+  if (t.colors.texture)
+    out.push(
+      `.pagedjs_sheet[data-paper]::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: center / 100% 100% no-repeat; }`,
+      ...[1, 2, 3, 4].map((n) => `.pagedjs_sheet[data-paper="${n}"]::before { background-image: url(${base}/manual-assets/textures/paper-${n}.jpg); }`),
+      `.pagedjs_sheet[data-flip]::before { transform: scaleX(-1); }`,
+    );
   if (grain) out.push(`.read-aloud, .map-card, .handout, .item, .statblock, .secrets, .rewards, .cue, .sidebar, .tip { background-image: ${grain}; background-size: 40mm 40mm; }`);
 
   if (!t.brand.badge) out.push(`.tp-badge { display: none; }`);

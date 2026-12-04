@@ -426,7 +426,7 @@ let currentEnv: RenderEnv | null = null;
 const getMd = () => (mdSingleton ??= buildMd());
 
 type TocItem = { level: 1 | 2; text: string; id: string; file: string };
-type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string };
+type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom" };
 type RenderEnv = {
   ids: Set<string>;
   toc: TocItem[];
@@ -521,6 +521,7 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
     map: extra.map ? String(extra.map) : undefined,
     type: extra.type ? String(extra.type) : undefined,
     art: extra.art ? String(extra.art) : undefined,
+    artAt: /^bottom$/i.test(String((extra as Record<string, unknown>)["art-at"] ?? "")) ? "bottom" : "top",
   };
 }
 
@@ -635,19 +636,23 @@ export function renderManual(source: ManualSource): RenderedManual {
     const opensPart = !isGlance && (!!sc || !firstChapterSeen);
     if (!isGlance) firstChapterSeen = true;
     if (opensPart && !oneCol && theme.page.dropcap) body = dropCap(body);
+    // Scene art: a full-bleed band, either above the title (torn bottom edge) or at the foot of the scene's
+    // last page (torn top edge). The scene's art, or a placeholder until it exists.
+    let closer = "";
     if (sc && (sc.art || theme.page.artPlaceholders)) {
-      // Scene openers get a full-bleed art band above the title: the scene's art, or a placeholder until it exists.
+      const cls = sc.artAt === "bottom" ? "closer-art" : "opener-art";
       const art = sc.art
-        ? `<div class="opener-art" style="background-image:url('${esc(sc.art)}')"></div>`
-        : `<div class="opener-art placeholder"><span>Scene art goes here</span></div>`;
-      body = body.replace(/<h1\b/, `${art}<h1`);
+        ? `<div class="${cls}" style="background-image:url('${esc(sc.art)}')"></div>`
+        : `<div class="${cls} placeholder"><span>Scene art goes here</span></div>`;
+      if (sc.artAt === "bottom") closer = art;
+      else body = body.replace(/<h1\b/, `${art}<h1`);
     }
     // Mark the chapter title (Paged.js turns :first-of-type into a check that also hits the first div, so use a class).
     body = body.replace(/<h1\b([^>]*)>/, (m, attrs: string) =>
       /class="/.test(attrs) ? `<h1${attrs.replace(/class="/, 'class="ch-title ')}>` : `<h1 class="ch-title"${attrs}>`,
     );
     const { head, rest } = splitHead(body);
-    body = `${head ? `<div class="ch-head">${head}</div>` : ""}<div class="ch-body">${rest}</div>`;
+    body = `${head ? `<div class="ch-head">${head}</div>` : ""}<div class="ch-body">${rest}</div>${closer}`;
     const cls = ["chapter", oneCol && "one-column", isGlance && "glance", sc && "scene"].filter(Boolean).join(" ");
     const html = `<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>`;
     (isGlance ? glance : chapters).push(html);
@@ -754,6 +759,26 @@ window.PagedConfig = { auto: true, after: function (flow) {
   var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "${b}/manual-assets/preview.css"; css.media = "screen";
   document.head.appendChild(css);
   document.documentElement.dataset.pages = flow.total;
+  // Paper texture: one of four sheets per page, mirrored on every other turn, in a fixed order (same PDF every time).
+  document.querySelectorAll(".pagedjs_page:not(.pagedjs_cover_page) .pagedjs_sheet").forEach(function (sh, i) {
+    sh.dataset.paper = String(((i * 3 + (i >> 2)) % 4) + 1);
+    if ((i * 7 + 3) % 5 < 2) sh.dataset.flip = "";
+  });
+  // Art at the foot of a scene fills the space left under the scene's last text, down to the page edges.
+  // Less than about 35 mm left: the art is left out on that page.
+  var mm = 96 / 25.4;
+  document.querySelectorAll(".closer-art").forEach(function (el) {
+    var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet"), area = el.closest(".pagedjs_page_content");
+    var body = el.previousElementSibling;
+    if (!sheet || !area || !body || !body.classList.contains("ch-body")) { el.style.display = "none"; return; }
+    // Balance the two columns of the scene's last page, so the space left is one block under both.
+    body.style.columnFill = "balance";
+    var top = body.getBoundingClientRect().bottom + 6 * mm, s = sheet.getBoundingClientRect();
+    if (area.getBoundingClientRect().bottom - top < 35 * mm) { el.style.display = "none"; return; }
+    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + (s.bottom - top) + "px";
+    sheet.appendChild(el);
+    page.classList.add("has-closer-art");
+  });
   window.__manualReady = true;
   window.__manualPages = flow.total;
   try { parent.postMessage({ type: "manual:paged", pages: flow.total, gen: window.__manualGen }, "*"); } catch (e) {}

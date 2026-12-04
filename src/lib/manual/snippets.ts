@@ -19,6 +19,7 @@ export const BLOCKS: Snippet[] = [
   { id: "evening", label: "Scene list", hint: "All scenes with times and maps, made from the scene chapters", text: "[evening]\n" },
   { id: "sidebar", label: "Sidebar", hint: "Lore, background or a variant", text: ":::sidebar ¦Title¦\nText.\n:::\n" },
   { id: "rule", label: "Rule box", hint: "A rule explained in plain words", text: ":::rule ¦Rule name¦\nHow it works.\n:::\n" },
+  { id: "divider", label: "Divider", hint: "A thin line with a hook, between entries", text: "\n---\n\n" },
   { id: "table", label: "Table", hint: "A simple table", text: "| ¦Roll¦ | Result |\n|---|---|\n| 1 | … |\n| 2 | … |\n" },
   { id: "image", label: "Image", hint: "An image with a caption (put files in public/manual-images)", text: '![Description](/manual-images/¦file.jpg¦ "Caption")\n' },
   { id: "wide", label: "Full width", hint: "Make a block span both columns", text: ":::wide\n¦Block or text¦\n:::\n" },

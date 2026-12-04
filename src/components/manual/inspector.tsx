@@ -306,9 +306,14 @@ function SceneForm({ d, set, maps }: { d: Data; set: (k: string, v: unknown) => 
       <Field label="Pocket Bard scene">
         <TextInput value={str(d.soundtrack)} onChange={(e) => set("soundtrack", e.target.value)} list="mb-sound" />
       </Field>
-      <Field label="Opening art">
-        <TextInput value={str(d.art)} onChange={(e) => set("art", e.target.value)} placeholder="/manual-assets/art/scene.jpg" />
-      </Field>
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        <Field label="Scene art">
+          <TextInput value={str(d.art)} onChange={(e) => set("art", e.target.value)} placeholder="/manual-assets/art/scene.jpg" />
+        </Field>
+        <Field label="Place">
+          <Select value={str(d["art-at"]) || "top"} onChange={(e) => set("art-at", e.target.value === "top" ? "" : e.target.value)} options={[{ value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }]} />
+        </Field>
+      </div>
       <datalist id="mb-maps">{maps.map((m) => <option key={m} value={m} />)}</datalist>
       <datalist id="mb-sound">{SOUNDTRACKS.map((m) => <option key={m} value={m} />)}</datalist>
     </>

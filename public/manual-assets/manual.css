@@ -594,3 +594,32 @@ tbody tr:nth-child(even) td { background: none !important; }
 .quickstats, .scale { margin: 3mm 0 3.5mm !important; }
 .chapter.scene .ch-head > h1.ch-title { margin-bottom: 3mm !important; padding-bottom: 0 !important; }
 .keep { break-inside: avoid; }
+
+/* Scene art at the foot of the scene's last page: to the bottom and side edges, torn edge on top.
+   It takes no room while the text is laid out; the page script then fills the space left under the text. */
+.closer-art {
+  height: 0; margin: 0; break-inside: avoid;
+  background-size: cover; background-position: center;
+  -webkit-mask-image: url(/manual-assets/edges/torn-top.svg), linear-gradient(#000, #000);
+  -webkit-mask-size: 100% 13mm, 100% calc(100% - 13mm);
+  -webkit-mask-position: top, bottom;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: url(/manual-assets/edges/torn-top.svg), linear-gradient(#000, #000);
+  mask-size: 100% 13mm, 100% calc(100% - 13mm);
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+}
+.closer-art.placeholder { background-color: color-mix(in srgb, var(--box) 80%, var(--line)); }
+.closer-art.placeholder span { display: none; }
+/* The footer sits on the art in paper colour. */
+.has-closer-art .pagedjs_pagebox { z-index: 2; }
+.has-closer-art .pagedjs_sheet { position: relative; }
+.has-closer-art .pagedjs_margin-bottom .pagedjs_margin-content::after { color: var(--paper, #fff) !important; text-shadow: 0 0 2mm rgba(0,0,0,.6); }
+
+/* Divider (a Markdown --- line): a thin pen line with a small hook near its end, like the DMG puts between entries. */
+.ch-body hr {
+  border: 0 !important; height: 2.6mm; margin: 4mm 0 2.5mm !important; background: var(--head-line);
+  -webkit-mask: url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat;
+  mask: url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat;
+  break-after: avoid;
+}
