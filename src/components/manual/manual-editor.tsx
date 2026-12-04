@@ -608,6 +608,15 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
     return () => clearTimeout(t);
   }, [view, spread, fit]);
 
+  // Refit whenever the pages pane changes size (dragging the divider, window resize).
+  React.useEffect(() => {
+    const el = previewBox.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => fit());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fit, view]);
+
   React.useEffect(() => {
     if (active === SETTINGS_FILE || view === "write") return;
     const t = setTimeout(() => preview.current?.highlight(active, marking ? cursorLine : -1, marking && follow), 140);
