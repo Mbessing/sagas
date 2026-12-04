@@ -15,7 +15,7 @@ fonts:
   initial: cinzel-decorative
 ornaments:
   set: custom
-  line: taper
+  line: hairline
   ends: none
   mark: none
   hand: light
