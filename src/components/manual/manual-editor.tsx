@@ -20,7 +20,7 @@ import { wordCount } from "@/lib/manual/blocks";
 import { flatten, readSections, writeSections, type Section } from "@/lib/manual/sections";
 import { addMissingIds, buildModel, slugId } from "@/lib/manual/model";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
-import { SETTINGS_FILE, VARIANTS, type ManualSource, type Variant } from "@/lib/manual/types";
+import { CREDITS_STARTER, SETTINGS_FILE, VARIANTS, type ManualSource, type Variant } from "@/lib/manual/types";
 import { themeSummary, type Theme } from "@/lib/manual/themes";
 import type { StoreKind } from "@/lib/manual/store";
 import { CodeEditor, type CodeEditorHandle, type EditorRefs } from "./code-editor";
@@ -592,6 +592,16 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
     setTimeout(() => preview.current?.scrollToFile(name), 900);
   };
 
+  // Every manual has a Credits & licence page (back of the title page). Made on first open if missing.
+  const addCredits = () => {
+    const name = "99-credits.md" in files ? "99-credits-2.md" : "99-credits.md";
+    setFiles((f) => {
+      const n = withSections(f, (secs) => secs.map((x, i) => (i === secs.length - 1 ? { ...x, chapters: [...x.chapters, name] } : x)));
+      return { ...n, [name]: CREDITS_STARTER };
+    });
+    setActive(name);
+  };
+
   /* ---------- pages: fit, follow the cursor ---------- */
 
   const fit = React.useCallback(() => {
@@ -992,6 +1002,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             onDelete={deleteChapter}
             onDuplicate={duplicateChapter}
             onAdd={addChapter}
+            onAddCredits={addCredits}
             onCollapse={() => setSidebarOpen(false)}
           />
         </div>

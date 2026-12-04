@@ -2,7 +2,7 @@
 
 import { CHAPTER_SETTINGS } from "./block-cards";
 import * as React from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, EllipsisVertical, Copy, PanelLeftClose, Pencil, Trash2, Clapperboard, Settings2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, EllipsisVertical, Copy, PanelLeftClose, Pencil, ScrollText, Trash2, Clapperboard, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { headings } from "@/lib/manual/blocks";
 import { SETTINGS_FILE } from "@/lib/manual/types";
@@ -37,6 +37,7 @@ export function Outline({
   onDuplicate,
   onSettings,
   onAdd,
+  onAddCredits,
   onCollapse,
 }: {
   files: Record<string, string>;
@@ -56,6 +57,7 @@ export function Outline({
   onDuplicate: (name: string) => void;
   onSettings?: (name: string) => void;
   onCollapse: () => void;
+  onAddCredits: () => void;
   onAdd: (title: string, kind: "scene" | "chapter", section: number) => void;
 }) {
   const [renaming, setRenaming] = React.useState<string | null>(null);
@@ -113,36 +115,21 @@ export function Outline({
           title="Cover & title page"
           onClick={() => onOpen(SETTINGS_FILE)}
         />
-        {/* Credits print on the back of the title page, so they sit right under it here too, in a fixed spot. */}
-        {chapters.filter((n) => isCredits(files[n] ?? "")).map((name) =>
-          renaming === name ? (
-            <RenameField
-              key={name}
-              initial={chapterTitle(name, files[name] ?? "")}
-              onDone={(t) => {
-                setRenaming(null);
-                if (t && t !== chapterTitle(name, files[name] ?? "")) onRename(name, t);
-              }}
-            />
-          ) : (
+        {/* Credits & licence is a fixed part, like the cover: it prints on the back of the title page,
+            so it sits right under it here. It can't be moved or deleted; opening it makes it if missing. */}
+        {(() => {
+          const name = chapters.find((n) => isCredits(files[n] ?? ""));
+          return (
             <Row
-              key={name}
-              active={active === name}
-              dirty={dirty(name)}
-              issues={issueCount(name)}
-              icon={<FileText />}
-              title={chapterTitle(name, files[name] ?? "")}
-              onClick={() => onOpen(name)}
-              menu={(close) => (
-                <>
-                  <MenuItem icon={<Pencil />} label="Rename" onClick={() => (close(), setRenaming(name))} />
-                  <div className="my-1 h-px bg-border" />
-                  <DeleteItem onConfirm={() => (close(), onDelete(name))} />
-                </>
-              )}
+              active={!!name && active === name}
+              dirty={!!name && dirty(name)}
+              issues={name ? issueCount(name) : 0}
+              icon={<ScrollText />}
+              title="Credits & licence"
+              onClick={() => (name ? onOpen(name) : onAddCredits())}
             />
-          ),
-        )}
+          );
+        })()}
         {sections.map((g, si) => (
           <div
             key={si}
