@@ -228,9 +228,13 @@ export function themeCss(t: Theme, base: string) {
     rewards: [".rewards > .ico", "block"],
     handout: [".handout > .ico", "block"],
   };
+  const ICON_VAR = { accent: "var(--accent)", head: "var(--head)", ink: "var(--ink)", faded: "var(--grey)" } as const;
   for (const k of ICON_TARGETS) {
     const [sel, disp] = ICON_SEL[k];
-    out.push(`html body ${sel} { display: ${t.parts.icon[k] ? disp : "none"} !important; }`);
+    out.push(`html body ${sel} { display: ${t.parts.icon[k] ? disp : "none"} !important; color: ${ICON_VAR[t.parts.iconColour[k]]} !important; }`);
+    if (!t.parts.icon[k] || t.parts.iconPlace[k] !== "right") continue;
+    if (k === "statblock") out.push(`html body .statblock .sb-head .gi { order: 2 !important; margin-left: auto !important; }`);
+    else out.push(`html body ${sel} { float: right !important; width: 7mm !important; height: 7mm !important; margin: 0 0 1mm 2mm !important; vertical-align: 0 !important; }`);
   }
   for (const k of ["tip", "cue", "ruleBox", "secrets", "rewards", "handout"] as const) {
     const box = ICON_SEL[k][0].replace(" > .ico", "");

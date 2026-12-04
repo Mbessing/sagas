@@ -87,7 +87,16 @@ export type ThemeParts = {
   surface: Record<SurfaceTarget, SurfaceUse>;
   /** Which blocks show their icon. */
   icon: Record<IconTarget, boolean>;
+  /** Where the icon sits: before the name, or at the right edge of the block. */
+  iconPlace: Record<IconTarget, IconPlace>;
+  /** The icon's colour. */
+  iconColour: Record<IconTarget, IconColour>;
 };
+export type IconPlace = "before" | "right";
+export type IconColour = "accent" | "head" | "ink" | "faded";
+export const ICON_COLOURS: IconColour[] = ["accent", "head", "ink", "faded"];
+/** Game icons (stat block, item, spell) can move; the small box symbols always sit before the text. */
+export const PLACEABLE_ICONS: IconTarget[] = ["statblock", "item", "spell"];
 
 /** Blocks that carry an icon: a game icon (stat block, item, spell) or a small symbol by the label. */
 export type IconTarget = "statblock" | "item" | "spell" | "quickstats" | "scale" | "tip" | "cue" | "ruleBox" | "secrets" | "rewards" | "handout";
@@ -349,6 +358,8 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     box: Object.fromEntries(BOX_IDS.map((b) => [b, { fill: "same", line: "same" }])) as Record<BoxId, BoxOwn>,
     card: { npc: "hairline", location: "hairline", item: "hairline", spell: "hairline", map: "none" },
     icon: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, false])), statblock: true } as Record<IconTarget, boolean>,
+    iconPlace: Object.fromEntries(ICON_TARGETS.map((k) => [k, "before"])) as Record<IconTarget, IconPlace>,
+    iconColour: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, "accent"])), statblock: "ink", item: "head", spell: "head" } as Record<IconTarget, IconColour>,
     surface: { ...Object.fromEntries(BOX_IDS.map((b) => [b, "panel"])), handout: "frame", npc: "quiet", location: "quiet", item: "quiet", spell: "quiet", map: "panel", statblock: "panel" } as Record<SurfaceTarget, SurfaceUse>,
   },
   surfaces: {
@@ -505,6 +516,8 @@ export function normalizeTheme(data: Obj): Theme {
     card: Object.fromEntries(CARD_IDS.map((id) => [id, asUse(cd[id], d.parts.card[id])])) as Record<CardId, Use>,
     surface: Object.fromEntries(SURFACE_TARGETS.map((id) => [id, pick(ps[id], SURFACE_USES, oldSurface(id))])) as Record<SurfaceTarget, SurfaceUse>,
     icon: Object.fromEntries(ICON_TARGETS.map((id) => [id, bool(obj(pa.icon)[id], dp.icon[id])])) as Record<IconTarget, boolean>,
+    iconPlace: Object.fromEntries(ICON_TARGETS.map((id) => [id, pick(obj(pa.iconPlace)[id], ["before", "right"] as const, dp.iconPlace[id])])) as Record<IconTarget, IconPlace>,
+    iconColour: Object.fromEntries(ICON_TARGETS.map((id) => [id, pick(obj(pa.iconColour)[id], ICON_COLOURS, dp.iconColour[id])])) as Record<IconTarget, IconColour>,
   };
   return {
     id: str(data.id, ""),

@@ -4,7 +4,7 @@ import * as React from "react";
 import { HexColorPicker } from "react-colorful";
 import { AlertTriangle, BookCheck, BookImage, BookOpen, Layers, Check, RectangleHorizontal, ChevronDown, ChevronRight, Clapperboard, Gem, Heading, Heading1, Heading2, Heading3, IdCard, Image as ImageIcon, ImageUp, KeyRound, Lightbulb, List, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Music, Palette, PanelLeft, PenTool, ScrollText, Star, Swords, Table, WandSparkles, SeparatorHorizontal, Signature, BookMarked, Skull, SquareDashed, Type, UserRound, Users, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BOX_IDS, CARD_IDS, SURFACE_IDS, SURFACE_TARGETS, type Surface, type SurfaceId, type SurfaceTarget, type SurfaceUse, RULED_BOXES, DEFAULT_THEME, KINDS, LINE_ROLES, MATERIALS, TEXTURES, kindOf, type Material, PAPERS, contrast, mixHex, palette, type BoxId, type CardId, type LineRole, type RoleLine, type Theme, type ThemeGroup, type Use, ICON_TARGETS, type IconTarget, TEXT_SCALE, HEADING_SCALE } from "@/lib/manual/themes";
+import { BOX_IDS, CARD_IDS, SURFACE_IDS, SURFACE_TARGETS, type Surface, type SurfaceId, type SurfaceTarget, type SurfaceUse, RULED_BOXES, DEFAULT_THEME, KINDS, LINE_ROLES, MATERIALS, TEXTURES, kindOf, type Material, PAPERS, contrast, mixHex, palette, type BoxId, type CardId, type LineRole, type RoleLine, type Theme, type ThemeGroup, type Use, ICON_TARGETS, ICON_COLOURS, PLACEABLE_ICONS, type IconTarget, TEXT_SCALE, HEADING_SCALE } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
 import { ROLE_WEIGHT, surfaceOf } from "@/lib/manual/theme-css";
@@ -406,6 +406,7 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
         {hasIcon && (
           <SwitchItem field={`parts.icon.${c.id}`} label="Icon" hint={c.id === "statblock" || c.id === "item" || c.id === "spell" ? "A game icon picked from the name. Each block can choose its own or hide it" : "A small symbol in front of the box"} checked={t.parts.icon[c.id as IconTarget]} onChange={(v) => setPart({ icon: { ...t.parts.icon, [c.id]: v } })} />
         )}
+        {hasIcon && t.parts.icon[c.id as IconTarget] && <IconLook t={t} p={p} k={c.id as IconTarget} setPart={setPart} />}
       </>
     );
   }
@@ -724,6 +725,32 @@ function Item({ field, label, hint, children }: { field: string; label: string; 
 }
 
 /** An on/off setting: label and hint with the switch on the right. */
+/** Where a block's icon sits and its colour, as picture tiles drawn in the theme's colours. */
+function IconLook({ t, p, k, setPart }: { t: Theme; p: ReturnType<typeof palette>; k: IconTarget; setPart: (patch: Partial<Theme["parts"]>) => void }) {
+  const colourOf = { accent: p.accent, head: mixHex(p.accent, "#1c0b06", 0.42), ink: p.ink, faded: p.muted } as const;
+  const col = colourOf[t.parts.iconColour[k]];
+  const glyph = (c: string, size = 14) => <Gem style={{ color: c, width: size, height: size }} strokeWidth={2.4} className="shrink-0" />;
+  const name = <i className="block h-[3px] w-10 rounded-full" style={{ background: p.accent, opacity: 0.8 }} />;
+  return (
+    <>
+      {PLACEABLE_ICONS.includes(k) && (
+        <Item field={`parts.iconPlace.${k}`} label="Icon place" hint="Before the name, or at the right edge">
+          <Choices paper={p.paper} value={t.parts.iconPlace[k]} onChange={(v) => setPart({ iconPlace: { ...t.parts.iconPlace, [k]: v } })} options={(["before", "right"] as const).map((id) => ({ id, label: id === "before" ? "Before name" : "Right", sample: (
+            <span className={cn("absolute inset-x-3 top-1/2 flex -translate-y-1/2 items-center gap-1.5", id === "right" && "justify-between")}>
+              {id === "before" && glyph(col)}
+              {name}
+              {id === "right" && glyph(col, 18)}
+            </span>
+          ) }))} />
+        </Item>
+      )}
+      <Item field={`parts.iconColour.${k}`} label="Icon colour" hint="One of the theme's colours">
+        <Choices paper={p.paper} value={t.parts.iconColour[k]} onChange={(v) => setPart({ iconColour: { ...t.parts.iconColour, [k]: v } })} options={ICON_COLOURS.map((id) => ({ id, label: COLOUR_LABEL[id], sample: <span className="absolute inset-0 flex items-center justify-center">{glyph(colourOf[id], 18)}</span> }))} />
+      </Item>
+    </>
+  );
+}
+
 /** Block id → the Insert item it comes from (same one-line description), or how to write it, plus one tip. */
 const BLOCK_DOCS: Record<string, { insert?: string; write?: string; tip: string }> = {
   chapterTitle: { write: "# Title", tip: "One per chapter. Keep it to a few words." },
