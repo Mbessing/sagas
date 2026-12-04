@@ -656,3 +656,4 @@ a.xref-spell { font-style: italic !important; font-weight: 400 !important; }
 .item.spell .spell-facts { margin-bottom: 1.4mm; }
 .item.spell > p + p:not(.item-meta) { text-indent: 1em; }
 .item.spell > p.item-meta { text-indent: 0 !important; }
+.item:not(.spell) { margin-top: 2.4mm !important; }
