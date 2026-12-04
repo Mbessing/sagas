@@ -21,7 +21,7 @@ ornaments:
   ends: none
   mark: none
   hand: strong
-  worn: false
+  worn: true
   'off': []
   sceneLine: false
 brand:
