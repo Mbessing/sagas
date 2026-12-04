@@ -61,7 +61,7 @@ parts:
   divider: hook
   tableRows: stripes
   quickRows: same
-  listRows: same
+  listRows: none
   image: none
   sceneTitle: none
   sceneFacts: hairline
@@ -73,6 +73,8 @@ parts:
   card: {npc: hairline, location: hairline, item: hairline, spell: hairline, map: none}
   surface: {readAloud: frame, tip: frame, sidebar: frame, ruleBox: frame, secrets: frame, rewards: frame, cue: frame, scale: frame, handout: frame, npc: panel, location: quiet, item: quiet, spell: quiet, map: panel, statblock: panel}
   icon: {statblock: true, item: true, spell: false, quickstats: false, scale: false, tip: false, cue: false, ruleBox: false, secrets: false, rewards: false, handout: false}
+  iconPlace: {statblock: before, item: before, spell: before, quickstats: before, scale: before, tip: before, cue: before, ruleBox: before, secrets: before, rewards: before, handout: before}
+  iconColour: {statblock: ink, item: head, spell: head, quickstats: accent, scale: accent, tip: accent, cue: accent, ruleBox: accent, secrets: accent, rewards: accent, handout: accent}
 surfaces:
   panel: {fill: light, border: none, corners: square, grain: true}
   frame: {fill: none, border: dashed, corners: square, grain: false}
