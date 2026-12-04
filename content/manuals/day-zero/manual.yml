@@ -12,3 +12,55 @@ date: December 2026
 # The look (colours, ornaments, footer) comes from this theme: File › Manual settings, or the Themes page.
 theme: outbreak
 coverText: false
+# Play: what the DM keeps count of at the table (Noise, from Rules of the night).
+trackers:
+  - name: Noise
+    max: 10
+    marks: [4, 7, 10]
+# World: the map picture (a placeholder sketch until the real A2 map exists), with places and regions on it.
+world:
+  map: /api/manual/day-zero/images/world-sketch.jpg
+  regions:
+    - id: norrebro
+      name: Nørrebro
+      state: Overrun
+      outline: [[0.04, 0.129], [0.25, 0.186], [0.27, 0.6], [0.06, 0.643]]
+    - id: indre-by
+      name: Indre By
+      state: Closed off
+      outline: [[0.3, 0.514], [0.65, 0.429], [0.7, 0.886], [0.33, 0.943]]
+    - id: kastellet
+      name: Kastellet
+      state: Held by the army
+      outline: [[0.65, 0.143], [0.78, 0.129], [0.81, 0.329], [0.67, 0.357]]
+  places:
+    - id: norreport
+      name: Nørreport
+      region: indre-by
+      at: [0.42, 0.543]
+    - id: queen-louises-bridge
+      name: Dronning Louise's Bridge
+      region: norrebro
+      at: [0.3, 0.471]
+    - id: panum
+      name: Panum Institute
+      region: norrebro
+      at: [0.15, 0.357]
+      hidden: true
+    - id: gothersgade-checkpoint
+      name: Gothersgade checkpoint
+      region: indre-by
+      at: [0.6, 0.44]
+    - id: kastellet
+      name: Kastellet
+      region: kastellet
+      at: [0.72, 0.243]
+sections:
+  - title: Before play
+    chapters: [00-introduction.md, 01-at-a-glance.md, 01-before-you-play.md, 02-quick-start.md, 03-rules-of-the-night.md]
+  - title: Scenes
+    chapters: [04-the-last-train.md, 05-norreport.md, 06-the-choice.md, 07-dronning-louises-bridge.md, 08-panum.md, 09-the-checkpoint.md, 10-kastellet.md, 11-the-bastion.md]
+  - title: Back of the book
+    chapters: [90-creatures.md, 92-battle-maps.md, 99-credits.md]
+  - title: New section
+    chapters: []

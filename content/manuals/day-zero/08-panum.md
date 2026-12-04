@@ -7,6 +7,8 @@ time: 45 min
 type: Social
 map: Map 3
 soundtrack: Tension
+place: panum
+leads-to: scene-kastellet
 art: /api/manual/day-zero/images/panum.jpg
 ```
 :::

@@ -10,6 +10,8 @@ time: 25 min
 type: Social, Combat
 map: Map 1 · A
 soundtrack: Dark city
+place: norreport
+leads-to: scene-norreport
 art: /api/manual/day-zero/images/metro.jpg
 ```
 :::

@@ -8,7 +8,7 @@ import {
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote,
   FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Printer, Plus, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, Copy, Eye, PanelLeftOpen, Pencil,
-  RefreshCw,
+  RefreshCw, Workflow, Play, Globe2,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { useSagaStyle } from "@/components/style-provider";
@@ -18,7 +18,7 @@ import { manualDocument, renderManual, slugify } from "@/lib/manual/render";
 import { lint } from "@/lib/manual/lint";
 import { wordCount } from "@/lib/manual/blocks";
 import { flatten, readSections, writeSections, type Section } from "@/lib/manual/sections";
-import { addMissingIds } from "@/lib/manual/model";
+import { addMissingIds, buildModel, slugId } from "@/lib/manual/model";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { SETTINGS_FILE, VARIANTS, type ManualSource, type Variant } from "@/lib/manual/types";
 import { themeSummary, type Theme } from "@/lib/manual/themes";
@@ -31,11 +31,17 @@ import { setCardEnv } from "./block-cards";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, Switch, clearLook, setYamlKey, themeOf, withThemeId } from "./settings-form";
 import { SrdPanel } from "./srd-library";
+import { SceneMap } from "./scene-map";
+import { WorldView } from "./world-view";
+import { sceneFlow } from "@/lib/manual/scene-flow";
 import { loadIcons, missingIcons } from "@/lib/manual/game-icons";
 import { Button, Dialog, IconButton, Kbd, MenuItem, MenuLabel, MenuSwitch, Popover, Segmented, Tip } from "./ui";
 
 type Files = Record<string, string>;
-type View = "write" | "split" | "pages";
+type View = "write" | "split" | "pages" | "map" | "world";
+/** The four authoring modes in the top bar. Write covers both writing layouts (writing only, writing and pages). */
+type Mode = "write" | "story" | "world" | "book";
+const modeOf = (v: View): Mode => (v === "map" ? "story" : v === "pages" ? "book" : v === "world" ? "world" : "write");
 type Issue = { file: string; line: number; message: string; kind: "error" | "style" };
 
 const toFiles = (m: ManualSource): Files => ({ [SETTINGS_FILE]: m.settings, ...Object.fromEntries(m.chapters.map((c) => [c.name, c.source])) });
@@ -94,6 +100,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [active, setActive] = React.useState<string>(initial.chapters[0]?.name ?? SETTINGS_FILE);
   const [cursorLine, setCursorLine] = React.useState(1);
   const [view, setView] = React.useState<View>("split");
+  /** The writing layout to come back to from another mode (writing only, or writing and pages). */
+  const writeLayout = React.useRef<View>("split");
   const [visual, setVisual] = React.useState(true);
   const [srdOpen, setSrdOpen] = React.useState(false);
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
@@ -123,7 +131,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   React.useEffect(() => {
     try {
       const v = localStorage.getItem(VIEW_KEY) as View | null;
-      if (v === "write" || v === "split" || v === "pages") setView(v); // eslint-disable-line react-hooks/set-state-in-effect
+      if (v === "write" || v === "split" || v === "pages" || v === "map" || v === "world") setView(v); // eslint-disable-line react-hooks/set-state-in-effect
       if (localStorage.getItem(MODE_KEY) === "code") setVisual(false);
       const pv = JSON.parse(localStorage.getItem(PAGES_KEY) ?? "{}") as { spread?: boolean; follow?: boolean; auto?: boolean };
       if (typeof pv.spread === "boolean") setSpread(pv.spread);
@@ -216,7 +224,17 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       for (const m of files[n].matchAll(/```statblock\n(?:[\s\S]*?\n)?name:\s*(.+)\n/g)) creatures.add(m[1].trim());
       for (const m of files[n].matchAll(/^map:\s*(.+)$/gm)) maps.add(m[1].trim().replace(/^["']|["']$/g, ""));
     }
-    return { creatures: [...creatures].sort(), maps: [...maps].sort(), slug };
+    // Scenes the "Leads to" field offers: number, title and id, in book order.
+    const scenes: { id: string; label: string }[] = [];
+    for (const n of flatten(sectionsOf(files))) {
+      const src = files[n] ?? "";
+      const h = src.match(/^#\s+Scene\s+(\d+)\s*[:.–-]\s*(.+)$/im);
+      if (!h) continue;
+      const block = src.match(/^```scene\n([\s\S]*?)^```/m)?.[1] ?? "";
+      const id = block.match(/^id:\s*["']?([a-z0-9-]+)/m)?.[1] ?? `scene-${slugId(h[2].trim())}`;
+      scenes.push({ id, label: `${h[1]}. ${h[2].trim()}` });
+    }
+    return { creatures: [...creatures].sort(), maps: [...maps].sort(), slug, scenes };
   }, [files, chapters, slug]);
 
   React.useEffect(() => setCardEnv(pickers), [pickers]);
@@ -362,11 +380,64 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
     (file: string, line: number) => {
       if (!(file in files)) return;
       setMarking(false);
-      setView((v) => (v === "pages" ? "split" : v));
+      setView((v) => (v === "pages" || v === "map" || v === "world" ? writeLayout.current : v));
       openAt(file, line);
     },
     [files, openAt],
   );
+
+  // One focus for every mode: the scene you are on. Writing follows the chapter you are in; Story and World set it
+  // when you select a scene. The address bar carries mode and scene, so a reload or a shared link opens the same place.
+  const flow = React.useMemo(() => sceneFlow(buildModel(source).entities), [source]);
+  const [focus, setFocus] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (view === "write" || view === "split") writeLayout.current = view;
+  }, [view]);
+  React.useEffect(() => {
+    if (view !== "write" && view !== "split") return;
+    const sc = flow.scenes.find((s) => s.file === active);
+    if (sc) setFocus(sc.id); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [active, view, flow]);
+  // Read once on arrival (after the view saved in this browser), then keep the address bar in step.
+  const [urlReady, setUrlReady] = React.useState(false);
+  React.useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const sc = flow.scenes.find((s) => s.id === q.get("scene"));
+    if (sc) {
+      setFocus(sc.id); // eslint-disable-line react-hooks/set-state-in-effect
+      openAt(sc.file, sc.line);
+    }
+    const m = q.get("mode");
+    if (m === "story") setView("map");
+    else if (m === "book") setView("pages");
+    else if (m === "world") setView("world");
+    else if (m === "write") setView((v) => (v === "write" || v === "split" ? v : "split"));
+    setUrlReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  React.useEffect(() => {
+    if (!urlReady) return;
+    const q = new URLSearchParams(window.location.search);
+    q.set("mode", modeOf(view));
+    if (focus) q.set("scene", focus);
+    else q.delete("scene");
+    const url = `${window.location.pathname}?${q}`;
+    if (url !== window.location.pathname + window.location.search) window.history.replaceState(window.history.state, "", url);
+  }, [view, focus, urlReady]);
+  const goMode = (m: Mode) => {
+    const sc = flow.scenes.find((s) => s.id === focus);
+    if (m === "write") {
+      setView(writeLayout.current);
+      if (sc) openAt(sc.file, sc.line);
+    }
+    if (m === "story") setView("map");
+    if (m === "world") setView("world");
+    if (m === "book") {
+      setView("pages");
+      if (sc) setTimeout(() => preview.current?.scrollToFile(sc.file), 250);
+    }
+  };
+  const playHref = (id?: string | null) => `/manual/${slug}/play${id ? `?scene=${encodeURIComponent(id)}` : ""}`;
 
   const renameChapter = (name: string, title: string) => {
     const src = files[name];
@@ -498,8 +569,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       localStorage.setItem(MODE_KEY, v ? "visual" : "code");
     } catch {}
   };
-  const showEditor = view !== "pages";
-  const showPages = view !== "write";
+  const showEditor = view === "write" || view === "split";
+  const showPages = view === "split" || view === "pages";
   const settingsForm = active === SETTINGS_FILE && !settingsAsText;
 
   return (
@@ -661,6 +732,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   {row(<PenLine />, "Writing only", view === "write", () => setView("write"))}
                   {row(<Columns2 />, "Writing and pages", view === "split", () => setView("split"))}
                   {row(<FileText />, "Pages only", view === "pages", () => setView("pages"))}
+                  {row(<Workflow />, "Story", view === "map", () => setView("map"))}
+                  {row(<Globe2 />, "World", view === "world", () => setView("world"))}
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuLabel>Panels</MenuLabel>
                   {row(<PanelLeft />, "Chapter list", sidebarOpen, () => setSidebarOpen((o) => !o))}
@@ -681,6 +754,35 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
           </AppMenu>
         </nav>
 
+        {/* The four modes: every one shows the same manual and keeps the scene you are on. */}
+        <nav aria-label="Modes" className="pointer-events-none absolute inset-y-0 left-1/2 hidden -translate-x-1/2 items-stretch xl:flex">
+          {(
+            [
+              ["write", "Write", PenLine],
+              ["story", "Story", Workflow],
+              ["world", "World", Globe2],
+              ["book", "Book", BookOpen],
+            ] as const
+          ).map(([m, label, Icon]) => {
+            const on = modeOf(view) === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => goMode(m)}
+                aria-current={on ? "page" : undefined}
+                className={cn(
+                  "pointer-events-auto relative flex items-center gap-1.5 px-3.5 font-display text-[13px] font-semibold uppercase tracking-[0.1em] transition-colors",
+                  on ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon className="size-4" /> {label}
+                {on && <span className="absolute inset-x-3 bottom-0 h-[2px] bg-primary" />}
+              </button>
+            );
+          })}
+        </nav>
+
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <Popover
             align="end"
@@ -699,6 +801,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   {row(<PenLine />, "Writing only", view === "write", () => setView("write"))}
                   {row(<Columns2 />, "Writing and pages", view === "split", () => setView("split"))}
                   {row(<FileText />, "Pages only", view === "pages", () => setView("pages"))}
+                  {row(<Workflow />, "Story", view === "map", () => setView("map"))}
+                  {row(<Globe2 />, "World", view === "world", () => setView("world"))}
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuLabel>Panels</MenuLabel>
                   {row(<PanelLeft />, "Chapter list", sidebarOpen, () => setSidebarOpen((o) => !o))}
@@ -718,7 +822,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             align="end"
             width={240}
             trigger={({ toggle, open }) => (
-              <Button variant="primary" onClick={toggle} aria-expanded={open}>
+              <Button onClick={toggle} aria-expanded={open}>
                 <Download /> Export <ChevronDown className="-mr-1 opacity-60" />
               </Button>
             )}
@@ -733,6 +837,14 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
               </>
             )}
           </Popover>
+          <Tip label={focus ? "Run the game from this scene" : "Run the game"}>
+            <Link
+              href={playHref(focus)}
+              className="ml-1 inline-flex h-8 items-center gap-1.5 rounded-[2px] bg-primary px-3.5 font-display text-[13px] font-bold uppercase tracking-[0.1em] text-primary-foreground hover:bg-primary/90"
+            >
+              <Play className="size-3.5 fill-current" /> Play
+            </Link>
+          </Tip>
         </div>
       </header>
 
@@ -794,6 +906,34 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             onCollapse={() => setSidebarOpen(false)}
           />
         </div>
+
+        {view === "map" && (
+          <section className="flex min-w-0 flex-1 flex-col">
+            <SceneMap
+              source={source}
+              focus={focus}
+              onFocus={setFocus}
+              onOpen={(file, line) => (setView(writeLayout.current), openAt(file, line))}
+              onPage={(file) => (setView("pages"), setTimeout(() => preview.current?.scrollToFile(file), 250))}
+              playHref={playHref}
+              onEdit={(file, text) => setFiles((f) => ({ ...f, [file]: text }))}
+            />
+          </section>
+        )}
+        {view === "world" && (
+          <section className="flex min-w-0 flex-1 flex-col">
+            <WorldView
+              slug={slug}
+              source={source}
+              flow={flow}
+              focus={focus}
+              onFocus={setFocus}
+              readOnly={store === "read-only"}
+              onOpen={(file, line) => (setView(writeLayout.current), openAt(file, line))}
+              onEdit={(file, text) => setFiles((f) => ({ ...f, [file]: text }))}
+            />
+          </section>
+        )}
 
         {/* Writing */}
         <section ref={writing} className={cn("min-w-0 flex-1 flex-col", showEditor ? "flex" : "hidden", dragging && "select-none")}>
@@ -914,7 +1054,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         files={files}
         onGo={(i) => {
           if (!(i.file in files)) return;
-          setView((v) => (v === "pages" ? "split" : v));
+          setView((v) => (v === "pages" || v === "map" || v === "world" ? writeLayout.current : v));
           if (i.file === SETTINGS_FILE) {
             setActive(SETTINGS_FILE);
             setSettingsAsText(true);

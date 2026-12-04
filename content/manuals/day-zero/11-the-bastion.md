@@ -7,6 +7,8 @@ time: 50 min
 type: Combat
 map: Map 4 · B
 soundtrack: Epic battle
+place: kastellet
+leads-to: end
 art: /api/manual/day-zero/images/colossus.jpg
 art-y: top
 art-at: bottom

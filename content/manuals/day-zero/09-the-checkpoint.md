@@ -10,6 +10,8 @@ time: 60 min
 type: Social, Combat
 map: Map 5
 soundtrack: Tension
+place: gothersgade-checkpoint
+leads-to: scene-kastellet
 ```
 :::
 
