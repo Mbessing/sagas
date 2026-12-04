@@ -34,5 +34,5 @@ page:
   artEdge: torn
 boxes:
   style: outlined
-  corners: square
+  corners: rounded
   headers: dark
