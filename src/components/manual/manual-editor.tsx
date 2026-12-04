@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote,
-  FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Printer, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Printer, Plus, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, Copy, Eye, PanelLeftOpen, Pencil,
   RefreshCw,
 } from "lucide-react";
@@ -16,7 +16,7 @@ import type { StyleId } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { manualDocument, renderManual, slugify } from "@/lib/manual/render";
 import { lint } from "@/lib/manual/lint";
-import { blockAt, wordCount } from "@/lib/manual/blocks";
+import { wordCount } from "@/lib/manual/blocks";
 import { flatten, readSections, writeSections, type Section } from "@/lib/manual/sections";
 import { addMissingIds } from "@/lib/manual/model";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
@@ -27,7 +27,7 @@ import { CodeEditor, type CodeEditorHandle } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
 import { SavePill } from "./save-pill";
-import { Inspector } from "./inspector";
+import { setCardEnv } from "./block-cards";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, Switch, clearLook, themeOf, withThemeId } from "./settings-form";
 import { SrdPanel } from "./srd-library";
@@ -100,7 +100,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [spread, setSpread] = React.useState(false);
   const [follow, setFollow] = React.useState(true);
   const [autoUpdate, setAutoUpdate] = React.useState(true);
-  const [inspectorOpen, setInspectorOpen] = React.useState(true);
   const [settingsAsText, setSettingsAsText] = React.useState(false);
   const [variant, setVariant] = React.useState<Variant>("playtest");
   const [pages, setPages] = React.useState(0);
@@ -198,7 +197,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
     return { total, here: active === SETTINGS_FILE ? 0 : wordCount(files[active] ?? "") };
   }, [files, chapters, active]);
 
-  // What the inspector offers in its pickers.
+  // What the block cards offer in their pickers.
   const pickers = React.useMemo(() => {
     const creatures = new Set(CREATURES.filter((c) => c.id !== "blank").map((c) => c.label));
     const maps = new Set<string>();
@@ -206,10 +205,10 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       for (const m of files[n].matchAll(/```statblock\n(?:[\s\S]*?\n)?name:\s*(.+)\n/g)) creatures.add(m[1].trim());
       for (const m of files[n].matchAll(/^map:\s*(.+)$/gm)) maps.add(m[1].trim().replace(/^["']|["']$/g, ""));
     }
-    return { creatures: [...creatures].sort(), maps: [...maps].sort() };
-  }, [files, chapters]);
+    return { creatures: [...creatures].sort(), maps: [...maps].sort(), slug };
+  }, [files, chapters, slug]);
 
-  const block = React.useMemo(() => (active === SETTINGS_FILE ? null : blockAt(files[active] ?? "", cursorLine)), [files, active, cursorLine]);
+  React.useEffect(() => setCardEnv(pickers), [pickers]);
 
   /* ---------- actions ---------- */
 
@@ -617,7 +616,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuLabel>Panels</MenuLabel>
                   {row(<PanelLeft />, "Chapter list", sidebarOpen, () => setSidebarOpen((o) => !o))}
-                  {row(<SlidersHorizontal />, "Block settings", inspectorOpen, () => setInspectorOpen((o) => !o))}
                   {row(<Library />, "SRD reference", srdOpen, () => setSrdOpen((o) => !o))}
                   <div className="-mx-1 my-1 h-px bg-border" />
                   {row(<Code2 />, "Show the plain text (Code)", !visual, () => setMode(!visual))}
@@ -656,7 +654,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuLabel>Panels</MenuLabel>
                   {row(<PanelLeft />, "Chapter list", sidebarOpen, () => setSidebarOpen((o) => !o))}
-                  {row(<SlidersHorizontal />, "Block settings", inspectorOpen, () => setInspectorOpen((o) => !o))}
                   {row(<Library />, "SRD reference", srdOpen, () => setSrdOpen((o) => !o))}
                 </>
               );
@@ -705,8 +702,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             mod={mod}
             visual={visual}
             onVisual={setMode}
-            inspector={inspectorOpen}
-            onInspector={() => setInspectorOpen((o) => !o)}
             onInsert={(sn) => editor.current?.insert(sn.text)}
             onWrap={(x, y) => editor.current?.wrap(x, y)}
           />
@@ -771,19 +766,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   Form view
                 </Button>
               )}
-              <CodeEditor ref={editor} docKey={active} visual={visual} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} />
+              <CodeEditor ref={editor} docKey={active} visual={visual} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} onShowCode={(line) => (setMode(false), setTimeout(() => editor.current?.goToLine(line), 30))} />
             </div>
-            {inspectorOpen && block && (
-              <Inspector
-                key={`${active}:${block.start}`}
-                block={block}
-                creatures={pickers.creatures}
-                maps={pickers.maps}
-                onReplace={(text) => editor.current?.replaceLines(block.start, block.end, text)}
-                onClose={() => setInspectorOpen(false)}
-                onShowText={() => editor.current?.goToLine(block.start)}
-              />
-            )}
           </div>
         </section>
 
@@ -883,16 +867,12 @@ function Toolbar({
   mod,
   visual,
   onVisual,
-  inspector,
-  onInspector,
   onInsert,
   onWrap,
 }: {
   mod: string;
   visual: boolean;
   onVisual: (v: boolean) => void;
-  inspector: boolean;
-  onInspector: () => void;
   onInsert: (s: Snippet) => void;
   onWrap: (a: string, b: string) => void;
 }) {
@@ -933,10 +913,6 @@ function Toolbar({
           </IconButton>
         );
       })}
-      <span className="mx-1 h-5 w-px shrink-0 bg-border" />
-      <IconButton label={inspector ? "Hide block settings" : "Edit the block at the cursor as a form"} active={inspector} onClick={onInspector} className="shrink-0">
-        <SlidersHorizontal />
-      </IconButton>
     </div>
   );
 }

@@ -517,6 +517,9 @@ export function SrdLibrary({ open, onClose, onInsert }: { open: boolean; onClose
   );
 }
 
+/** SRD entries of one category, in the rules version the author last picked. */
+export const loadSrd = (c: Category) => load(readVersion(), c);
+
 const readVersion = (): Version => {
   try {
     return localStorage.getItem(VERSION_KEY) === "2024" ? "2024" : "2014";
@@ -529,7 +532,7 @@ const readVersion = (): Version => {
  * "Fill from SRD" inside a block's settings: type a name, pick one, and the block's fields are filled.
  * Uses the rules version last picked in the SRD library.
  */
-export function SrdPicker({ cat, onPick }: { cat: Category; onPick: (e: Entry) => void }) {
+export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: Category; onPick: (e: Entry) => void; autoFocus?: boolean; placeholder?: string }) {
   const [q, setQ] = React.useState("");
   const [rows, setRows] = React.useState<Entry[] | null>(null);
   const [open, setOpen] = React.useState(false);
@@ -571,6 +574,7 @@ export function SrdPicker({ cat, onPick }: { cat: Category; onPick: (e: Entry) =
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <input
           value={q}
+          autoFocus={autoFocus}
           onFocus={start}
           onChange={(e) => {
             setQ(e.target.value);
@@ -589,7 +593,7 @@ export function SrdPicker({ cat, onPick }: { cat: Category; onPick: (e: Entry) =
               pick(shown[sel]);
             } else if (e.key === "Escape") setOpen(false);
           }}
-          placeholder={`Fill from SRD (${version === "2024" ? "2024" : "2014"} rules)`}
+          placeholder={placeholder ? `${placeholder} (${version === "2024" ? "2024" : "2014"} rules)` : `Fill from SRD (${version === "2024" ? "2024" : "2014"} rules)`}
           aria-label="Fill from SRD"
           className="h-8 w-full rounded-md border border-dashed border-border bg-background pl-8 pr-2 text-[13px] outline-none placeholder:text-muted-foreground focus:border-solid focus:border-foreground/40"
         />

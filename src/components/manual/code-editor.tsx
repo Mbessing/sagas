@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { EditorView, keymap, Decoration, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
-import { Compartment, EditorState, EditorSelection, RangeSetBuilder } from "@codemirror/state";
+import { Compartment, EditorState, EditorSelection, RangeSetBuilder, Prec } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
 import { HighlightStyle, foldService, syntaxHighlighting } from "@codemirror/language";
 import { yamlFrontmatter, yamlLanguage } from "@codemirror/lang-yaml";
@@ -14,9 +14,10 @@ import { findBar } from "./find-bar";
 import { autocompletion, type Completion, type CompletionContext } from "@codemirror/autocomplete";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { visualPlugin, visualTheme } from "./visual";
+import { cardExtension, cardField } from "./block-cards";
 
 const mode = new Compartment();
-const modeExt = (visual: boolean) => (visual ? [visualPlugin, EditorView.editorAttributes.of({ class: "cm-visual" })] : [blockLines, syntaxHighlighting(codeHighlight), EditorView.editorAttributes.of({ class: "cm-code" })]);
+const modeExt = (visual: boolean) => (visual ? [visualPlugin, cardExtension(), EditorView.editorAttributes.of({ class: "cm-visual" })] : [blockLines, syntaxHighlighting(codeHighlight), EditorView.editorAttributes.of({ class: "cm-code" })]);
 
 /** Data blocks (```npc, ```statblock …) are YAML: give them YAML highlighting inside the Markdown. */
 const DATA_KINDS = /^(scene|npc|statblock|quickstats|scale|location|item|spell|map|ya?ml)$/;
@@ -63,6 +64,33 @@ function applySnippet(v: EditorView, raw: string, from: number, to: number) {
     changes: { from, to, insert: text },
     selection: a >= 0 && b > a ? EditorSelection.range(from + a, from + b - 1) : EditorSelection.cursor(from + text.length),
     scrollIntoView: true,
+  });
+}
+
+/**
+ * Visual mode: when a new block's first field sits inside a card (a stat block's name, a tip's title),
+ * move the cursor out of the card's text and put the focus in that card's first field instead.
+ */
+function focusCardAt(v: EditorView) {
+  const field = v.state.field(cardField, false);
+  if (!field) return;
+  const head = v.state.selection.main.head;
+  const u = field.units.find((x) => x.type !== "text" && head > x.from && head < (x.type === "container" ? x.headTo! : x.to));
+  if (!u) return;
+  const after = u.type === "container" ? Math.min(u.headTo! + 1, v.state.doc.length) : u.to;
+  v.dispatch({ selection: EditorSelection.cursor(after) });
+  requestAnimationFrame(() => {
+    for (const el of v.contentDOM.querySelectorAll<HTMLElement>(".cm-card-host, .cm-box-head")) {
+      let at = -1;
+      try {
+        at = v.posAtDOM(el);
+      } catch {}
+      if (at !== u.from) continue;
+      const input = el.querySelector<HTMLInputElement | HTMLTextAreaElement>("input:not([type=hidden]), textarea");
+      input?.focus();
+      input?.select();
+      break;
+    }
   });
 }
 
@@ -224,8 +252,8 @@ const theme = EditorView.theme({
 
 export const CodeEditor = React.forwardRef<
   CodeEditorHandle,
-  { value: string; docKey: string; visual?: boolean; onChange: (v: string) => void; onCursorLine?: (line: number) => void; onSave?: () => void; onSrd?: () => void }
->(function CodeEditor({ value, docKey, visual = false, onChange, onCursorLine, onSave, onSrd }, ref) {
+  { value: string; docKey: string; visual?: boolean; onChange: (v: string) => void; onCursorLine?: (line: number) => void; onSave?: () => void; onSrd?: () => void; onShowCode?: (line: number) => void }
+>(function CodeEditor({ value, docKey, visual = false, onChange, onCursorLine, onSave, onSrd, onShowCode }, ref) {
   const host = React.useRef<HTMLDivElement>(null);
   const view = React.useRef<EditorView | null>(null);
   const cb = React.useRef({ onChange, onCursorLine, onSave });
@@ -251,11 +279,12 @@ export const CodeEditor = React.forwardRef<
           visualTheme,
           autocompletion({ override: [slashSource], icons: false }),
           theme,
-          keymap.of([
+          // Highest precedence: the basic setup binds Mod-i to "select parent", which would swallow Italic.
+          Prec.highest(keymap.of([
             { key: "Mod-s", preventDefault: true, run: () => (cb.current.onSave?.(), true) },
             { key: "Mod-b", run: (v) => wrapSel(v, "**", "**") },
             { key: "Mod-i", run: (v) => wrapSel(v, "*", "*") },
-          ]),
+          ])),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) cb.current.onChange(u.state.doc.toString());
             if (u.selectionSet || u.docChanged) cb.current.onCursorLine?.(u.state.doc.lineAt(u.state.selection.main.head).number);
@@ -318,6 +347,7 @@ export const CodeEditor = React.forwardRef<
         from = to = v.state.doc.line(end).to;
         applySnippet(v, "\n\n" + snippet + "\n", from, to);
         v.focus();
+        focusCardAt(v);
         return;
       }
       const line = v.state.doc.lineAt(from);
@@ -326,6 +356,7 @@ export const CodeEditor = React.forwardRef<
       const before = atLineStart ? (line.number > 1 && v.state.doc.line(line.number - 1).text.trim() ? "\n" : "") : "\n\n";
       applySnippet(v, before + snippet + "\n", from, to);
       v.focus();
+      focusCardAt(v);
     },
     wrap(before, after) {
       if (view.current) wrapSel(view.current, before, after);
@@ -364,24 +395,62 @@ export const CodeEditor = React.forwardRef<
     find: () => view.current && openSearchPanel(view.current),
   }));
 
-  const srd = React.useRef(onSrd);
-  srd.current = onSrd;
+  const srd = React.useRef({ onSrd, onShowCode });
+  srd.current = { onSrd, onShowCode };
   React.useEffect(() => {
     const el = host.current;
-    const fire = () => srd.current?.();
+    const fire = () => srd.current.onSrd?.();
+    const code = (e: Event) => srd.current.onShowCode?.((e as CustomEvent<number>).detail);
     el?.addEventListener("manual:srd", fire);
-    return () => el?.removeEventListener("manual:srd", fire);
+    el?.addEventListener("manual:code", code);
+    return () => {
+      el?.removeEventListener("manual:srd", fire);
+      el?.removeEventListener("manual:code", code);
+    };
   }, []);
 
   return <div ref={host} className="h-full min-h-0 overflow-hidden" />;
 });
 
 function wrapSel(v: EditorView, before: string, after: string) {
+  if (before === after && (before === "**" || before === "*")) return toggleMark(v, before.length);
   const { from, to } = v.state.selection.main;
   const sel = v.state.sliceDoc(from, to);
   v.dispatch({
     changes: { from, to, insert: before + sel + after },
     selection: EditorSelection.range(from + before.length, from + before.length + sel.length),
   });
+  return true;
+}
+
+/** Bold (2) or italic (1): adds the stars, or takes them off when the text already has them. The text stays selected. */
+function toggleMark(v: EditorView, w: number) {
+  const { state } = v;
+  let { from: a, to: b } = state.selection.main;
+  // A selection that includes the stars counts as the text inside them.
+  while (a < b && state.sliceDoc(a, a + 1) === "*" && state.sliceDoc(b - 1, b) === "*") {
+    a++;
+    b--;
+  }
+  let n = 0;
+  while (a - n > 0 && state.sliceDoc(a - n - 1, a - n) === "*") n++;
+  let m = 0;
+  while (b + m < state.doc.length && state.sliceDoc(b + m, b + m + 1) === "*") m++;
+  const k = Math.min(n, m);
+  const has = w === 2 ? k >= 2 : k === 1 || k === 3;
+  if (has && a < b) {
+    v.dispatch({
+      changes: [{ from: a - w, to: a }, { from: b, to: b + w }],
+      selection: EditorSelection.range(a - w, b - w),
+      userEvent: "input.format",
+    });
+  } else {
+    const s = "*".repeat(w);
+    v.dispatch({
+      changes: [{ from: a, insert: s }, { from: b, insert: s }],
+      selection: EditorSelection.range(a + w, b + w),
+      userEvent: "input.format",
+    });
+  }
   return true;
 }
