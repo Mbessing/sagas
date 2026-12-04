@@ -43,7 +43,6 @@ The group plays either scenes 4–5 (Panum) or scene 6 (the checkpoint), never b
 7. Signe's lab received the sample from patient zero first.
 8. At Kastellet, anyone with a visible fever is turned away.
 :::
-
 ```scale
 3: Use the Nurse, the Bouncer and the Courier. Take one walker out of every fight.
 4: Use the core four (add the Electrician). Every fight is written for four.
