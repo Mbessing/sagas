@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, BookImage, BookMarked, BookOpenText, Check, FileText, Heading1, ImageIcon, ListOrdered, Palette, ChevronDown, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, BookOpenText, Check, ChevronUp, Eye, Palette, ChevronDown, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
 import { FONTS, fontFaces } from "@/lib/manual/fonts";
@@ -82,13 +82,8 @@ const SPOT: Record<string, string> = {
 };
 
 /** Places to jump to in the pages. */
-const JUMPS: { label: string; sel: string; icon: React.ReactNode }[] = [
-  { label: "Cover", sel: ".pagedjs_first_page", icon: <BookImage /> },
-  { label: "Contents", sel: ".toc-title", icon: <ListOrdered /> },
-  { label: "Chapter", sel: ".chapter:not(.scene):not(.glance)", icon: <Heading1 /> },
-  { label: "Scene", sel: ".chapter.scene", icon: <ImageIcon /> },
-  { label: "Back page", sel: ".pagedjs_page:last-child", icon: <BookMarked /> },
-];
+/** Where the pages open: the first chapter shows more of the theme than the cover. */
+const FIRST_CHAPTER = ".chapter:not(.scene):not(.glance)";
 
 type History = { past: Theme[]; future: Theme[]; at: number };
 
@@ -106,7 +101,6 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
   const [selected, setSelected] = React.useState(initial.find((t) => t.id === openId)?.id ?? initial[0]?.id ?? "");
   const [category, setCategory] = React.useState<SectionId>("colour");
   const [slug, setSlug] = React.useState(fromManual?.slug ?? SPECIMEN.slug);
-  const [place, setPlace] = React.useState("Chapter");
   const [flash, setFlash] = React.useState<{ field: string; n: number } | null>(null);
   const [saving, setSaving] = React.useState<"idle" | "saving" | "error">("idle");
   const [error, setError] = React.useState("");
@@ -366,7 +360,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
             </Popover>
           </div>
 
-          {/* One control for the pages: which manual they come from, and where to go in it. */}
+          {/* What the theme is shown on. Moving around in the pages is down on the pages themselves. */}
           <Popover
             align="start"
             width={280}
@@ -377,10 +371,10 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                 onClick={toggle}
                 className="inline-flex h-9 min-w-[260px] items-center gap-2 rounded-lg border border-border bg-background px-3 text-[13px] shadow-xs hover:bg-muted aria-expanded:bg-muted"
               >
-                <FileText className="size-4 shrink-0 text-muted-foreground" />
+                <Eye className="size-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1 truncate text-left">
+                  <span className="text-muted-foreground">Preview on </span>
                   <span className="font-medium">{slug === SPECIMEN.slug ? "Style guide" : (manuals.find((m) => m.slug === slug)?.title ?? slug)}</span>
-                  <span className="text-muted-foreground"> · {place}</span>
                 </span>
                 <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
               </button>
@@ -389,14 +383,9 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
             {(close) => (
               <>
                 <MenuLabel>Show the theme on</MenuLabel>
-                <MenuItem icon={<Palette />} label="Style guide" hint="Every part of a manual" check={slug === SPECIMEN.slug} onClick={() => (setSlug(SPECIMEN.slug), setPlace("Chapter"), close())} />
+                <MenuItem icon={<Palette />} label="Style guide" hint="Every part of a manual" check={slug === SPECIMEN.slug} onClick={() => (setSlug(SPECIMEN.slug), close())} />
                 {manuals.map((m) => (
-                  <MenuItem key={m.slug} icon={<BookOpenText />} label={m.title} check={slug === m.slug} onClick={() => (setSlug(m.slug), setPlace("Chapter"), close())} />
-                ))}
-                <div className="-mx-1 my-1 h-px bg-border" />
-                <MenuLabel>Go to</MenuLabel>
-                {JUMPS.map((j) => (
-                  <MenuItem key={j.label} icon={j.icon} label={j.label} check={place === j.label} onClick={() => (preview.current?.jump(j.sel), setPlace(j.label), close())} />
+                  <MenuItem key={m.slug} icon={<BookOpenText />} label={m.title} check={slug === m.slug} onClick={() => (setSlug(m.slug), close())} />
                 ))}
               </>
             )}
@@ -663,14 +652,17 @@ const ThemePreview = React.forwardRef<
   const onPages = React.useCallback(() => {
     if (opened.current === slug) return;
     opened.current = slug;
-    setTimeout(() => inner.current?.jump(JUMPS[2].sel), 400);
+    setTimeout(() => inner.current?.jump(FIRST_CHAPTER), 400);
   }, [slug]);
 
   return (
     <section className="flex min-w-0 flex-1 flex-col">
       <div ref={box} className={cn("relative min-h-0 flex-1", dragging && "pointer-events-none select-none")}>
         {doc ? <PagePreview ref={inner} html={doc} zoom={zoom} spread={spread} onPages={onPages} onPick={onPick} onHover={onHover} /> : <p className="p-6 text-[13px] text-muted-foreground">Loading pages…</p>}
-        <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={changeSpread} onFit={fit} />
+        <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={changeSpread} onFit={fit}>
+          <span className="mx-0.5 h-5 w-px bg-border" />
+          <PageNav preview={inner} />
+        </PagesBar>
       </div>
     </section>
   );
@@ -713,5 +705,58 @@ function SaveStatus({ store, changes, saving, error, onSave }: { store: StoreKin
         {text}
       </button>
     </Tip>
+  );
+}
+
+/**
+ * Moving around the pages, like a PDF viewer: previous and next page, and the page number, which opens
+ * the manual's own outline (cover, contents, each chapter) to jump to.
+ */
+function PageNav({ preview }: { preview: React.RefObject<PreviewHandle | null> }) {
+  const [at, setAt] = React.useState({ page: 0, pages: 0 });
+  React.useEffect(() => {
+    const t = setInterval(() => {
+      const w = preview.current?.where?.();
+      if (w) setAt((a) => (a.page === w.page && a.pages === w.pages ? a : w));
+    }, 300);
+    return () => clearInterval(t);
+  }, [preview]);
+  const [outline, setOutline] = React.useState<{ label: string; page: number }[]>([]);
+  const go = (n: number) => preview.current?.goToPage?.(Math.min(Math.max(n, 1), at.pages));
+  const here = outline.filter((o) => o.page <= at.page).at(-1);
+  return (
+    <>
+      <IconButton label="Previous page" side="top" disabled={at.page <= 1} onClick={() => go(at.page - 1)}>
+        <ChevronUp />
+      </IconButton>
+      <Popover
+        side="top"
+        align="start"
+        width={300}
+        trigger={({ open: o, toggle }) => (
+          <button
+            type="button"
+            aria-expanded={o}
+            onClick={() => (setOutline(preview.current?.outline?.() ?? []), toggle())}
+            className="inline-flex h-8 items-center rounded-lg px-2 text-[13px] tabular-nums hover:bg-muted aria-expanded:bg-muted"
+            title="Go to a chapter"
+          >
+            {at.pages ? `${at.page} / ${at.pages}` : "–"}
+          </button>
+        )}
+      >
+        {(close) => (
+          <div className="max-h-[60vh] overflow-y-auto">
+            <MenuLabel>Go to</MenuLabel>
+            {outline.map((o) => (
+              <MenuItem key={o.page} label={o.label} suffix={String(o.page)} check={o === here} onClick={() => (go(o.page), close())} />
+            ))}
+          </div>
+        )}
+      </Popover>
+      <IconButton label="Next page" side="top" disabled={!at.pages || at.page >= at.pages} onClick={() => go(at.page + 1)}>
+        <ChevronDown />
+      </IconButton>
+    </>
   );
 }

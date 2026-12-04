@@ -6,6 +6,7 @@
  * Lucide icons, square-ish corners, no motion beyond colour changes.
  */
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -136,6 +137,15 @@ export function Segmented<T extends string>({
 }
 
 /** Popover menu anchored to a trigger; closes on outside click or Escape. */
+/** Whether an ancestor has a transform (or translate, scale, rotate), which makes position: fixed relative to it. */
+function transformed(el: HTMLElement | null) {
+  for (let n = el?.parentElement; n; n = n.parentElement) {
+    const c = getComputedStyle(n);
+    if (c.transform !== "none" || c.translate !== "none" || c.scale !== "none" || c.rotate !== "none") return true;
+  }
+  return false;
+}
+
 export function Popover({
   trigger,
   children,
@@ -171,7 +181,7 @@ export function Popover({
     };
   }, [open, setOpen]);
   // Fixed to the viewport, so a toolbar that clips its overflow can't hide the menu.
-  const [pos, setPos] = React.useState<React.CSSProperties | null>(null);
+  const [pos, setPos] = React.useState<(React.CSSProperties & { portal?: boolean }) | null>(null);
   React.useEffect(() => {
     if (!open) return;
     const place = () => {
@@ -180,6 +190,7 @@ export function Popover({
       const vw = window.innerWidth;
       const left = align === "end" ? r.right - width : r.left;
       setPos({
+        portal: transformed(ref.current),
         position: "fixed",
         left: Math.max(8, Math.min(left, vw - width - 8)),
         ...(side === "top" ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
@@ -198,14 +209,22 @@ export function Popover({
   return (
     <div ref={ref} className={cn("relative inline-flex", className)}>
       {trigger({ open, toggle: () => setOpen(!open) })}
-      {open && pos && (
-        <div
-          className="z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]"
-          style={{ width, ...pos }}
-        >
-          {children(() => setOpen(false))}
-        </div>
-      )}
+      {/* Inside the trigger's box (clicks in it don't count as outside), but drawn on the body when an
+          ancestor has a transform, which would otherwise make "fixed" relative to that ancestor. */}
+      {open &&
+        pos &&
+        (() => {
+          const menu = (
+            <div
+              className="z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]"
+              style={{ ...pos, portal: undefined, width } as React.CSSProperties}
+              onMouseDown={(e) => e.nativeEvent.stopImmediatePropagation()}
+            >
+              {children(() => setOpen(false))}
+            </div>
+          );
+          return pos.portal ? createPortal(menu, document.body) : menu;
+        })()}
     </div>
   );
 }

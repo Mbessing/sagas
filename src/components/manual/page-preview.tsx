@@ -11,6 +11,11 @@ export type PreviewHandle = {
   spot: (selector: string | null) => void;
   /** Scroll so the page holding the first match of this selector is at the top. */
   jump: (selector: string) => void;
+  /** The cover, contents, each chapter and the back page, with the page each starts on (from 1). */
+  outline?: () => { label: string; page: number }[];
+  /** The page at the middle of the view (from 1), and how many there are. */
+  where?: () => { page: number; pages: number };
+  goToPage?: (page: number) => void;
 };
 
 /**
@@ -194,6 +199,38 @@ export const PagePreview = React.forwardRef<
       if (!doc || !page) return;
       const win = doc.defaultView!;
       win.scrollTo({ top: (page as HTMLElement).getBoundingClientRect().top + win.scrollY - 16, behavior: "smooth" });
+    },
+    outline() {
+      const doc = frames[frontRef.current].current?.contentDocument;
+      if (!doc) return [];
+      const pages = [...doc.querySelectorAll(".pagedjs_page")];
+      const at = (el: Element | null) => (el ? pages.indexOf(el.closest(".pagedjs_page")!) + 1 : 0);
+      const out: { label: string; page: number }[] = [];
+      if (pages.length) out.push({ label: "Cover", page: 1 });
+      const toc = at(doc.querySelector(".toc-title"));
+      if (toc) out.push({ label: "Contents", page: toc });
+      doc.querySelectorAll(".ch-head > h1.ch-title").forEach((h) => {
+        const p = at(h);
+        const label = (h.textContent ?? "").replace(/\s+/g, " ").trim();
+        if (p && label && !out.some((o) => o.page === p)) out.push({ label, page: p });
+      });
+      if (pages.length > 1 && !out.some((o) => o.page === pages.length)) out.push({ label: "Back page", page: pages.length });
+      return out.sort((a, b) => a.page - b.page);
+    },
+    where() {
+      const doc = frames[frontRef.current].current?.contentDocument;
+      const pages = doc ? [...doc.querySelectorAll<HTMLElement>(".pagedjs_page")] : [];
+      const win = doc?.defaultView;
+      if (!win || !pages.length) return { page: 0, pages: 0 };
+      const mid = win.innerHeight / 2;
+      const i = pages.findIndex((p) => p.getBoundingClientRect().bottom > mid);
+      return { page: (i < 0 ? pages.length - 1 : i) + 1, pages: pages.length };
+    },
+    goToPage(n) {
+      const doc = frames[frontRef.current].current?.contentDocument;
+      const page = doc?.querySelectorAll<HTMLElement>(".pagedjs_page")[n - 1];
+      const win = doc?.defaultView;
+      if (page && win) win.scrollTo({ top: page.getBoundingClientRect().top + win.scrollY - 16, behavior: "smooth" });
     },
     scrollToFile(file, headingId) {
       const doc = frames[frontRef.current].current?.contentDocument;
