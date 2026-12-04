@@ -9,7 +9,7 @@ keywords:
 
 ## The evening
 
-[evening]
+[scene table]
 
 The group plays either scenes 4–5 (Panum) or scene 6 (the checkpoint), never both.
 

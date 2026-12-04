@@ -248,7 +248,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       const id = block.match(/^id:\s*["']?([a-z0-9-]+)/m)?.[1] ?? `scene-${slugId(h[2].trim())}`;
       scenes.push({ id, label: `${h[1]}. ${h[2].trim()}` });
     }
-    return { creatures: [...creatures].sort(), maps: [...maps].sort(), slug, scenes };
+    const setting = (k: string) => (calm[SETTINGS_FILE] ?? "").match(new RegExp(`^${k}:\\s*(.+)$`, "m"))?.[1].trim().replace(/^["']|["']$/g, "");
+    const table = { players: setting("players"), level: setting("level"), length: setting("length") };
+    return { creatures: [...creatures].sort(), maps: [...maps].sort(), slug, scenes, table };
   }, [calm, chapters, slug]);
 
   React.useEffect(() => setCardEnv(pickers), [pickers]);

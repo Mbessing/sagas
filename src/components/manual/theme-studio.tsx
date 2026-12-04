@@ -43,7 +43,7 @@ const PICK: { sel: string; field: string; label: string; edge?: number }[] = [
   { sel: ".item.spell", field: "parts.card.spell", label: "Cards · Spells" },
   { sel: ".item", field: "parts.card.item", label: "Cards · Items" },
   { sel: ".quickstats", field: "parts.quickRows", label: "Cards · Quick stats" },
-  { sel: "table.evening", field: "parts.listRows", label: "Scenes · Scene list" },
+  { sel: "table.evening", field: "parts.listRows", label: "Scenes · Scene table" },
   { sel: ".map-card", field: "parts.card.map", label: "Scenes · Battle maps" },
   { sel: "figure.fig", field: "parts.image", label: "Text · Images" },
   { sel: ".cue", field: "parts.box.cue.line", label: "Boxes · Soundtrack cue" },

@@ -204,7 +204,7 @@ export function themeCss(t: Theme, base: string) {
     // On a filled surface, stripes vanish into the fill: rows get a thin line between them instead, and the box
     // gets even padding all round.
     if (S.fill !== "none" && id !== "statblock") {
-      out.push(`${sel} { padding-top: 2.6mm !important; padding-bottom: 2.6mm !important; } ${sel} > .sc-row, ${sel} tbody tr { background: none !important; } ${sel} > .sc-row { padding-left: 0 !important; padding-right: 0 !important; border-top: 0.5pt solid ${c.line}; } ${sel} > .sc-row:nth-child(2) { border-top: 0; } ${sel} tbody td { border-top: 0.5pt solid ${c.line} !important; } ${sel} > .box-label { margin-bottom: 1mm !important; }`);
+      out.push(`${sel} { padding-top: 2.6mm !important; padding-bottom: 2.6mm !important; } ${sel} > .sc-row, ${sel} > .sc-row:nth-child(n), ${sel} tbody tr, ${sel} tbody tr:nth-child(n) td { background: none !important; } ${sel} > .sc-row { padding-left: 0 !important; padding-right: 0 !important; border-top: 0.5pt solid ${c.line}; } ${sel} > .sc-row:nth-child(2) { border-top: 0; } ${sel} tbody td { border-top: 0.5pt solid ${c.line} !important; } ${sel} > .box-label { margin-bottom: 1mm !important; }`);
     }
   }
   // Reference chapters let a stat block or spell run on into the next column. On a panel or frame that leaves

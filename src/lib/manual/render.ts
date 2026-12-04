@@ -537,7 +537,7 @@ function renderChapter(source: string, env: RenderEnv) {
     // One line in, one line out, so source line numbers stay right.
     .replace(/^[ \t]*\[page break\][ \t]*$/gim, '<div class="page-break"></div>')
     .replace(/^[ \t]*\[column break\][ \t]*$/gim, '<div class="column-break"></div>')
-    .replace(/^[ \t]*\[evening\][ \t]*$/gim, () => eveningTable(env))
+    .replace(/^[ \t]*\[(?:evening|scene table)\][ \t]*$/gim, () => eveningTable(env))
     .replace(/^[ \t]*\[scene flow\][ \t]*$/gim, () => sceneFlowChart(env));
   const html = getMd().render(pre, env);
   // Hyphenate running text only (soft hyphens), never headings or stat-block labels.
@@ -590,9 +590,9 @@ function sceneFlowChart(env: RenderEnv) {
 }
 const fmtMin = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
 
-/** [evening]: every scene with its time, type and map, read from the scene chapters. */
+/** [scene table] (or the older [evening]): every scene with its time, type and map, read from the scene chapters. */
 function eveningTable(env: RenderEnv) {
-  if (!env.scenes.length) return `<div class="block-error">⚠ [evening] lists the scene chapters, but there are none yet. Scene chapters start with # Scene 1: Title.</div>`;
+  if (!env.scenes.length) return `<div class="block-error">⚠ [scene table] lists the scene chapters, but there are none yet. Scene chapters start with # Scene 1: Title.</div>`;
   const md = getMd();
   const rows = env.scenes
     .map(
@@ -604,7 +604,7 @@ function eveningTable(env: RenderEnv) {
 }
 
 /** Optional YAML front matter at the top of a chapter file: ---\ntemplate: at-a-glance\n--- */
-type ChapterMeta = { template?: string; keywords?: string[]; scene?: number; short?: string };
+type ChapterMeta = { template?: string; keywords?: string[]; scene?: number; short?: string; line?: string | boolean };
 function splitFrontMatter(source: string): { meta: ChapterMeta; body: string; offset: number; error?: string } {
   const m = source.match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*(\n|$)/);
   if (!m) return { meta: {}, body: source, offset: 0 };
@@ -771,13 +771,9 @@ export function renderManual(source: ManualSource): RenderedManual {
     body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside|table)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
     body = markSameTrack(markRuns(body));
     if (isGlance) {
-      const facts = [
-        settings.level && `Level ${settings.level}`,
-        settings.players && `${settings.players} players`,
-        settings.length,
-      ].filter(Boolean);
-      // One quiet subtitle line under the title, like a name's subtitle: keywords, then level, players and length.
-      const line = [...(p.meta.keywords ?? []), ...facts].map((f) => esc(String(f))).join(" \u00b7 ");
+      // One quiet line under the title: the chapter's own words (line:), none (line: none), or keywords and the table facts.
+      const own = p.meta.line;
+      const line = own === false || own === "none" ? "" : typeof own === "string" && own.trim() ? getMd().renderInline(own.trim()) : esc(glanceLine(p.meta.keywords, settings));
       const bar = line ? `<div class="glance-bar">${line}</div>` : "";
       body = body.replace(/(<\/h1>)/, `$1${bar}`);
     }
@@ -937,6 +933,12 @@ function dropCap(html: string) {
 /* ---------- the full HTML document the preview and the PDF use ---------- */
 
 const ordinal = (n: number) => `${n}${[11, 12, 13].includes(n % 100) ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+/** The automatic line under an at-a-glance title: "Survival horror, escape, Copenhagen. An adventure for 3–6 characters of 5th level, 3½–4 hours". */
+export function glanceLine(keywords: unknown, s: { players?: unknown; level?: unknown; length?: unknown }) {
+  const kw = (Array.isArray(keywords) ? keywords : keywords ? [keywords] : []).map((k) => String(k).trim()).filter(Boolean);
+  const facts = [adventureLine(s), String(s.length ?? "").trim()].filter(Boolean).join(", ");
+  return [kw.join(", "), facts].filter(Boolean).join(". ");
+}
 /** The classic title page line: "An adventure for 3–6 characters of 5th level". */
 export function adventureLine(s: { players?: unknown; level?: unknown }) {
   const players = String(s.players ?? "").trim();
@@ -1022,7 +1024,7 @@ window.PagedConfig = { auto: true, after: function (flow) {
   // instead of balancing both columns two thirds down. Only when nothing else follows the text on that page.
   document.querySelectorAll(".chapter > .ch-body:not([data-split-to])").forEach(function (body) {
     var ch = body.parentElement, area = body.closest(".pagedjs_page_content");
-    if (!area || body.nextElementSibling || ch.classList.contains("glance") || ch.classList.contains("one-column")) return;
+    if (!area || body.nextElementSibling || ch.classList.contains("one-column")) return;
     if (getComputedStyle(body).columnCount !== "2") return;
     // A short last page (less than half a page of balanced text) stays balanced: one full column next to an empty one looks unfinished.
     // Set in mm on every browser: Safari balances a column box without a fixed height even when told to fill.
@@ -1033,7 +1035,8 @@ window.PagedConfig = { auto: true, after: function (flow) {
     Array.prototype.forEach.call(body.children, function (c) { low = Math.max(low, c.getBoundingClientRect().bottom); });
     var k = pxPerMm(area), room = (area.getBoundingClientRect().bottom - top) / k - 1;
     var have = (low - top) / k;
-    if (have > room * 0.5) { body.style.height = room + "mm"; body.style.columnFill = "auto"; }
+    // At a glance always reads down the left column first: the scene table, then the cast under it.
+    if (have > room * 0.5 || ch.classList.contains("glance")) { body.style.height = room + "mm"; body.style.columnFill = "auto"; }
     else body.style.columnFill = "balance";
   });
   // Art above a scene title: drawn on the page sheet from the top edge; the block in the text only keeps the room.

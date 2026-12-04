@@ -23,7 +23,7 @@ export const MARKERS: { text: string; hint: string }[] = [
   { text: "[page break]", hint: "Continue on the next page" },
   { text: "[column break]", hint: "Continue in the next column" },
   { text: "[one column]", hint: "Whole chapter in one column" },
-  { text: "[evening]", hint: "Table of all scenes" },
+  { text: "[scene table]", hint: "Table of all scenes" },
   { text: "[scene flow]", hint: "Flowchart of the scenes" },
 ];
 

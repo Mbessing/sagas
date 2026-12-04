@@ -97,8 +97,8 @@ function build(view: EditorView): DecorationSet {
       stack.pop();
       continue;
     }
-    if (!inData && (m = text.match(/^\[(page break|column break|one column|evening)\]\s*$/i))) {
-      const names: Record<string, string> = { "page break": "Page break", "column break": "Column break", "one column": "One column from here", evening: "Scene list" };
+    if (!inData && (m = text.match(/^\[(page break|column break|one column|evening|scene table)\]\s*$/i))) {
+      const names: Record<string, string> = { "page break": "Page break", "column break": "Column break", "one column": "One column from here", evening: "Scene table", "scene table": "Scene table" };
       replaceWith(new Break(names[m[1].toLowerCase()]));
       continue;
     }

@@ -216,7 +216,7 @@ keywords: [Heist, Retrieval, Jötunheim]
 # Stealing Mjölnir at a glance
 ```
 
-It always lands on pages 2–3 so it lies open flat, gets a red title banner and a keyword bar, and can use every block. `[evening]` on its own line makes the scene list (number, title, type, map, time) from the scene chapters.
+It always lands on pages 2–3 so it lies open flat, gets a red title banner and a keyword bar, and can use every block. `[scene table]` on its own line (or the older `[evening]`) makes the scene table (number, title, type, map, time) from the scene chapters.
 
 ## Scenes, timeline and tabs
 

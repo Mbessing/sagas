@@ -17,22 +17,23 @@ import { EditorState, StateField, Transaction, type Extension, type Range } from
 import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
 import { dump, load } from "js-yaml";
 import {
-  ArrowDown, ArrowRight, ArrowUp, BookMarked, Clock, ChevronDown, ChevronRight, Clapperboard, Code2, Gem, KeyRound, Lightbulb, Link2, Map as MapIcon, MapPin,
+  ArrowDown, ArrowRight, ArrowUp, BookMarked, Eye, EyeOff, Clock, ChevronDown, ChevronRight, Clapperboard, Code2, Gem, KeyRound, Lightbulb, Link2, Map as MapIcon, MapPin,
   MessageSquareQuote, MoreHorizontal, Music, PanelLeft, Plus, RectangleHorizontal, ScrollText, Search, Settings2, Skull, Sparkles, Star, Swords, Table, Trash2, UserRound, Users, WandSparkles, X,
 } from "lucide-react";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Segmented, TextInput, Field } from "./ui";
 import { ItemForm, LocationForm, MapForm, NpcForm, QuickStatsForm, ScaleForm, SceneForm, SpellForm, StatBlockForm, IconPicker, parseQs, statSummary, str, writeQs, SOUNDTRACKS, type Data, FormGroup } from "./block-forms";
 import { SrdPicker, type SrdCategory, type SrdEntry } from "./srd-library";
 import { cn } from "@/lib/utils";
+import { glanceLine } from "@/lib/manual/render";
 
 /* ---------- what the cards need from the editor around them ---------- */
 
-type Env = { creatures: string[]; maps: string[]; slug: string; scenes: { id: string; label: string }[] };
+type Env = { creatures: string[]; maps: string[]; slug: string; scenes: { id: string; label: string }[]; table?: { players?: string; level?: string; length?: string } };
 let env: Env = { creatures: [], maps: [], slug: "", scenes: [] };
 const listeners = new Set<() => void>();
 /** The manual editor passes the creature and map names the pickers offer. */
 export function setCardEnv(next: Env) {
-  if (next.slug === env.slug && next.creatures.join("\n") === env.creatures.join("\n") && next.maps.join("\n") === env.maps.join("\n") && JSON.stringify(next.scenes) === JSON.stringify(env.scenes)) return;
+  if (next.slug === env.slug && next.creatures.join("\n") === env.creatures.join("\n") && next.maps.join("\n") === env.maps.join("\n") && JSON.stringify(next.scenes) === JSON.stringify(env.scenes) && JSON.stringify(next.table) === JSON.stringify(env.table)) return;
   env = next;
   listeners.forEach((l) => l());
 }
@@ -185,6 +186,16 @@ function build(state: EditorState): CardState {
       if ((scene || !CHAPTER_SETTINGS) && ln < doc.lines && !doc.line(ln + 1).text.trim()) end = doc.line(ln + 1).to;
       const text = doc.sliceString(u.from, u.to);
       out.push(Decoration.replace({ widget: scene ? new HiddenWidget() : CHAPTER_SETTINGS ? new FrontStripWidget(text) : new HiddenWidget(), block: true }).range(u.from, end));
+      // An at-a-glance page has one quiet line under its title: edit it right there.
+      const fd = readFront(text + "\n");
+      if (!scene && fd?.template === "at-a-glance") {
+        for (let i = doc.lineAt(end).number; i <= Math.min(doc.lines, doc.lineAt(end).number + 4); i++) {
+          if (/^#\s+/.test(doc.line(i).text)) {
+            out.push(Decoration.widget({ widget: new GlanceLineWidget(text), block: true, side: 1 }).range(doc.line(i).to));
+            break;
+          }
+        }
+      }
     } else if (u.type === "fence" || u.type === "table") {
       const text = state.doc.sliceString(u.from, u.to);
       out.push(Decoration.replace({ widget: new CardWidget(u.type, u.kind, text, selected), block: true }).range(u.from, u.to));
@@ -911,6 +922,72 @@ function FrontStrip({ text }: { text: string }) {
   );
 }
 
+/** The line under an at-a-glance title, kept as `line:` at the top of the chapter (none hides it). */
+class GlanceLineWidget extends ReactWidget {
+  constructor(readonly text: string) {
+    super();
+  }
+  get key() {
+    return "glance-line";
+  }
+  get className() {
+    return "cm-glance-line";
+  }
+  eq(o: GlanceLineWidget) {
+    return o.text === this.text;
+  }
+  toDOM(view: EditorView) {
+    const dom = super.toDOM(view);
+    dom.dataset.key = this.key;
+    return dom;
+  }
+  render(h: Host) {
+    return <GlanceLine h={h} />;
+  }
+  get estimatedHeight() {
+    return 36;
+  }
+}
+
+function GlanceLine({ h }: { h: Host }) {
+  const e = useEnv();
+  const d = readFront(h.text + "\n") ?? {};
+  const own = d.line;
+  const hidden = own === false || own === "none";
+  const auto = glanceLine(d.keywords, e.table ?? {});
+  const set = (v: unknown) => {
+    const doc = h.view.state.doc.toString();
+    const m = /^---\n[\s\S]*?\n---\n?/.exec(doc);
+    if (!m) return;
+    const next = setFrontKey(m[0], "line", v);
+    h.text = next;
+    h.view.dispatch({ changes: { from: 0, to: m[0].length, insert: next }, annotations: Transaction.userEvent.of(CARD_EVENT) });
+  };
+  if (hidden)
+    return (
+      <button type="button" onMouseDown={(ev) => ev.preventDefault()} onClick={() => set("")} className="flex items-center gap-1.5 py-1 font-sans text-[12.5px] text-muted-foreground hover:text-foreground">
+        <Eye className="size-3.5" /> Show the line under the title
+      </button>
+    );
+  return (
+    <div className="group flex items-start gap-1 font-sans">
+      <textarea
+        aria-label="Line under the title"
+        rows={1}
+        defaultValue={typeof own === "string" ? own : ""}
+        key={typeof own === "string" ? own : ""}
+        placeholder={auto || "A line under the title"}
+        onBlur={(ev) => set(ev.target.value.trim())}
+        onKeyDown={(ev) => ev.key === "Enter" && (ev.preventDefault(), (ev.currentTarget as HTMLTextAreaElement).blur())}
+        className="min-w-0 flex-1 resize-none rounded-md bg-transparent px-1.5 py-1 text-[13.5px] italic leading-snug text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground hover:bg-muted focus:bg-muted"
+      />
+      <IconButton label="Hide the line" onClick={() => set("none")}>
+        <EyeOff />
+      </IconButton>
+    </div>
+  );
+}
+
 class HiddenWidget extends WidgetType {
   eq() {
     return true;
@@ -1101,6 +1178,7 @@ function BoxHead({ kind, text, host }: { kind: string; text: string; host: Host 
 
 const cardTheme = EditorView.theme({
   ".cm-card-host": { padding: "6px 20px", fontFamily: "var(--font-inter), system-ui, sans-serif", lineHeight: "1.4", cursor: "default" },
+  ".cm-glance-line": { padding: "0 22px 10px", cursor: "default" },
   ".cm-scene-strip": { padding: "2px 20px 10px", fontFamily: "var(--font-inter), system-ui, sans-serif", lineHeight: "1.4", cursor: "default" },
   ".cm-card-host textarea, .cm-card-host input, .cm-box-head input": { cursor: "text" },
   ".cm-card-selected .cm-card, .cm-box-head.cm-card-selected": { outline: "2px solid var(--primary)", outlineOffset: "1px" },
