@@ -1,6 +1,6 @@
 import { ORNAMENT_GROUPS, mixHex, palette, type Theme } from "./themes";
 import { fontFaces, fontStack } from "./fonts";
-import { capSvg, frameSvg, handRuleSvg, lineSvg, svgUrl, taper, tileSvg, type LineStyle, type OrnamentSlot } from "./ornaments";
+import { capSvg, handRuleSvg, lineSvg, svgUrl, taper, tileSvg, type LineStyle, type OrnamentSlot } from "./ornaments";
 
 export { mixHex, luminance, contrast } from "./themes";
 
@@ -33,7 +33,7 @@ export function themeCss(t: Theme, base: string) {
 
   // Paper and grain.
   if (t.colors.texture) out.push(`.pagedjs_page .pagedjs_sheet { background-image: url(${base}/manual-assets/textures/paper.svg); background-size: 160mm 160mm; }`);
-  if (grain) out.push(`.read-aloud, .location, .map-card, .handout, .item, .npc, .quickstats, .scene-info, .statblock, .secrets, .rewards, .cue, .sidebar { background-image: ${grain}; background-size: 40mm 40mm; }`);
+  if (grain) out.push(`.read-aloud, .map-card, .handout, .item, .statblock, .secrets, .rewards, .cue, .sidebar, .tip { background-image: ${grain}; background-size: 40mm 40mm; }`);
 
   // Running head on left pages.
   const head = t.page.runningHead === "none" ? '""' : t.page.runningHead === "title" || !t.brand.name ? "string(manual-title)" : `${cssString(`${t.brand.name}  ·  `)} string(manual-title)`;
@@ -64,33 +64,24 @@ export function themeCss(t: Theme, base: string) {
       // Drawn by hand at the real widths: full measure for chapter titles and Contents, one column otherwise.
       const hand = (w: number, seed: number) => `${svgUrl(handRuleSvg(st, c.accent, c.paper, w, { hand: t.ornaments.hand, worn: t.ornaments.worn, seed }))} left 0 bottom -0.8mm / ${w}mm 4.6mm no-repeat`;
       out.push(`h1, h2.toc-title { background: ${hand(84, 5)}; }`);
-      out.push(`.chapter > h1:first-of-type, .toc-title { background: ${hand(173, 3)}; }`);
+      out.push(`.chapter > h1.ch-title, .toc-title { background: ${hand(173, 3)}; }`);
     } else {
       out.push(`h1, h2.toc-title { background: ${layers(3)}; }`);
-      out.push(`.chapter > h1:first-of-type, .toc-title { background: ${layers(3.2)}; }`);
+      out.push(`.chapter > h1.ch-title, .toc-title { background: ${layers(3.2)}; }`);
     }
   }
-  if (has("readAloud")) out.push(`.read-aloud { border: 2.6mm solid transparent; border-image: ${svgUrl(frameSvg(st, c.accent))} 12 round; }`);
-  if (has("boxBand")) {
-    const band = (color: string) => svgUrl(tileSvg(st.line, color));
-    const bg = (u: string) => `background-image: ${u}${grain ? `, ${grain}` : ""}; background-repeat: repeat-x${grain ? ", repeat" : ""}; background-size: auto 2.4mm${grain ? ", 40mm 40mm" : ""}; background-position: left 1.6mm${grain ? ", 0 0" : ""};`;
-    out.push(`.sidebar { border-top: 0; padding-top: 5.4mm; ${bg(band(mixHex(c.ink, c.box, 0.25)))} }`);
-    out.push(`.sidebar.rule-box { ${bg(band(c.accent))} }`);
-  }
-  if (has("tipDivider")) out.push(`.tip { border-top: 0; padding-top: 4.6mm; background: ${svgUrl(lineSvg(st, c.accent, 60))} center top / 60mm 3mm no-repeat; }`);
+  // Boxes are fill only (2024 DMG lesson): no read-aloud frame, no band on sidebars, no divider on tips.
   if (has("statRule")) out.push(`.statblock .sb-rule { border-top: 0; height: 0.9mm; background: ${svgUrl(taper(c.accent))} left center / 100% 100% no-repeat; }`);
   if (has("colophon")) out.push(`.colophon { background: ${svgUrl(lineSvg(st, mixHex(c.ink, c.box, 0.35), 70))} center top / 70mm 3mm no-repeat; }`);
 
   // Boxes.
   if (t.boxes.style === "outlined") {
     out.push(`:root { --box: transparent; --box-2: transparent; }
-.sidebar, .location, .map-card, .npc, .item, .handout { box-shadow: inset 0 0 0 0.5pt var(--line); }
+.sidebar, .tip, .map-card, .item, .handout { box-shadow: inset 0 0 0 0.5pt var(--line); }
 tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--line-soft) 40%, transparent); }`);
   }
   if (t.boxes.corners === "rounded") {
-    out.push(`.read-aloud, .sidebar, .location, .map-card, .handout, .item, .npc, .statblock, .cue, .scale, .secrets, .quickstats table, .opener-art.placeholder { border-radius: 1.6mm; }
-.location { clip-path: none; }
-.npc { overflow: hidden; }`);
+    out.push(`.read-aloud, .sidebar, .tip, .map-card, .handout, .item, .statblock, .cue, .secrets, .opener-art.placeholder { border-radius: 1.6mm; }`);
   }
   return out.join("\n");
 }

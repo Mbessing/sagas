@@ -168,7 +168,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative" },
   ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [] },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
-  page: { runningHead: "brand-title", footer: "page-number", tabs: true, dropcap: true, artPlaceholders: true },
+  page: { runningHead: "brand-title", footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true },
   boxes: { style: "filled", corners: "square", headers: "dark" },
 };
 

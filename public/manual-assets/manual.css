@@ -67,7 +67,7 @@ strong, b { font-weight: 700; }
 a { color: inherit; text-decoration: none; }
 ul, ol { margin: 0.4em 0 0.6em; padding-left: 1.2em; }
 li { margin: 0.12em 0; text-align: justify; text-align-last: left; }
-li::marker { color: var(--red); }
+li::marker { color: var(--ink); font-size: .8em; }
 hr { border: 0; border-top: 0.5pt solid var(--ink); margin: 1em 0; }
 em { font-style: italic; }
 
@@ -116,10 +116,10 @@ em { font-style: italic; }
 /* ---------- chapters ---------- */
 
 .chapter { break-before: page; columns: 2; column-gap: 7mm; column-fill: auto; }
-.chapter > h1:first-of-type, .chapter > .wide { column-span: all; }
+.chapter > h1.ch-title, .chapter > .wide { column-span: all; }
 .chapter.one-column { columns: auto; }
 .chapter.one-column > * { max-width: 128mm; }
-.chapter.one-column > h1:first-of-type { max-width: none; }
+.chapter.one-column > h1.ch-title { max-width: none; }
 
 h1, h2, h3, h4, h5 { break-after: avoid; break-inside: avoid; hyphens: none; text-align: left; }
 h1 {
@@ -130,7 +130,7 @@ h1 {
   padding-bottom: 5.5mm;
   string-set: chapter content(text);
 }
-h2 { font: 700 17pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .02em; margin: 6mm 0 2.5mm; color: var(--ink); }
+h2 { font: 700 17pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .02em; margin: 7mm 0 1.6mm; color: var(--ink); }
 h2 + p, h3 + p, h4 + p { text-indent: 0; }
 h3 { font: 700 12pt/1.1 var(--ff-display); text-transform: uppercase; letter-spacing: .06em; color: var(--red); margin: 4.5mm 0 1.5mm; }
 h4 { font: 700 10.4pt/1.2 var(--ff-body); margin: 3mm 0 1mm; }
@@ -160,8 +160,9 @@ aside p + p, .statblock p + p { text-indent: 0; }
 .tip {
   display: flex; gap: 2.5mm;
   margin: 3.5mm 0 4mm;
-  padding: 2.6mm 0 2.8mm;
-  font: 400 8.4pt/1.42 var(--ff-ui);
+  padding: 2.6mm 3mm 2.8mm;
+  background: var(--box);
+  font: 400 9.4pt/1.38 var(--ff-body);
 }
 .tip > .ico { width: 4.2mm; height: 4.2mm; color: var(--red); margin-top: .2mm; }
 .tip .box-label { color: var(--red); }
@@ -182,9 +183,9 @@ aside p + p, .statblock p + p { text-indent: 0; }
 /* Sidebar: lore, rules, variants */
 .sidebar {
   margin: 3.5mm 0 4mm;
-  padding: 3.4mm 4mm 3.6mm;
+  padding: 2.6mm 3mm 2.8mm;
   background: var(--box);
-  font: 400 8.4pt/1.45 var(--ff-ui);
+  font: 400 9.4pt/1.38 var(--ff-body);
 }
 .sidebar.rule-box { display: flex; gap: 2.5mm; }
 .sidebar.rule-box > .ico { width: 4.2mm; height: 4.2mm; color: var(--red); }
@@ -208,12 +209,13 @@ aside p + p, .statblock p + p { text-indent: 0; }
 .wide .scene-info > div { border-top: 0 !important; }
 
 /* NPC card */
-.npc { margin: 3.5mm 0 4mm; border: 0.75pt solid var(--ink); background: var(--box-2); font: 400 8.3pt/1.42 var(--ff-ui); }
-.npc-head { display: flex; align-items: center; gap: 2.4mm; background: var(--strip); color: var(--on-strip); padding: 2mm 3mm; }
-.npc h4 { font: 700 12.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .04em; margin: 0; }
-.npc-role { font: italic 400 9pt/1.2 var(--ff-body); color: var(--on-dark-soft); text-align: left; margin-top: .6mm !important; }
-.npc dl { margin: 0; padding: 2.4mm 3mm 2.6mm; display: grid; grid-template-columns: auto 1fr; gap: 1mm 3mm; }
-.npc dt { font: 600 7.6pt/1.6 var(--ff-display); text-transform: uppercase; letter-spacing: .12em; color: var(--red); }
+.npc { margin: 4mm 0 3mm; padding-top: 2.2mm; border-top: 0.35pt solid color-mix(in srgb, var(--ink) 45%, transparent); font: 400 9.4pt/1.38 var(--ff-body); break-inside: avoid; }
+.npc-head { display: flex; align-items: center; gap: 2.4mm; }
+.npc h4 { font: 700 11.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .03em; margin: 0; color: var(--red); }
+.npc-role { font: italic 400 9.4pt/1.3 var(--ff-body); color: var(--grey); text-align: left; margin-top: .6mm !important; }
+.npc dl { margin: 0; padding: 1.2mm 0 0; display: grid; grid-template-columns: auto 1fr; gap: .6mm 3mm; }
+.npc dt { font-weight: 700; }
+.npc dt::after { content: "."; }
 .npc dd { margin: 0; }
 
 /* Stat block (SRD 5.1 layout, Sagas look) */
@@ -240,8 +242,8 @@ aside p + p, .statblock p + p { text-indent: 0; }
 
 /* Tables */
 table { width: 100%; border-collapse: collapse; margin: 3mm 0 4mm; font: 400 8.2pt/1.35 var(--ff-ui); font-variant-numeric: lining-nums tabular-nums; }
-thead th { font: 700 8.4pt/1.1 var(--ff-display); text-transform: uppercase; letter-spacing: .1em; text-align: left; padding: 1.4mm 1.6mm; background: var(--strip); color: var(--on-strip); }
-td { padding: 1.2mm 1.6mm; vertical-align: top; border-bottom: 0.4pt solid var(--line-soft); }
+thead th { font: 700 8.2pt/1.15 var(--ff-ui); text-align: left; vertical-align: bottom; padding: 1.2mm 1.6mm; color: var(--ink); }
+td { padding: 1.2mm 1.6mm; vertical-align: top; }
 tbody tr:nth-child(even) td { background: var(--box); }
 
 /* Figures */
@@ -255,14 +257,12 @@ html[data-variant="print"] .block-error { display: none; }
 
 /* ---------- running footer timeline and scene tabs ---------- */
 
-.timeline-run { position: running(timeline); display: flex; align-items: center; justify-content: center; gap: 1.8mm; font: 600 6.6pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .08em; color: var(--grey); white-space: nowrap; }
+.timeline-run { position: running(timeline); display: flex; align-items: center; justify-content: center; gap: 3.2mm; font: 600 6.6pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .08em; color: var(--grey); white-space: nowrap; }
 .pagedjs_margin-bottom-center .timeline-run { display: flex !important; }
 .timeline-run .tl-item { flex: none; display: inline-block; }
-.timeline-run .tl-item b { color: var(--ink); margin-right: .8mm; }
-.timeline-run .tl-item.now { background: var(--red); color: var(--on-accent); padding: .7mm 1.4mm; }
-.timeline-run .tl-item.now b { color: var(--on-accent); }
-.timeline-run .tl-arrow { display: inline-block; flex: none; width: 3.5mm; height: 0; border-top: 0.5pt solid var(--grey); position: relative; }
-.timeline-run .tl-arrow::after { content: ""; position: absolute; right: -0.5mm; top: -1.05mm; border: 1mm solid transparent; border-left: 1.4mm solid var(--grey); border-right: 0; }
+.timeline-run .tl-item b { font-weight: 600; }
+.timeline-run .tl-item.now { color: var(--red); }
+.timeline-run .tl-item.now b { margin-right: .8mm; font-weight: 700; }
 
 .tab-run { position: running(tab); }
 .pagedjs_margin-right-middle .tab-run, .pagedjs_margin-left-middle .tab-run {
@@ -281,7 +281,7 @@ html[data-variant="print"] .pagedjs_margin-left-middle .tab-run { margin-left: -
 /* ---------- Saga at a glance (two-page spread right after the title page) ---------- */
 
 .chapter.glance { break-before: left; }
-.chapter.glance > h1:first-of-type {
+.chapter.glance > h1.ch-title {
   break-before: auto;
   background: var(--red); color: var(--on-accent); border: 0;
   padding: 3.2mm 4mm 2.6mm; margin: 0 0 2.5mm; font-size: 26pt;
@@ -338,29 +338,25 @@ a.pref { white-space: nowrap; color: var(--red); font-weight: 600; }
 .rewards ul { margin: 0; padding-left: 4mm; }
 .rewards li { text-align: left; }
 
-/* Scaling: solid black block */
-.scale { margin: 3.5mm 0 4mm; padding: 2.6mm 3.4mm 2.8mm; background: var(--strip); color: var(--on-strip); font: 400 8.2pt/1.4 var(--ff-ui); break-inside: avoid; }
-.scale .box-label { display: flex; align-items: center; gap: 1.6mm; color: var(--on-strip); }
+/* Scaling: a small striped table, no dark box */
+.scale { margin: 3.5mm 0 4mm; font: 400 8.2pt/1.4 var(--ff-ui); break-inside: avoid; }
+.scale .box-label { display: flex; align-items: center; gap: 1.6mm; color: var(--red); }
 .scale .box-label .ico { width: 3.8mm; height: 3.8mm; color: var(--red); }
-.scale .sc-row { display: grid; grid-template-columns: 9mm 1fr; gap: 2mm; padding: .9mm 0; border-top: 0.4pt solid var(--dark-line); }
+.scale .sc-row { display: grid; grid-template-columns: 9mm 1fr; gap: 2mm; padding: 1mm 1.4mm; }
+.scale .sc-row:nth-of-type(odd) { background: var(--box); }
 .scale .sc-n { font: 700 10pt/1.1 var(--ff-display); color: var(--red); }
 
-/* Location card: notched corners */
-.location {
-  margin: 3.5mm 0 4mm; padding: 3mm 3.8mm 3.2mm; background: var(--box); font: 400 8.3pt/1.42 var(--ff-ui);
-  clip-path: polygon(3mm 0, calc(100% - 3mm) 0, 100% 3mm, 100% calc(100% - 3mm), calc(100% - 3mm) 100%, 3mm 100%, 0 calc(100% - 3mm), 0 3mm);
-  border-left: 1.4mm solid var(--ink);
-}
-.location .loc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 2mm; }
-.location h4 { font: 700 12pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .03em; margin: 0; }
-.location .loc-map { display: inline-flex; align-items: center; gap: 1mm; font: 600 7.4pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .1em; color: var(--red); white-space: nowrap; }
-.location .loc-map .ico { width: 3.2mm; height: 3.2mm; }
-.location .loc-read { font: italic 400 9.8pt/1.35 var(--ff-body); margin: 1.4mm 0 1.2mm; text-align: left; }
-.location ul { margin: 0; padding-left: 4mm; }
-.location li { text-align: left; margin: .3mm 0; }
+/* Location: an entry, not a card. A line above, the name, an italic line, then run-in facts. */
+.location { margin: 4mm 0 3mm; padding-top: 2.2mm; border-top: 0.35pt solid color-mix(in srgb, var(--ink) 45%, transparent); font: 400 9.4pt/1.38 var(--ff-body); break-inside: avoid; }
+.location .loc-head { display: block; }
+.location h4 { font: 700 11.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .03em; margin: 0; color: var(--red); }
+.location .loc-map { display: block; font: italic 400 9.4pt/1.3 var(--ff-body); color: var(--grey); margin-top: .6mm; }
+.location .loc-read { font: italic 400 9.6pt/1.35 var(--ff-body); margin: 1.4mm 0 1.2mm; text-align: left; }
+.location ul { margin: 0; padding-left: 0; list-style: none; }
+.location li { text-align: left; margin: .6mm 0; padding-left: 3.5mm; text-indent: -3.5mm; }
 
 /* NPC additions: look line to read out, portrait */
-.npc .npc-look { font: italic 400 9.6pt/1.35 var(--ff-body); padding: 2.2mm 3mm 0; margin: 0; text-align: left; }
+.npc .npc-look { font: italic 400 9.4pt/1.35 var(--ff-body); padding: 1.2mm 0 0; margin: 0; text-align: left; }
 .npc .npc-portrait { width: 11mm; height: 11mm; object-fit: cover; border-radius: 50%; border: 0.75pt solid var(--red); flex: none; }
 
 /* ---------- items, maps, handouts, links (data model blocks) ---------- */
@@ -398,9 +394,6 @@ a.xref { color: inherit; text-decoration: none; font-weight: 600; }
 /* Chapter titles and Contents: plain accent rule (the ornament set may draw its own). */
 .chapter:not(.glance) > h1, .toc-title { border-bottom: var(--chapter-rule, 0.6mm solid var(--accent)); }
 
-/* Section heads: a short thick accent stroke under h2. */
-h2 { padding-bottom: 1.8mm; background: linear-gradient(var(--red), var(--red)) left bottom / 12mm 0.9mm no-repeat; }
-h2.toc-title { background: none; }
 
 /* Drop cap on the first paragraph of a chapter. */
 .dropcap {
@@ -440,15 +433,7 @@ p.has-dropcap { text-indent: 0 !important; }
 }
 .chapter.scene > h1 { margin-top: 0; }
 
-/* Read-aloud: plain accent bar on the left (the ornament set may frame it). */
-.read-aloud { border-left: 1.2mm solid var(--red); }
 
-/* Sidebar: a bar on top, accent for rules. */
-.sidebar { border-top: 1mm solid var(--ink); padding-top: 3mm; }
-.sidebar.rule-box { border-top-color: var(--red); }
-
-/* DM tip: a rule on top. */
-.tip { border-top: 0.4mm solid var(--ink); }
 
 /* NPC card: strip head with an initial medallion. */
 .npc-mark {

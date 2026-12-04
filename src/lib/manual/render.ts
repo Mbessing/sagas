@@ -153,7 +153,7 @@ function renderNpc(md: MD, src: string, env: RenderEnv) {
   const label = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
   const stats = n.stats ? `<dt>Stats</dt><dd>${statsRef(md, String(n.stats), env)}</dd>` : "";
   return `<aside class="npc" id="npc-${n.id ?? slugId(n.name)}">
-<div class="npc-head">${n.portrait ? `<img class="npc-portrait" src="${esc(n.portrait)}" alt="">` : `<span class="npc-mark">${esc(n.name.replace(/^the\s+/i, "").charAt(0).toUpperCase())}</span>`}<div><h4>${md.renderInline(n.name)}</h4>${n.role ? `<p class="npc-role">${md.renderInline(n.role)}</p>` : ""}</div></div>
+<div class="npc-head">${n.portrait ? `<img class="npc-portrait" src="${esc(n.portrait)}" alt="">` : ""}<div><h4>${md.renderInline(n.name)}</h4>${n.role ? `<p class="npc-role">${md.renderInline(n.role)}</p>` : ""}</div></div>
 ${n.look ? `<p class="npc-look">${md.renderInline(String(n.look))}</p>` : ""}
 <dl>${stats}${fields.map(([k, v]) => `<dt>${esc(label(k))}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>
 </aside>`;
@@ -239,7 +239,7 @@ function renderLocation(md: MD, src: string) {
   const l = parseYaml<Location>(src, "location");
   if (!l.name) throw new BlockError("The location block needs a name.");
   return `<aside class="location" id="loc-${l.id ?? slugId(l.name)}">
-<div class="loc-head"><h4>${md.renderInline(l.name)}</h4>${l.map ? `<span class="loc-map">${icon("map")}${md.renderInline(String(l.map))}</span>` : ""}</div>
+<div class="loc-head"><h4>${md.renderInline(l.name)}</h4>${l.map ? `<span class="loc-map">${md.renderInline(String(l.map))}</span>` : ""}</div>
 ${l.read ? `<p class="loc-read">${md.renderInline(String(l.read))}</p>` : ""}
 ${l.facts?.length ? `<ul>${l.facts.map((f) => `<li>${md.renderInline(asText(f))}</li>`).join("")}</ul>` : ""}
 </aside>`;
@@ -296,7 +296,7 @@ function renderMap(md: MD, src: string) {
   const areas = Array.isArray(m.areas) ? m.areas.map((a, i) => [String.fromCharCode(65 + i), String(a)]) : Object.entries(m.areas ?? {});
   const facts = [m.size, m.squares && `${m.squares} squares`].filter(Boolean).join(" · ");
   return `<aside class="map-card" id="map-${m.id ?? slugId(m.name)}">
-<div class="loc-head"><h4>${m.number ? `Map ${esc(m.number)} · ` : ""}${md.renderInline(m.name)}</h4>${facts ? `<span class="loc-map">${icon("map")}${esc(facts)}</span>` : ""}</div>
+<div class="loc-head"><h4>${m.number ? `Map ${esc(m.number)} · ` : ""}${md.renderInline(m.name)}</h4>${facts ? `<span class="loc-map">${esc(facts)}</span>` : ""}</div>
 ${areas.length ? `<dl>${areas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>` : ""}
 </aside>`;
 }
@@ -528,8 +528,9 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
 function timeline(scenes: SceneMeta[], current?: number) {
   if (!scenes.length) return "";
   const items = scenes
-    .map((sc) => `<span class="tl-item${sc.num === current ? " now" : ""}"><b>${sc.num}</b> ${esc(sc.short)}</span>`)
-    .join('<span class="tl-arrow"></span>');
+    // Quiet footer: the scene numbers, with the current scene's name beside its number.
+    .map((sc) => (sc.num === current ? `<span class="tl-item now"><b>${sc.num}</b> ${esc(sc.short)}</span>` : `<span class="tl-item"><b>${sc.num}</b></span>`))
+    .join("");
   return `<div class="timeline-run">${items}</div>`;
 }
 
@@ -605,6 +606,10 @@ export function renderManual(source: ManualSource): RenderedManual {
         : `<div class="opener-art placeholder"><span>Scene art goes here</span></div>`;
       body = body.replace(/<h1\b/, `${art}<h1`);
     }
+    // Mark the chapter title (Paged.js turns :first-of-type into a check that also hits the first div, so use a class).
+    body = body.replace(/<h1\b([^>]*)>/, (m, attrs: string) =>
+      /class="/.test(attrs) ? `<h1${attrs.replace(/class="/, 'class="ch-title ')}>` : `<h1 class="ch-title"${attrs}>`,
+    );
     const cls = ["chapter", oneCol && "one-column", isGlance && "glance", sc && "scene"].filter(Boolean).join(" ");
     const html = `<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>`;
     (isGlance ? glance : chapters).push(html);
