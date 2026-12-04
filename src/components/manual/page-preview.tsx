@@ -93,11 +93,17 @@ export const PagePreview = React.forwardRef<
       setFront(idx);
       setBusy(false);
       // Safari leaves a frame that was hidden unpainted (grey) until it scrolls, so nudge it once it is shown.
+      // Safari also may not let it scroll until the zoom changes, so give it a hair's breadth of zoom and back.
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const w = next?.contentWindow;
-        if (!w) return;
-        w.scrollTo(0, ratioTop + 1);
-        w.scrollTo(0, ratioTop);
+        const root = next?.contentDocument?.documentElement;
+        if (!w || !root) return;
+        root.style.setProperty("--preview-zoom", String(zoomRef.current.zoom * 1.0001));
+        requestAnimationFrame(() => {
+          applyView(next);
+          w.scrollTo(0, ratioTop + 1);
+          w.scrollTo(0, ratioTop);
+        });
       }));
       if (lastHl.current) next?.contentWindow?.postMessage({ type: "manual:highlight", ...lastHl.current }, "*");
       if (lastSpot.current) next?.contentWindow?.postMessage({ type: "manual:spot", selector: lastSpot.current }, "*");
