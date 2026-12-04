@@ -247,7 +247,8 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
   if (category === "lines") {
     const o = t.ornaments;
     const look = lookOf(o.line, o.hand);
-    const plain = o.line === "none";
+    // Older themes with no line at all ("none") show as Plain; changing a setting below makes it a real plain rule.
+    const asLine = o.line === "none" ? { line: "single" as const, hand: "clean" as const } : {};
     const sample = (line: LookLine, hand: Hand, w = 60) =>
       line === "none"
         ? `linear-gradient(${p.accent}, ${p.accent}) left center / 100% 1px no-repeat`
@@ -277,9 +278,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
             })}
           </div>
         </Item>
-        {!plain && (
-          <>
-            <SwitchItem field="ornaments.worn" label="Worn ink" hint="Small gaps in the ink, like an old printed page" checked={o.worn} onChange={(v) => set("ornaments", { worn: v })} />
+        <SwitchItem field="ornaments.worn" label="Worn ink" hint="Small gaps in the ink, like an old printed page" checked={o.worn} onChange={(v) => set("ornaments", { ...asLine, worn: v })} />
             <GroupLabel hint="Places you switch off get a thin plain rule">Where it goes</GroupLabel>
             {ORNAMENT_GROUPS.map((g) => (
               <SwitchItem
@@ -288,7 +287,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
                 label={g.label}
                 hint={g.hint}
                 checked={!o.off.includes(g.id)}
-                onChange={(on) => set("ornaments", { off: on ? o.off.filter((x) => x !== g.id) : [...o.off, g.id] })}
+                onChange={(on) => set("ornaments", { ...asLine, off: on ? o.off.filter((x) => x !== g.id) : [...o.off, g.id] })}
               />
             ))}
             <SwitchItem
@@ -296,10 +295,8 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
               label="Scene titles"
               hint="Under each scene title, in place of the thin rule above the time and map"
               checked={o.sceneLine}
-              onChange={(v) => set("ornaments", { sceneLine: v })}
+              onChange={(v) => set("ornaments", { ...asLine, sceneLine: v })}
             />
-          </>
-        )}
       </>
     );
   }
