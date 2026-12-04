@@ -11,6 +11,8 @@ Just before midnight every phone in the country buzzed at once. Give the players
 :::handout Emergency alert {#emergency-alert}
 **BEREDSKABET · OFFICIAL ALERT**
 
+/emer
+
 Denmark is in a state of emergency. The capital region is being evacuated. Go at once to the evacuation point at Kastellet. For safety reasons the evacuation point closes at 06:00. There will be no evacuation after this time.
 
 **Signs of infection:** high fever, bloodshot eyes, bleeding from the mouth and gums, confusion, aggressive and unpredictable behaviour.
