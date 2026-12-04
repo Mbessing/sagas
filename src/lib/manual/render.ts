@@ -1018,6 +1018,24 @@ window.PagedConfig = { auto: true, after: function (flow) {
     probe.remove();
     return k || 96 / 25.4;
   }
+  // A chapter's last page: fill the left column to the foot of the page before the right one, like a printed rulebook,
+  // instead of balancing both columns two thirds down. Only when nothing else follows the text on that page.
+  document.querySelectorAll(".chapter > .ch-body:not([data-split-to])").forEach(function (body) {
+    var ch = body.parentElement, area = body.closest(".pagedjs_page_content");
+    if (!area || body.nextElementSibling || ch.classList.contains("glance") || ch.classList.contains("one-column")) return;
+    if (getComputedStyle(body).columnCount !== "2") return;
+    // A short last page (less than half a page of balanced text) stays balanced: one full column next to an empty one looks unfinished.
+    // Set in mm on every browser: Safari balances a column box without a fixed height even when told to fill.
+    body.style.height = "auto";
+    body.style.flex = "none";
+    body.style.columnFill = "balance";
+    var top = body.getBoundingClientRect().top, low = top;
+    Array.prototype.forEach.call(body.children, function (c) { low = Math.max(low, c.getBoundingClientRect().bottom); });
+    var k = pxPerMm(area), room = (area.getBoundingClientRect().bottom - top) / k - 1;
+    var have = (low - top) / k;
+    if (have > room * 0.5) { body.style.height = room + "mm"; body.style.columnFill = "auto"; }
+    else body.style.columnFill = "balance";
+  });
   // Art above a scene title: drawn on the page sheet from the top edge; the block in the text only keeps the room.
   document.querySelectorAll(".opener-art").forEach(function (el) {
     var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet");

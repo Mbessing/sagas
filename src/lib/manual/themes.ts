@@ -358,7 +358,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     statFill: "filled",
     cover: "major",
     lastPage: "major",
-    box: Object.fromEntries(BOX_IDS.map((b) => [b, { fill: "same", line: RULED_BOXES.includes(b) ? "arrows" : "none" }])) as Record<BoxId, BoxOwn>,
+    box: { ...Object.fromEntries(BOX_IDS.map((b) => [b, { fill: "same", line: RULED_BOXES.includes(b) ? "arrows" : "none" }])), rewards: { fill: "same", line: "minor" } } as Record<BoxId, BoxOwn>,
     card: { npc: "hairline", location: "hairline", item: "hairline", spell: "hairline", map: "none" },
     icon: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, false])), statblock: true } as Record<IconTarget, boolean>,
     iconPlace: Object.fromEntries(ICON_TARGETS.map((k) => [k, "before"])) as Record<IconTarget, IconPlace>,

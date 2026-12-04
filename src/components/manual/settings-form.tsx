@@ -8,7 +8,7 @@ import { adventureLine } from "@/lib/manual/render";
 import { uploadImage } from "./block-forms";
 import type { ManualSettings } from "@/lib/manual/types";
 import { LOOK_KEYS, themeSummary, type Theme } from "@/lib/manual/themes";
-import { Button, Field, IconButton, Switch, TextArea, TextInput } from "./ui";
+import { Button, Field, Switch, TextArea, TextInput, Tip } from "./ui";
 
 /**
  * The title page as a form (StyleSettings below holds the manual-wide look). Each change rewrites only its own line of manual.yml,
@@ -56,9 +56,9 @@ const SPOT: Record<string, string> = {
 
 /** A heading over a group of fields, like the other forms. */
 const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="mt-8 first:mt-6">
+  <section className="mt-10 first:mt-8">
     <h3 className="border-b border-border pb-2 text-[13px] font-medium">{title}</h3>
-    <div className="mt-4 grid gap-4">{children}</div>
+    <div className="mt-5 grid gap-4">{children}</div>
   </section>
 );
 
@@ -94,42 +94,59 @@ function ArtPicker({ value, onChange, slug, name, label }: { value: string; onCh
     }
   };
   return (
-    <div className="grid content-start gap-2">
+    <div className="grid content-start gap-1.5">
       <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => (choose(e.target.files?.[0]), (e.target.value = ""))} />
-      <button
-        type="button"
-        aria-label={shown ? `Replace ${label}` : `Add ${label}`}
-        onClick={() => file.current?.click()}
+      <div
+        className="group relative"
         onDragOver={(e) => (e.preventDefault(), setOver(true))}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => (e.preventDefault(), setOver(false), choose(e.dataTransfer.files?.[0]))}
-        className={cn(
-          "group relative grid aspect-[210/297] w-full place-items-center overflow-hidden rounded-lg border text-muted-foreground transition-colors",
-          shown ? "border-border" : "border-dashed border-foreground/25 bg-muted/60 hover:border-foreground/45 hover:text-foreground",
-          over && "border-solid border-foreground/60 bg-muted",
-        )}
       >
-        {shown ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={shown} alt="" className="absolute inset-0 size-full object-cover" />
-        ) : (
-          <span className="grid justify-items-center gap-1.5 px-2 text-center text-[12px]">
-            <ImagePlus className="size-5" />
-            Drop an image or click
-          </span>
+        <button
+          type="button"
+          aria-label={shown ? `Replace ${label}` : `Add ${label}`}
+          onClick={() => file.current?.click()}
+          className={cn(
+            "relative grid aspect-[210/297] w-full place-items-center overflow-hidden rounded-lg border text-muted-foreground transition-colors",
+            shown ? "border-border" : "border-dashed border-foreground/25 bg-muted/60 hover:border-foreground/45 hover:text-foreground",
+            over && "border-solid border-foreground/60 bg-muted",
+          )}
+        >
+          {shown ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={shown} alt="" className="absolute inset-0 size-full object-cover" />
+          ) : (
+            <span className="grid justify-items-center gap-1 px-2 text-center text-[12px] leading-tight">
+              <ImagePlus className="size-5" />
+              Add image
+            </span>
+          )}
+          {busy && (
+            <span className="absolute inset-0 grid place-items-center bg-black/45 text-white">
+              <Loader2 className="size-5 animate-spin" />
+            </span>
+          )}
+        </button>
+        {shown && !busy && (
+          <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+            {[
+              { l: "Replace image", i: <ImagePlus />, f: () => file.current?.click() },
+              { l: "Remove image", i: <Trash2 />, f: () => onChange("") },
+            ].map((x) => (
+              <Tip key={x.l} label={x.l}>
+                <button
+                  type="button"
+                  aria-label={x.l}
+                  onClick={x.f}
+                  className="grid size-7 place-items-center rounded-md bg-background/90 text-foreground shadow-sm backdrop-blur hover:bg-background [&_svg]:size-3.5"
+                >
+                  {x.i}
+                </button>
+              </Tip>
+            ))}
+          </div>
         )}
-        {(busy || shown) && (
-          <span className={cn("absolute inset-0 grid place-items-center bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100", (busy || over) && "opacity-100")}>
-            {busy ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}
-          </span>
-        )}
-      </button>
-      {shown && (
-        <div className="flex gap-1.5">
-          <Button className="flex-1" onClick={() => file.current?.click()} disabled={busy}>Replace</Button>
-          <IconButton label="Remove image" onClick={() => onChange("")}><Trash2 /></IconButton>
-        </div>
-      )}
+      </div>
       {error && <p className="text-[11.5px] leading-snug text-destructive">{error}</p>}
     </div>
   );
@@ -174,21 +191,19 @@ export function SettingsForm({
         {error && <p className="mt-4 border-l-2 border-primary bg-muted px-3 py-2 text-[13px]">{error}</p>}
 
         <Group title="Front cover">
-          <div className="grid grid-cols-[132px_1fr] gap-5">
+          <div className="grid grid-cols-[120px_1fr] gap-6">
             <div data-spot="cover">
               <ArtPicker value={str("cover")} onChange={(v) => set("cover", v)} slug={slug} name="cover" label="cover art" />
             </div>
             <div className="grid content-start gap-4">
               {text("title", "Title", "Title of the adventure")}
-              <div className="grid grid-cols-2 gap-3">
-                {text("subtitle", "Subtitle", "DM manual")}
-                {text("series", "Series", "Optional")}
-              </div>
-              <Field label="Tagline">
-                <TextArea data-spot="tagline" rows={2} value={str("tagline")} placeholder="One line that sells the night" onChange={(e) => set("tagline", e.target.value)} />
-              </Field>
+              {text("subtitle", "Subtitle", "DM manual")}
+              {text("series", "Series", "Optional")}
             </div>
           </div>
+          <Field label="Tagline">
+            <TextArea data-spot="tagline" rows={2} value={str("tagline")} placeholder="One line that sells the night" onChange={(e) => set("tagline", e.target.value)} />
+          </Field>
           {str("cover") && (
             <SwitchRow label="Title on the art" hint="Off when the art already shows it" checked={s.coverText !== false} onChange={(on) => set("coverText", on ? "" : false)} />
           )}
@@ -200,29 +215,30 @@ export function SettingsForm({
             {text("level", "Level", "5")}
             {text("length", "Length", "3–4 hours")}
           </div>
-          {line && <p className="-mt-1 font-serif text-[13.5px] italic text-muted-foreground">{line}</p>}
+          {line && (
+            <p className="-mt-2 text-[12px] text-muted-foreground">
+              Title page: <span className="italic">{line}</span>
+            </p>
+          )}
         </Group>
 
         <Group title="Back cover">
-          <div className="grid grid-cols-[132px_1fr] gap-5">
+          <div className="grid grid-cols-[120px_1fr] gap-6">
             <div data-spot="backImage">
               <ArtPicker value={str("backImage")} onChange={(v) => set("backImage", v)} slug={slug} name="back-cover" label="back cover art" />
             </div>
-            <div className="grid content-start gap-4">
-              <Field label="Blurb" hint="The first paragraph is set larger">
-                <TextArea
-                  data-spot="back"
-                  rows={7}
-                  className="min-h-40"
-                  value={str("back")}
-                  placeholder="What the story is about, in a few lines that make someone want to play it."
-                  onChange={(e) => set("back", e.target.value)}
-                />
-              </Field>
-              <div data-spot="barcode">
-                <SwitchRow label="Barcode space" hint="A white box for print" checked={s.barcode === true} onChange={(on) => set("barcode", on ? true : "")} />
-              </div>
-            </div>
+            <Field label="Blurb" className="flex flex-col">
+              <TextArea
+                data-spot="back"
+                className="min-h-[148px] flex-1"
+                value={str("back")}
+                placeholder="A few lines that make someone want to play it."
+                onChange={(e) => set("back", e.target.value)}
+              />
+            </Field>
+          </div>
+          <div data-spot="barcode">
+            <SwitchRow label="Barcode space" hint="A white box for print" checked={s.barcode === true} onChange={(on) => set("barcode", on ? true : "")} />
           </div>
         </Group>
 
