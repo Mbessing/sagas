@@ -38,7 +38,7 @@ export type ThemeFonts = Record<FontRole, string>;
 export type OrnamentGroup = "cover" | "headings" | "boxes" | "lastPage";
 
 export const ORNAMENT_GROUPS: { id: OrnamentGroup; label: string; hint: string; slots: OrnamentSlot[] }[] = [
-  { id: "headings", label: "Chapter titles", hint: "Under each chapter and scene title", slots: ["chapterRule"] },
+  { id: "headings", label: "Chapter titles", hint: "Under each chapter title and Contents", slots: ["chapterRule"] },
   { id: "cover", label: "Cover", hint: "After the series name and above the facts", slots: ["coverSeries", "coverRule"] },
   { id: "lastPage", label: "Last page", hint: "Above your name at the end", slots: ["colophon"] },
 ];
