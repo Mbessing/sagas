@@ -7,6 +7,8 @@ import type { BlockAt } from "@/lib/manual/blocks";
 import { slugId } from "@/lib/manual/model";
 import { Button, Field, IconButton, Select, TextArea, TextInput } from "./ui";
 import { SrdPicker, type SrdCategory, type SrdEntry } from "./srd-library";
+import { ICON_PATHS } from "@/lib/manual/srd-icons";
+import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 
 /**
  * The properties panel for the block under the cursor (like Figma's right panel): proper fields
@@ -87,15 +89,18 @@ export function Inspector({
           <>
             <FromSrd block={block} cat="monsters" onReplace={onReplace} />
             <StatBlockForm block={block} />
+            <IconField block={block} kind="creature" onReplace={onReplace} />
           </>
         ) : block.kind === "item" ? (
           <>
             <FromSrd block={block} cat="items" onReplace={onReplace} />
+            <IconField block={block} kind="item" onReplace={onReplace} />
             <YamlForm block={block} onReplace={onReplace} render={(d, set) => <ItemForm d={d} set={set} />} />
           </>
         ) : block.kind === "spell" ? (
           <>
             <FromSrd block={block} cat="spells" onReplace={onReplace} />
+            <IconField block={block} kind="spell" onReplace={onReplace} />
             <YamlForm block={block} onReplace={onReplace} render={(d, set) => <SpellForm d={d} set={set} />} />
           </>
         ) : block.kind === "map" ? (
@@ -477,5 +482,80 @@ function ContainerForm({ block, onReplace }: { block: BlockAt; onReplace: (t: st
         <TextArea rows={8} value={block.body} onChange={(e) => write(block.kind, block.arg, e.target.value)} />
       </Field>
     </>
+  );
+}
+
+/* ---------- the block's icon ---------- */
+
+const ICON_IDS = Object.keys(ICON_PATHS);
+const iconLabel = (id: string) => id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+function GameIconSvg({ id, className }: { id: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 512 512" className={className} aria-hidden="true">
+      <path d={ICON_PATHS[id]} fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * The game icon on a creature, item or spell: Automatic (picked from the name and type), None, or one picked from
+ * the set. Writes icon: into the block; Automatic removes it.
+ */
+function IconField({ block, kind, onReplace }: { block: BlockAt; kind: IconKind; onReplace: (t: string) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const [q, setQ] = React.useState("");
+  let d: Data = {};
+  try {
+    d = (load(block.body) as Data) ?? {};
+  } catch {
+    return null;
+  }
+  const own = typeof d.icon === "string" ? d.icon : d.icon === false ? "none" : "";
+  const auto = pickIcon(kind, String(d.name ?? ""), String((kind === "spell" ? d.level : d.type) ?? ""));
+  const shown = own === "none" ? "" : own && ICON_PATHS[own] ? own : auto;
+  const set = (v: string) => {
+    const next: Data = { ...d };
+    if (v) next.icon = v;
+    else delete next.icon;
+    onReplace("```" + block.kind + "\n" + yamlOut(next) + "\n```");
+  };
+  const words = q.trim().toLowerCase();
+  const list = words ? ICON_IDS.filter((id) => id.includes(words.replace(/\s+/g, "-"))) : ICON_IDS;
+  return (
+    <div className="border-b border-border pb-3">
+      <span className="mb-1.5 block text-[12.5px] font-medium">Icon</span>
+      <div className="flex items-center gap-2">
+        <span className="flex size-8 items-center justify-center rounded-md border border-border text-primary">
+          {shown ? <GameIconSvg id={shown} className="size-6" /> : <X className="size-4 text-muted-foreground" />}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-[13px]">{own === "none" ? "None" : own ? iconLabel(own) : `Automatic · ${iconLabel(auto)}`}</span>
+        <Button onClick={() => setOpen((o) => !o)}>{open ? "Done" : "Change"}</Button>
+      </div>
+      {open && (
+        <div className="mt-2 space-y-2">
+          <div className="flex gap-1.5">
+            <Button className={`flex-1 ${!own ? "bg-muted" : ""}`} aria-pressed={!own} onClick={() => set("")}>Automatic</Button>
+            <Button className={`flex-1 ${own === "none" ? "bg-muted" : ""}`} aria-pressed={own === "none"} onClick={() => set("none")}>None</Button>
+          </div>
+          <TextInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search icons" />
+          <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto">
+            {list.map((id) => (
+              <button
+                key={id}
+                type="button"
+                title={iconLabel(id)}
+                aria-label={iconLabel(id)}
+                onClick={() => set(id)}
+                className={`flex aspect-square items-center justify-center rounded-md hover:bg-muted ${shown === id ? "bg-muted text-primary ring-1 ring-primary" : "text-foreground"}`}
+              >
+                <GameIconSvg id={id} className="size-5" />
+              </button>
+            ))}
+            {!list.length && <p className="col-span-6 py-2 text-[12.5px] text-muted-foreground">No icon called that.</p>}
+          </div>
+          <p className="text-[12px] text-muted-foreground">Icons from game-icons.net. The credit goes on the last page.</p>
+        </div>
+      )}
+    </div>
   );
 }
