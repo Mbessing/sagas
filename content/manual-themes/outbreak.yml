@@ -17,10 +17,10 @@ fonts:
   initial: barlow-condensed
 ornaments:
   set: custom
-  line: taper
+  line: single
   ends: none
   mark: none
-  hand: light
+  hand: strong
   worn: false
   'off': [cover]
   sceneLine: false
