@@ -22,3 +22,10 @@
   html[data-interactive="1"] [data-line] { cursor: text; }
   .src-hl { outline: 1px solid color-mix(in oklab, var(--red, #c8102e) 55%, transparent); outline-offset: 1.5mm; border-radius: 1px; }
 }
+
+/* Themes page: which setting styles what. */
+@media screen {
+  html[data-pick="1"] .pagedjs_pages * { cursor: pointer !important; }
+  .pick-hover { outline: 0.9mm solid #2f7cf6 !important; outline-offset: 0.6mm; }
+  .pick-tag { display: none; position: fixed; z-index: 10; pointer-events: none; padding: 3px 7px; border-radius: 5px; background: #2f7cf6; color: #fff; font: 500 12px/1.2 system-ui, sans-serif; white-space: nowrap; }
+}

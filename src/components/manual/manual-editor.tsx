@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
-  Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
+  Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote,
   FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Printer, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
-  UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, MoveHorizontal, RectangleVertical, CloudCheck, CloudAlert, CloudUpload, CloudOff, LoaderCircle, Copy, Eye, PanelLeftOpen, Pencil,
+  UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, CloudCheck, CloudAlert, CloudUpload, CloudOff, LoaderCircle, Copy, Eye, PanelLeftOpen, Pencil,
   RefreshCw,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
@@ -25,6 +25,7 @@ import { themeSummary, type Theme } from "@/lib/manual/themes";
 import type { StoreKind } from "@/lib/manual/store";
 import { CodeEditor, type CodeEditorHandle } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
+import { PagesBar, fitZoom } from "./pages-bar";
 import { Inspector } from "./inspector";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, Switch, ThemeSwatch, clearLook, themeOf, withThemeId } from "./settings-form";
@@ -41,7 +42,6 @@ const VIEW_KEY = "sagas-manual-view";
 const MODE_KEY = "sagas-manual-mode";
 const PAGES_KEY = "sagas-manual-pages";
 const VARIANT_ICONS: Partial<Record<Variant, React.ReactNode>> = { playtest: <Printer />, print: <Crop /> };
-const PAGE_PX = 793.7; // 210 mm at 96 dpi
 const prefixOf = (n: string) => n.match(/^(\d+)-/)?.[1];
 
 const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -440,8 +440,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const fit = React.useCallback(() => {
     const w = previewBox.current?.clientWidth;
     if (!w) return;
-    const z = (w - 56) / (PAGE_PX * (spread ? 2 : 1));
-    setZoom(+Math.min(1.25, Math.max(0.25, z)).toFixed(2));
+    setZoom(fitZoom(w, spread));
   }, [spread]);
 
   const pagesPrefsLoaded = React.useRef(false);
@@ -784,41 +783,17 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         <section className={cn("min-w-0 flex-col", showPages ? "flex" : "hidden", showEditor ? "w-[42%] shrink-0" : "flex-1")}>
           <div ref={previewBox} className="relative min-h-0 flex-1">
             {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} />}
-              <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-border bg-background p-1 shadow-[0_8px_24px_-10px_rgb(0_0_0/0.35)]">
-              <Segmented
-                size="xs"
-                value={spread ? "spread" : "single"}
-                onChange={(v) => setSpread(v === "spread")}
-                options={[
-                  { id: "single", label: "", icon: <RectangleVertical />, tip: "Single page" },
-                  { id: "spread", label: "", icon: <BookOpen />, tip: "Two-page spread" },
-                ]}
-              />
-              {!autoUpdate && (
-                <>
-                  <span className="mx-0.5 h-5 w-px bg-border" />
-                  <IconButton label="Update preview" shortcut="⌘ Enter" disabled={!stale} onClick={refreshPreview} className="relative">
-                    <RefreshCw />
-                    {stale && <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary" />}
-                  </IconButton>
-                </>
-              )}
-              <span className="mx-0.5 h-5 w-px bg-border" />
-              <IconButton label="Zoom out" onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))}>
-                <Minus />
-              </IconButton>
-              <Tip label="Zoom">
-                <button type="button" onClick={fit} className="h-8 w-11 rounded-lg text-[12.5px] tabular-nums text-muted-foreground hover:bg-muted hover:text-foreground">
-                  {Math.round(zoom * 100)}%
-                </button>
-              </Tip>
-              <IconButton label="Zoom in" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))}>
-                <Plus />
-              </IconButton>
-              <IconButton label="Fit to width" onClick={fit}>
-                <MoveHorizontal />
-              </IconButton>
-            </div>
+              <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={setSpread} onFit={fit}>
+                {!autoUpdate && (
+                  <>
+                    <span className="mx-0.5 h-5 w-px bg-border" />
+                    <IconButton label="Update preview" shortcut="⌘ Enter" disabled={!stale} onClick={refreshPreview} className="relative">
+                      <RefreshCw />
+                      {stale && <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary" />}
+                    </IconButton>
+                  </>
+                )}
+              </PagesBar>
           </div>
         </section>
 

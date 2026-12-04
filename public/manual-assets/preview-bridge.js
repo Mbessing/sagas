@@ -4,7 +4,49 @@
     var s = el.closest("[data-file]");
     return s ? s.getAttribute("data-file") : null;
   }
+  /* Themes page: hover shows which setting styles a part of the page; a click opens that setting.
+     window.__pick is a list of { sel, field, label } in priority order: the first one the pointer is inside wins. */
+  var pick = window.__pick;
+  var hovered = null, tag = null;
+  function pickAt(el) {
+    if (!el || !el.closest) return null;
+    for (var i = 0; i < pick.length; i++) {
+      var n = el.closest(pick[i].sel);
+      if (n) return { el: n, item: pick[i] };
+    }
+    return null;
+  }
+  if (pick) {
+    document.documentElement.dataset.pick = "1";
+    tag = document.createElement("div");
+    tag.className = "pick-tag";
+    document.addEventListener("mouseover", function (e) {
+      var hit = pickAt(e.target);
+      if (hovered && (!hit || hit.el !== hovered)) hovered.classList.remove("pick-hover");
+      if (!hit) { hovered = null; tag.style.display = "none"; return; }
+      if (!tag.isConnected) document.body.appendChild(tag);
+      hovered = hit.el;
+      hovered.classList.add("pick-hover");
+      var r = hovered.getBoundingClientRect();
+      tag.textContent = hit.item.label;
+      tag.style.display = "block";
+      tag.style.left = Math.max(4, r.left) + "px";
+      tag.style.top = Math.max(4, r.top - 24) + "px";
+    });
+    document.addEventListener("mouseleave", function () {
+      if (hovered) hovered.classList.remove("pick-hover");
+      hovered = null;
+      tag.style.display = "none";
+    });
+    window.addEventListener("scroll", function () { tag.style.display = "none"; }, true);
+  }
   document.addEventListener("click", function (e) {
+    if (pick) {
+      e.preventDefault();
+      var hit = pickAt(e.target);
+      if (hit) parent.postMessage({ type: "manual:pick", field: hit.item.field }, "*");
+      return;
+    }
     var a = e.target.closest("a[href^='#']");
     if (a) {
       e.preventDefault();

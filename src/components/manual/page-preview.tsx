@@ -19,8 +19,16 @@ export type PreviewHandle = {
  */
 export const PagePreview = React.forwardRef<
   PreviewHandle,
-  { html: string; zoom: number; spread: boolean; onPages: (n: number) => void; onSourceClick?: (file: string, line: number) => void }
->(function PagePreview({ html, zoom, spread, onPages, onSourceClick }, ref) {
+  {
+    html: string;
+    zoom: number;
+    spread: boolean;
+    onPages: (n: number) => void;
+    onSourceClick?: (file: string, line: number) => void;
+    /** Themes page: a click on the pages names the theme setting that styles what was clicked. */
+    onPick?: (field: string) => void;
+  }
+>(function PagePreview({ html, zoom, spread, onPages, onSourceClick, onPick }, ref) {
   const frames = [React.useRef<HTMLIFrameElement>(null), React.useRef<HTMLIFrameElement>(null)];
   const [front, setFront] = React.useState(0);
   const frontRef = React.useRef(0);
@@ -30,6 +38,8 @@ export const PagePreview = React.forwardRef<
   const lastHl = React.useRef<{ file: string; line: number; scroll: boolean } | null>(null);
   const clickRef = React.useRef(onSourceClick);
   clickRef.current = onSourceClick;
+  const pickRef = React.useRef(onPick);
+  pickRef.current = onPick;
   const zoomRef = React.useRef({ zoom, spread });
   zoomRef.current = { zoom, spread };
 
@@ -84,6 +94,10 @@ export const PagePreview = React.forwardRef<
     const onMsg = (e: MessageEvent) => {
       if (e.data?.type === "manual:click") {
         if (frames[frontRef.current].current?.contentWindow === e.source) clickRef.current?.(String(e.data.file), Number(e.data.line));
+        return;
+      }
+      if (e.data?.type === "manual:pick") {
+        if (frames[frontRef.current].current?.contentWindow === e.source) pickRef.current?.(String(e.data.field));
         return;
       }
       if (e.data?.type !== "manual:paged") return;

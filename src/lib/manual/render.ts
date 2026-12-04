@@ -547,9 +547,9 @@ export function renderManual(source: ManualSource): RenderedManual {
   const parsed = parseSettings(src.settings);
   const settings = parsed.settings;
   const theme = resolveTheme(src.theme, settings);
-  const brand = theme.page.brand;
+  const brand = theme.brand.name;
   const logo = (cls: string) =>
-    theme.page.logo === "none" ? "" : theme.page.logo === "raven" ? raven(cls) : `<img class="${cls}" src="${esc(theme.page.logo)}" alt="">`;
+    theme.brand.logo === "none" ? "" : theme.brand.logo === "raven" ? raven(cls) : `<img class="${cls}" src="${esc(theme.brand.logo)}" alt="">`;
   const issues: RenderIssue[] = parsed.error ? [{ file: "manual.yml", line: 0, message: parsed.error }] : [];
   if (parsed.settings.theme && !src.theme) issues.push({ file: "manual.yml", line: 0, message: `There is no theme called "${parsed.settings.theme}". Pick one in File › Manual settings.` });
 
@@ -623,7 +623,7 @@ export function renderManual(source: ManualSource): RenderedManual {
     ${settings.tagline ? `<p class="tp-tagline">${esc(settings.tagline)}</p>` : ""}
   </div>
   <div class="tp-facts">${facts.map(([i, t]) => `<span>${i}${esc(t)}</span>`).join("")}</div>
-  ${theme.page.badge ? `<p class="tp-badge">${esc(theme.page.badge)}</p>` : ""}
+  ${theme.brand.badge ? `<p class="tp-badge">${esc(theme.brand.badge)}</p>` : ""}
 </section>`;
 
   const glanceFiles = new Set(parts.filter((p) => p.meta.template === "at-a-glance").map((p) => p.name));
@@ -642,7 +642,7 @@ export function renderManual(source: ManualSource): RenderedManual {
     .join("");
   if (legal && chapters.length) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `${legal}</section>`);
   // The one place inside the book the brand appears again: a small colophon at the very end.
-  const colophon = [logo("colophon-raven"), brand && `<span>${esc(brand)}</span>`, theme.page.colophon && `<small>${esc(theme.page.colophon)}</small>`].filter(Boolean).join("");
+  const colophon = [logo("colophon-raven"), brand && `<span>${esc(brand)}</span>`, theme.brand.colophon && `<small>${esc(theme.brand.colophon)}</small>`].filter(Boolean).join("");
   if (chapters.length && colophon) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `<div class="colophon">${colophon}</div></section>`);
 
   // Order: title page, the at-a-glance spread (pages 2–3, so it opens flat), contents, chapters.

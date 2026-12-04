@@ -1,23 +1,8 @@
-import type { Theme } from "./themes";
+import { ORNAMENT_GROUPS, mixHex, palette, type Theme } from "./themes";
 import { fontFaces, fontStack } from "./fonts";
 import { ORNAMENT_SETS, braid, frame, ringknot, ruleCenter, ruleDiamond, runes, svgUrl, taper, type OrnamentSlot } from "./ornaments";
 
-/** Mix two #rrggbb colours: t = 0 gives a, 1 gives b. */
-export function mixHex(a: string, b: string, t: number) {
-  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [x, y] = [p(a), p(b)];
-  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
-}
-
-/** Relative luminance, for picking readable text on a colour. */
-export function luminance(hex: string) {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-}
-export const contrast = (a: string, b: string) => {
-  const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (l1 + 0.05) / (l2 + 0.05);
-};
+export { mixHex, luminance, contrast } from "./themes";
 
 const cssString = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, " ")}"`;
 
@@ -27,12 +12,13 @@ const cssString = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"
  * page furniture and box style.
  */
 export function themeCss(t: Theme, base: string) {
-  const c = t.colors;
+  const c = palette(t.colors);
   const set = ORNAMENT_SETS.find((s) => s.id === t.ornaments.set) ?? ORNAMENT_SETS[0];
-  const has = (slot: OrnamentSlot) => !!set.slots[slot] && !t.ornaments.off.includes(slot);
+  const off = new Set(ORNAMENT_GROUPS.filter((g) => t.ornaments.off.includes(g.id)).flatMap((g) => g.slots));
+  const has = (slot: OrnamentSlot) => !!set.slots[slot] && !off.has(slot);
   const strip = t.boxes.headers === "accent" ? c.accent : c.dark;
   const onStrip = t.boxes.headers === "accent" ? c.onAccent : c.onDark;
-  const grain = t.paper.grain ? `url(${base}/manual-assets/textures/grain.svg)` : "";
+  const grain = t.colors.grain ? `url(${base}/manual-assets/textures/grain.svg)` : "";
   const out: string[] = [];
 
   out.push(fontFaces(Object.values(t.fonts), base));
@@ -46,13 +32,13 @@ export function themeCss(t: Theme, base: string) {
 }`);
 
   // Paper and grain.
-  if (t.paper.texture) out.push(`.pagedjs_page .pagedjs_sheet { background-image: url(${base}/manual-assets/textures/paper.svg); background-size: 160mm 160mm; }`);
+  if (t.colors.texture) out.push(`.pagedjs_page .pagedjs_sheet { background-image: url(${base}/manual-assets/textures/paper.svg); background-size: 160mm 160mm; }`);
   if (grain) out.push(`.read-aloud, .location, .map-card, .handout, .item, .npc, .quickstats, .scene-info, .statblock, .secrets, .rewards, .cue, .sidebar { background-image: ${grain}; background-size: 40mm 40mm; }`);
 
   // Running head on left pages.
-  const head = t.page.runningHead === "none" ? '""' : t.page.runningHead === "title" || !t.page.brand ? "string(manual-title)" : `${cssString(`${t.page.brand}  ·  `)} string(manual-title)`;
+  const head = t.page.runningHead === "none" ? '""' : t.page.runningHead === "title" || !t.brand.name ? "string(manual-title)" : `${cssString(`${t.brand.name}  ·  `)} string(manual-title)`;
   out.push(`@page :left { @top-left { content: ${head}; } }`);
-  if (!t.page.badge) out.push(`.tp-badge { display: none; }`);
+  if (!t.brand.badge) out.push(`.tp-badge { display: none; }`);
 
   // Ornaments, slot by slot.
   if (has("pageHead")) {

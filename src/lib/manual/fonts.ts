@@ -24,12 +24,23 @@ export type Font = {
 };
 
 export const FONTS: Font[] = [
+  // Condensed and display faces for headings.
   { id: "barlow-condensed", family: "Barlow Condensed", fallback: '"Arial Narrow", sans-serif', faces: ["500", "600", "700"], roles: ["display"] },
+  { id: "oswald", family: "Oswald", fallback: '"Arial Narrow", sans-serif', faces: ["400", "500", "600", "700"], roles: ["display"] },
+  { id: "cinzel", family: "Cinzel", fallback: "Georgia, serif", faces: ["400", "500", "600", "700"], roles: ["display", "logo"] },
+  { id: "fraunces", family: "Fraunces", fallback: "Georgia, serif", faces: ["400", "400i", "500", "600", "600i", "700"], roles: ["display", "body"] },
+  // Book faces for running text.
   { id: "crimson-pro", family: "Crimson Pro", fallback: "Georgia, serif", faces: ["400", "400i", "600", "600i", "700"], roles: ["body", "display"] },
+  { id: "eb-garamond", family: "EB Garamond", fallback: "Garamond, Georgia, serif", faces: ["400", "400i", "500", "600", "600i", "700"], roles: ["body", "display"] },
+  { id: "source-serif-4", family: "Source Serif 4", fallback: "Georgia, serif", faces: ["400", "400i", "500", "600", "600i", "700"], roles: ["body"] },
+  { id: "alegreya", family: "Alegreya", fallback: "Georgia, serif", faces: ["400", "400i", "500", "600", "600i", "700"], roles: ["body", "display"] },
+  // Plain sans faces for boxes, tables and stat blocks.
   { id: "inter", family: "Inter", fallback: "system-ui, sans-serif", faces: ["400", "400i", "600", "700"], roles: ["ui", "body"] },
+  { id: "source-sans-3", family: "Source Sans 3", fallback: "system-ui, sans-serif", faces: ["400", "400i", "500", "600", "600i", "700"], roles: ["ui", "body"] },
+  // Lettering for the brand name.
   { id: "cinzel-decorative", family: "Cinzel Decorative", fallback: "Georgia, serif", faces: ["700"], roles: ["logo"] },
+  { id: "uncial-antiqua", family: "Uncial Antiqua", fallback: "Georgia, serif", faces: ["400"], roles: ["logo", "display"] },
 ];
-
 export const fontById = (id: string) => FONTS.find((f) => f.id === id) ?? FONTS[0];
 
 /** CSS font-family value for a font id. */
