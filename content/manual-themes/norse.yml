@@ -14,8 +14,8 @@ fonts:
   logo: cinzel-decorative
   initial: cinzel-decorative
 ornaments:
-  set: norse
-  line: single
+  set: plain
+  line: none
   ends: none
   mark: none
   hand: strong
