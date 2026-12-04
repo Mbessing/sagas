@@ -171,7 +171,9 @@ export function themeCss(t: Theme, base: string) {
   }
 
   // Stat blocks: the bars between their parts, and the panel behind them.
-  if (isRole(P.statBars)) {
+  if (P.statBars === "tapered")
+    out.push(`.statblock .sb-rule { border-top: 0 !important; height: 0.7mm !important; margin: 1.8mm 0 !important; background: var(--head) !important; clip-path: polygon(0 50%, 3% 0, 97% 0, 100% 50%, 97% 100%, 3% 100%); }`);
+  else if (isRole(P.statBars)) {
     const l = line(P.statBars, 84, 35);
     out.push(`.statblock .sb-rule { border-top: 0 !important; height: ${l.h}mm !important; margin: 0.6mm 0 !important; background: ${l.url} left center / 100% ${l.h}mm no-repeat !important; }`);
   } else out.push(`.statblock .sb-rule { border-top: 0 !important; height: 0 !important; background: none !important; }`);

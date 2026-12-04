@@ -77,7 +77,8 @@ export type ThemeParts = {
   image: Use;
   sceneTitle: Use;
   sceneFacts: "rules" | Use;
-  statBars: Use;
+  /** Bars between the parts of a stat block: a tapered rulebook bar, one of the lines, or none. */
+  statBars: Use | "tapered";
   statFill: "filled" | "none";
   cover: Use;
   lastPage: Use;
@@ -353,7 +354,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     image: "none",
     sceneTitle: "none",
     sceneFacts: "rules",
-    statBars: "hairline",
+    statBars: "tapered",
     statFill: "filled",
     cover: "major",
     lastPage: "major",
@@ -362,7 +363,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     icon: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, false])), statblock: true } as Record<IconTarget, boolean>,
     iconPlace: Object.fromEntries(ICON_TARGETS.map((k) => [k, "before"])) as Record<IconTarget, IconPlace>,
     iconColour: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, "accent"])), statblock: "ink", item: "head", spell: "head" } as Record<IconTarget, IconColour>,
-    surface: { ...Object.fromEntries(BOX_IDS.map((b) => [b, "panel"])), handout: "frame", npc: "quiet", location: "quiet", item: "quiet", spell: "quiet", map: "panel", statblock: "panel" } as Record<SurfaceTarget, SurfaceUse>,
+    surface: { ...Object.fromEntries(BOX_IDS.map((b) => [b, "panel"])), handout: "frame", npc: "quiet", location: "quiet", item: "quiet", spell: "quiet", map: "panel", statblock: "none" } as Record<SurfaceTarget, SurfaceUse>,
   },
   surfaces: {
     panel: { fill: "light", border: "none", corners: "square", grain: true },
@@ -488,7 +489,7 @@ export function normalizeTheme(data: Obj): Theme {
       const v = f === "filled" || f === "outlined" ? f : oldStyle;
       return id === "handout" && f !== "filled" && f !== "outlined" ? "frame" : v === "outlined" ? "frame" : "panel";
     }
-    if (id === "statblock") return pa.statFill === "none" ? "quiet" : "panel";
+    if (id === "statblock") return "none"; // Stat blocks printed panel-free in the back of the book before this was a setting.
     return dp.surface[id];
   };
   const parts: ThemeParts = {
@@ -502,7 +503,7 @@ export function normalizeTheme(data: Obj): Theme {
     image: asUse(pa.image, dp.image),
     sceneTitle: asUse(pa.sceneTitle, o.sceneLine === true ? "major" : dp.sceneTitle),
     sceneFacts: pick(pa.sceneFacts, ["rules", ...USES] as const, dp.sceneFacts),
-    statBars: asUse(pa.statBars, dp.statBars),
+    statBars: pick(pa.statBars, ["tapered", ...USES] as const, dp.statBars),
     statFill: pick(pa.statFill, ["filled", "none"] as const, dp.statFill),
     cover: asUse(pa.cover, offList.includes("cover") ? "none" : dp.cover),
     lastPage: asUse(pa.lastPage, offList.includes("lastPage") ? "none" : dp.lastPage),

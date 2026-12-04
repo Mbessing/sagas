@@ -712,14 +712,10 @@ figure.fig figcaption { font: italic 400 calc(8.6pt * var(--ts, 1))/1.3 var(--ff
 .toc-l2 { font: 400 calc(10pt * var(--ts, 1))/1.45 var(--ff-body) !important; padding-left: 5mm !important; }
 .toc a::before { border-bottom: 0.6pt dotted color-mix(in srgb, var(--ink) 55%, transparent) !important; }
 
-/* Stat blocks in a reference chapter (not inside a scene) print like a rulebook appendix: no panel, a larger
-   red small-caps name, and tapered red rules between the parts. Inside a scene they keep the panel. */
-.chapter:not(.scene) .statblock { background: none !important; padding: 0 !important; margin: 0 0 7mm !important; }
+/* Stat blocks in a reference chapter (not inside a scene) get a larger name and more room below. The surface
+   and the bars come from the theme (Cards → Stat block). */
+.chapter:not(.scene) .statblock { margin: 0 0 7mm !important; }
 .chapter:not(.scene) .statblock h4 { font-size: calc(15pt * var(--ts, 1)) !important; }
-.chapter:not(.scene) .statblock .sb-rule {
-  border-top: 0 !important; height: 0.7mm !important; margin: 1.8mm 0 !important;
-  background: var(--head) !important; clip-path: polygon(0 50%, 3% 0, 97% 0, 100% 50%, 97% 100%, 3% 100%);
-}
 /* In reference chapters a stat block (or spell, or map key) may run on into the next column, like a rulebook
    appendix, so the columns fill up. The name and first lines, the ability row, each trait and each heading with
    its first entry stay in one piece. Inside a scene the panel stays whole. */

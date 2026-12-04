@@ -81,7 +81,7 @@ export const COMPONENTS: Component[] = [
   { id: "table", section: "text", label: "Table", hint: "Rows in every table", icon: <Table />, fields: ["parts.tableRows"], summary: (t) => rowsText(t.parts.tableRows) },
   { id: "image", section: "text", label: "Image", hint: "A picture with a caption", icon: <ImageIcon />, fields: ["parts.image"], summary: (t) => (t.parts.image === "none" ? "No line" : `${USE_LABEL[t.parts.image]} line under the caption`) },
   ...(["readAloud", "tip", "sidebar", "ruleBox", "cue", "secrets", "scale", "rewards"] as BoxId[]).map(boxComponent("boxes")),
-  { id: "statblock", section: "cards", label: "Stat block", hint: "A creature's full stats", icon: <Skull />, fields: ["parts.surface.statblock", "parts.statBars"], summary: (t) => `${SURFACE_LABEL[t.parts.surface.statblock]} · ${USE_LABEL[t.parts.statBars]} bars` },
+  { id: "statblock", section: "cards", label: "Stat block", hint: "A creature's full stats", icon: <Skull />, fields: ["parts.surface.statblock", "parts.statBars"], summary: (t) => `${SURFACE_LABEL[t.parts.surface.statblock]} · ${t.parts.statBars === "tapered" ? "Tapered" : USE_LABEL[t.parts.statBars]} bars` },
   { id: "quickstats", section: "cards", label: "Quick stats", hint: "One line per creature in a scene", icon: <Swords />, fields: ["parts.quickRows"], summary: (t) => (t.parts.quickRows === "same" ? "Same as tables" : rowsText(t.parts.quickRows)) },
   ...(["npc", "location", "item", "spell"] as CardId[]).map(cardComponent("cards")),
   boxComponent("cards")("handout"),
@@ -162,7 +162,7 @@ export const SECTIONS: Section[] = [
     fields: fieldsIn("boxes", []),
     summary: (t) => `${SURFACE_LABEL[t.parts.surface.readAloud]} read-aloud`,
   },
-  { id: "cards", part: "Blocks", label: "Cards", hint: "Stat blocks, NPCs, locations, items and spells", icon: <IdCard />, fields: fieldsIn("cards", []), summary: (t) => `${USE_LABEL[t.parts.statBars]} stat block bars` },
+  { id: "cards", part: "Blocks", label: "Cards", hint: "Stat blocks, NPCs, locations, items and spells", icon: <IdCard />, fields: fieldsIn("cards", []), summary: (t) => `${t.parts.statBars === "tapered" ? "Tapered" : USE_LABEL[t.parts.statBars]} stat block bars` },
   { id: "scenes", part: "Blocks", label: "Scenes", hint: "Scene titles, facts, art and the diagram", icon: <Clapperboard />, fields: fieldsIn("scenes", []), summary: (t) => `${EDGE_LABEL[t.page.artEdge]} art edge` },
   { id: "pages", part: "Blocks", label: "Pages", hint: "Cover, contents and the last page", icon: <BookOpen />, fields: fieldsIn("pages", []), summary: (t) => `Title at the ${t.page.coverTitle}` },
   {
@@ -428,7 +428,7 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
       return (
         <>
           {surfaceChoice("statblock")}
-          <LineChoice t={t} p={p} field="parts.statBars" label="Bars" hint="The lines between the parts of a stat block" value={P.statBars} options={roles} onChange={(v) => setPart({ statBars: v })} />
+          <LineChoice t={t} p={p} field="parts.statBars" label="Bars" hint="The lines between the parts of a stat block" value={P.statBars} options={["tapered", ...roles] as const} labels={{ tapered: "Tapered" }} onChange={(v) => setPart({ statBars: v })} />
         </>
       );
     if ((CARD_IDS as string[]).includes(id)) {
@@ -555,6 +555,8 @@ function lineSample(t: Theme, p: ReturnType<typeof palette>, u: string, inset = 
   if (u === "none" || u === "same" || u === "stripes" || u === "rules") return null;
   if (u === "hook")
     return <i className={cn("absolute top-1/2 h-[5px] -translate-y-[1px]", inset)} style={{ background: p.line, WebkitMask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat", mask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat" }} />;
+  if (u === "tapered")
+    return <i className={cn("absolute top-1/2 h-[3px] -translate-y-1/2", inset)} style={{ background: mixHex(p.accent, "#1c0b06", 0.42), clipPath: "polygon(0 50%, 3% 0, 97% 0, 100% 50%, 97% 100%, 3% 100%)" }} />;
   if (u === "arrows")
     return <i className={cn("absolute top-1/2 h-[6px] -translate-y-1/2", inset)} style={{ background: p.ink, clipPath: "polygon(0 50%, 5px 0, 5px calc(50% - .5px), calc(100% - 5px) calc(50% - .5px), calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, calc(100% - 5px) calc(50% + .5px), 5px calc(50% + .5px), 5px 100%)" }} />;
   return <i className={cn("absolute top-1/2 -translate-y-1/2", inset)} style={{ height: Math.round(12 * ROLE_WEIGHT[t.lines[u as LineRole].weight]), background: roleBg(t, p, u as LineRole) }} />;
