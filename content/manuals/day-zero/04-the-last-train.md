@@ -14,6 +14,7 @@ place: norreport
 leads-to: scene-norreport
 art: /api/manual/day-zero/images/metro.jpg
 art-size: full
+art-y: 39%
 ```
 :::
 
