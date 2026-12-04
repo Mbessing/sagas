@@ -207,6 +207,13 @@ export function themeCss(t: Theme, base: string) {
       out.push(`${sel} { padding-top: 2.6mm !important; padding-bottom: 2.6mm !important; } ${sel} > .sc-row, ${sel} tbody tr { background: none !important; } ${sel} > .sc-row { padding-left: 0 !important; padding-right: 0 !important; border-top: 0.5pt solid ${c.line}; } ${sel} > .sc-row:nth-child(2) { border-top: 0; } ${sel} tbody td { border-top: 0.5pt solid ${c.line} !important; } ${sel} > .box-label { margin-bottom: 1mm !important; }`);
     }
   }
+  // Reference chapters let a stat block or spell run on into the next column. On a panel or frame that leaves
+  // pieces of a box scattered over columns and pages (and Safari breaks them in other places than Chrome), so
+  // a stat block or spell on a surface stays whole and moves on as one.
+  for (const [id, s] of [["statblock", ".chapter:not(.scene) .statblock"], ["spell", ".chapter:not(.scene) .item.spell"]] as const) {
+    const u = P.surface[id];
+    if (u !== "none" && (t.surfaces[u].fill !== "none" || t.surfaces[u].border !== "none")) out.push(`${s} { break-inside: avoid !important; }`);
+  }
   for (const id of CARD_IDS) {
     const u = P.card[id];
     if (!isRole(u)) continue;
