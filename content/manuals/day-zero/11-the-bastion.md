@@ -8,7 +8,6 @@ type: Combat
 map: Map 4 · B
 soundtrack: Epic battle
 art: /api/manual/day-zero/images/colossus.jpg
-art-y: top
 ```
 :::
 
