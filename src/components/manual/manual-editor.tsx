@@ -27,7 +27,7 @@ import { CodeEditor, type CodeEditorHandle } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
 import { SavePill } from "./save-pill";
-import { SCENE_SETTINGS_EVENT, SceneSettingsDialog, sceneBlock, setCardEnv } from "./block-cards";
+import { CHAPTER_SETTINGS_EVENT, ChapterSettingsDialog, SCENE_SETTINGS_EVENT, SceneSettingsDialog, sceneBlock, setCardEnv } from "./block-cards";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, Switch, clearLook, setYamlKey, themeOf, withThemeId } from "./settings-form";
 import { SrdPanel } from "./srd-library";
@@ -109,6 +109,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const writeLayout = React.useRef<View>("split");
   const [visual, setVisual] = React.useState(true);
   const [sceneOpen, setSceneOpen] = React.useState(false);
+  const [chapterOpen, setChapterOpen] = React.useState(false);
   const [srdOpen, setSrdOpen] = React.useState(false);
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
   const [split, setSplit] = React.useState(SPLIT_DEFAULT);
@@ -267,6 +268,12 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
     });
     setSceneOpen(true);
   };
+  /** A chapter's settings: scenes use Scene settings, every other chapter its own pop-up. */
+  const openSettings = (name: string) => {
+    if (SCENE_H1.test(files[name] ?? "")) return openSceneSettings(name);
+    if (name !== active) setActive(name);
+    setChapterOpen(true);
+  };
   const insertBlock = (sn: Snippet) => (sn.id === "scene" ? openSceneSettings(active) : editor.current?.insert(sn.text));
   const activeRef = React.useRef(active);
   const openSceneRef = React.useRef(openSceneSettings);
@@ -276,8 +283,13 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   });
   React.useEffect(() => {
     const on = () => openSceneRef.current(activeRef.current);
+    const onChapter = () => setChapterOpen(true);
     window.addEventListener(SCENE_SETTINGS_EVENT, on);
-    return () => window.removeEventListener(SCENE_SETTINGS_EVENT, on);
+    window.addEventListener(CHAPTER_SETTINGS_EVENT, onChapter);
+    return () => {
+      window.removeEventListener(SCENE_SETTINGS_EVENT, on);
+      window.removeEventListener(CHAPTER_SETTINGS_EVENT, onChapter);
+    };
   }, []);
 
 
@@ -955,7 +967,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
               setTimeout(() => preview.current?.scrollToFile(n, headingIdAbove(n, line)), 40);
             }}
             onRename={renameChapter}
-            onSceneSettings={openSceneSettings}
+            onSettings={openSettings}
             onMove={moveChapter}
             onDelete={deleteChapter}
             onDuplicate={duplicateChapter}
@@ -1112,6 +1124,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
           } else openAt(i.file, i.line);
         }}
       />
+      <ChapterSettingsDialog open={chapterOpen} onClose={() => setChapterOpen(false)} text={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} />
       <SceneSettingsDialog open={sceneOpen} onClose={() => setSceneOpen(false)} text={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} />
       <HistoryDialog
         slug={slug}

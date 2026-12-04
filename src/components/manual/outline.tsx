@@ -34,7 +34,7 @@ export function Outline({
   onSections,
   onDelete,
   onDuplicate,
-  onSceneSettings,
+  onSettings,
   onAdd,
   onCollapse,
 }: {
@@ -53,7 +53,7 @@ export function Outline({
   onSections: (fn: (s: Section[]) => Section[]) => void;
   onDelete: (name: string) => void;
   onDuplicate: (name: string) => void;
-  onSceneSettings?: (name: string) => void;
+  onSettings?: (name: string) => void;
   onCollapse: () => void;
   onAdd: (title: string, kind: "scene" | "chapter", section: number) => void;
 }) {
@@ -232,7 +232,7 @@ export function Outline({
                         onClick={() => onOpen(name)}
                         menu={(close) => (
                           <>
-                            {scene && onSceneSettings && <MenuItem icon={<Settings2 />} label="Scene settings" onClick={() => (close(), onSceneSettings(name))} />}
+                            {onSettings && <MenuItem icon={<Settings2 />} label={scene ? "Scene settings" : "Chapter settings"} onClick={() => (close(), onSettings(name))} />}
                             <MenuItem icon={<Pencil />} label="Rename" onClick={() => (close(), setRenaming(name))} />
                             <MenuItem icon={<Copy />} label="Duplicate" onClick={() => (close(), onDuplicate(name))} />
                             <MenuItem icon={<ArrowUp />} label="Move up" disabled={idx === 0} onClick={() => (close(), onMove(name, -1))} />

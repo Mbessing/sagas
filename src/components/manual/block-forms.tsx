@@ -449,7 +449,7 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
 /* ---------- scene facts ---------- */
 
 /** A titled group in a form: a small heading, and a control on the right (optional). */
-function FormGroup({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+export function FormGroup({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="space-y-2.5 [&+&]:border-t [&+&]:border-border [&+&]:pt-4">
       <div className="flex min-h-7 items-center justify-between gap-3">

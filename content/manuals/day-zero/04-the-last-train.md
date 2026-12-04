@@ -1,6 +1,5 @@
 ---
 short: Last train
-template: at-a-glance
 ---
 # Scene 1: The Last Train
 

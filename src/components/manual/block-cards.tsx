@@ -21,7 +21,7 @@ import {
   MessageSquareQuote, MoreHorizontal, Music, PanelLeft, Plus, RectangleHorizontal, ScrollText, Search, Settings2, Skull, Sparkles, Star, Swords, Table, Trash2, UserRound, Users, WandSparkles, X,
 } from "lucide-react";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Segmented, TextInput, Field } from "./ui";
-import { ItemForm, LocationForm, MapForm, NpcForm, QuickStatsForm, ScaleForm, SceneForm, SpellForm, StatBlockForm, IconPicker, parseQs, statSummary, str, writeQs, SOUNDTRACKS, type Data } from "./block-forms";
+import { ItemForm, LocationForm, MapForm, NpcForm, QuickStatsForm, ScaleForm, SceneForm, SpellForm, StatBlockForm, IconPicker, parseQs, statSummary, str, writeQs, SOUNDTRACKS, type Data, FormGroup } from "./block-forms";
 import { SrdPicker, type SrdCategory, type SrdEntry } from "./srd-library";
 import { cn } from "@/lib/utils";
 
@@ -176,7 +176,16 @@ function build(state: EditorState): CardState {
       const ln = doc.lineAt(u.to).number;
       if (ln < doc.lines && !doc.line(ln + 1).text.trim()) end = doc.line(ln + 1).to;
       out.push(Decoration.replace({ widget: new SceneStripWidget(state.doc.sliceString(u.from, u.to)), block: true }).range(u.from, end));
-    } else if (u.type === "fence" || u.type === "front" || u.type === "table") {
+    } else if (u.type === "front") {
+      // Chapter settings live in a pop-up: a scene folds them into Scene settings, other chapters show one quiet line.
+      const doc = state.doc;
+      const scene = /^#\s+Scene\s+\d+/im.test(doc.toString());
+      let end = u.to;
+      const ln = doc.lineAt(u.to).number;
+      if (scene && ln < doc.lines && !doc.line(ln + 1).text.trim()) end = doc.line(ln + 1).to;
+      const text = doc.sliceString(u.from, u.to);
+      out.push(Decoration.replace({ widget: scene ? new HiddenWidget() : new FrontStripWidget(text), block: true }).range(u.from, end));
+    } else if (u.type === "fence" || u.type === "table") {
       const text = state.doc.sliceString(u.from, u.to);
       out.push(Decoration.replace({ widget: new CardWidget(u.type, u.kind, text, selected), block: true }).range(u.from, u.to));
     } else if (u.type === "container") {
@@ -526,7 +535,6 @@ function Card({ type, kind, text, host }: { type: string; kind: string; text: st
   const toggleWide = () => commit(wide ? inner : `:::wide\n${inner}\n:::`);
 
   if (type === "table") return <TableCard text={local} onChange={commit} host={host} wide={false} />;
-  if (type === "front") return <FrontCard text={local} onChange={commit} host={host} />;
 
   const body = inner.replace(/^```[^\n]*\n/, "").replace(/\n?```\s*$/, "");
   const setBody = (b: string) => setInner("```" + kind + "\n" + b + (b ? "\n" : "") + "```");
@@ -769,57 +777,52 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
 
 /* ---------- chapter settings (front matter) ---------- */
 
-function FrontCard({ text, onChange, host }: { text: string; onChange: (t: string) => void; host: Host }) {
-  const body = text.replace(/^---\s*\n?/, "").replace(/\n?---\s*$/, "");
-  let d: Data = {};
-  let bad = false;
+/** The chapter's front matter (--- … --- at the top) as data; null when it has a typo. */
+export function readFront(text: string): Data | null {
+  const m = /^---\s*\n([\s\S]*?)^---\s*$/m.exec(text);
+  if (!m || m.index !== 0) return {};
   try {
-    const v = load(body);
-    if (v && typeof v === "object" && !Array.isArray(v)) d = v as Data;
-    else if (v != null) bad = true;
+    const v = load(m[1]);
+    if (v == null) return {};
+    return typeof v === "object" && !Array.isArray(v) ? (v as Data) : null;
   } catch {
-    bad = true;
+    return null;
   }
-  const set = (k: string, v: unknown) => {
-    const next: Data = { ...d };
-    if (v === "" || v === undefined || (Array.isArray(v) && !v.length)) delete next[k];
-    else next[k] = v;
-    onChange(Object.keys(next).length ? `---\n${yamlOut(next)}\n---` : "---\n---");
-  };
+}
+
+/** Writes one front-matter key (empty removes it); drops the block when nothing is left. */
+export function setFrontKey(text: string, k: string, v: unknown): string {
+  const d = { ...(readFront(text) ?? {}) };
+  if (v === "" || v === undefined || (Array.isArray(v) && !v.length)) delete d[k];
+  else d[k] = v;
+  const m = /^---\s*\n([\s\S]*?)^---\s*\n?/m.exec(text);
+  const rest = m && m.index === 0 ? text.slice(m[0].length) : text;
+  return Object.keys(d).length ? `---\n${yamlOut(d)}\n---\n${rest}` : rest;
+}
+
+const LAYOUTS = [
+  { id: "normal", label: "Normal" },
+  { id: "glance", label: "At a glance", tip: "A summary page with keywords under the title" },
+  { id: "credits", label: "Credits", tip: "Prints small on the back of the title page, wherever it sits in the list" },
+];
+const layoutOf = (d: Data) => (d.template === "at-a-glance" ? "glance" : d.template === "credits" ? "credits" : "normal");
+
+/** Chapter settings: page layout, short name, keywords, and any other keys found. */
+function FrontFields({ d, set, scene }: { d: Data; set: (k: string, v: unknown) => void; scene: boolean }) {
   const keywords = Array.isArray(d.keywords) ? d.keywords.map(str) : d.keywords ? [str(d.keywords)] : [];
-  const glance = d.template === "at-a-glance";
-  const isScene = /^#\s+Scene\b/im.test(host.view.state.doc.toString());
-  if (bad)
-    return (
-      <Shell kind="front" host={host}>
-        <p>These settings have a typo.</p>
-        <Button onClick={() => showInCode(host)}>
-          <Code2 /> Fix it in Code
-        </Button>
-      </Shell>
-    );
+  const layout = layoutOf(d);
   return (
-    <Shell kind="front" host={host}>
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+    <>
+      {(!scene || layout !== "normal") && (
         <div>
           <span className="mb-1.5 block text-[12.5px] font-medium">Page layout</span>
-          <Segmented
-            value={glance ? "glance" : d.template === "credits" ? "credits" : "normal"}
-            onChange={(v) => set("template", v === "glance" ? "at-a-glance" : v === "credits" ? "credits" : "")}
-            options={[
-              { id: "normal", label: "Normal" },
-              { id: "glance", label: "At a glance", tip: "A summary page with keywords under the title" },
-              { id: "credits", label: "Credits", tip: "Prints small on the back of the title page, wherever it sits in the list" },
-            ]}
-          />
+          <Segmented value={layout} onChange={(v) => set("template", v === "glance" ? "at-a-glance" : v === "credits" ? "credits" : "")} options={LAYOUTS} />
         </div>
-        {(d.short !== undefined || isScene) && (
-          <Field label="Short name" className="w-44">
-            <TextInput value={str(d.short)} placeholder="For the scene timeline" onChange={(e) => set("short", e.target.value)} />
-          </Field>
-        )}
-      </div>
-      {glance && <Tags label="Keywords" items={keywords} onChange={(v) => set("keywords", v)} />}
+      )}
+      <Field label="Short name">
+        <TextInput value={str(d.short)} placeholder={scene ? "For the scene timeline" : "Optional"} onChange={(e) => set("short", e.target.value)} />
+      </Field>
+      {layout === "glance" && <Tags label="Keywords" items={keywords} onChange={(v) => set("keywords", v)} />}
       {Object.keys(d)
         .filter((k) => !["template", "keywords", "short"].includes(k))
         .map((k) => (
@@ -827,8 +830,92 @@ function FrontCard({ text, onChange, host }: { text: string; onChange: (t: strin
             <TextInput value={str(d[k])} onChange={(e) => set(k, e.target.value)} />
           </Field>
         ))}
-    </Shell>
+    </>
   );
+}
+
+/** A normal chapter's settings as a pop-up. */
+export function ChapterSettingsDialog({ open, onClose, text, onChange }: { open: boolean; onClose: () => void; text: string; onChange: (next: string) => void }) {
+  const d = readFront(text);
+  return (
+    <Dialog open={open} title="Chapter settings" subtitle={text.match(/^#\s+(.+)$/m)?.[1].trim()} onClose={onClose} width={520} footer={<Button onClick={onClose}>Done</Button>}>
+      {d ? (
+        <div className="grid gap-4">
+          <FrontFields d={d} set={(k, v) => onChange(setFrontKey(text, k, v))} scene={false} />
+        </div>
+      ) : (
+        <p className="text-[13px] text-muted-foreground">The chapter settings have a typo. Fix them in Code.</p>
+      )}
+    </Dialog>
+  );
+}
+
+/** Asks the editor to open Chapter settings. */
+export const CHAPTER_SETTINGS_EVENT = "manual:chapter-settings";
+
+/** A normal chapter's settings, as one quiet line at the top; a click opens them. */
+class FrontStripWidget extends ReactWidget {
+  constructor(readonly text: string) {
+    super();
+  }
+  get key() {
+    return "front-strip";
+  }
+  get className() {
+    return "cm-scene-strip";
+  }
+  eq(o: FrontStripWidget) {
+    return o.text === this.text;
+  }
+  toDOM(view: EditorView) {
+    const dom = super.toDOM(view);
+    dom.dataset.key = this.key;
+    return dom;
+  }
+  render() {
+    return <FrontStrip text={this.text} />;
+  }
+  get estimatedHeight() {
+    return 40;
+  }
+}
+
+function FrontStrip({ text }: { text: string }) {
+  const d = readFront(text + "\n");
+  const layout = d ? LAYOUTS.find((l) => l.id === layoutOf(d))!.label : "";
+  const bits = d ? [d.template ? layout : "", str(d.short), Array.isArray(d.keywords) ? d.keywords.join(", ") : str(d.keywords)].filter(Boolean) : ["Has a typo"];
+  return (
+    <button
+      type="button"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => window.dispatchEvent(new CustomEvent(CHAPTER_SETTINGS_EVENT))}
+      className="group flex w-full items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-left font-sans text-[13px] text-muted-foreground transition-colors hover:bg-muted"
+    >
+      <Settings2 className="size-3.5 shrink-0 opacity-70" />
+      <span className="min-w-0 flex-1 truncate">
+        {bits.length ? bits.map((b, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && <span className="mx-1.5 opacity-50">·</span>}
+            <span className="text-foreground">{b}</span>
+          </React.Fragment>
+        )) : "Chapter settings"}
+      </span>
+    </button>
+  );
+}
+
+class HiddenWidget extends WidgetType {
+  eq() {
+    return true;
+  }
+  toDOM() {
+    const d = document.createElement("div");
+    d.style.display = "none";
+    return d;
+  }
+  get estimatedHeight() {
+    return 0;
+  }
 }
 
 /** Keywords as chips: type and press Enter to add, click × to remove. */
@@ -1032,6 +1119,7 @@ export function sceneBlock(text: string) {
 export function SceneSettingsDialog({ open, onClose, text, onChange }: { open: boolean; onClose: () => void; text: string; onChange: (next: string) => void }) {
   const { maps, slug, scenes } = useEnv();
   const b = sceneBlock(text);
+  const front = readFront(text);
   let d: Data | null = null;
   try {
     const v = b ? load(b.yaml) : null;
@@ -1053,6 +1141,11 @@ export function SceneSettingsDialog({ open, onClose, text, onChange }: { open: b
       {d ? (
         <div className="grid gap-4">
           <SceneForm d={d} set={set} maps={maps} slug={slug} scenes={scenes} />
+          {front && (
+            <FormGroup title="Chapter">
+              <FrontFields d={front} set={(k, v) => onChange(setFrontKey(text, k, v))} scene />
+            </FormGroup>
+          )}
         </div>
       ) : (
         <p className="text-[13px] text-muted-foreground">{b ? "The scene settings have a typo. Fix them in Code." : "This chapter has no scene settings."}</p>
