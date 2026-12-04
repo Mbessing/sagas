@@ -161,7 +161,7 @@ export function StatsPicker({ value, onChange, creatures }: { value: string; onC
 }
 
 /** Make an image small enough for the manual (longest side `max` px) and save it with the manual. */
-async function uploadImage(slug: string, file: File, base: string, max = 800): Promise<string> {
+export async function uploadImage(slug: string, file: File, base: string, max = 800): Promise<string> {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement("canvas");

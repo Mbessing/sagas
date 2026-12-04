@@ -25,6 +25,8 @@ export type FlowScene = {
   map?: string;
   minutes: number;
   floating: boolean;
+  /** The world map place it happens at (scene field `place:`), if any. */
+  place?: string;
   ending: boolean;
 };
 export type FlowWarning = { scene: string; message: string };
@@ -81,6 +83,7 @@ export function sceneFlow(entities: Entity[]): Flow {
       map: e.data.map && !/^none$/i.test(String(e.data.map)) ? String(e.data.map) : undefined,
       minutes: minutesOf(e.data.time),
       floating: e.data.floating === true,
+      place: typeof e.data.place === "string" && e.data.place ? e.data.place : undefined,
       ending: parseLeadsTo(e.data["leads-to"]) === "end",
     }))
     .sort((a, b) => a.number - b.number);
@@ -205,6 +208,25 @@ export function writeLeadsTo(source: string, rows: { to: string; label?: string 
     else add = ["leads-to:", ...rows.map((r) => (r.label ? `  - ${r.to}: ${q(r.label)}` : `  - ${r.to}`))];
   }
   lines.splice(at, 0, ...add);
+  const start = m.index + m[0].indexOf("\n") + 1;
+  return source.slice(0, start) + lines.join("\n") + "\n" + source.slice(start + m[1].length);
+}
+
+/** The chapter text with one plain field of its scene block set (or removed when value is empty). */
+export function writeSceneField(source: string, key: string, value: string | undefined): string {
+  const m = source.match(/^```scene[^\n]*\n([\s\S]*?)^```/m);
+  if (!m || m.index === undefined) return source;
+  const lines = m[1].replace(/\n$/, "").split("\n");
+  const re = new RegExp(`^${key}\\s*:`);
+  const at = lines.findIndex((l) => re.test(l));
+  const line = value ? `${key}: ${value}` : null;
+  if (at >= 0) {
+    if (line) lines[at] = line;
+    else lines.splice(at, 1);
+  } else if (line) {
+    const before = lines.findIndex((l) => /^(leads-to|floating|art(-[a-z]+)?)\s*:/.test(l));
+    lines.splice(before >= 0 ? before : lines.length, 0, line);
+  }
   const start = m.index + m[0].indexOf("\n") + 1;
   return source.slice(0, start) + lines.join("\n") + "\n" + source.slice(start + m[1].length);
 }

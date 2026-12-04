@@ -59,3 +59,7 @@ The group plays either scenes 4–5 (Panum) or scene 6 (the checkpoint), never b
 - **Sacrifice.** The samples are on board, but Signe dies. The vaccine comes. It is named after her.
 - **Survival.** The group makes the helicopter without the samples. They live. Below them, the city is dark.
 - **Lost.** The helicopter lifts without them. The sun rises over Kastellet. They are alone.
+
+## How the scenes connect
+
+[scene flow]

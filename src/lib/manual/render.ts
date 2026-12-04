@@ -28,6 +28,7 @@ import { isIconMark } from "./ornaments";
 import { GAME_ICONS_CREDIT } from "./marks";
 import { iconPath } from "./game-icons";
 import { pickIcon, type IconKind } from "./icon-rules";
+import { layoutFlow, sceneFlow, type Flow } from "./scene-flow";
 
 /* ---------- helpers ---------- */
 
@@ -455,6 +456,8 @@ type RenderEnv = {
   entities: Map<string, Entity>;
   /** Chapter file → the id of its h1, for links to scenes. */
   sceneAnchors: Map<string, string>;
+  /** How the scenes connect (leads-to), for [scene flow] and Where next. */
+  flow?: Flow;
   /** Game icons on creatures, items and spells (manual.yml icons: false turns them off). */
   icons: boolean;
   /** Set once an icon is drawn, so the credit line goes on the last page. */
@@ -498,13 +501,56 @@ function renderChapter(source: string, env: RenderEnv) {
     // One line in, one line out, so source line numbers stay right.
     .replace(/^[ \t]*\[page break\][ \t]*$/gim, '<div class="page-break"></div>')
     .replace(/^[ \t]*\[column break\][ \t]*$/gim, '<div class="column-break"></div>')
-    .replace(/^[ \t]*\[evening\][ \t]*$/gim, () => eveningTable(env));
+    .replace(/^[ \t]*\[evening\][ \t]*$/gim, () => eveningTable(env))
+    .replace(/^[ \t]*\[scene flow\][ \t]*$/gim, () => sceneFlowChart(env));
   const html = getMd().render(pre, env);
   // Hyphenate running text only (soft hyphens), never headings or stat-block labels.
   return html.replace(/<(p|li|dd)( [^>]*)?>([\s\S]*?)<\/\1>/g, (m: string, tag: string, attrs: string = "", inner: string) =>
     /<(h\d|table|svg)/.test(inner) ? m : `<${tag}${attrs}>${hyphenateSync(inner, { minWordLength: 7 })}</${tag}>`,
   );
 }
+
+/**
+ * [scene flow]: the scenes as a small flowchart, top to bottom, with the choices on the arrows and each scene's page.
+ * Drawn from the same leads-to links as the Story view and Where next. HTML boxes (so page numbers work) over SVG arrows.
+ */
+function sceneFlowChart(env: RenderEnv) {
+  const flow = env.flow;
+  if (!flow?.scenes.length) return `<div class="block-error">⚠ [scene flow] draws the scene chapters, but there are none yet.</div>`;
+  const W = 150, H = 44, GX = 14, GY = 34;
+  const { placed, width, height } = layoutFlow(flow, W, H, GX, GY);
+  const vw = Math.max(width + W, W) + 8;
+  const vh = height + 8;
+  const ox = W / 2 + 4;
+  const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
+  const byId = new Map(flow.scenes.map((s) => [s.id, s]));
+  const edges: string[] = [];
+  const labels: string[] = [];
+  for (const l of flow.links) {
+    const a = placed.get(l.from);
+    const b = placed.get(l.to);
+    if (!a || !b) continue;
+    const x1 = ox + a.x, y1 = 4 + a.y + H, x2 = ox + b.x, y2 = 4 + b.y;
+    if (y2 <= y1) continue;
+    const my = (y1 + y2) / 2;
+    edges.push(`<path d="M${x1} ${y1} C${x1} ${my}, ${x2} ${my}, ${x2} ${y2 - 3}" fill="none" stroke="currentColor" stroke-width="1" marker-end="url(#sf-arrow)"/>`);
+    if (l.label) labels.push(`<span class="sf-choice" style="left:${pct((x1 + x2) / 2, vw)};top:${pct(my, vh)}">${esc(l.label)}</span>`);
+  }
+  const cards = flow.scenes
+    .filter((s) => placed.has(s.id))
+    .map((s) => {
+      const p = placed.get(s.id)!;
+      const href = `#${env.sceneAnchors.get(s.file) ?? ""}`;
+      return `<a class="sf-card" href="${href}" style="left:${pct(ox + p.x - W / 2, vw)};top:${pct(4 + p.y, vh)};width:${pct(W, vw)};height:${pct(H, vh)}"><b>${s.number}</b><span class="sf-name">${esc(s.name)}</span><span class="sf-meta">${esc(s.time ?? "")} <span class="pref-wrap"><span class="pref" data-href="${href}"></span></span></span></a>`;
+    })
+    .join("");
+  const anyTime = flow.scenes.filter((s) => s.floating);
+  const any = anyTime.length ? `<p class="sf-any"><b>Any time:</b> ${anyTime.map((s) => `${s.number}. ${esc(s.name)}`).join(", ")}</p>` : "";
+  const routes = flow.routes.filter((r) => r.minutes > 0).map((r) => r.minutes);
+  const span = routes.length ? (Math.min(...routes) === Math.max(...routes) ? fmtMin(Math.max(...routes)) : `${fmtMin(Math.min(...routes))} to ${fmtMin(Math.max(...routes))}`) : "";
+  return `<figure class="scene-flow"><div class="sf-chart" style="aspect-ratio:${vw}/${vh}"><svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="sf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="currentColor"/></marker></defs>${edges.join("")}</svg>${cards}${labels.join("")}</div>${any}${span ? `<figcaption>${flow.routes.length} ${flow.routes.length === 1 ? "route" : "routes"}, ${span}</figcaption>` : ""}</figure>`;
+}
+const fmtMin = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
 
 /** [evening]: every scene with its time, type and map, read from the scene chapters. */
 function eveningTable(env: RenderEnv) {
@@ -590,6 +636,29 @@ function splitHead(body: string): { head: string; rest: string } {
   return { head: body.slice(0, i), rest: body.slice(i) };
 }
 
+/**
+ * "Where next" at the end of a scene, from its leads-to links: each way on with its page. Left out when play
+ * simply goes on to the next scene in the book, and at an ending.
+ */
+function whereNext(file: string, flow: Flow, anchors: Map<string, string>) {
+  const sc = flow.scenes.find((s) => s.file === file);
+  if (!sc || sc.ending) return "";
+  const outs = flow.links.filter((l) => l.from === sc.id && !l.implicit);
+  if (!outs.length) return "";
+  const main = flow.scenes.filter((s) => !s.floating);
+  const following = main[main.indexOf(sc) + 1];
+  if (outs.length === 1 && !outs[0].label && outs[0].to === following?.id) return "";
+  const ways = outs
+    .map((l) => {
+      const to = flow.scenes.find((s) => s.id === l.to);
+      if (!to) return "";
+      const href = `#${anchors.get(to.file) ?? ""}`;
+      return `<span class="wn-way">${l.label ? `${esc(l.label)}: ` : ""}<a class="xref" href="${href}">Scene ${to.number}, ${esc(to.name)}</a> <a class="pref" href="${href}"></a></span>`;
+    })
+    .filter(Boolean);
+  return ways.length ? `<p class="where-next"><b>Where next.</b> ${ways.join(" ")}</p>` : "";
+}
+
 function timeline(scenes: SceneMeta[], current?: number) {
   if (!scenes.length) return "";
   const items = scenes
@@ -636,7 +705,8 @@ export function renderManual(source: ManualSource): RenderedManual {
   const sceneAnchors = new Map(
     parts.map((p) => [p.name, slugify(p.body.match(/^#\s+(.+)$/m)?.[1] ?? "")] as const),
   );
-  const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes, entities, sceneAnchors, icons: settings.icons !== false };
+  const flow = sceneFlow(model.entities);
+  const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes, entities, sceneAnchors, flow, icons: settings.icons !== false };
   const useTimeline = theme.page.footer === "timeline";
   // Scene tabs on the page edge were dropped (Magnus, 2026-12-04): the footer and running head already say where you are.
   const useTabs = false;
@@ -703,7 +773,7 @@ export function renderManual(source: ManualSource): RenderedManual {
       /class="/.test(attrs) ? `<h1${attrs.replace(/class="/, 'class="ch-title ')}>` : `<h1 class="ch-title"${attrs}>`,
     );
     const { head, rest } = splitHead(body);
-    body = `${head ? `<div class="ch-head">${head}</div>` : ""}<div class="ch-body">${rest}</div>${closer}`;
+    body = `${head ? `<div class="ch-head">${head}</div>` : ""}<div class="ch-body">${rest}${sc ? whereNext(p.name, flow, sceneAnchors) : ""}</div>${closer}`;
     if (isCredits) {
       credits.push(`<div class="imprint-part" data-file="${esc(p.name)}">${body}</div>`);
       continue;

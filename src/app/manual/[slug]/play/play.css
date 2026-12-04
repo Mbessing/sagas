@@ -1,0 +1,363 @@
+/* Play: the scene's own text from the manual, set for a screen at the table (dark, large, calm). */
+
+.play-text {
+  font-family: var(--font-crimson), Georgia, serif;
+  font-size: 19px;
+  line-height: 1.6;
+  color: color-mix(in oklab, var(--foreground) 92%, transparent);
+}
+.play-text > * + *,
+.play-text .ch-body > * + *,
+.play-text .keep > * + * {
+  margin-top: 1em;
+}
+.play-text .ch-head,
+.play-text .ch-body,
+.play-text .keep,
+.play-text .wide {
+  display: block;
+}
+.play-text .ch-head:empty {
+  display: none;
+}
+.play-text h2 {
+  margin-top: 2.2em !important;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--ff-display), sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  color: var(--foreground);
+}
+.play-text h3 {
+  margin-top: 1.6em !important;
+  font-family: var(--ff-display), sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--foreground);
+}
+.play-text h4 {
+  font-family: var(--ff-display), sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  color: var(--foreground);
+}
+.play-text strong,
+.play-text b {
+  font-weight: 700;
+  color: var(--foreground);
+}
+.play-text ul,
+.play-text ol {
+  padding-left: 1.2em;
+}
+.play-text ul {
+  list-style: disc;
+}
+.play-text ol {
+  list-style: decimal;
+}
+.play-text li + li {
+  margin-top: 0.4em;
+}
+.play-text li::marker {
+  color: var(--primary);
+}
+.play-text a.xref {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--primary) 70%, transparent);
+  text-underline-offset: 3px;
+}
+/* Page references in the book become a small "stats" link on screen. */
+.play-text a.pref {
+  display: inline-block;
+  margin-left: 0.3em;
+  padding: 0 0.45em;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-family: var(--ff-body), sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.7;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 0.15em;
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+.play-text a.pref::after {
+  content: "Open";
+}
+.play-text a.pref:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.play-text svg.ico {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.35em;
+  vertical-align: -0.12em;
+  opacity: 0.7;
+}
+.play-text svg.ico.gi {
+  fill: currentColor;
+}
+
+/* Read aloud: tap to show it full screen. */
+.play-text aside.read-aloud {
+  position: relative;
+  padding: 1.1em 1.4em;
+  border-left: 3px solid var(--primary);
+  background: var(--secondary);
+  font-style: italic;
+  font-size: 20px;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.play-text aside.read-aloud::before {
+  content: "Read aloud";
+  display: block;
+  margin-bottom: 0.5em;
+  font-family: var(--ff-display), sans-serif;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.play-text aside.read-aloud:hover::after {
+  content: "Tap to read full screen";
+  position: absolute;
+  top: 1.1em;
+  right: 1.4em;
+  font-family: var(--ff-body), sans-serif;
+  font-size: 11.5px;
+  font-style: normal;
+  color: var(--muted-foreground);
+}
+.play-text aside.read-aloud p + p {
+  margin-top: 0.8em;
+}
+
+/* Boxes for the DM: one quiet panel style. */
+.play-text aside.tip,
+.play-text aside.sidebar,
+.play-text aside.secrets,
+.play-text aside.rewards,
+.play-text aside.scale,
+.play-text aside.handout,
+.play-text aside.rule-box,
+.play-text aside.cue,
+.play-text .quickstats,
+.play-text aside.npc,
+.play-text aside.item,
+.play-text aside.location,
+.play-text .map-card,
+.play-text .evening {
+  padding: 1em 1.2em;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--card);
+  font-size: 17px;
+}
+.play-text .box-label {
+  margin-bottom: 0.5em;
+  font-family: var(--ff-display), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.play-text aside.cue {
+  padding: 0.6em 1em;
+  font-size: 15px;
+  color: var(--muted-foreground);
+}
+.play-text aside.secrets {
+  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+}
+
+/* People */
+.play-text .npc-head {
+  display: flex;
+  gap: 0.8em;
+  align-items: center;
+}
+.play-text .npc-portrait {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+.play-text .npc-role {
+  font-family: var(--ff-body), sans-serif;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--muted-foreground);
+}
+.play-text .npc-look {
+  margin-top: 0.5em;
+  font-style: italic;
+}
+.play-text dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35em 0.9em;
+  margin-top: 0.7em;
+}
+.play-text dt {
+  font-family: var(--ff-display), sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  padding-top: 0.2em;
+}
+
+/* Tables */
+.play-text table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--ff-body), sans-serif;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.play-text th {
+  padding: 0.5em 0.6em;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-family: var(--ff-display), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.play-text td {
+  padding: 0.55em 0.6em;
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+  vertical-align: top;
+}
+.play-text .qs-name {
+  font-weight: 700;
+  color: var(--foreground);
+}
+.play-text .qs-as {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+/* Party size: tonight's row stands out. */
+.play-text .sc-row {
+  display: flex;
+  gap: 0.9em;
+  padding: 0.3em 0.5em;
+  margin: 0 -0.5em;
+  border-radius: 2px;
+  opacity: 0.55;
+}
+.play-text .sc-row.is-tonight {
+  opacity: 1;
+  background: color-mix(in oklab, var(--primary) 18%, transparent);
+}
+.play-text .sc-n {
+  min-width: 2.2em;
+  font-family: var(--ff-display), sans-serif;
+  font-weight: 700;
+}
+
+/* Stat blocks and items (opened beside the scene) */
+.play-text .sb-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+}
+.play-text .sb-head svg {
+  width: 40px;
+  height: 40px;
+  fill: currentColor;
+  opacity: 0.6;
+}
+.play-text .sb-type {
+  font-size: 14px;
+  font-style: italic;
+  color: var(--muted-foreground);
+}
+.play-text .sb-rule {
+  height: 1px;
+  margin: 0.6em 0;
+  background: var(--primary);
+  opacity: 0.6;
+}
+.play-text .statblock p {
+  margin-top: 0.35em;
+  font-size: 16px;
+}
+.play-text .statblock h5 {
+  margin-top: 1em;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--ff-display), sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.play-text .sb-abilities {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  text-align: center;
+  font-size: 15px;
+}
+.play-text .sb-abilities span {
+  display: block;
+  font-family: var(--ff-display), sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+.play-text .sb-source {
+  font-size: 13px !important;
+  color: var(--muted-foreground);
+}
+.play-ref > .statblock,
+.play-ref > aside {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.play-text .item-meta {
+  font-size: 14px;
+  font-style: italic;
+  color: var(--muted-foreground);
+}
+.play-text img {
+  max-width: 100%;
+  border-radius: 2px;
+}
+
+/* Full-screen read aloud */
+.play-read p + p {
+  margin-top: 0.7em;
+}
+
+/* The Where next bar below the scene already shows the ways on. */
+.play-text .where-next {
+  display: none;
+}

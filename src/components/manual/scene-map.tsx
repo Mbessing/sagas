@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Maximize, Minus, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, ArrowRight, FileText, Maximize, Minus, PenLine, Play, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buildModel } from "@/lib/manual/model";
 import { formatMinutes, layoutFlow, sceneFlow, writeLeadsTo, type Flow, type FlowLink, type FlowScene } from "@/lib/manual/scene-flow";
@@ -14,8 +15,24 @@ const GX = 56;
 const GY = 64;
 const PAD = 48;
 
-/** The scenes as cards, with arrows for where play goes next. Click a card to open it. */
-export function SceneMap({ source, onOpen, onEdit }: { source: ManualSource; onOpen: (file: string, line: number) => void; onEdit: (file: string, text: string) => void }) {
+/** The scenes as cards, with arrows for where play goes next. Click a card to select it; double-click to open it. */
+export function SceneMap({
+  source,
+  focus,
+  onFocus,
+  onOpen,
+  onPage,
+  playHref,
+  onEdit,
+}: {
+  source: ManualSource;
+  focus: string | null;
+  onFocus: (id: string) => void;
+  onOpen: (file: string, line: number) => void;
+  onPage: (file: string) => void;
+  playHref: (id: string) => string;
+  onEdit: (file: string, text: string) => void;
+}) {
   const flow = React.useMemo(() => sceneFlow(buildModel(source).entities), [source]);
   const { placed, width, height } = React.useMemo(() => layoutFlow(flow, W, H, GX, GY), [flow]);
   const [hover, setHover] = React.useState<string | null>(null);
@@ -68,6 +85,7 @@ export function SceneMap({ source, onOpen, onEdit }: { source: ManualSource; onO
   }, []);
   const floating = flow.scenes.filter((s) => s.floating);
   const byId = new Map(flow.scenes.map((s) => [s.id, s]));
+  const focused = focus ? byId.get(focus) : undefined;
   const warn = new Map<string, string[]>();
   for (const w of flow.warnings) warn.set(w.scene, [...(warn.get(w.scene) ?? []), w.message]);
 
@@ -81,8 +99,14 @@ export function SceneMap({ source, onOpen, onEdit }: { source: ManualSource; onO
     setZoom(Math.max(0.8, Math.min(1, (el.clientWidth - 16) / canvasW, (el.clientHeight - 16) / canvasH)));
   }, [canvasW, canvasH]);
   React.useEffect(fit, [fit]);
+  // Coming from another mode: bring the scene you were on into view.
+  React.useEffect(() => {
+    const t = setTimeout(() => box.current?.querySelector(`[data-scene="${CSS.escape(focus ?? "")}"]`)?.scrollIntoView({ block: "center", inline: "center" }), 60);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const near = (l: FlowLink) => sel === `${l.from}>${l.to}` || (hover !== null && !drag && (l.from === hover || l.to === hover));
+  const near = (l: FlowLink) =>
+    sel === `${l.from}>${l.to}` || (hover !== null && !drag && (l.from === hover || l.to === hover)) || (hover === null && !drag && focus !== null && (l.from === focus || l.to === focus));
   const selected = flow.links.find((l) => `${l.from}>${l.to}` === sel);
   const times = flow.routes.map((r) => r.minutes).filter((m) => m > 0);
   const lo = Math.min(...times);
@@ -114,6 +138,7 @@ export function SceneMap({ source, onOpen, onEdit }: { source: ManualSource; onO
         </div>
       </div>
 
+      <div className="flex min-h-0 flex-1">
       <div ref={box} onPointerDown={(e) => e.target === e.currentTarget && setSel(null)} className="min-h-0 flex-1 overflow-auto bg-muted/30 [background-image:radial-gradient(var(--border)_1px,transparent_1px)] [background-size:20px_20px]">
         <div className="relative mx-auto" style={{ width: canvasW * zoom, height: canvasH * zoom }}>
           <div
@@ -180,7 +205,7 @@ export function SceneMap({ source, onOpen, onEdit }: { source: ManualSource; onO
               const end = !flow.links.some((l) => l.from === s.id);
               return (
                 <React.Fragment key={s.id}>
-                  <Card scene={s} x={PAD + p.x - W / 2} y={PAD + p.y} warnings={warn.get(s.id)} active={hover === s.id || drag?.from === s.id} onHover={setHover} onOpen={onOpen} onDragStart={(e) => startDrag(s.id, e)} />
+                  <Card scene={s} x={PAD + p.x - W / 2} y={PAD + p.y} warnings={warn.get(s.id)} active={hover === s.id || drag?.from === s.id} focused={focus === s.id} onHover={setHover} onFocus={onFocus} onOpen={onOpen} onDragStart={(e) => startDrag(s.id, e)} />
                   {end && (
                     <span className="absolute -translate-x-1/2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground" style={{ left: PAD + p.x, top: PAD + p.y + H + 10 }}>
                       End
@@ -194,7 +219,7 @@ export function SceneMap({ source, onOpen, onEdit }: { source: ManualSource; onO
                 <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Any time</p>
                 <div className="flex flex-col gap-4">
                   {floating.map((s) => (
-                    <Card key={s.id} scene={s} warnings={warn.get(s.id)} active={hover === s.id} onHover={setHover} onOpen={onOpen} dashed />
+                    <Card key={s.id} scene={s} warnings={warn.get(s.id)} active={hover === s.id} focused={focus === s.id} onHover={setHover} onFocus={onFocus} onOpen={onOpen} dashed />
                   ))}
                 </div>
               </div>
@@ -202,7 +227,78 @@ export function SceneMap({ source, onOpen, onEdit }: { source: ManualSource; onO
           </div>
         </div>
       </div>
+      {focused && <Inspector scene={focused} flow={flow} byId={byId} onFocus={onFocus} onOpen={onOpen} onPage={onPage} playHref={playHref} />}
+      </div>
     </div>
+  );
+}
+
+/** The selected scene: where it comes from, where it leads, and the ways into the other modes. */
+function Inspector({
+  scene: s,
+  flow,
+  byId,
+  onFocus,
+  onOpen,
+  onPage,
+  playHref,
+}: {
+  scene: FlowScene;
+  flow: Flow;
+  byId: Map<string, FlowScene>;
+  onFocus: (id: string) => void;
+  onOpen: (file: string, line: number) => void;
+  onPage: (file: string) => void;
+  playHref: (id: string) => string;
+}) {
+  const from = flow.links.filter((l) => l.to === s.id);
+  const to = flow.links.filter((l) => l.from === s.id);
+  const label = "font-display text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground";
+  const row = (id: string, choice?: string) => {
+    const x = byId.get(id);
+    if (!x) return null;
+    return (
+      <button key={id + (choice ?? "")} type="button" onClick={() => onFocus(id)} className="flex w-full items-center gap-2.5 rounded-[2px] px-2 py-1.5 text-left hover:bg-muted">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border font-display text-[12px] font-bold">{x.number}</span>
+        <span className="min-w-0 flex-1">
+          {choice && <span className="block text-[11.5px] font-semibold text-primary">{choice}</span>}
+          <span className="block truncate text-[13.5px]">{x.name}</span>
+        </span>
+      </button>
+    );
+  };
+  return (
+    <aside className="flex w-[300px] shrink-0 flex-col overflow-auto border-l border-border bg-background">
+      <div className="border-b border-border p-4">
+        <p className={label}>Scene {s.number}</p>
+        <h2 className="mt-1 font-display text-[22px] font-bold uppercase leading-tight">{s.name}</h2>
+        <p className="mt-1.5 text-[12.5px] text-muted-foreground">{[s.time, s.type, s.map].filter(Boolean).join(" · ") || "No scene facts yet"}</p>
+        <div className="mt-4 grid grid-cols-3 gap-1.5">
+          <button type="button" onClick={() => onOpen(s.file, s.line)} className="flex h-9 items-center justify-center gap-1.5 rounded-[2px] border border-border text-[12.5px] font-medium hover:bg-muted">
+            <PenLine className="size-3.5" /> Edit
+          </button>
+          <button type="button" onClick={() => onPage(s.file)} className="flex h-9 items-center justify-center gap-1.5 rounded-[2px] border border-border text-[12.5px] font-medium hover:bg-muted">
+            <FileText className="size-3.5" /> Page
+          </button>
+          <Link href={playHref(s.id)} className="flex h-9 items-center justify-center gap-1.5 rounded-[2px] bg-primary text-[12.5px] font-semibold text-primary-foreground hover:bg-primary/90">
+            <Play className="size-3.5 fill-current" /> Play
+          </Link>
+        </div>
+      </div>
+      <div className="space-y-4 p-3">
+        <div>
+          <p className={cn(label, "px-2 pb-1")}>Comes from</p>
+          {from.length ? from.map((l) => row(l.from, l.label)) : <p className="px-2 text-[12.5px] text-muted-foreground">{s.floating ? "Any time" : "The start"}</p>}
+        </div>
+        <div>
+          <p className={cn(label, "flex items-center gap-1 px-2 pb-1")}>
+            Leads to <ArrowRight className="size-3" />
+          </p>
+          {to.length ? to.map((l) => row(l.to, l.label)) : <p className="px-2 text-[12.5px] text-muted-foreground">The end</p>}
+        </div>
+        <p className="px-2 text-[11.5px] leading-relaxed text-muted-foreground">Drag from the dot under a card to link it. Click a link to name the choice.</p>
+      </div>
+    </aside>
   );
 }
 
@@ -212,8 +308,10 @@ function Card({
   y,
   warnings,
   active,
+  focused,
   dashed,
   onHover,
+  onFocus,
   onOpen,
   onDragStart,
 }: {
@@ -222,8 +320,10 @@ function Card({
   y?: number;
   warnings?: string[];
   active: boolean;
+  focused: boolean;
   dashed?: boolean;
   onHover: (id: string | null) => void;
+  onFocus: (id: string) => void;
   onOpen: (file: string, line: number) => void;
   onDragStart?: (e: React.PointerEvent) => void;
 }) {
@@ -238,13 +338,18 @@ function Card({
     >
       <button
         type="button"
-        onClick={() => onOpen(s.file, s.line)}
+        onClick={() => onFocus(s.id)}
+        onDoubleClick={() => onOpen(s.file, s.line)}
         onFocus={() => onHover(s.id)}
         onBlur={() => onHover(null)}
         className={cn(
-          "flex size-full flex-col items-start rounded-lg border bg-background px-3 py-2.5 text-left shadow-[0_1px_2px_rgb(0_0_0/0.06)] outline-none transition-[border-color,box-shadow]",
+          "flex size-full flex-col items-start rounded-[2px] border bg-background px-3 py-2.5 text-left shadow-[0_1px_2px_rgb(0_0_0/0.06)] outline-none transition-[border-color,box-shadow]",
           dashed && "border-dashed",
-          active ? "border-primary shadow-[0_2px_10px_-2px_rgb(0_0_0/0.18)]" : "border-border hover:border-foreground/30",
+          focused
+            ? "border-primary shadow-[0_0_0_1px_var(--primary),0_4px_14px_-4px_rgb(0_0_0/0.25)]"
+            : active
+              ? "border-primary shadow-[0_2px_10px_-2px_rgb(0_0_0/0.18)]"
+              : "border-border hover:border-foreground/30",
         )}
       >
         <span className="flex w-full items-center gap-1 text-[11.5px] text-muted-foreground">
