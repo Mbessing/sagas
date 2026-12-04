@@ -7,6 +7,7 @@ time: 20 min
 type: Social
 map: None
 soundtrack: Tavern
+art-at: bottom
 ```
 :::
 
