@@ -35,6 +35,9 @@ export const ART_EDGES: ArtEdge[] = ["torn", "deckle", "brush", "straight"];
 
 export type BoxRules = "arrows" | "plain" | "line" | "none";
 export const BOX_RULES: BoxRules[] = ["arrows", "plain", "line", "none"];
+/** The line a Markdown --- divider prints as. */
+export type Divider = "hook" | "line" | "plain" | "space";
+export const DIVIDERS: Divider[] = ["hook", "line", "plain", "space"];
 
 export type ThemeFonts = Record<FontRole, string>;
 
@@ -69,6 +72,8 @@ export type Theme = {
     off: OrnamentGroup[];
     /** The line under scene titles too (off: scene titles only have the facts row's thin rule). */
     sceneLine: boolean;
+    /** The divider between entries (a --- line): a pen line with a hook, the theme's line, a thin rule, or space only. */
+    divider: Divider;
   };
   brand: {
     /** On the cover, in the running head and on the last page. Empty hides it. */
@@ -244,7 +249,7 @@ export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0]
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   colors: DEFAULT_COLORS,
   fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
-  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false },
+  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false, divider: "hook" },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
   page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: false },
   boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows", diagram: "filled", arrows: "curved", readAloud: "label" },
@@ -346,6 +351,7 @@ export function normalizeTheme(data: Obj): Theme {
       worn: bool(o.worn, d.ornaments.worn),
       off: Array.isArray(o.off) ? (o.off.filter((s) => ORNAMENT_GROUPS.some((g) => g.id === s)) as OrnamentGroup[]) : [],
       sceneLine: bool(o.sceneLine, d.ornaments.sceneLine),
+      divider: pick(o.divider, DIVIDERS, d.ornaments.divider),
     },
     brand: {
       name: str(br.name, d.brand.name),

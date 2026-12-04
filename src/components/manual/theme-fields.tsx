@@ -4,7 +4,7 @@ import * as React from "react";
 import { HexColorPicker } from "react-colorful";
 import { AlertTriangle, BookOpen, Layers, Check, ChevronDown, Image as ImageIcon, ImageUp, Palette, PenTool, Signature, SquareDashed, Type, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BOX_RULES, DEFAULT_THEME, KINDS, MATERIALS, TEXTURES, kindOf, type Material, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type BoxRules, type Theme, type ThemeGroup } from "@/lib/manual/themes";
+import { BOX_RULES, DIVIDERS, type Divider, DEFAULT_THEME, KINDS, MATERIALS, TEXTURES, kindOf, type Material, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type BoxRules, type Theme, type ThemeGroup } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
 import { surfaceOf } from "@/lib/manual/theme-css";
@@ -20,6 +20,7 @@ const EDGE_LABEL = { torn: "Torn", deckle: "Deckle", brush: "Brush", straight: "
 const DIAGRAM_LABEL = { filled: "Panel", ruled: "Ruled", outlined: "Outlined", edge: "Accent edge" } as const;
 const READ_LABEL = { label: "Label", icon: "Icon", edge: "Edge", plain: "Plain" } as const;
 const RULE_LABEL = { arrows: "Arrows", plain: "Plain", line: "Drawn", none: "None" } as const;
+const DIVIDER_LABEL = { hook: "Hook", line: "Drawn", plain: "Plain", space: "Space" } as const;
 
 /**
  * The Themes page as a small design guide: the foundations every page is built from, then the elements made of
@@ -63,7 +64,7 @@ export const SECTIONS: Section[] = [
     label: "Lines",
     hint: "The drawn line under chapter titles, on the cover and the last page",
     icon: <PenTool />,
-    fields: ["ornaments.line", "ornaments.hand", "ornaments.worn", "ornaments.ends", "ornaments.mark", "ornaments.set", "ornaments.off", "ornaments.sceneLine"],
+    fields: ["ornaments.line", "ornaments.hand", "ornaments.worn", "ornaments.ends", "ornaments.mark", "ornaments.set", "ornaments.off", "ornaments.sceneLine", "ornaments.divider"],
     summary: (t) => (lookOf(t.ornaments.line, t.ornaments.hand)?.label ?? "Custom") + (t.ornaments.worn && t.ornaments.line !== "none" ? " · Worn" : ""),
   },
   {
@@ -257,6 +258,14 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
 
   if (category === "lines") {
     const o = t.ornaments;
+    const dividerSample = (d: Divider) =>
+      d === "space" ? null : d === "line" ? (
+        <i className="absolute inset-x-2 top-1/2 h-2 -translate-y-1/2" style={{ background: `${svgUrl(handRuleSvg(o.line === "none" ? { line: "single", ends: "none", mark: "none" } : { line: o.line, ends: "none", mark: "none" }, p.accent, p.paper, 40, { hand: o.hand, worn: false, seed: 13 }))} center / 100% 100% no-repeat` }} />
+      ) : d === "plain" ? (
+        <i className="absolute inset-x-2 top-1/2 h-px" style={{ background: p.line }} />
+      ) : (
+        <i className="absolute inset-x-2 top-1/2 h-[5px] -translate-y-[1px]" style={{ background: p.line, WebkitMask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat", mask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat" }} />
+      );
     const look = lookOf(o.line, o.hand);
     // Older themes with no line at all ("none") show as Plain; changing a setting below makes it a real plain rule.
     const asLine = o.line === "none" ? { line: "single" as const, hand: "clean" as const } : {};
@@ -308,6 +317,14 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
               checked={o.sceneLine}
               onChange={(v) => set("ornaments", { ...asLine, sceneLine: v })}
             />
+            <Item field="ornaments.divider" label="Dividers" hint="The line between entries, where the text has ---">
+              <Choices
+                value={o.divider}
+                onChange={(v) => set("ornaments", { divider: v })}
+                paper={p.paper}
+                options={DIVIDERS.map((id) => ({ id, label: DIVIDER_LABEL[id], sample: dividerSample(id) }))}
+              />
+            </Item>
       </>
     );
   }

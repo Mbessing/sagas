@@ -96,7 +96,9 @@ export function themeCss(t: Theme, base: string) {
   // preserveAspectRatio none: Safari rounds the box a hair off the drawing's shape and would otherwise shrink the line
   // and centre it, leaving a gap at the start.
   const rule = (w: number, seed: number) => svgUrl(handRuleSvg(st, c.accent, c.paper, w, { hand: t.ornaments.hand, worn: t.ornaments.worn, seed }).replace("<svg ", `<svg width='${w}mm' height='4.6mm' preserveAspectRatio='none' `));
-  if (has("coverSeries")) out.push(`.tp-series::after { height: 4.6mm; background: ${rule(120, 7)} left center / 100% 100% no-repeat; }`);
+  // Cover: the line after the series name is drawn at a fixed width (never stretched), and is gone when the switch is off.
+  if (has("coverSeries")) out.push(`.tp-series::after { flex: none; width: 100mm; height: 4.6mm; background: ${rule(100, 7)} left center / 100mm 4.6mm no-repeat; }`);
+  else out.push(`.tp-series::after { display: none; }`);
   if (has("coverRule")) out.push(`.tp-facts::before { content: ""; position: absolute; left: 0; top: -7mm; width: 100mm; height: 4.6mm; background: ${rule(100, 9)} left center / 100mm 4.6mm no-repeat; }`);
   if (has("chapterRule")) {
     out.push(`:root { --chapter-rule: 0 solid transparent; --plain-rule: 0; }`);
@@ -104,10 +106,15 @@ export function themeCss(t: Theme, base: string) {
     out.push(`h1, h2.toc-title { position: relative; } h1::after, h2.toc-title::after { content: ""; position: absolute; left: 0; right: 0; bottom: -0.8mm; height: 4.6mm; pointer-events: none; background: ${rule(84, 5)} left center / 84mm 4.6mm no-repeat; }`);
     out.push(`.ch-head > h1.ch-title::after, h2.toc-title::after { background: ${rule(173, 3)} left center / 173mm 4.6mm no-repeat; }`);
     // Scene titles: the line replaces the facts row's top rule, or they keep only that rule.
-    out.push(`.imprint h1::after { display: none; }`);
+    out.push(`.imprint h1::after, h1.tp-title::after { display: none; }`);
     if (t.ornaments.sceneLine) out.push(`.scene .scene-info { border-top: 0 !important; }`);
     else out.push(`.scene .ch-head > h1.ch-title::after { display: none; }`);
   }
+  // Dividers (a --- line between entries).
+  const dv = t.ornaments.divider;
+  if (dv === "space") out.push(`.ch-body hr { background: none !important; -webkit-mask: none !important; mask: none !important; }`);
+  if (dv === "plain") out.push(`.ch-body hr { -webkit-mask: none !important; mask: none !important; height: 0.5pt !important; margin: 5mm 0 3.5mm !important; }`);
+  if (dv === "line") out.push(`.ch-body hr { -webkit-mask: none !important; mask: none !important; height: 4.6mm !important; margin: 3mm 0 1.5mm !important; background: ${rule(84, 13)} left center / 84mm 4.6mm no-repeat !important; }`);
   // Boxes are fill only (2024 DMG lesson): no read-aloud frame, no band on sidebars, no divider on tips.
   if (has("statRule")) out.push(`.statblock .sb-rule { border-top: 0; height: 0.9mm; background: ${svgUrl(taper(c.accent))} left center / 100% 100% no-repeat; }`);
   if (has("colophon")) out.push(`.colophon { background: ${svgUrl(handRuleSvg(st, mixHex(c.ink, c.box, 0.35), c.paper, 70, { hand: t.ornaments.hand, worn: t.ornaments.worn, seed: 11 }))} center top / 70mm 4.6mm no-repeat; }`);
