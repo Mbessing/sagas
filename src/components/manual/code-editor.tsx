@@ -428,7 +428,10 @@ function toggleMark(v: EditorView, w: number) {
   const { state } = v;
   let { from: a, to: b } = state.selection.main;
   // A selection that includes the stars counts as the text inside them.
-  while (a < b && state.sliceDoc(a, a + 1) === "*" && state.sliceDoc(b - 1, b) === "*") (a++, b--);
+  while (a < b && state.sliceDoc(a, a + 1) === "*" && state.sliceDoc(b - 1, b) === "*") {
+    a++;
+    b--;
+  }
   let n = 0;
   while (a - n > 0 && state.sliceDoc(a - n - 1, a - n) === "*") n++;
   let m = 0;
