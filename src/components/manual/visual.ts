@@ -158,6 +158,8 @@ export const visualPlugin = ViewPlugin.fromClass(
 const red = "var(--primary)";
 export const visualTheme = EditorView.theme({
   "&.cm-visual .cm-activeLine": { backgroundColor: "transparent" },
+  // The code editor marks other copies of the selected word; in Visual that only looks like a bug.
+  "&.cm-visual .cm-selectionMatch": { backgroundColor: "transparent" },
   "&.cm-visual .cm-content": { fontFamily: "var(--font-inter), system-ui, sans-serif", flexShrink: "1", minWidth: "0" },
   "&.cm-visual .cm-v-in, &.cm-visual .cm-v-open, &.cm-visual .cm-v-close": { backgroundColor: "color-mix(in oklab, var(--muted) 70%, transparent)", margin: "0 20px", padding: "0 18px" },
   "&.cm-visual .cm-v-open": { paddingTop: "10px", borderTopLeftRadius: "4px", borderTopRightRadius: "4px" },
