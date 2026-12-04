@@ -19,7 +19,6 @@ import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Select, TextI
 type ManualRef = { slug: string; title: string; theme: string };
 const PAGES_KEY = "sagas-theme-pages";
 const BOXES = ".read-aloud, .sidebar, .tip, .location, .map-card, .npc, .item, .handout, .statblock, .secrets, .rewards, .scene-info, .evening, table";
-const STRIPS = ".npc-head, .loc-head, thead, .cue, .scale, .quickstats";
 
 /**
  * What each part of the pages is styled by, in priority order: the first entry the pointer is inside
@@ -29,15 +28,12 @@ const PICK: { sel: string; field: string; label: string }[] = [
   { sel: ".tp-badge", field: "brand.badge", label: "Brand · Cover badge" },
   { sel: ".tp-brand", field: "brand.name", label: "Brand · Name and logo" },
   { sel: ".colophon", field: "brand.colophon", label: "Brand · Last page" },
-  { sel: ".tp-series", field: "ornaments.cover", label: "Ornaments · Cover" },
+  { sel: ".tp-series", field: "ornaments.cover", label: "Lines · Cover" },
   { sel: ".tp-title, .tp-subtitle, .tp-facts", field: "fonts.display", label: "Type · Headings" },
   { sel: ".tp-tagline", field: "fonts.body", label: "Type · Text" },
-  { sel: ".title-page", field: "colors.dark", label: "Colour · Dark" },
+  { sel: ".title-page", field: "colors.dark", label: "Colour · Cover" },
   { sel: ".dropcap", field: "page.dropcap", label: "Page · Drop caps" },
   { sel: ".opener-art, .closer-art", field: "page.artEdge", label: "Page · Art edge" },
-  { sel: ".timeline-run, .pagedjs_margin-bottom-center, .pagedjs_margin-bottom-left, .pagedjs_margin-bottom-right", field: "page.footer", label: "Page · Footer" },
-  { sel: STRIPS, field: "boxes.headers", label: "Boxes · Header strips" },
-  { sel: ".read-aloud", field: "ornaments.boxes", label: "Ornaments · Boxes" },
   { sel: BOXES, field: "boxes.style", label: "Boxes · Style" },
   { sel: "h1, h2, h3, h4, .toc-title", field: "fonts.display", label: "Type · Headings" },
   { sel: "p, li, .toc", field: "fonts.body", label: "Type · Text" },
@@ -46,10 +42,10 @@ const PICK: { sel: string; field: string; label: string }[] = [
 
 /** What a setting changes on the pages, marked while the pointer is on it. */
 const SPOT: Record<string, string> = {
-  "colors.accent": "h1, h2, .tp-series, .tab-run, .box-label, .sb-rule",
+  "colors.accent": "h1, h2, h3, .tp-series, .box-label, .sb-rule",
   "colors.paper": ".pagedjs_sheet",
   "colors.ink": ".chapter p",
-  "colors.dark": `.title-page, ${STRIPS}`,
+  "colors.dark": ".title-page",
   "colors.texture": ".pagedjs_sheet",
   "colors.grain": ".read-aloud, .sidebar, .location, .npc, .statblock, .handout, .item",
   "fonts.display": "h1, h2, h3, .tp-title, .toc-title",
@@ -57,25 +53,24 @@ const SPOT: Record<string, string> = {
   "fonts.ui": ".tip, .sidebar, table, .statblock, .npc",
   "fonts.logo": ".tp-brand, .colophon",
   "fonts.initial": ".dropcap",
-  "ornaments.set": ".tp-series, .tp-facts, h1, .toc-title, .read-aloud, .sidebar, .tip, .colophon, .pagedjs_margin-top",
-  "ornaments.line": ".tp-series, .tp-facts, h1, .toc-title, .read-aloud, .sidebar, .tip, .colophon, .pagedjs_margin-top",
-  "ornaments.ends": "h1, .toc-title, .read-aloud, .tip, .colophon, .tp-facts",
-  "ornaments.mark": "h1, .toc-title, .tip, .colophon, .tp-facts",
+  "ornaments.set": ".tp-series, .tp-facts, .ch-title, .toc-title, .colophon",
+  "ornaments.line": ".tp-series, .tp-facts, .ch-title, .toc-title, .colophon",
+  "ornaments.hand": ".ch-title, .toc-title",
+  "ornaments.worn": ".ch-title, .toc-title",
+  "ornaments.ends": ".ch-title, .toc-title, .colophon, .tp-facts",
+  "ornaments.mark": ".ch-title, .toc-title, .colophon, .tp-facts",
   "ornaments.cover": ".title-page",
   "ornaments.headings": "h1, .toc-title",
-  "ornaments.boxes": ".read-aloud, .sidebar, .tip, .statblock",
   "ornaments.lastPage": ".colophon",
   "brand.name": ".tp-brand, .colophon, .pagedjs_left_page .pagedjs_margin-top-left",
   "brand.logo": ".tp-brand, .colophon",
   "brand.colophon": ".colophon",
   "brand.badge": ".tp-badge",
-  "page.footer": ".pagedjs_margin-bottom",
   "page.dropcap": ".dropcap",
   "page.artPlaceholders": ".opener-art",
   "page.artEdge": ".opener-art, .closer-art",
   "boxes.style": BOXES,
   "boxes.corners": BOXES,
-  "boxes.headers": STRIPS,
 };
 
 /** Places to jump to in the pages. */

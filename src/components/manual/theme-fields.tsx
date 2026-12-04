@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { DEFAULT_THEME, ORNAMENT_GROUPS, PAPERS, contrast, palette, type Theme, type ThemeGroup } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, FONT_ROLES, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
-import { LINE_ENDS, LINE_PATTERNS, MARKS, ORNAMENT_SETS, lineSvg, markSvg, svgUrl, type LineStyle } from "@/lib/manual/ornaments";
+import { HANDS, LINE_ENDS, LINE_PATTERNS, MARKS, ORNAMENT_SETS, lineSvg, markSvg, svgUrl, type LineStyle } from "@/lib/manual/ornaments";
 import { Popover, Segmented, Switch, TextInput, Tip } from "./ui";
 
 /** The six groups of a theme, as the Themes page lists them. Each one is a group of the theme file. */
@@ -15,44 +15,45 @@ export const CATEGORIES: { id: ThemeGroup; label: string; hint: string; icon: Re
   {
     id: "colors",
     label: "Colour & paper",
-    hint: "The accent, the paper and the dark strips",
+    hint: "Accent, paper, text and the cover",
     icon: <Palette />,
     summary: (t) => `${ACCENTS.find((a) => a.hex === t.colors.accent)?.label ?? "Custom"} accent · ${PAPERS.find((p) => p.paper === t.colors.paper)?.label ?? "Custom"} paper`,
   },
-  { id: "fonts", label: "Type", hint: "Fonts for headings, text, boxes and brand", icon: <Type />, summary: (t) => [...new Set([t.fonts.display, t.fonts.body])].map((f) => fontById(f).family).join(" · ") },
+  { id: "fonts", label: "Type", hint: "Fonts for headings, text, boxes and initials", icon: <Type />, summary: (t) => [...new Set([t.fonts.display, t.fonts.body])].map((f) => fontById(f).family).join(" · ") },
   {
     id: "ornaments",
-    label: "Ornaments",
-    hint: "The lines, marks and frames on every page",
+    label: "Lines",
+    hint: "The line under chapter titles, on the cover and the last page",
     icon: <PenTool />,
     summary: (t) => {
       const o = t.ornaments;
       const set = presetOf(t);
       const n = t.ornaments.line === "none" ? 0 : ORNAMENT_GROUPS.filter((g) => o.off.includes(g.id)).length;
+      const hand = o.line !== "none" && o.hand !== "clean" ? ` · ${HANDS.find((h) => h.id === o.hand)?.label}` : "";
       const look = o.line === "none" ? "Plain rules" : set ? set.name : `${LINE_PATTERNS.find((l) => l.id === o.line)?.label} · ${MARKS.find((m) => m.id === o.mark)?.label}`;
-      return `${look}${n ? ` · ${n} off` : ""}`;
+      return `${look}${hand}${n ? ` · ${n} off` : ""}`;
     },
   },
   {
     id: "brand",
     label: "Brand",
-    hint: "Name, logo and the lines on the cover and last page",
+    hint: "Name, logo, brand font and the cover badge",
     icon: <Signature />,
     summary: (t) => [t.brand.name || "No name", t.brand.logo === "raven" ? "Raven" : t.brand.logo === "none" ? "No logo" : "Own logo"].join(" · "),
   },
   {
     id: "page",
     label: "Page",
-    hint: "Running head, footer, drop caps and art frames",
+    hint: "Drop caps and scene art",
     icon: <LayoutTemplate />,
-    summary: (t) => `${t.page.footer === "timeline" ? "Timeline" : "Page numbers"}${t.page.dropcap ? " · Drop caps" : ""}`,
+    summary: (t) => [t.page.dropcap ? "Drop caps" : "No drop caps", `${{ torn: "Torn", deckle: "Deckle", brush: "Brush", straight: "Straight" }[t.page.artEdge]} art edge`].join(" · "),
   },
   {
     id: "boxes",
     label: "Boxes",
-    hint: "How read-aloud, tips, NPCs and stat blocks look",
+    hint: "Read-aloud, tips, sidebars, NPCs and tables",
     icon: <SquareDashed />,
-    summary: (t) => `${t.boxes.style === "filled" ? "Filled" : "Outlined"} · ${t.boxes.corners === "square" ? "Square" : "Rounded"} · ${t.boxes.headers === "dark" ? "Dark" : "Accent"} strips`,
+    summary: (t) => `${t.boxes.style === "filled" ? "Filled" : "Outlined"} · ${t.boxes.corners === "square" ? "Square" : "Rounded"}`,
   },
 ];
 
@@ -76,7 +77,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
     const warnings = [
       contrast(c.ink, c.paper) < 7 && "Text is hard to read on the paper.",
       contrast(c.accent, c.paper) < 3 && "The accent is faint on the paper.",
-      contrast(p.onDark, c.dark) < 4.5 && "Text on dark strips is hard to read.",
+      contrast(p.onDark, c.dark) < 4.5 && "Text on the cover is hard to read.",
     ].filter(Boolean) as string[];
     return (
       <>
@@ -97,9 +98,9 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
         <Item field="colors.ink" label="Text" hint="Running text. Quiet text and captions are a lighter shade of it">
           <ColorField label="Text" value={c.ink} presets={[{ label: "Black", hex: "#000000" }, { label: "Ink", hex: "#1d1a16" }, { label: "Sepia", hex: "#3b2a1a" }, { label: "Slate", hex: "#1f2933" }]} onChange={(v) => set("colors", { ink: v })} />
         </Item>
-        <Item field="colors.dark" label="Dark" hint="The cover and the strips on NPCs, tables and cues">
+        <Item field="colors.dark" label="Cover" hint="Behind the title on the cover, where the art doesn't reach">
           <ColorField
-            label="Dark"
+            label="Cover"
             value={c.dark}
             presets={[{ label: "Black", hex: "#000000" }, { label: "Charcoal", hex: "#1f1d1b" }, { label: "Navy", hex: "#121a2b" }, { label: "Oxblood", hex: "#2a0f12" }, { label: "Forest", hex: "#132016" }]}
             onChange={(v) => set("colors", { dark: v })}
@@ -121,7 +122,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
   if (category === "fonts")
     return (
       <>
-        {FONT_ROLES.map((r) => (
+        {FONT_ROLES.filter((r) => r.id !== "logo").map((r) => (
           <Item key={r.id} field={`fonts.${r.id}`} label={r.label} hint={r.hint}>
             <FontPicker role={r.id} value={t.fonts[r.id]} onChange={(v) => set("fonts", { [r.id]: v })} />
           </Item>
@@ -171,7 +172,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
           </div>
         </Item>
         <Divider />
-        <Item field="ornaments.line" label="Line" hint="The rule used under titles, on boxes and in dividers">
+        <Item field="ornaments.line" label="Line" hint="Plain is one thin rule">
           <div role="radiogroup" className="grid grid-cols-2 gap-1.5">
             {LINE_PATTERNS.map((l) => {
               const on = o.line === l.id;
@@ -228,8 +229,12 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
               </div>
               <p className="mt-2 text-[11.5px] text-muted-foreground">Icon marks are from game-icons.net. The last page credits them when one is used.</p>
             </Item>
+            <Item field="ornaments.hand" label="Hand" hint="How steady the pen is. Clean is a perfect vector line">
+              <Segmented full size="xs" value={o.hand} onChange={(v) => set("ornaments", { hand: v })} options={HANDS.map((h) => ({ id: h.id, label: h.label }))} />
+            </Item>
+            <SwitchItem field="ornaments.worn" label="Worn ink" hint="Small nicks in the line, like an old letterpress page" checked={o.worn} onChange={(v) => set("ornaments", { worn: v })} />
             <Divider />
-            <p className="-mb-2 text-[12px] text-muted-foreground">Where to use them. Anything switched off gets a plain rule.</p>
+            <p className="-mb-2 text-[12px] text-muted-foreground">Where to use the line. Anything switched off gets a plain rule.</p>
             {ORNAMENT_GROUPS.map((g) => (
               <SwitchItem
                 key={g.id}
@@ -255,6 +260,9 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
         <Item field="brand.logo" label="Logo" hint="Next to the name. An SVG or PNG under 200 KB">
           <LogoPicker value={t.brand.logo} onChange={(v) => set("brand", { logo: v })} />
         </Item>
+        <Item field="fonts.logo" label="Brand font" hint="The brand name on the cover and the last page">
+          <FontPicker role="logo" value={t.fonts.logo} onChange={(v) => set("fonts", { logo: v })} />
+        </Item>
         <Item field="brand.colophon" label="Last-page line" hint="A small line under the name at the end of the book">
           <TextInput value={t.brand.colophon} onChange={(e) => set("brand", { colophon: e.target.value })} placeholder="None" />
         </Item>
@@ -267,31 +275,8 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
   if (category === "page") {
     return (
       <>
-        <Item field="page.footer" label="Footer" hint="The foot of each page">
-          <Choices
-            value={t.page.footer}
-            onChange={(v) => set("page", { footer: v })}
-            options={[
-              { id: "page-number", label: "Page number", sample: <Mini><Lines /><i className="absolute bottom-1.5 left-1.5 size-[3px] bg-current" /></Mini> },
-              {
-                id: "timeline",
-                label: "Timeline",
-                sample: (
-                  <Mini>
-                    <Lines />
-                    <i className="absolute bottom-1.5 left-1.5 right-1.5 flex justify-between">
-                      {[0, 1, 2, 3, 4].map((k) => <i key={k} className={cn("size-[4px] rounded-full", k === 2 ? "bg-[var(--sample-accent)]" : "bg-current opacity-40")} />)}
-                    </i>
-                  </Mini>
-                ),
-              },
-            ]}
-            accent={p.accent}
-          />
-        </Item>
-        <Divider />
         <SwitchItem field="page.dropcap" label="Drop caps" hint="A big first letter at the start of each chapter" checked={t.page.dropcap} onChange={(v) => set("page", { dropcap: v })} />
-        <SwitchItem field="page.artPlaceholders" label="Art frames" hint="Marks where scene art will go until it exists" checked={t.page.artPlaceholders} onChange={(v) => set("page", { artPlaceholders: v })} />
+        <Divider />
         <Item field="page.artEdge" label="Art edge" hint="Where scene art meets the text. Each scene gets its own shape">
           <Choices
             value={t.page.artEdge}
@@ -303,11 +288,12 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
             }))}
           />
         </Item>
+        <SwitchItem field="page.artPlaceholders" label="Art frames" hint="Marks where scene art will go until it exists" checked={t.page.artPlaceholders} onChange={(v) => set("page", { artPlaceholders: v })} />
       </>
     );
   }
 
-  const box = (o: { fill?: boolean; round?: boolean; strip?: string }) => (
+  const box = (o: { fill?: boolean; round?: boolean }) => (
     <i
       className="absolute inset-x-2 bottom-2 top-2 overflow-hidden"
       style={{
@@ -316,8 +302,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
         borderRadius: o.round ? 5 : 0,
       }}
     >
-      {o.strip && <i className="absolute inset-x-0 top-0 h-[7px]" style={{ background: o.strip }} />}
-    </i>
+          </i>
   );
   return (
     <>
@@ -340,17 +325,6 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
           options={[
             { id: "square", label: "Square", sample: box({ fill: t.boxes.style === "filled" }) },
             { id: "rounded", label: "Rounded", sample: box({ fill: t.boxes.style === "filled", round: true }) },
-          ]}
-        />
-      </Item>
-      <Item field="boxes.headers" label="Header strips" hint="The bar on top of NPCs, tables, stat blocks and cues">
-        <Choices
-          value={t.boxes.headers}
-          onChange={(v) => set("boxes", { headers: v })}
-          paper={p.paper}
-          options={[
-            { id: "dark", label: "Dark", sample: box({ fill: t.boxes.style === "filled", round: t.boxes.corners === "rounded", strip: p.dark }) },
-            { id: "accent", label: "Accent", sample: box({ fill: t.boxes.style === "filled", round: t.boxes.corners === "rounded", strip: p.accent }) },
           ]}
         />
       </Item>
@@ -395,13 +369,6 @@ const Divider = () => <hr className="border-border" />;
 
 /** A small page-shaped sample for the choice cards. */
 const Mini = ({ children }: { children: React.ReactNode }) => <i className="absolute inset-x-3 inset-y-1.5 rounded-[2px] bg-background text-foreground shadow-[0_0_0_1px_var(--border)]">{children}</i>;
-const Lines = () => (
-  <i className="absolute inset-x-1.5 top-[40%] flex flex-col gap-[3px]">
-    <i className="h-px bg-current opacity-25" />
-    <i className="h-px bg-current opacity-25" />
-    <i className="h-px w-2/3 bg-current opacity-25" />
-  </i>
-);
 
 /** A strip of art cut off by the edge kind, for the Art edge choices. */
 const EdgeSample = ({ kind }: { kind: string }) => {

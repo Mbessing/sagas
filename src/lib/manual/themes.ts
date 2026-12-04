@@ -37,7 +37,6 @@ export type OrnamentGroup = "cover" | "headings" | "boxes" | "lastPage";
 export const ORNAMENT_GROUPS: { id: OrnamentGroup; label: string; hint: string; slots: OrnamentSlot[] }[] = [
   { id: "cover", label: "Cover", hint: "Line after the series name, divider above the facts", slots: ["coverSeries", "coverRule"] },
   { id: "headings", label: "Headings", hint: "Rule under chapter titles", slots: ["chapterRule"] },
-  { id: "boxes", label: "Boxes", hint: "Tip and stat block dividers", slots: ["tipDivider", "statRule"] },
   { id: "lastPage", label: "Last page", hint: "Divider above the brand", slots: ["colophon"] },
 ];
 
