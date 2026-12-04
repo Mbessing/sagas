@@ -168,7 +168,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
           />
         </Item>
         {warnings.length > 0 && (
-          <p className="flex gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-800 dark:text-amber-300">
+          <p className="flex gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-900 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
             <span>{warnings.join(" ")}</span>
           </p>
@@ -227,26 +227,24 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
           </div>
         </Specimen>
         <Item field="ornaments.line" label="Line" hint="Drawn as vectors, so it prints sharp at any size">
-          <div role="radiogroup" className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
+          <div role="radiogroup" className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
             {LINE_LOOKS.map((l) => {
               const on = look?.id === l.id;
               return (
+                <Tip key={l.id} label={l.hint} side="top" className="block">
                 <button
-                  key={l.id}
                   type="button"
                   role="radio"
                   aria-checked={on}
                   onClick={() => set("ornaments", { line: l.line, hand: l.hand, ends: "none", mark: "none", set: "custom" })}
-                  className={cn("overflow-hidden rounded-lg border text-left transition-colors", on ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/40")}
+                  className={cn("w-full overflow-hidden rounded-md border text-center transition-colors", on ? "border-foreground/70" : "border-border hover:border-foreground/30")}
                 >
-                  <span className="relative block h-10" style={{ background: p.paper }}>
+                  <span className="relative block h-9" style={{ background: p.paper }}>
                     <span className="absolute inset-x-3 top-1/2 h-3 -translate-y-1/2" style={{ background: sample(l.line, l.hand, 36) }} />
                   </span>
-                  <span className="block border-t border-border px-2.5 py-1.5">
-                    <span className="block text-[12.5px] font-medium">{l.label}</span>
-                    <span className="block text-[11.5px] leading-snug text-muted-foreground">{l.hint}</span>
-                  </span>
+                  <span className={cn("block px-1 pb-1 pt-0.5 text-[12px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>{l.label}</span>
                 </button>
+                </Tip>
               );
             })}
           </div>
@@ -254,8 +252,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
         {!plain && (
           <>
             <SwitchItem field="ornaments.worn" label="Worn ink" hint="Small gaps in the ink, like an old printed page" checked={o.worn} onChange={(v) => set("ornaments", { worn: v })} />
-            <Divider />
-            <p className="-mb-2 text-[12px] text-muted-foreground">Where the line goes. Places you switch off get a thin plain rule.</p>
+            <GroupLabel hint="Places you switch off get a thin plain rule">Where it goes</GroupLabel>
             {ORNAMENT_GROUPS.map((g) => (
               <SwitchItem
                 key={g.id}
@@ -294,7 +291,6 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
         <Item field="brand.badge" label="Cover badge" hint="A small label at the bottom of the cover">
           <TextInput value={t.brand.badge} onChange={(e) => set("brand", { badge: e.target.value })} placeholder="None" />
         </Item>
-        <p className="text-[12px] text-muted-foreground">The font of your name is under Type.</p>
       </>
     );
 
@@ -381,10 +377,11 @@ const Specimen = ({ children }: { children: React.ReactNode }) => <div className
 function Item({ field, label, hint, children }: { field: string; label: string; hint: string; children: React.ReactNode }) {
   const spot = React.useContext(SpotContext);
   return (
-    <div data-field={field} onMouseEnter={() => spot(field)} onMouseLeave={() => spot(null)} className="theme-field -mx-2 rounded-lg px-2 py-1.5 transition-colors">
-      <p className="text-[13px] font-medium">{label}</p>
-      <p className="text-[12px] leading-snug text-muted-foreground">{hint}</p>
-      <div className="mt-2">{children}</div>
+    <div data-field={field} onMouseEnter={() => spot(field)} onMouseLeave={() => spot(null)} className="theme-field -mx-2 rounded-md px-2 py-1 transition-colors">
+      <Tip label={hint} side="top">
+        <span className="text-[12.5px] font-medium text-foreground/80">{label}</span>
+      </Tip>
+      <div className="mt-1.5">{children}</div>
     </div>
   );
 }
@@ -397,18 +394,26 @@ function SwitchItem({ field, label, hint, checked, onChange }: { field: string; 
       data-field={field}
       onMouseEnter={() => spot(field)}
       onMouseLeave={() => spot(null)}
-      className="theme-field -mx-2 flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors"
+      className="theme-field -mx-2 flex min-h-8 cursor-pointer items-center gap-3 rounded-md px-2 py-1 transition-colors"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-medium">{label}</span>
-        <span className="block text-[12px] leading-snug text-muted-foreground">{hint}</span>
+        <Tip label={hint} side="top">
+          <span className="text-[13px]">{label}</span>
+        </Tip>
       </span>
       <Switch checked={checked} onChange={onChange} label={label} />
     </label>
   );
 }
 
-const Divider = () => <hr className="border-border" />;
+/** A quiet heading over a run of settings, with its note on hover. */
+const GroupLabel = ({ children, hint }: { children: React.ReactNode; hint: string }) => (
+  <div className="-mb-3 border-t border-border pt-4">
+    <Tip label={hint} side="top">
+      <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{children}</span>
+    </Tip>
+  </div>
+);
 
 /** A small page-shaped sample for the choice cards. */
 const Mini = ({ children }: { children: React.ReactNode }) => <i className="absolute inset-x-3 inset-y-1.5 rounded-[2px] bg-background text-foreground shadow-[0_0_0_1px_var(--border)]">{children}</i>;
@@ -437,12 +442,12 @@ function Choices<T extends string>({ value, onChange, options, paper, accent }: 
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.id)}
-            className={cn("overflow-hidden rounded-lg border text-center transition-colors", on ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/40")}
+            className={cn("overflow-hidden rounded-md border text-center transition-colors", on ? "border-foreground/70" : "border-border hover:border-foreground/30")}
           >
-            <span className="relative block h-12 bg-muted" style={paper ? { background: paper } : undefined}>
+            <span className="relative block h-10 bg-muted" style={paper ? { background: paper } : undefined}>
               {o.sample}
             </span>
-            <span className={cn("block border-t border-border px-1 py-1 text-[12px]", on ? "font-medium" : "text-muted-foreground")}>{o.label}</span>
+            <span className={cn("block px-1 pb-1 pt-0.5 text-[12px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>{o.label}</span>
           </button>
         );
       })}

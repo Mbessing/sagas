@@ -423,7 +423,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                         onClick={() => (on ? togglePanel() : (setCategory(c.id), !panelOpen && togglePanel()))}
                         className={cn(
                           "flex w-[64px] flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium leading-none transition-colors [&_svg]:size-[18px]",
-                          on ? "bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                          on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                         )}
                       >
                         {c.icon}
@@ -469,12 +469,10 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
               </div>
             ) : (
               <>
-                <div className="flex shrink-0 items-start gap-1 px-5 pb-3 pt-4">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">{section.part}</p>
-                    <h2 className="mt-0.5 text-[17px] font-semibold leading-tight">{section.label}</h2>
-                    <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{section.hint}</p>
-                  </div>
+                <div className="flex h-12 shrink-0 items-center gap-0.5 border-b border-border pl-5 pr-2">
+                  <Tip label={section.hint} side="bottom" className="min-w-0 flex-1">
+                    <h2 className="truncate text-[14px] font-semibold">{section.label}</h2>
+                  </Tip>
                   {!isDefaultSection(theme, section.id) && (
                     <IconButton label="Reset to default" onClick={() => edit(resetSection(theme, section.id))}>
                       <RotateCcw />
@@ -484,7 +482,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                     <PanelLeftClose />
                   </IconButton>
                 </div>
-                <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-8 pt-2">
+                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden px-5 pb-8 pt-4">
                   <CategoryFields category={section.id} theme={theme} onChange={edit} />
                 </div>
               </>

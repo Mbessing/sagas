@@ -292,8 +292,8 @@ export function MenuSwitch({ icon, label, hint, checked, onChange }: { icon?: Re
         <span className="block leading-snug">{label}</span>
         {hint && <span className="block text-[12px] leading-snug text-muted-foreground">{hint}</span>}
       </span>
-      <span aria-hidden className={cn("relative mt-px h-5 w-9 shrink-0 self-center rounded-full transition-colors", checked ? "bg-primary" : "bg-muted-foreground/30")}>
-        <span className={cn("absolute left-0 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
+      <span aria-hidden className={cn("relative mt-px h-5 w-9 shrink-0 self-center rounded-full transition-colors", checked ? "bg-foreground" : "bg-muted-foreground/25")}>
+        <span className={cn("absolute left-0 top-0.5 size-4 rounded-full bg-background shadow-sm transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
       </span>
     </button>
   );
@@ -381,10 +381,10 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       onClick={() => onChange(!checked)}
       className={cn(
         "relative h-5 w-9 shrink-0 rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40",
-        checked ? "bg-primary" : "bg-muted-foreground/30",
+        checked ? "bg-foreground" : "bg-muted-foreground/25",
       )}
     >
-      <span className={cn("absolute left-0 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
+      <span className={cn("absolute left-0 top-0.5 size-4 rounded-full bg-background shadow-sm transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
     </button>
   );
 }
