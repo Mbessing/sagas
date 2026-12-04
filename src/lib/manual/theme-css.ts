@@ -96,11 +96,12 @@ export function themeCss(t: Theme, base: string) {
   if (has("chapterRule")) {
     out.push(`:root { --chapter-rule: 0 solid transparent; --plain-rule: 0; }`);
     // Full measure for chapter titles and Contents, one column otherwise.
-    out.push(`h1, h2.toc-title { background: ${rule(84, 5)} left 0 bottom -0.8mm / 84mm 4.6mm no-repeat; }`);
-    out.push(`.ch-head > h1.ch-title, h2.toc-title { background: ${rule(173, 3)} left 0 bottom -0.8mm / 173mm 4.6mm no-repeat; }`);
+    // Drawn on its own layer pinned to the title's left edge (a plain background drifted right in Safari).
+    out.push(`h1, h2.toc-title { position: relative; } h1::after, h2.toc-title::after { content: ""; position: absolute; left: 0; right: 0; bottom: -0.8mm; height: 4.6mm; pointer-events: none; background: ${rule(84, 5)} left center / 84mm 4.6mm no-repeat; }`);
+    out.push(`.ch-head > h1.ch-title::after, h2.toc-title::after { background: ${rule(173, 3)} left center / 173mm 4.6mm no-repeat; }`);
     // Scene titles: the line replaces the facts row's top rule, or they keep only that rule.
     if (t.ornaments.sceneLine) out.push(`.scene .scene-info { border-top: 0 !important; }`);
-    else out.push(`.scene .ch-head > h1.ch-title { background: none !important; }`);
+    else out.push(`.scene .ch-head > h1.ch-title::after { display: none; }`);
   }
   // Boxes are fill only (2024 DMG lesson): no read-aloud frame, no band on sidebars, no divider on tips.
   if (has("statRule")) out.push(`.statblock .sb-rule { border-top: 0; height: 0.9mm; background: ${svgUrl(taper(c.accent))} left center / 100% 100% no-repeat; }`);

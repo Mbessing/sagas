@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { HexColorPicker } from "react-colorful";
-import { AlertTriangle, BookOpen, Layers, Check, ChevronDown, Image as ImageIcon, ImageUp, Palette, PenTool, Signature, SquareDashed, Type } from "lucide-react";
+import { AlertTriangle, BookOpen, Layers, Check, ChevronDown, Image as ImageIcon, ImageUp, Palette, PenTool, Signature, SquareDashed, Type, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BOX_RULES, DEFAULT_THEME, KINDS, MATERIALS, TEXTURES, kindOf, type Material, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type BoxRules, type Theme, type ThemeGroup } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
@@ -12,11 +12,12 @@ import { LINE_LOOKS, handRuleSvg, lookOf, svgUrl, type Hand, type LineLook } fro
 import { Popover, Segmented, Switch, TextInput, Tip } from "./ui";
 
 /** Where a section sits in the guide. */
-export type SectionId = "colour" | "background" | "type" | "lines" | "boxes" | "art" | "pages" | "brand";
+export type SectionId = "colour" | "background" | "type" | "lines" | "boxes" | "art" | "diagram" | "pages" | "brand";
 
 type Section = { id: SectionId; part: "Foundations" | "Elements" | "Brand"; label: string; hint: string; icon: React.ReactNode; fields: string[]; summary: (t: Theme) => string };
 
 const EDGE_LABEL = { torn: "Torn", deckle: "Deckle", brush: "Brush", straight: "Straight" } as const;
+const DIAGRAM_LABEL = { outlined: "Outlined", filled: "Filled", edge: "Accent edge" } as const;
 const RULE_LABEL = { arrows: "Arrows", plain: "Plain", line: "Drawn", none: "None" } as const;
 
 /**
@@ -70,7 +71,7 @@ export const SECTIONS: Section[] = [
     label: "Boxes",
     hint: "Read-aloud text, tips, sidebars and stat blocks",
     icon: <SquareDashed />,
-    fields: ["boxes.style", "boxes.corners", "boxes.rules", "colors.grain", "boxes.diagram", "boxes.arrows"],
+    fields: ["boxes.style", "boxes.corners", "boxes.rules", "colors.grain"],
     summary: (t) => `${t.boxes.style === "filled" ? "Filled" : "Outlined"} · ${RULE_LABEL[t.boxes.rules]}`,
   },
   {
@@ -81,6 +82,15 @@ export const SECTIONS: Section[] = [
     icon: <ImageIcon />,
     fields: ["page.artEdge", "page.artPlaceholders"],
     summary: (t) => `${EDGE_LABEL[t.page.artEdge]} edge`,
+  },
+  {
+    id: "diagram",
+    part: "Elements",
+    label: "Diagram",
+    hint: "The scene diagram: how the scenes connect",
+    icon: <Workflow />,
+    fields: ["boxes.diagram", "boxes.arrows"],
+    summary: (t) => `${DIAGRAM_LABEL[t.boxes.diagram]} · ${t.boxes.arrows === "curved" ? "Curved" : "Square"} arrows`,
   },
   {
     id: "pages",
@@ -342,6 +352,28 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
     );
   }
 
+  if (category === "diagram")
+    return (
+      <>
+      <Item field="boxes.diagram" label="Scenes" hint="How each scene card looks">
+        <Choices
+          value={t.boxes.diagram}
+          onChange={(v) => set("boxes", { diagram: v })}
+          paper={p.paper}
+          options={(["outlined", "filled", "edge"] as const).map((id) => ({ id, label: DIAGRAM_LABEL[id], sample: <FlowSample card={id} arrows={t.boxes.arrows} round={t.boxes.corners === "rounded"} p={p} /> }))}
+        />
+      </Item>
+      <Item field="boxes.arrows" label="Arrows" hint="How the arrows run from one scene to the next">
+        <Choices
+          value={t.boxes.arrows}
+          onChange={(v) => set("boxes", { arrows: v })}
+          paper={p.paper}
+          options={(["curved", "square"] as const).map((id) => ({ id, label: id === "curved" ? "Curved" : "Square", sample: <FlowSample card={t.boxes.diagram} arrows={id} round={t.boxes.corners === "rounded"} p={p} /> }))}
+        />
+      </Item>
+      </>
+    );
+
   if (category === "art")
     return (
       <>
@@ -410,23 +442,6 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
         <Choices value={t.boxes.rules} onChange={(v) => set("boxes", { rules: v })} paper={p.paper} options={BOX_RULES.map((id) => ({ id, label: RULE_LABEL[id], sample: ruleSample(id) }))} />
       </Item>
       <SwitchItem field="colors.grain" label="Grain" hint="A fine texture inside filled boxes" checked={t.colors.grain} onChange={(v) => set("colors", { grain: v })} />
-      <GroupLabel hint="The flowchart of how the scenes connect, where a chapter has [scene flow]">Scene diagram</GroupLabel>
-      <Item field="boxes.diagram" label="Scenes" hint="How each scene card looks">
-        <Choices
-          value={t.boxes.diagram}
-          onChange={(v) => set("boxes", { diagram: v })}
-          paper={p.paper}
-          options={(["outlined", "filled", "edge"] as const).map((id) => ({ id, label: { outlined: "Outlined", filled: "Filled", edge: "Accent edge" }[id], sample: <FlowSample card={id} arrows={t.boxes.arrows} round={t.boxes.corners === "rounded"} p={p} /> }))}
-        />
-      </Item>
-      <Item field="boxes.arrows" label="Arrows" hint="How the arrows run from one scene to the next">
-        <Choices
-          value={t.boxes.arrows}
-          onChange={(v) => set("boxes", { arrows: v })}
-          paper={p.paper}
-          options={(["curved", "square"] as const).map((id) => ({ id, label: id === "curved" ? "Curved" : "Square", sample: <FlowSample card={t.boxes.diagram} arrows={id} round={t.boxes.corners === "rounded"} p={p} /> }))}
-        />
-      </Item>
     </>
   );
 }
