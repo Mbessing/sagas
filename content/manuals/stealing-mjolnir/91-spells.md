@@ -3,6 +3,7 @@
 The spells named in this Saga, from the SRD 5.1.
 
 ```spell
+id: knock
 name: Knock
 level: 2nd-level transmutation
 casting: 1 action
@@ -24,6 +25,7 @@ text: 'Choose an object that you can see within range. The object can be a door,
 ---
 
 ```spell
+id: thunderwave
 name: Thunderwave
 level: 1st-level evocation
 casting: 1 action
