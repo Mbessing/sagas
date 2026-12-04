@@ -11,3 +11,4 @@ version: "0.1"
 date: December 2026
 # The look (colours, ornaments, footer) comes from this theme: File › Manual settings, or the Themes page.
 theme: outbreak
+coverText: false
