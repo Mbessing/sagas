@@ -32,15 +32,15 @@ const PICK: { sel: string; field: string; label: string; edge?: number }[] = [
   { sel: ".gs-paper, .gs-box", field: "colors.paper", label: "Colour · Paper" },
   { sel: ".gs-ink", field: "colors.ink", label: "Colour · Text" },
   { sel: ".gs-dark", field: "colors.dark", label: "Colour · Cover" },
-  { sel: ".scene .ch-head > h1.ch-title", field: "ornaments.sceneLine", label: "Lines · Scene titles", edge: 0.3 },
-  { sel: ".ch-body hr", field: "ornaments.divider", label: "Lines · Dividers" },
+  { sel: ".scene .ch-head > h1.ch-title", field: "ornaments.sceneLine", label: "Headings · Scene titles", edge: 0.3 },
+  { sel: ".ch-body hr", field: "ornaments.divider", label: "Headings · Dividers" },
   { sel: ".ch-head > h1.ch-title, .toc-title", field: "ornaments.line", label: "Lines · Line", edge: 0.3 },
   { sel: ".tp-badge", field: "brand.badge", label: "Brand · Cover badge" },
   { sel: ".tp-brand", field: "brand.name", label: "Brand · Name and logo" },
   { sel: ".colophon", field: "page.signOff", label: "Pages · Sign-off" },
   { sel: ".tp-facts", field: "page.coverFacts", label: "Pages · Cover facts" },
   { sel: ".toc a", field: "page.leaders", label: "Pages · Contents leaders" },
-  { sel: ".tp-series", field: "ornaments.cover", label: "Lines · Cover" },
+  { sel: ".tp-series", field: "ornaments.cover", label: "Pages · Cover line" },
   { sel: ".tp-title, .tp-subtitle, .tp-facts", field: "fonts.display", label: "Type · Headings" },
   { sel: ".tp-tagline", field: "fonts.body", label: "Type · Text" },
   { sel: ".glance-bar", field: "fonts.body", label: "Type · Text (in the muted text colour)" },
@@ -427,9 +427,10 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
         <div className="flex min-h-0 flex-1">
           {/* The groups, always in view. Clicking the open one again hides the settings. */}
           <nav aria-label="Theme groups" className="flex w-[84px] shrink-0 flex-col items-center gap-0.5 border-r border-border py-2">
-            {(["Foundations", "Elements", "Brand"] as const).map((part, i) => (
+            {(["Foundations", "Components", "Brand"] as const).map((part, i) => (
               <React.Fragment key={part}>
                 {i > 0 && <span className="my-1.5 h-px w-8 bg-border" />}
+                {part !== "Brand" && <span className="w-full px-1 pb-0.5 pt-1 text-center text-[10px] text-muted-foreground/70">{part}</span>}
                 {SECTIONS.filter((c) => c.part === part).map((c) => {
                   const on = panelOpen && section.id === c.id;
                   return (
@@ -465,6 +466,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                   <div className="space-y-2 p-2 text-[13px] leading-relaxed">
                     <p className="font-semibold">How themes work</p>
                     <p className="text-muted-foreground">A theme is the look of a manual: the same colours, fonts and lines on every page and the cover. The text and layout stay the same.</p>
+                    <p className="text-muted-foreground">Foundations (colour, type, lines, background) change every page. Components each have their own look, and say where they use the theme line.</p>
                     <p className="text-muted-foreground">Point at a setting to see what it changes. Click anything on the pages to jump to its setting.</p>
                     <p className="text-muted-foreground">Changes save on their own.</p>
                   </div>

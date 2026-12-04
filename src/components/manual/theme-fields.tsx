@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { HexColorPicker } from "react-colorful";
-import { AlertTriangle, BookOpen, Layers, Check, ChevronDown, Image as ImageIcon, ImageUp, Palette, PenTool, Signature, SquareDashed, Type, Workflow } from "lucide-react";
+import { AlertTriangle, BookOpen, Layers, Check, ChevronDown, Heading, Image as ImageIcon, ImageUp, Palette, PenTool, Signature, SquareDashed, Type, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BOX_RULES, DIVIDERS, type Divider, DEFAULT_THEME, KINDS, MATERIALS, TEXTURES, kindOf, type Material, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type BoxRules, type Theme, type ThemeGroup } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
@@ -12,15 +12,15 @@ import { LINE_LOOKS, handRuleSvg, lookOf, svgUrl, type Hand, type LineLook } fro
 import { Popover, Segmented, Switch, TextInput, Tip } from "./ui";
 
 /** Where a section sits in the guide. */
-export type SectionId = "colour" | "background" | "type" | "lines" | "boxes" | "art" | "diagram" | "pages" | "brand";
+export type SectionId = "colour" | "background" | "type" | "lines" | "headings" | "boxes" | "art" | "diagram" | "pages" | "brand";
 
-type Section = { id: SectionId; part: "Foundations" | "Elements" | "Brand"; label: string; hint: string; icon: React.ReactNode; fields: string[]; summary: (t: Theme) => string };
+type Section = { id: SectionId; part: "Foundations" | "Components" | "Brand"; label: string; hint: string; icon: React.ReactNode; fields: string[]; summary: (t: Theme) => string };
 
 const EDGE_LABEL = { torn: "Torn", deckle: "Deckle", brush: "Brush", straight: "Straight" } as const;
 const DIAGRAM_LABEL = { filled: "Panel", ruled: "Ruled", outlined: "Outlined", edge: "Accent edge" } as const;
 const READ_LABEL = { label: "Label", icon: "Icon", edge: "Edge", plain: "Plain" } as const;
-const RULE_LABEL = { arrows: "Arrows", plain: "Plain", line: "Drawn", none: "None" } as const;
-const DIVIDER_LABEL = { hook: "Hook", line: "Drawn", plain: "Plain", space: "Space" } as const;
+const RULE_LABEL = { arrows: "Arrows", plain: "Plain", line: "Theme line", none: "None" } as const;
+const DIVIDER_LABEL = { hook: "Hook", line: "Theme line", plain: "Plain", space: "Space" } as const;
 
 /**
  * The Themes page as a small design guide: the foundations every page is built from, then the elements made of
@@ -62,14 +62,23 @@ export const SECTIONS: Section[] = [
     id: "lines",
     part: "Foundations",
     label: "Lines",
-    hint: "The drawn line under chapter titles, on the cover and the last page",
+    hint: "The one drawn line the whole book uses. Each component chooses whether it draws it",
     icon: <PenTool />,
-    fields: ["ornaments.line", "ornaments.hand", "ornaments.worn", "ornaments.ends", "ornaments.mark", "ornaments.set", "ornaments.off", "ornaments.sceneLine", "ornaments.divider"],
+    fields: ["ornaments.line", "ornaments.hand", "ornaments.worn", "ornaments.ends", "ornaments.mark", "ornaments.set"],
     summary: (t) => (lookOf(t.ornaments.line, t.ornaments.hand)?.label ?? "Custom") + (t.ornaments.worn && t.ornaments.line !== "none" ? " · Worn" : ""),
   },
   {
+    id: "headings",
+    part: "Components",
+    label: "Headings",
+    hint: "Chapter and scene titles, and the dividers between entries",
+    icon: <Heading />,
+    fields: ["ornaments.headings", "ornaments.sceneLine", "ornaments.divider"],
+    summary: (t) => `${t.ornaments.off.includes("headings") ? "Plain rule" : "Theme line"} · ${DIVIDER_LABEL[t.ornaments.divider]} dividers`,
+  },
+  {
     id: "boxes",
-    part: "Elements",
+    part: "Components",
     label: "Boxes",
     hint: "Read-aloud text, tips, sidebars and stat blocks",
     icon: <SquareDashed />,
@@ -78,7 +87,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: "art",
-    part: "Elements",
+    part: "Components",
     label: "Scene art",
     hint: "The picture at the top of each scene",
     icon: <ImageIcon />,
@@ -87,7 +96,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: "diagram",
-    part: "Elements",
+    part: "Components",
     label: "Diagram",
     hint: "The scene diagram: how the scenes connect",
     icon: <Workflow />,
@@ -96,11 +105,11 @@ export const SECTIONS: Section[] = [
   },
   {
     id: "pages",
-    part: "Elements",
+    part: "Components",
     label: "Pages",
     hint: "Cover, contents and the last page",
     icon: <BookOpen />,
-    fields: ["page.coverTitle", "page.coverShade", "page.coverFacts", "page.coverBrand", "page.leaders", "page.signOff"],
+    fields: ["page.coverTitle", "page.coverShade", "page.coverFacts", "page.coverBrand", "ornaments.cover", "page.leaders", "page.signOff", "ornaments.lastPage"],
     summary: (t) => `Title at the ${t.page.coverTitle} · ${t.page.leaders === "dots" ? "Dotted" : t.page.leaders === "line" ? "Ruled" : "Plain"} contents`,
   },
   {
@@ -119,10 +128,14 @@ export function sectionOf(field: string): SectionId {
   const hit = SECTIONS.find((s) => s.fields.includes(field));
   if (hit) return hit.id;
   const g = field.split(".")[0];
-  return ["colors.paper", "colors.texture", "colors.material", "colors.kind"].includes(field) ? "background" : g === "fonts" ? "type" : g === "ornaments" ? "lines" : g === "boxes" ? "boxes" : g === "brand" ? "brand" : g === "page" ? (/^page\.(cover|leaders|signOff)/.test(field) ? "pages" : "art") : "colour";
+  return ["colors.paper", "colors.texture", "colors.material", "colors.kind"].includes(field) ? "background" : g === "fonts" ? "type" : g === "ornaments" ? (["ornaments.cover", "ornaments.lastPage"].includes(field) ? "pages" : ["ornaments.headings", "ornaments.sceneLine", "ornaments.divider"].includes(field) ? "headings" : "lines") : g === "boxes" ? "boxes" : g === "brand" ? "brand" : g === "page" ? (/^page\.(cover|leaders|signOff)/.test(field) ? "pages" : "art") : "colour";
 }
 
+/** "ornaments.cover" and the like are switches stored as the list of places that are off. */
+const offGroup = (path: string) => ORNAMENT_GROUPS.find((g) => path === `ornaments.${g.id}`)?.id;
 const getPath = (t: Theme, path: string) => {
+  const off = offGroup(path);
+  if (off) return !t.ornaments.off.includes(off);
   const [g, k] = path.split(".");
   return (t as unknown as Record<string, Record<string, unknown>>)[g][k];
 };
@@ -133,6 +146,12 @@ export const isDefaultSection = (t: Theme, id: SectionId) =>
 export function resetSection(t: Theme, id: SectionId): Partial<Theme> {
   const out: Record<string, Record<string, unknown>> = {};
   for (const f of SECTIONS.find((s) => s.id === id)!.fields) {
+    const og = offGroup(f);
+    if (og) {
+      const o = (out.ornaments ?? t.ornaments) as Theme["ornaments"];
+      out.ornaments = { ...o, off: DEFAULT_THEME.ornaments.off.includes(og) ? [...new Set([...o.off, og])] : o.off.filter((x) => x !== og) };
+      continue;
+    }
     const [g, k] = f.split(".");
     out[g] = { ...(out[g] ?? (t as unknown as Record<string, Record<string, unknown>>)[g]), [k]: getPath(DEFAULT_THEME as Theme, f) };
   }
@@ -256,8 +275,9 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
     );
   }
 
-  if (category === "lines") {
+  if (category === "headings") {
     const o = t.ornaments;
+    const toggle = (g: "headings" | "cover" | "lastPage", on: boolean) => set("ornaments", { off: on ? o.off.filter((x) => x !== g) : [...o.off, g] });
     const dividerSample = (d: Divider) =>
       d === "space" ? null : d === "line" ? (
         <i className="absolute inset-x-2 top-1/2 h-2 -translate-y-1/2" style={{ background: `${svgUrl(handRuleSvg(o.line === "none" ? { line: "single", ends: "none", mark: "none" } : { line: o.line, ends: "none", mark: "none" }, p.accent, p.paper, 40, { hand: o.hand, worn: false, seed: 13 }))} center / 100% 100% no-repeat` }} />
@@ -266,6 +286,22 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
       ) : (
         <i className="absolute inset-x-2 top-1/2 h-[5px] -translate-y-[1px]" style={{ background: p.line, WebkitMask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat", mask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat" }} />
       );
+    return (
+      <>
+        <GroupLabel hint="Under each chapter title and Contents">Chapter titles</GroupLabel>
+        <SwitchItem field="ornaments.headings" label="Theme line" hint="Off: a thin plain rule" checked={!o.off.includes("headings")} onChange={(v) => toggle("headings", v)} />
+        <GroupLabel hint="Under each scene title">Scene titles</GroupLabel>
+        <SwitchItem field="ornaments.sceneLine" label="Theme line" hint="Off: only the thin rule above the time and map" checked={o.sceneLine} onChange={(v) => set("ornaments", { sceneLine: v })} />
+        <GroupLabel hint="Between entries, where the text has ---">Dividers</GroupLabel>
+        <Item field="ornaments.divider" label="Line" hint="How the line between entries prints">
+          <Choices value={o.divider} onChange={(v) => set("ornaments", { divider: v })} paper={p.paper} options={DIVIDERS.map((id) => ({ id, label: DIVIDER_LABEL[id], sample: dividerSample(id) }))} />
+        </Item>
+      </>
+    );
+  }
+
+  if (category === "lines") {
+    const o = t.ornaments;
     const look = lookOf(o.line, o.hand);
     // Older themes with no line at all ("none") show as Plain; changing a setting below makes it a real plain rule.
     const asLine = o.line === "none" ? { line: "single" as const, hand: "clean" as const } : {};
@@ -299,32 +335,6 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
           </div>
         </Item>
         <SwitchItem field="ornaments.worn" label="Worn ink" hint="Small gaps in the ink, like an old printed page" checked={o.worn} onChange={(v) => set("ornaments", { ...asLine, worn: v })} />
-            <GroupLabel hint="Places you switch off get a thin plain rule">Where it goes</GroupLabel>
-            {ORNAMENT_GROUPS.map((g) => (
-              <SwitchItem
-                key={g.id}
-                field={`ornaments.${g.id}`}
-                label={g.label}
-                hint={g.hint}
-                checked={!o.off.includes(g.id)}
-                onChange={(on) => set("ornaments", { ...asLine, off: on ? o.off.filter((x) => x !== g.id) : [...o.off, g.id] })}
-              />
-            ))}
-            <SwitchItem
-              field="ornaments.sceneLine"
-              label="Scene titles"
-              hint="Under each scene title, in place of the thin rule above the time and map"
-              checked={o.sceneLine}
-              onChange={(v) => set("ornaments", { ...asLine, sceneLine: v })}
-            />
-            <Item field="ornaments.divider" label="Dividers" hint="The line between entries, where the text has ---">
-              <Choices
-                value={o.divider}
-                onChange={(v) => set("ornaments", { divider: v })}
-                paper={p.paper}
-                options={DIVIDERS.map((id) => ({ id, label: DIVIDER_LABEL[id], sample: dividerSample(id) }))}
-              />
-            </Item>
       </>
     );
   }
@@ -360,12 +370,14 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
         </Item>
         <SwitchItem field="page.coverBrand" label="Logo and name" hint="Your brand at the top of the cover" checked={pg.coverBrand} onChange={(v) => set("page", { coverBrand: v })} />
         <SwitchItem field="page.coverFacts" label="Players, level and length" hint="The facts row under the title" checked={pg.coverFacts} onChange={(v) => set("page", { coverFacts: v })} />
+        <SwitchItem field="ornaments.cover" label="Theme line" hint="After the series name and above the facts" checked={!t.ornaments.off.includes("cover")} onChange={(v) => set("ornaments", { off: v ? t.ornaments.off.filter((x) => x !== "cover") : [...t.ornaments.off, "cover"] })} />
         <GroupLabel hint="The list of chapters">Contents</GroupLabel>
         <Item field="page.leaders" label="Leaders" hint="What leads from each chapter to its page number">
           <Segmented full value={pg.leaders} onChange={(v) => set("page", { leaders: v })} options={[{ id: "dots", label: "Dots" }, { id: "line", label: "Line" }, { id: "none", label: "None" }]} />
         </Item>
         <GroupLabel hint="The end of the book">Last page</GroupLabel>
         <SwitchItem field="page.signOff" label="Sign-off" hint="Your logo, name and last-page line under the final chapter" checked={pg.signOff} onChange={(v) => set("page", { signOff: v })} />
+        <SwitchItem field="ornaments.lastPage" label="Theme line" hint="Above your name at the end. Off: a thin plain rule" checked={!t.ornaments.off.includes("lastPage")} onChange={(v) => set("ornaments", { off: v ? t.ornaments.off.filter((x) => x !== "lastPage") : [...t.ornaments.off, "lastPage"] })} />
       </>
     );
   }
@@ -464,7 +476,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
           options={(["label", "icon", "edge", "plain"] as const).map((id) => ({ id, label: READ_LABEL[id], sample: <ReadSample kind={id} filled={t.boxes.style === "filled"} p={p} /> }))}
         />
       </Item>
-      <Item field="boxes.rules" label="Rules" hint="The lines above and below tips, sidebars, secrets and rewards. Drawn uses the line from Lines">
+      <Item field="boxes.rules" label="Rules" hint="The lines above and below tips, sidebars, secrets and rewards">
         <Choices value={t.boxes.rules} onChange={(v) => set("boxes", { rules: v })} paper={p.paper} options={BOX_RULES.map((id) => ({ id, label: RULE_LABEL[id], sample: ruleSample(id) }))} />
       </Item>
       <SwitchItem field="colors.grain" label="Grain" hint="A fine texture inside filled boxes" checked={t.colors.grain} onChange={(v) => set("colors", { grain: v })} />

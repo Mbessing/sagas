@@ -227,7 +227,7 @@ version: "0.1"
 sections:
   - title: Foundations
     chapters: [00-foundations.md]
-  - title: Elements
+  - title: Components
     chapters: [01-specimen.md, 02-scene-1.md, 03-scene-2.md]
   - title: Brand
     chapters: [04-brand.md]
