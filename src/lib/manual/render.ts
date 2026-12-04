@@ -7,7 +7,7 @@
  *   ## Section, ### Sub      normal headings
  *   :::read-aloud ... :::    boxed text the DM reads out
  *   :::tip Title ... :::     DM advice
- *   :::cue Scene ... :::     Pocket Bard soundtrack cue
+ *   :::cue Track ... :::     soundtrack cue (which track to start)
  *   :::sidebar Title ... ::: lore or rules box
  *   :::wide ... :::          spans both columns
  *   ```scene / ```npc / ```statblock   YAML blocks (see below)
@@ -252,7 +252,7 @@ function renderScene(md: MD, src: string) {
     ["time", "clock", "Time"],
     ["type", "swords", "Type"],
     ["map", "map", "Map"],
-    ["soundtrack", "music", "Pocket Bard"],
+    ["soundtrack", "music", "Music"],
   ];
   const cells = known
     .filter(([k]) => s[k])
@@ -325,7 +325,7 @@ function buildMd() {
 
   box("read-aloud", "read-aloud");
   box("tip", "tip", { icon: "lightbulb", label: (a) => a || "DM tip" });
-  box("cue", "cue", { icon: "music", label: (a) => (a ? `Pocket Bard · ${a}` : "Pocket Bard") });
+  box("cue", "cue", { icon: "music", label: (a) => (a ? `Music · ${a}` : "Music") });
   box("sidebar", "sidebar", { label: (a) => a });
   box("rule", "sidebar rule-box", { icon: "book", label: (a) => a || "Rule" });
   box("secrets", "secrets", { icon: "key", label: (a) => a || "Secrets and clues" });

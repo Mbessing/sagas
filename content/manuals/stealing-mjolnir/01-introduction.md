@@ -6,7 +6,11 @@ Thor woke up and his hammer was gone. Somewhere in Jötunheim, under a hall of b
 
 **Stealing Mjölnir** is a heist for three to six characters of 5th level. It takes one evening, about three and a half to four hours, and everything you need is in this box. You do not need any other books.
 
-You run the game as the DM. You do not need to prepare much: read this chapter and skim each scene before you play. Every scene opens with a short summary, what is on the table, and the soundtrack cue to start in Pocket Bard.
+You run the game as the DM. You do not need to prepare much: read this chapter and skim each scene before you play. Every scene opens with a short summary, what is on the table, and the music track to start.
+
+:::sidebar Music
+The soundtrack plays in the Pocket Bard app. Each scene names the track to start under *Music*, for example **Tavern** or **Feast**. Pick it in the app and let it run.
+:::
 
 ## The story so far
 

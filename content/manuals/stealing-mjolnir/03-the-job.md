@@ -13,7 +13,7 @@ soundtrack: Tavern
 The crew meets in a smoky mead hall in Midgard. Loki arrives as a falcon, turns into a thin red-haired man, and lays out the job. By the end of the scene the players have a plan and each character has picked one of Loki's tools.
 
 :::cue Tavern
-Start the **Tavern** scene in Pocket Bard before you read the box below. Switch to **Mystery** when Loki changes shape.
+Start **Tavern** before you read the box below. Switch to **Mystery** when Loki changes shape.
 :::
 
 :::read-aloud

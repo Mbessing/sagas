@@ -1,7 +1,7 @@
 # Scene 1: Scene 1
 
 :::cue Scene name
-Start this scene in Pocket Bard w
+Start this track w
 
 :::
 :::secrets
