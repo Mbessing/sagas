@@ -4,20 +4,13 @@ subtitle: DM manual
 series: A Sagas one-shot
 tagline: Copenhagen is falling. The last helicopter leaves Kastellet at six. A seven-year-old in a yellow raincoat has been bitten.
 cover: /images/poster-day-zero-v2.jpg
-back: |-
-  Just before midnight, every phone in Denmark buzzed at once. Copenhagen is being evacuated.
-
-  The characters are ordinary people on the last metro through the city on the night the Red Fever breaks out. They have six hours to reach the last helicopter at Kastellet. A virologist and her seven-year-old daughter are with them, and the girl has been bitten.
-
-  The serum is the wrong way. Every hour spent saving her is an hour the city gets worse.
-barcode: true
 players: 3–6
 level: "5"
 length: 3½–4 hours
 version: "0.1"
 date: December 2026
 # The look (colours, ornaments, footer) comes from this theme: File › Manual settings, or the Themes page.
-theme: outbreak
+theme: default
 coverText: false
 # Play: what the DM keeps count of at the table (Noise, from Rules of the night).
 trackers:
