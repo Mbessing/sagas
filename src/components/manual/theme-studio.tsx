@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, BookImage, BookMarked, BookOpenText, Check, FileText, Heading1, ImageIcon, ListOrdered, Palette, ChevronDown, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
 import { FONTS, fontFaces } from "@/lib/manual/fonts";
@@ -12,7 +12,7 @@ import type { StoreKind } from "@/lib/manual/store";
 import { CategoryFields, SECTIONS, SpotContext, isDefaultSection, resetSection, sectionOf, type SectionId } from "./theme-fields";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
-import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Select, TextInput, Tip } from "./ui";
+import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, TextInput, Tip } from "./ui";
 import { cn } from "@/lib/utils";
 
 type ManualRef = { slug: string; title: string; theme: string };
@@ -82,12 +82,12 @@ const SPOT: Record<string, string> = {
 };
 
 /** Places to jump to in the pages. */
-const JUMPS: { label: string; sel: string }[] = [
-  { label: "Cover", sel: ".pagedjs_first_page" },
-  { label: "Contents", sel: ".toc-title" },
-  { label: "Chapter", sel: ".chapter:not(.scene):not(.glance)" },
-  { label: "Scene", sel: ".chapter.scene" },
-  { label: "Back", sel: ".pagedjs_page:last-child" },
+const JUMPS: { label: string; sel: string; icon: React.ReactNode }[] = [
+  { label: "Cover", sel: ".pagedjs_first_page", icon: <BookImage /> },
+  { label: "Contents", sel: ".toc-title", icon: <ListOrdered /> },
+  { label: "Chapter", sel: ".chapter:not(.scene):not(.glance)", icon: <Heading1 /> },
+  { label: "Scene", sel: ".chapter.scene", icon: <ImageIcon /> },
+  { label: "Back page", sel: ".pagedjs_page:last-child", icon: <BookMarked /> },
 ];
 
 type History = { past: Theme[]; future: Theme[]; at: number };
@@ -97,13 +97,16 @@ type History = { past: Theme[]; future: Theme[]; at: number };
  * groups on the left, and see the pages on the right. Hovering a setting marks what it changes;
  * clicking a part of the pages opens its setting. Changes save on their own, like the manual editor.
  */
-export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; store: StoreKind; manuals: ManualRef[] }) {
+export function ThemeStudio({ initial, store, manuals, open: openId, from }: { initial: Theme[]; store: StoreKind; manuals: ManualRef[]; open?: string; from?: string }) {
+  /** Opened from a manual's Style menu: start on its theme, show its pages, and go back to it. */
+  const fromManual = manuals.find((m) => m.slug === from);
   const [themes, setThemes] = React.useState<Theme[]>(initial);
   /** The saved file of each theme, to tell what still needs saving. */
   const [savedYaml, setSavedYaml] = React.useState<Record<string, string>>(() => Object.fromEntries(initial.map((t) => [t.id, themeYaml(t)])));
-  const [selected, setSelected] = React.useState(initial[0]?.id ?? "");
+  const [selected, setSelected] = React.useState(initial.find((t) => t.id === openId)?.id ?? initial[0]?.id ?? "");
   const [category, setCategory] = React.useState<SectionId>("colour");
-  const [slug, setSlug] = React.useState(SPECIMEN.slug);
+  const [slug, setSlug] = React.useState(fromManual?.slug ?? SPECIMEN.slug);
+  const [place, setPlace] = React.useState("Chapter");
   const [flash, setFlash] = React.useState<{ field: string; n: number } | null>(null);
   const [saving, setSaving] = React.useState<"idle" | "saving" | "error">("idle");
   const [error, setError] = React.useState("");
@@ -305,8 +308,8 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
         {/* One bar: leave and pick a theme on the left, the pages in the middle, history and saving on the right. */}
         <header className="grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-border px-3">
           <div className="flex min-w-0 items-center gap-2">
-            <Tip label="Back to manuals">
-              <Link href="/manual" aria-label="Back to manuals" className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Tip label={fromManual ? `Back to ${fromManual.title}` : "Back to manuals"}>
+              <Link href={fromManual ? `/manual/${fromManual.slug}` : "/manual"} aria-label={fromManual ? `Back to ${fromManual.title}` : "Back to manuals"} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
                 <ArrowLeft className="size-[18px]" />
               </Link>
             </Tip>
@@ -363,23 +366,41 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
             </Popover>
           </div>
 
-          {/* What the pages show, and where to jump in them. */}
-          <div className="flex items-center gap-1">
-            <Select
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              options={[{ value: SPECIMEN.slug, label: "Style guide" }, ...manuals.map((m) => ({ value: m.slug, label: m.title }))]}
-              aria-label="Pages to preview"
-              className="h-9 w-48"
-            />
-            <nav aria-label="Jump to" className="ml-1 hidden items-center rounded-lg bg-muted p-0.5 xl:flex">
-              {JUMPS.map((j) => (
-                <button key={j.label} type="button" onClick={() => preview.current?.jump(j.sel)} className="h-8 rounded-md px-3 text-[13px] text-muted-foreground hover:bg-background hover:text-foreground hover:shadow-sm">
-                  {j.label}
-                </button>
-              ))}
-            </nav>
-          </div>
+          {/* One control for the pages: which manual they come from, and where to go in it. */}
+          <Popover
+            align="start"
+            width={280}
+            trigger={({ open: o, toggle }) => (
+              <button
+                type="button"
+                aria-expanded={o}
+                onClick={toggle}
+                className="inline-flex h-9 min-w-[260px] items-center gap-2 rounded-lg border border-border bg-background px-3 text-[13px] shadow-xs hover:bg-muted aria-expanded:bg-muted"
+              >
+                <FileText className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate text-left">
+                  <span className="font-medium">{slug === SPECIMEN.slug ? "Style guide" : (manuals.find((m) => m.slug === slug)?.title ?? slug)}</span>
+                  <span className="text-muted-foreground"> · {place}</span>
+                </span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+              </button>
+            )}
+          >
+            {(close) => (
+              <>
+                <MenuLabel>Show the theme on</MenuLabel>
+                <MenuItem icon={<Palette />} label="Style guide" hint="Every part of a manual" check={slug === SPECIMEN.slug} onClick={() => (setSlug(SPECIMEN.slug), setPlace("Chapter"), close())} />
+                {manuals.map((m) => (
+                  <MenuItem key={m.slug} icon={<BookOpenText />} label={m.title} check={slug === m.slug} onClick={() => (setSlug(m.slug), setPlace("Chapter"), close())} />
+                ))}
+                <div className="-mx-1 my-1 h-px bg-border" />
+                <MenuLabel>Go to</MenuLabel>
+                {JUMPS.map((j) => (
+                  <MenuItem key={j.label} icon={j.icon} label={j.label} check={place === j.label} onClick={() => (preview.current?.jump(j.sel), setPlace(j.label), close())} />
+                ))}
+              </>
+            )}
+          </Popover>
 
           <div className="flex items-center justify-end gap-1">
             <IconButton label="Undo" shortcut={`${mod} Z`} disabled={!h.past.length} onClick={undo}>
@@ -642,7 +663,7 @@ const ThemePreview = React.forwardRef<
   const onPages = React.useCallback(() => {
     if (opened.current === slug) return;
     opened.current = slug;
-    setTimeout(() => inner.current?.jump(JUMPS[2].sel), 50);
+    setTimeout(() => inner.current?.jump(JUMPS[2].sel), 400);
   }, [slug]);
 
   return (
