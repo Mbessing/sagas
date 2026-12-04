@@ -4,7 +4,7 @@ import * as React from "react";
 import { HexColorPicker } from "react-colorful";
 import { AlertTriangle, BookCheck, BookImage, BookOpen, Layers, Check, RectangleHorizontal, ChevronDown, ChevronRight, Clapperboard, Gem, Heading, Heading1, Heading2, Heading3, IdCard, Image as ImageIcon, ImageUp, KeyRound, Lightbulb, List, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Music, Palette, PanelLeft, PenTool, ScrollText, Star, Swords, Table, WandSparkles, SeparatorHorizontal, Signature, BookMarked, Skull, SquareDashed, Type, UserRound, Users, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BOX_IDS, CARD_IDS, SURFACE_IDS, SURFACE_TARGETS, type Surface, type SurfaceId, type SurfaceTarget, type SurfaceUse, RULED_BOXES, DEFAULT_THEME, KINDS, LINE_ROLES, MATERIALS, TEXTURES, kindOf, type Material, PAPERS, contrast, mixHex, palette, type BoxId, type CardId, type LineRole, type RoleLine, type Theme, type ThemeGroup, type Use } from "@/lib/manual/themes";
+import { BOX_IDS, CARD_IDS, SURFACE_IDS, SURFACE_TARGETS, type Surface, type SurfaceId, type SurfaceTarget, type SurfaceUse, RULED_BOXES, DEFAULT_THEME, KINDS, LINE_ROLES, MATERIALS, TEXTURES, kindOf, type Material, PAPERS, contrast, mixHex, palette, type BoxId, type CardId, type LineRole, type RoleLine, type Theme, type ThemeGroup, type Use, TEXT_SCALE, HEADING_SCALE } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
 import { ROLE_WEIGHT, surfaceOf } from "@/lib/manual/theme-css";
@@ -341,10 +341,10 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
           <FontPicker role="body" value={f.body} onChange={(v) => set("fonts", { body: v })} />
         </Item>
         <Item field="sizes.text" label="Text size" hint="Paragraphs, boxes, cards and tables">
-          <Segmented full value={t.sizes.text} onChange={(v) => set("sizes", { text: v })} options={[{ id: "small", label: "Small" }, { id: "regular", label: "Regular" }, { id: "large", label: "Large" }]} />
+          <Choices paper={p.paper} value={t.sizes.text} onChange={(v) => set("sizes", { text: v })} options={(["small", "regular", "large"] as const).map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1), sample: <span className="absolute inset-0 flex items-center justify-center leading-none" style={{ color: p.ink, fontFamily: fontStack(t.fonts.body), fontSize: 15 * TEXT_SCALE[id] ** 3 }}>Aa</span> }))} />
         </Item>
         <Item field="sizes.headings" label="Heading scale" hint="Chapter titles and section headings">
-          <Segmented full value={t.sizes.headings} onChange={(v) => set("sizes", { headings: v })} options={[{ id: "compact", label: "Compact" }, { id: "regular", label: "Regular" }, { id: "large", label: "Large" }]} />
+          <Choices paper={p.paper} value={t.sizes.headings} onChange={(v) => set("sizes", { headings: v })} options={(["compact", "regular", "large"] as const).map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1), sample: <span className="absolute inset-0 flex items-center justify-center font-bold uppercase leading-none" style={{ color: p.accent, fontFamily: fontStack(t.fonts.display), fontSize: 17 * HEADING_SCALE[id] ** 2 }}>Aa</span> }))} />
         </Item>
         <div>
           <SwitchItem field="page.dropcap" label="Drop cap" hint="A big first letter at the start of each chapter, in its own font" checked={t.page.dropcap} onChange={(v) => set("page", { dropcap: v })} />
@@ -484,7 +484,13 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
     if (id === "contents")
       return (
         <Item field="page.leaders" label="Leaders" hint="What leads from each chapter to its page number. The title's line follows Chapter titles">
-          <Segmented full value={pg.leaders} onChange={(v) => set("page", { leaders: v })} options={[{ id: "dots", label: "Dots" }, { id: "line", label: "Line" }, { id: "none", label: "None" }]} />
+          <Choices paper={p.paper} value={pg.leaders} onChange={(v) => set("page", { leaders: v })} options={(["dots", "line", "none"] as const).map((id) => ({ id, label: id === "dots" ? "Dots" : id === "line" ? "Line" : "None", sample: (
+            <span className="absolute inset-x-2.5 top-1/2 flex -translate-y-1/2 items-end gap-1 text-[10px] leading-none" style={{ color: p.ink, fontFamily: fontStack(t.fonts.body) }}>
+              <span>Scene</span>
+              <span className="mb-[2px] flex-1" style={id === "dots" ? { borderBottom: `1.5px dotted ${p.ink}`, opacity: 0.6 } : id === "line" ? { borderBottom: `1px solid ${p.ink}`, opacity: 0.45 } : undefined} />
+              <span>7</span>
+            </span>
+          ) }))} />
         </Item>
       );
     if (id === "lastPage")
@@ -617,7 +623,7 @@ function LinesPanel({ t, p, onRole, onWorn }: { t: Theme; p: ReturnType<typeof p
                   </div>
                   <div>
                     <p className="mb-1.5 text-[12.5px]">Weight</p>
-                    <Segmented full value={L.weight} onChange={(v) => onRole(r, { weight: v })} options={(["thin", "regular", "bold"] as const).map((id) => ({ id, label: WEIGHT_LABEL[id] }))} />
+                    <Choices paper={p.paper} value={L.weight} onChange={(v) => onRole(r, { weight: v })} options={(["thin", "regular", "bold"] as const).map((id) => ({ id, label: WEIGHT_LABEL[id], sample: <i className="absolute inset-x-3 top-1/2 -translate-y-1/2" style={{ height: Math.round(10 * ROLE_WEIGHT[id]), background: roleBg(t, p, r, L.look) }} /> }))} />
                   </div>
                   <div>
                     <p className="mb-1.5 text-[12.5px]">Colour</p>
@@ -949,8 +955,10 @@ function surfaceStyle(t: Theme, p: ReturnType<typeof palette>, S: Surface, radiu
   };
 }
 
-const FILL_TEXT = { none: "No fill", light: "Tinted", strong: "Strong tint" } as const;
-const BORDER_TEXT = { none: "No border", thin: "Thin border", regular: "Border", dashed: "Dashed border" } as const;
+const FILL_NAME = { none: "None", light: "Tint", strong: "Shade" } as const;
+const BORDER_NAME = { none: "None", thin: "Thin", regular: "Thick", dashed: "Dashed" } as const;
+const FILL_TEXT = { none: "No fill", light: "Tint", strong: "Shade" } as const;
+const BORDER_TEXT = { none: "No border", thin: "Thin border", regular: "Thick border", dashed: "Dashed border" } as const;
 const SURFACE_HINT: Record<SurfaceId, string> = { panel: "A tinted box", frame: "A box drawn round the text", quiet: "Set apart by space only" };
 
 /** Surfaces: the three kinds of box as short rows with a sample. Click one to change it. */
@@ -962,6 +970,13 @@ function SurfacesPanel({ t, p, onSurface }: { t: Theme; p: ReturnType<typeof pal
     return names.length ? names.join(", ") : "Not used yet";
   };
   const text = (w: string) => <i className="block h-[2px] rounded-full" style={{ width: w, background: p.ink, opacity: 0.32 }} />;
+  // A small box drawn with one option changed, so each choice shows what it does.
+  const mini = (S2: Surface) => (
+    <span className="absolute inset-x-3 inset-y-1.5 flex flex-col justify-center gap-[3px] px-1.5" style={surfaceStyle(t, p, S2, 4)}>
+      {text("85%")}
+      {text("60%")}
+    </span>
+  );
   return (
     <>
       <p className="text-[12.5px] leading-snug text-muted-foreground">Three kinds of box. Each box and card picks one of them, or none.</p>
@@ -991,15 +1006,15 @@ function SurfacesPanel({ t, p, onSurface }: { t: Theme; p: ReturnType<typeof pal
                   <p className="text-[12px] text-muted-foreground">{SURFACE_HINT[x]}</p>
                   <div>
                     <p className="mb-1.5 text-[12.5px]">Fill</p>
-                    <Segmented full value={S.fill} onChange={(v) => onSurface(x, { fill: v })} options={[{ id: "none", label: "None" }, { id: "light", label: "Light" }, { id: "strong", label: "Strong" }]} />
+                    <Choices paper={p.paper} value={S.fill} onChange={(v) => onSurface(x, { fill: v })} options={(["none", "light", "strong"] as const).map((id) => ({ id, label: FILL_NAME[id], sample: mini({ ...S, fill: id }) }))} />
                   </div>
                   <div>
                     <p className="mb-1.5 text-[12.5px]">Border</p>
-                    <Segmented full value={S.border} onChange={(v) => onSurface(x, { border: v })} options={[{ id: "none", label: "None" }, { id: "thin", label: "Thin" }, { id: "regular", label: "Regular" }, { id: "dashed", label: "Dashed" }]} />
+                    <Choices paper={p.paper} value={S.border} onChange={(v) => onSurface(x, { border: v })} options={(["none", "thin", "regular", "dashed"] as const).map((id) => ({ id, label: BORDER_NAME[id], sample: mini({ ...S, border: id }) }))} />
                   </div>
                   <div>
                     <p className="mb-1.5 text-[12.5px]">Corners</p>
-                    <Segmented full value={S.corners} onChange={(v) => onSurface(x, { corners: v })} options={[{ id: "square", label: "Square" }, { id: "rounded", label: "Rounded" }]} />
+                    <Choices paper={p.paper} value={S.corners} onChange={(v) => onSurface(x, { corners: v })} options={(["square", "rounded"] as const).map((id) => ({ id, label: id === "square" ? "Square" : "Rounded", sample: mini({ ...S, corners: id }) }))} />
                   </div>
                   {S.fill !== "none" && (
                     <div className="flex items-center justify-between">
