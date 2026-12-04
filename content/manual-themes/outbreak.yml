@@ -35,7 +35,7 @@ page:
   dropcap: true
   artPlaceholders: true
   artEdge: brush
-  coverTitle: top
+  coverTitle: bottom
   coverShade: strong
   coverFacts: true
   coverBrand: true
