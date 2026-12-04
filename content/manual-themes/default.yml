@@ -2,7 +2,7 @@
 name: Default
 colors:
   accent: '#c8102e'
-  paper: '#f6f1e7'
+  paper: '#eef0e8'
   ink: '#000000'
   dark: '#000000'
   material: paper
