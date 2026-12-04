@@ -36,3 +36,4 @@ boxes:
   style: outlined
   corners: square
   headers: dark
+  rules: line
