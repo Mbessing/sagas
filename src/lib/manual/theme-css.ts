@@ -276,6 +276,24 @@ ${sel}::before { top: ${(-l.h / 2 + 0.3).toFixed(2)}mm !important; } ${sel}::aft
     }
   }
 
+  // A box with lines above and below: the lines are its top and bottom edge, so a surface border keeps only
+  // its sides (a dashed or thin frame under a line looks like a double, messy edge).
+  for (const id of BOX_IDS) {
+    const u = P.surface[id];
+    if (u === "none") continue;
+    const S = t.surfaces[u];
+    if (S.border === "none") continue;
+    const own = P.box[id].line;
+    const ruled = RULED_BOXES.includes(id) ? (own === "same" ? t.boxes.rules : own) !== "none" : isRole(own);
+    if (!ruled) continue;
+    const sel = BOX_SEL[id];
+    if (S.border === "dashed") out.push(`${sel} { border-top: 0 !important; border-bottom: 0 !important; }`);
+    else {
+      const w = S.border === "thin" ? "0.5pt" : "1pt";
+      out.push(`${sel} { box-shadow: inset ${w} 0 0 0 ${c.line}, inset -${w} 0 0 0 ${c.line} !important; }`);
+    }
+  }
+
   // Read-aloud: a label in the box-label style, or a small speaking-head icon (never both), or an accent edge.
   const raLabel = `content: "Read aloud"; display: block; font: normal 600 calc(10.5pt * var(--ts, 1))/1.1 var(--ff-body); font-variant: small-caps; letter-spacing: .04em; color: var(--head); margin-bottom: 1.2mm;`;
   if (t.boxes.readAloud === "label") out.push(`.read-aloud::before { ${raLabel} }`);
