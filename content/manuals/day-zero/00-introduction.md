@@ -4,6 +4,10 @@
 Just before midnight, every phone in Denmark buzzed at the same moment. Copenhagen is being evacuated. The last helicopter leaves Kastellet at six in the morning. The sick will not be let on board.
 :::
 
+:::rewards
+- Gold, an item, a favour
+:::
+
 **Day Zero** is a survival horror one-shot for three to six characters of 5th level. It takes one evening, about three and a half to four hours, and everything you need is in this box. You do not need any other books.
 
 The characters are ordinary people on the last metro through Copenhagen on the night the Red Fever breaks out. They have six hours to cross a falling city to the evacuation point at Kastellet. On the train they meet Signe Holm, a virologist, and her seven-year-old daughter Ella. Within minutes Ella is bitten.
