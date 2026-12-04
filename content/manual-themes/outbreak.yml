@@ -2,11 +2,11 @@
 name: Outbreak
 colors:
   accent: '#c8102e'
-  paper: '#f6f1e7'
+  paper: '#efe2c4'
   ink: '#000000'
   dark: '#000000'
-  material: paper
-  texture: speckled
+  material: parchment
+  texture: aged
   grain: true
 fonts:
   display: barlow-condensed
