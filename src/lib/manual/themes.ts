@@ -363,7 +363,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     icon: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, false])), statblock: true } as Record<IconTarget, boolean>,
     iconPlace: Object.fromEntries(ICON_TARGETS.map((k) => [k, "before"])) as Record<IconTarget, IconPlace>,
     iconColour: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, "accent"])), statblock: "ink", item: "head", spell: "head" } as Record<IconTarget, IconColour>,
-    surface: { ...Object.fromEntries(BOX_IDS.map((b) => [b, "panel"])), tip: "quiet", handout: "frame", npc: "none", location: "none", item: "none", spell: "none", map: "panel", statblock: "none" } as Record<SurfaceTarget, SurfaceUse>,
+    surface: { ...Object.fromEntries(BOX_IDS.map((b) => [b, "panel"])), tip: "quiet", rewards: "none", handout: "frame", npc: "none", location: "none", item: "none", spell: "none", map: "panel", statblock: "none" } as Record<SurfaceTarget, SurfaceUse>,
   },
   surfaces: {
     panel: { fill: "light", border: "none", corners: "square", grain: true },
