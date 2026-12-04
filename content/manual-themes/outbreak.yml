@@ -64,7 +64,7 @@ parts:
   listRows: same
   image: none
   sceneTitle: none
-  sceneFacts: major
+  sceneFacts: hairline
   statBars: hairline
   statFill: filled
   cover: none
