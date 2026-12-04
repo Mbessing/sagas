@@ -1162,7 +1162,12 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var area = b.closest(".pagedjs_page_content");
     if (!area) return;
     var ar = area.getBoundingClientRect(), s = ar.height / (area.offsetHeight || ar.height) || 1;
-    var h = (ar.bottom - b.getBoundingClientRect().top) / s - 2;
+    // Start below the box in front (the chapter head) even if the browser reports the new box higher up: Safari put
+    // it at the top of the page when a block in the head spanned Paged.js's own page columns, and the text then ran
+    // off the foot of the page in the left column.
+    var top = b.getBoundingClientRect().top, prev = b.previousElementSibling;
+    if (prev) top = Math.max(top, prev.getBoundingClientRect().bottom);
+    var h = (ar.bottom - top) / s - 2;
     if (h > 20) { b.style.height = h + "px"; b.dataset.sized = "1"; }
   }
   class FixedColumns extends Paged.Handler {

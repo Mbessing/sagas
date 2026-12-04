@@ -410,9 +410,10 @@ p.has-dropcap { text-indent: 0 !important; }
 /* Safari leaves ::first-line in lower case here, so the print script wraps the first line in .lead-line instead. */
 .lead-line { text-transform: uppercase; font-size: .9em; letter-spacing: .015em; }
 
-/* Scene openers: full-bleed art band above the title (placeholder until the art exists). */
+/* Scene openers: full-bleed art band above the title (placeholder until the art exists). It sits in the chapter head,
+   outside the text columns, so it must not span columns: in Safari that made it span Paged.js's own page columns too,
+   and the text box after it was measured from the top of the page. */
 .opener-art {
-  column-span: all;
   height: 56mm;
   margin: calc(-19mm - var(--bleed) - 1mm) -24mm 6mm;
   background: var(--dark) center / cover no-repeat;
