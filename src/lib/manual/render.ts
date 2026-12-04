@@ -728,7 +728,7 @@ export function renderManual(source: ManualSource): RenderedManual {
     // Keep a heading with the first thing under it (a paragraph, list or box): Chromium ignores break-after: avoid
     // inside columns, so wrap the pair in a block that may not break. The heading part may not run past another
     // heading, or a heading followed by a box would sweep everything up to the next paragraph into one block.
-    body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
+    body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside|table)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
     if (isGlance) {
       const facts = [
         settings.level && `Level ${settings.level}`,
@@ -893,8 +893,18 @@ export function manualDocument(
   // The theme's CSS and the variant's page rules sit after manual.css so they win.
   const cover = typeof settings.cover === "string" && /^(\/(?!\/)|https:\/\/)[^"'()\s]+$/.test(settings.cover.trim()) ? settings.cover.trim() : "";
   const dk = palette(rendered.theme.colors).dark;
+  // The shade under the cover text: deep behind the title block (at the foot or the head), light behind the brand.
+  const pg = rendered.theme.page;
+  const shade = pg.coverShade === "none" ? null : pg.coverShade === "soft" ? ["cc", "8c", "50%", "66"] : ["f5", "d9", "62%", "99"];
+  const [titleSide, brandSide] = pg.coverTitle === "top" ? ["bottom", "top"] : ["top", "bottom"];
+  const shades = !shade
+    ? ""
+    : settings.coverText === false
+      ? `linear-gradient(to top, ${dk}e6 0%, ${dk}00 22%), `
+      : `linear-gradient(to ${titleSide}, ${dk}${shade[0]} 0%, ${dk}${shade[1]} 30%, ${dk}00 ${shade[2]}), ` +
+        (pg.coverBrand || pg.coverTitle === "top" ? `linear-gradient(to ${brandSide}, ${dk}${shade[3]}, ${dk}00 24%), ` : "");
   const coverCss = cover
-    ? `@page cover { background-image: ${settings.coverText === false ? `linear-gradient(to top, ${dk}e6 0%, ${dk}00 22%)` : `linear-gradient(to top, ${dk}f5 0%, ${dk}d9 30%, ${dk}00 62%)`}, ${settings.coverText === false ? "" : `linear-gradient(to bottom, ${dk}99, ${dk}00 24%), `}url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
+    ? `@page cover { background-image: ${shades}url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
     : "";
   const pageCss =
     themeCss(rendered.theme, b) +

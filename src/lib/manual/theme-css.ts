@@ -1,8 +1,26 @@
-import { ORNAMENT_GROUPS, mixHex, palette, type Theme } from "./themes";
+import { ORNAMENT_GROUPS, kindOf, mixHex, palette, type Material, type Theme } from "./themes";
 import { fontById, fontFaces, fontStack } from "./fonts";
 import { handRuleSvg, svgUrl, taper, type LineStyle, type OrnamentSlot } from "./ornaments";
 
 export { mixHex, luminance, contrast } from "./themes";
+
+/**
+ * The surface of a material and type as a CSS background, multiplied over the page colour. Sizes are in mm on the
+ * pages; the Themes page shows the same at a small scale in px (1 mm = 2 px).
+ */
+export function surfaceOf(mat: Exclude<Material, "paper">, kind: string, dir: string, ink: string, unit: "mm" | "px") {
+  const u = (mm: number) => (unit === "mm" ? `${mm}mm` : `${Math.round(mm * 2)}px`);
+  const img = (f: string, size: string, op = 1) => (op < 1 ? `linear-gradient(rgb(255 255 255 / ${1 - op}), rgb(255 255 255 / ${1 - op})), ` : "") + `url(${dir}/${f}.svg) 0 0 / ${size} repeat`;
+  const g = `color-mix(in srgb, ${ink} 10%, transparent)`;
+  if (mat === "parchment") return kind === "clean" ? `url(${dir}/mottled.svg) 0 0 / 100% 100% no-repeat, url(${dir}/mottled.svg) 30% 60% / 160% 160% no-repeat` : `url(${dir}/parchment.svg) 0 0 / 100% 100% no-repeat`;
+  if (mat === "stone") return kind === "smooth" ? img("stone", `${u(200)} ${u(200)}`, 0.55) : img("stone", `${u(90)} ${u(90)}`);
+  if (mat === "wood") return kind === "fine" ? img("wood", `${u(150)} ${u(75)}`, 0.5) : img("wood", `${u(220)} ${u(110)}`);
+  if (mat === "canvas") return kind === "fine" ? img("canvas", `${u(9)} ${u(9)}`, 0.65) : img("canvas", `${u(18)} ${u(18)}`);
+  if (kind === "dots") return `radial-gradient(circle, color-mix(in srgb, ${ink} 22%, transparent) ${u(0.22)}, transparent ${u(0.3)}) 0 0 / ${u(5)} ${u(5)}`;
+  if (kind === "ruled") return `linear-gradient(${g} ${u(0.18)}, transparent ${u(0.18)}) 0 0 / 100% ${u(7)}`;
+  return `linear-gradient(to right, ${g} ${u(0.18)}, transparent ${u(0.18)}) 0 0 / ${u(5)} ${u(5)}, linear-gradient(${g} ${u(0.18)}, transparent ${u(0.18)}) 0 0 / ${u(5)} ${u(5)}`;
+}
+
 
 /**
  * Everything about a manual's look that comes from its theme, as CSS that goes after manual.css:
@@ -44,7 +62,15 @@ export function themeCss(t: Theme, base: string) {
   // Paper texture: four aged-paper spreads (mottle, worn edges, foxing, water stains), each made as one sheet and cut
   // in half, so the left and right page of a printed spread match. The page script gives each spread one of them
   // (mirrored as a whole on later rounds). Multiplied over the paper colour.
-  if (t.colors.texture)
+  const mat = t.colors.material;
+  const tex = mat === "paper" ? t.colors.texture : "none";
+  const surface = (bg: string) => `.pagedjs_sheet::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: ${bg}; }`;
+  if (mat !== "paper") out.push(surface(surfaceOf(mat, kindOf(mat, t.colors.kind), `${base}/manual-assets/textures`, c.ink, "mm")));
+  if (tex === "mottled" || tex === "speckled" || tex === "linen")
+    out.push(
+      `.pagedjs_sheet::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: url(${base}/manual-assets/textures/${tex}.svg) 0 0 / ${tex === "mottled" ? "100% 100%" : tex === "speckled" ? "60mm 60mm" : "24mm 24mm"} ${tex === "mottled" ? "no-repeat" : "repeat"}; }`,
+    );
+  if (tex === "aged")
     out.push(
       `.pagedjs_sheet[data-paper]::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: center / 100% 100% no-repeat; }`,
       ...[1, 2, 3, 4].flatMap((n) => ["l", "r"].map((side) => `.pagedjs_sheet[data-paper="${n}${side}"]::before { background-image: url(${base}/manual-assets/textures/paper-${n}${side}.jpg); }`)),
@@ -53,6 +79,15 @@ export function themeCss(t: Theme, base: string) {
   if (grain) out.push(`.read-aloud, .map-card, .handout, .item, .statblock, .secrets, .rewards, .cue, .sidebar, .tip { background-image: ${grain}; background-size: 40mm 40mm; }`);
 
   if (!t.brand.badge) out.push(`.tp-badge { display: none; }`);
+
+  // Front and back of the book.
+  const pg = t.page;
+  if (pg.coverTitle === "top") out.push(`.tp-main { margin-top: 14mm; margin-bottom: auto; }`);
+  if (!pg.coverFacts) out.push(`.tp-facts { display: none; }`);
+  if (!pg.coverBrand) out.push(`.tp-top { visibility: hidden; }`);
+  if (pg.leaders === "line") out.push(`.toc a::before { border-bottom: 0.5pt solid color-mix(in srgb, var(--ink) 30%, transparent) !important; }`);
+  if (pg.leaders === "none") out.push(`.toc a::before { border-bottom: 0 !important; }`);
+  if (!pg.signOff) out.push(`.colophon { display: none; }`);
 
   // Lines, place by place. Every one is drawn whole at its real width, so shaped and hand-drawn rules keep their look.
   const rule = (w: number, seed: number) => svgUrl(handRuleSvg(st, c.accent, c.paper, w, { hand: t.ornaments.hand, worn: t.ornaments.worn, seed }));
@@ -63,6 +98,9 @@ export function themeCss(t: Theme, base: string) {
     // Full measure for chapter titles and Contents, one column otherwise.
     out.push(`h1, h2.toc-title { background: ${rule(84, 5)} left 0 bottom -0.8mm / 84mm 4.6mm no-repeat; }`);
     out.push(`.ch-head > h1.ch-title, .toc-title { background: ${rule(173, 3)} left 0 bottom -0.8mm / 173mm 4.6mm no-repeat; }`);
+    // Scene titles: the line replaces the facts row's top rule, or they keep only that rule.
+    if (t.ornaments.sceneLine) out.push(`.scene .scene-info { border-top: 0 !important; }`);
+    else out.push(`.scene .ch-head > h1.ch-title { background: none !important; }`);
   }
   // Boxes are fill only (2024 DMG lesson): no read-aloud frame, no band on sidebars, no divider on tips.
   if (has("statRule")) out.push(`.statblock .sb-rule { border-top: 0; height: 0.9mm; background: ${svgUrl(taper(c.accent))} left center / 100% 100% no-repeat; }`);

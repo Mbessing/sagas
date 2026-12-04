@@ -6,6 +6,7 @@
  * Lucide icons, square-ish corners, no motion beyond colour changes.
  */
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -136,6 +137,15 @@ export function Segmented<T extends string>({
 }
 
 /** Popover menu anchored to a trigger; closes on outside click or Escape. */
+/** Whether an ancestor has a transform (or translate, scale, rotate), which makes position: fixed relative to it. */
+function transformed(el: HTMLElement | null) {
+  for (let n = el?.parentElement; n; n = n.parentElement) {
+    const c = getComputedStyle(n);
+    if (c.transform !== "none" || c.translate !== "none" || c.scale !== "none" || c.rotate !== "none") return true;
+  }
+  return false;
+}
+
 export function Popover({
   trigger,
   children,
@@ -171,7 +181,7 @@ export function Popover({
     };
   }, [open, setOpen]);
   // Fixed to the viewport, so a toolbar that clips its overflow can't hide the menu.
-  const [pos, setPos] = React.useState<React.CSSProperties | null>(null);
+  const [pos, setPos] = React.useState<(React.CSSProperties & { portal?: boolean }) | null>(null);
   React.useEffect(() => {
     if (!open) return;
     const place = () => {
@@ -180,6 +190,7 @@ export function Popover({
       const vw = window.innerWidth;
       const left = align === "end" ? r.right - width : r.left;
       setPos({
+        portal: transformed(ref.current),
         position: "fixed",
         left: Math.max(8, Math.min(left, vw - width - 8)),
         ...(side === "top" ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
@@ -198,14 +209,22 @@ export function Popover({
   return (
     <div ref={ref} className={cn("relative inline-flex", className)}>
       {trigger({ open, toggle: () => setOpen(!open) })}
-      {open && pos && (
-        <div
-          className="z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]"
-          style={{ width, ...pos }}
-        >
-          {children(() => setOpen(false))}
-        </div>
-      )}
+      {/* Inside the trigger's box (clicks in it don't count as outside), but drawn on the body when an
+          ancestor has a transform, which would otherwise make "fixed" relative to that ancestor. */}
+      {open &&
+        pos &&
+        (() => {
+          const menu = (
+            <div
+              className="z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]"
+              style={{ ...pos, portal: undefined, width } as React.CSSProperties}
+              onMouseDown={(e) => e.nativeEvent.stopImmediatePropagation()}
+            >
+              {children(() => setOpen(false))}
+            </div>
+          );
+          return pos.portal ? createPortal(menu, document.body) : menu;
+        })()}
     </div>
   );
 }
@@ -251,6 +270,31 @@ export function MenuItem({
       {suffix && <span className="ml-auto shrink-0 pl-3 text-[12px] text-muted-foreground">{suffix}</span>}
       {kbd && <Kbd>{kbd}</Kbd>}
       {check && <Check className="!text-foreground" />}
+    </button>
+  );
+}
+
+/** A menu row that switches a setting on or off; the menu stays open so several can be set in a row. */
+export function MenuSwitch({ icon, label, hint, checked, onChange }: { icon?: React.ReactNode; label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "flex w-full gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-muted [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+        hint ? "items-start [&_svg]:mt-0.5" : "items-center",
+      )}
+    >
+      {icon}
+      <span className="min-w-0 flex-1">
+        <span className="block leading-snug">{label}</span>
+        {hint && <span className="block text-[12px] leading-snug text-muted-foreground">{hint}</span>}
+      </span>
+      <span aria-hidden className={cn("relative mt-px h-5 w-9 shrink-0 self-center rounded-full transition-colors", checked ? "bg-foreground" : "bg-muted-foreground/25")}>
+        <span className={cn("absolute left-0 top-0.5 size-4 rounded-full bg-background shadow-sm transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
+      </span>
     </button>
   );
 }
@@ -337,10 +381,10 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       onClick={() => onChange(!checked)}
       className={cn(
         "relative h-5 w-9 shrink-0 rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40",
-        checked ? "bg-primary" : "bg-muted-foreground/30",
+        checked ? "bg-foreground" : "bg-muted-foreground/25",
       )}
     >
-      <span className={cn("absolute left-0 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
+      <span className={cn("absolute left-0 top-0.5 size-4 rounded-full bg-background shadow-sm transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
     </button>
   );
 }

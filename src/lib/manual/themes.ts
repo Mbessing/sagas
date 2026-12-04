@@ -20,8 +20,12 @@ export type ThemeColors = {
   ink: string;
   /** Dark strips and the cover. Text on dark is worked out from it. */
   dark: string;
-  /** Faint paper mottle on every page. */
-  texture: boolean;
+  /** What the pages are made of: paper, or another surface. */
+  material: Material;
+  /** The type of paper (paper only). */
+  texture: Texture;
+  /** The type of the other materials (see KINDS); the first one when unset. */
+  kind: string;
   /** Fine grain on box fills. */
   grain: boolean;
 };
@@ -38,7 +42,7 @@ export type ThemeFonts = Record<FontRole, string>;
 export type OrnamentGroup = "cover" | "headings" | "boxes" | "lastPage";
 
 export const ORNAMENT_GROUPS: { id: OrnamentGroup; label: string; hint: string; slots: OrnamentSlot[] }[] = [
-  { id: "headings", label: "Chapter titles", hint: "Under each chapter and scene title", slots: ["chapterRule"] },
+  { id: "headings", label: "Chapter titles", hint: "Under each chapter title and Contents", slots: ["chapterRule"] },
   { id: "cover", label: "Cover", hint: "After the series name and above the facts", slots: ["coverSeries", "coverRule"] },
   { id: "lastPage", label: "Last page", hint: "Above your name at the end", slots: ["colophon"] },
 ];
@@ -63,6 +67,8 @@ export type Theme = {
     worn: boolean;
     /** Groups switched to the plain rule. */
     off: OrnamentGroup[];
+    /** The line under scene titles too (off: scene titles only have the facts row's thin rule). */
+    sceneLine: boolean;
   };
   brand: {
     /** On the cover, in the running head and on the last page. Empty hides it. */
@@ -82,6 +88,18 @@ export type Theme = {
     artPlaceholders: boolean;
     /** The edge where scene art meets the text. Every scene gets its own shape of it. */
     artEdge: ArtEdge;
+    /** Cover: the title block at the foot of the cover art, or at its head. */
+    coverTitle: "bottom" | "top";
+    /** Cover: how dark the shade over the art behind the title is. */
+    coverShade: "none" | "soft" | "strong";
+    /** Cover: the players, level and length row. */
+    coverFacts: boolean;
+    /** Cover: logo and name at the top. */
+    coverBrand: boolean;
+    /** Contents: what joins each chapter to its page number. */
+    leaders: "dots" | "line" | "none";
+    /** Last page: the logo, name and last-page line at the end of the book. */
+    signOff: boolean;
   };
   boxes: {
     /** Filled boxes on the paper, or outlines only. */
@@ -115,9 +133,57 @@ export type Palette = {
 };
 
 /** Paper presets. Each has hand-tuned box, card and line colours; any other paper gets worked-out ones. */
-export const PAPERS: { id: string; label: string; paper: string; box: string; card: string; line: string; lineSoft: string; texture: boolean }[] = [
-  { id: "bone", label: "Bone", paper: "#f6f1e7", box: "#ebe4d6", card: "#fbf8f1", line: "#b9ad98", lineSoft: "#d9d0bf", texture: true },
-  { id: "white", label: "White", paper: "#ffffff", box: "#f1ece3", card: "#faf8f4", line: "#b9ad98", lineSoft: "#d9d0bf", texture: false },
+/** Textures over the page colour, multiplied in, so any paper colour shows through. */
+export type Texture = "none" | "aged" | "mottled" | "speckled" | "linen";
+export const TEXTURES: { id: Texture; label: string; hint: string }[] = [
+  { id: "none", label: "Smooth", hint: "Clean, flat paper" },
+  { id: "aged", label: "Aged", hint: "Stains, foxing and worn edges, like an old book" },
+  { id: "mottled", label: "Mottled", hint: "Soft cloudy patches, like hand-made paper" },
+  { id: "speckled", label: "Speckled", hint: "Small flecks in the sheet, like recycled paper" },
+  { id: "linen", label: "Linen", hint: "Fine crossing threads, like linen-finish paper" },
+];
+/** What the pages look printed on. Each has its own surface, multiplied over the page colour. */
+export type Material = "paper" | "parchment" | "stone" | "wood" | "canvas" | "grid";
+export const MATERIALS: { id: Material; label: string; hint: string; colour: string }[] = [
+  { id: "paper", label: "Paper", hint: "Book paper, with a finish of your choice", colour: "#f6f1e7" },
+  { id: "parchment", label: "Parchment", hint: "Old hide with darkened edges, for ancient and magical stories", colour: "#efe2c4" },
+  { id: "stone", label: "Stone", hint: "Weathered rock, for ruins, dungeons and the underworld", colour: "#e4e2dd" },
+  { id: "wood", label: "Wood", hint: "A pale plank with long grain, for taverns, ships and the wild", colour: "#eadbc0" },
+  { id: "canvas", label: "Canvas", hint: "Coarse cloth, for maps, tents and field notes", colour: "#ece6d8" },
+  { id: "grid", label: "Grid", hint: "Squared paper, for lab notes, case files and modern stories", colour: "#fbfbf8" },
+];
+/** The types of each material besides paper (paper's types are TEXTURES). The first is the default. */
+export const KINDS: Record<Exclude<Material, "paper">, { id: string; label: string; hint: string }[]> = {
+  parchment: [
+    { id: "worn", label: "Worn", hint: "Cloudy, with darkened edges" },
+    { id: "clean", label: "Clean", hint: "Soft cloudy hide, even to the edges" },
+  ],
+  stone: [
+    { id: "rough", label: "Rough", hint: "Pitted, weathered rock" },
+    { id: "smooth", label: "Smooth", hint: "Worn smooth, like old flagstones" },
+  ],
+  wood: [
+    { id: "coarse", label: "Coarse", hint: "Bold grain, like a rough plank" },
+    { id: "fine", label: "Fine", hint: "Quiet grain, like planed wood" },
+  ],
+  canvas: [
+    { id: "coarse", label: "Coarse", hint: "A heavy weave, like sailcloth" },
+    { id: "fine", label: "Fine", hint: "A tight weave, like a book cloth" },
+  ],
+  grid: [
+    { id: "squares", label: "Squares", hint: "5 mm squares" },
+    { id: "dots", label: "Dots", hint: "A 5 mm dot grid" },
+    { id: "ruled", label: "Ruled", hint: "Lines across, like a notebook" },
+  ],
+};
+/** The material's type, or its first one. */
+export const kindOf = (m: Material, k: string) => (m === "paper" ? "" : KINDS[m].some((x) => x.id === k) ? k : KINDS[m][0].id);
+/** A texture from a theme file: its id, or the older on/off switch (on was the aged paper). */
+const textureOf = (v: unknown, d: Texture): Texture => (v === true ? "aged" : v === false ? "none" : TEXTURES.some((x) => x.id === v) ? (v as Texture) : d);
+
+export const PAPERS: { id: string; label: string; paper: string; box: string; card: string; line: string; lineSoft: string; texture: Texture }[] = [
+  { id: "bone", label: "Bone", paper: "#f6f1e7", box: "#ebe4d6", card: "#fbf8f1", line: "#b9ad98", lineSoft: "#d9d0bf", texture: "aged" },
+  { id: "white", label: "White", paper: "#ffffff", box: "#f1ece3", card: "#faf8f4", line: "#b9ad98", lineSoft: "#d9d0bf", texture: "none" },
 ];
 
 /** Mix two #rrggbb colours: t = 0 gives a, 1 gives b. */
@@ -168,14 +234,14 @@ export function palette(c: ThemeColors): Palette {
   };
 }
 
-export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0].paper, ink: "#000000", dark: "#000000", texture: true, grain: true };
+export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0].paper, ink: "#000000", dark: "#000000", material: "paper", texture: "aged", kind: "", grain: true };
 
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   colors: DEFAULT_COLORS,
   fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
-  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [] },
+  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
-  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn" },
+  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: true },
   boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows" },
 };
 
@@ -261,7 +327,9 @@ export function normalizeTheme(data: Obj): Theme {
       paper: hex(c.paper, d.colors.paper),
       ink: hex(c.ink, d.colors.ink),
       dark: hex(c.dark, d.colors.dark),
-      texture: bool(c.texture, d.colors.texture),
+      material: MATERIALS.some((m) => m.id === c.material) ? (c.material as Material) : d.colors.material,
+      texture: textureOf(c.texture, d.colors.texture),
+      kind: typeof c.kind === "string" ? c.kind : "",
       grain: bool(c.grain, d.colors.grain),
     },
     fonts: Object.fromEntries(
@@ -272,6 +340,7 @@ export function normalizeTheme(data: Obj): Theme {
       hand: pick(o.hand, HANDS.map((x) => x.id), d.ornaments.hand),
       worn: bool(o.worn, d.ornaments.worn),
       off: Array.isArray(o.off) ? (o.off.filter((s) => ORNAMENT_GROUPS.some((g) => g.id === s)) as OrnamentGroup[]) : [],
+      sceneLine: bool(o.sceneLine, d.ornaments.sceneLine),
     },
     brand: {
       name: str(br.name, d.brand.name),
@@ -285,6 +354,12 @@ export function normalizeTheme(data: Obj): Theme {
       dropcap: bool(pg.dropcap, d.page.dropcap),
       artPlaceholders: bool(pg.artPlaceholders, d.page.artPlaceholders),
       artEdge: pick(pg.artEdge, ART_EDGES, d.page.artEdge),
+      coverTitle: pick(pg.coverTitle, ["bottom", "top"] as const, d.page.coverTitle),
+      coverShade: pick(pg.coverShade, ["none", "soft", "strong"] as const, d.page.coverShade),
+      coverFacts: bool(pg.coverFacts, d.page.coverFacts),
+      coverBrand: bool(pg.coverBrand, d.page.coverBrand),
+      leaders: pick(pg.leaders, ["dots", "line", "none"] as const, d.page.leaders),
+      signOff: bool(pg.signOff, d.page.signOff),
     },
     boxes: {
       style: pick(b.style, ["filled", "outlined"] as const, d.boxes.style),

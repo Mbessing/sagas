@@ -106,9 +106,10 @@ export const LINE_LOOKS: LineLook[] = [
   { id: "swell", label: "Swell", hint: "Thick in the middle, fine at the ends", line: "swell", hand: "light" },
   { id: "taper", label: "Taper", hint: "Heavy at the start, running to a point", line: "taper", hand: "light" },
   { id: "double", label: "Double", hint: "Two fine pen lines", line: "double", hand: "light" },
-  { id: "plain", label: "Plain", hint: "A thin, even rule", line: "none", hand: "clean" },
+  { id: "plain", label: "Plain", hint: "A thin, even rule", line: "single", hand: "clean" },
 ];
-export const lookOf = (line: LinePattern, hand: Hand) => LINE_LOOKS.find((l) => l.line === line && (l.hand === hand || (l.line === "none")));
+/** The look a line and hand make; "none" (older themes: plain rules everywhere) shows as Plain. */
+export const lookOf = (line: LinePattern, hand: Hand) => LINE_LOOKS.find((l) => (line === "none" ? l.id === "plain" : l.line === line && l.hand === hand));
 /** The repeat length of a pattern, so a tile joins up with itself. */
 const period = (p: Exclude<LinePattern, "none">) => STRANDS[p].reduce((m, s) => (s.kind === "solid" ? m : Math.max(m, s.kind === "dot" ? s.off! : s.on! + s.off!)), 0) || 2;
 
