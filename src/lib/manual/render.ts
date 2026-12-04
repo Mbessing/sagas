@@ -1044,7 +1044,9 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var k = pxPerMm(area), room = (area.getBoundingClientRect().bottom - top) / k - 1;
     var have = (low - top) / k;
     // At a glance always reads down the left column first: the scene table, then the cast under it.
-    if (have > room * 0.5 || ch.classList.contains("glance")) {
+    // Balancing would cut a box in two across the columns (one short box left on the page): fill the left column instead.
+    var cut = body.children.length < 2 || Array.prototype.some.call(body.children, function (c) { var r = c.getClientRects(); return r.length > 1 && Math.abs(r[0].left - r[r.length - 1].left) > 4; });
+    if (have > room * 0.5 || cut || ch.classList.contains("glance")) {
       body.style.height = room + "mm";
       body.style.columnFill = "auto";
       // A block that may not split can push text into a third column off the page: then keep the balanced layout.
@@ -1085,6 +1087,7 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var body = el.previousElementSibling;
     if (!sheet || !area || !body || !body.classList.contains("ch-body")) { el.style.display = "none"; return; }
     // Balance the two columns of the scene's last page, so the space left is one block under both.
+    body.style.height = "auto"; body.style.flex = "none";
     body.style.columnFill = "balance";
     var mm = pxPerMm(sheet), top = body.getBoundingClientRect().bottom + 6 * mm, s = sheet.getBoundingClientRect();
     if (area.getBoundingClientRect().bottom - top < 35 * mm) { el.style.display = "none"; return; }
