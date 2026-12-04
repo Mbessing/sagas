@@ -24,6 +24,7 @@ ornaments:
   worn: false
   'off': [cover]
   sceneLine: false
+  divider: hook
 brand:
   name: Sagas
   logo: raven
@@ -46,6 +47,6 @@ boxes:
   corners: square
   headers: dark
   rules: line
-  diagram: ruled
+  diagram: outlined
   readAloud: label
   arrows: square
