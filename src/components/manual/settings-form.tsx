@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { dump, load } from "js-yaml";
-import { Check, Code2, ExternalLink } from "lucide-react";
+import { Check, ExternalLink, Image as ImageIcon } from "lucide-react";
 import type { ManualSettings } from "@/lib/manual/types";
 import { LOOK_KEYS, themeSummary, type Theme } from "@/lib/manual/themes";
 import { Button, Field, Switch, TextArea, TextInput } from "./ui";
@@ -37,7 +37,7 @@ function read(text: string): Partial<ManualSettings> {
 /** Box art already on the site, offered as cover images. */
 const COVER_IMAGES = ["/images/poster-stealing-mjolnir.jpg", "/images/poster-day-zero-v2.jpg", "/images/poster-nine-days-dead.jpg"];
 
-export function SettingsForm({ value, onChange, onShowText, error }: { value: string; onChange: (v: string) => void; onShowText: () => void; error?: string }) {
+export function SettingsForm({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
   const s = read(value);
   const str = (k: keyof ManualSettings) => (s[k] === undefined || s[k] === null ? "" : String(s[k]));
   const set = (k: keyof ManualSettings, v: unknown) => onChange(setYamlKey(value, k, v));
@@ -50,14 +50,8 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-xl px-7 py-8">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold">Title page</h2>
-          </div>
-          <Button onClick={onShowText}>
-            <Code2 /> Edit as text
-          </Button>
-        </div>
+        <h2 className="text-lg font-semibold">Title page</h2>
+        <p className="mt-1 text-[13px] text-muted-foreground">What the cover and title page say. How they look comes from the theme.</p>
         {error && <p className="mt-4 border-l-2 border-primary bg-muted px-3 py-2 text-[13px]">{error}</p>}
 
         <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">Cover</p>
@@ -68,10 +62,15 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
             {text("series", "Series line", "A Sagas one-shot")}
           </div>
           <Field label="Tagline">
-            <TextArea rows={2} value={str("tagline")} onChange={(e) => set("tagline", e.target.value)} />
+            <TextArea rows={2} value={str("tagline")} placeholder="One line that sells the night" onChange={(e) => set("tagline", e.target.value)} />
           </Field>
           <Field label="Cover image" hint="The box art, behind the title. A path on this site or an https link">
-            <TextInput list="cover-images" value={str("cover")} placeholder="/images/poster-stealing-mjolnir.jpg" onChange={(e) => set("cover", e.target.value)} />
+            <div className="flex items-center gap-3">
+              <span className="flex h-[52px] w-[37px] shrink-0 items-center justify-center overflow-hidden rounded-[3px] border border-border bg-muted">
+                {/^(\/|https:\/\/)/.test(str("cover")) ? <img src={str("cover")} alt="" className="size-full object-cover" /> : <ImageIcon className="size-4 text-muted-foreground" />}
+              </span>
+              <TextInput list="cover-images" value={str("cover")} placeholder="/images/poster-stealing-mjolnir.jpg" onChange={(e) => set("cover", e.target.value)} />
+            </div>
             <datalist id="cover-images">
               {COVER_IMAGES.map((u) => (
                 <option key={u} value={u} />

@@ -246,7 +246,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
   ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
-  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: true },
+  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: false },
   boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows", diagram: "filled", arrows: "curved", readAloud: "label" },
 };
 

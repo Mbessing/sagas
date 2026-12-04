@@ -122,7 +122,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [spread, setSpread] = React.useState(false);
   const [follow, setFollow] = React.useState(true);
   const [autoUpdate, setAutoUpdate] = React.useState(true);
-  const [settingsAsText, setSettingsAsText] = React.useState(false);
   const [variant, setVariant] = React.useState<Variant>("playtest");
   const [pages, setPages] = React.useState(0);
   const [saving, setSaving] = React.useState<"idle" | "saving" | "done" | "error">("idle");
@@ -380,7 +379,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
 
   const open = (name: string) => {
     setActive(name);
-    if (name === SETTINGS_FILE) setSettingsAsText(false);
     setTimeout(() => preview.current?.scrollToFile(name), 0);
   };
 
@@ -585,7 +583,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   };
   const showEditor = view === "write" || view === "split";
   const showPages = view === "split" || view === "pages";
-  const settingsForm = active === SETTINGS_FILE && !settingsAsText;
+  // The title page uses the same Visual / Code switch as the chapters: Visual is the form, Code the manual.yml text.
+  const settingsForm = active === SETTINGS_FILE && visual;
 
   return (
     <div className="flex h-dvh flex-col bg-background font-sans text-foreground">
@@ -655,7 +654,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   <MenuItem icon={<History />} label="Version history" onClick={go(() => setHistoryOpen(true))} />
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuItem icon={<Settings />} label="Settings" hint="Light or dark, Visual or Code" kbd={`${mod} ,`} onClick={go(() => setSettingsOpen(true))} />
-                  <MenuItem icon={<BookMarked />} label="Title page" onClick={go(() => (setSettingsAsText(false), open(SETTINGS_FILE)))} />
+                  <MenuItem icon={<BookMarked />} label="Title page" onClick={go(() => open(SETTINGS_FILE))} />
                   <MenuItem icon={<Eye />} label="Print preview" onClick={go(() => setView("pages"))} />
                 </>
               );
@@ -863,6 +862,18 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       </header>
 
       {/* Editing toolbar: only what changes the text */}
+      {showEditor && active === SETTINGS_FILE && (
+        <div className="relative z-20 flex h-10 shrink-0 items-center gap-0.5 border-b border-border bg-muted/40 px-2">
+          <Segmented
+            value={visual ? "visual" : "code"}
+            onChange={(v) => setMode(v === "visual")}
+            options={[
+              { id: "visual", label: "Visual", tip: "The title page as a form" },
+              { id: "code", label: "Code", tip: "The plain text (manual.yml)" },
+            ]}
+          />
+        </div>
+      )}
       {showEditor && active !== SETTINGS_FILE && (
         <div className="relative z-20 flex h-10 shrink-0 items-center gap-0.5 border-b border-border bg-muted/40 px-2">
           <IconButton label="Undo" shortcut={`${mod} Z`} onClick={() => editor.current?.undo()}>
@@ -958,15 +969,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   <SettingsForm
                     value={files[SETTINGS_FILE] ?? ""}
                     onChange={(v) => setFiles((f) => ({ ...f, [SETTINGS_FILE]: v }))}
-                    onShowText={() => setSettingsAsText(true)}
                     error={rendered.issues.find((i) => i.file === SETTINGS_FILE)?.message}
                   />
                 </div>
-              )}
-              {active === SETTINGS_FILE && settingsAsText && (
-                <Button onClick={() => setSettingsAsText(false)} className="absolute right-3 top-3 z-10">
-                  Form view
-                </Button>
               )}
               <div
                 className="contents"
@@ -1071,7 +1076,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
           setView((v) => (v === "pages" || v === "map" || v === "world" ? writeLayout.current : v));
           if (i.file === SETTINGS_FILE) {
             setActive(SETTINGS_FILE);
-            setSettingsAsText(true);
+            setMode(false);
           } else openAt(i.file, i.line);
         }}
       />

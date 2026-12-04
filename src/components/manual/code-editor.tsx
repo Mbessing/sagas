@@ -265,13 +265,14 @@ export const CodeEditor = React.forwardRef<
   const visualRef = React.useRef(visual);
   visualRef.current = visual;
   const makeState = React.useCallback(
-    (doc: string) =>
+    (doc: string, key: string) =>
       EditorState.create({
         doc,
         extensions: [
           basicSetup,
           findBar,
-          language,
+          // manual.yml is plain YAML: its # comments are comments, not headings.
+          key.endsWith(".yml") ? yamlLanguage : language,
           blockFolding,
           syntaxHighlighting(highlight),
           EditorView.lineWrapping,
@@ -296,7 +297,7 @@ export const CodeEditor = React.forwardRef<
 
   React.useEffect(() => {
     if (!host.current) return;
-    const v = new EditorView({ state: makeState(value), parent: host.current });
+    const v = new EditorView({ state: makeState(value, docKey), parent: host.current });
     view.current = v;
     states.current.set(docKey, v.state);
     return () => v.destroy();
@@ -310,7 +311,7 @@ export const CodeEditor = React.forwardRef<
     if (!v || lastKey.current === docKey) return;
     states.current.set(lastKey.current, v.state);
     const saved = states.current.get(docKey);
-    v.setState(saved && saved.doc.toString() === value ? saved : makeState(value));
+    v.setState(saved && saved.doc.toString() === value ? saved : makeState(value, docKey));
     lastKey.current = docKey;
     v.focus();
   }, [docKey, value, makeState]);
