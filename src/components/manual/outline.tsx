@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, LayoutGrid, EllipsisVertical, Copy, PanelLeftClose, Pencil, Trash2, Clapperboard } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, LayoutGrid, EllipsisVertical, Copy, PanelLeftClose, Pencil, Trash2, Clapperboard, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { headings } from "@/lib/manual/blocks";
 import { SETTINGS_FILE } from "@/lib/manual/types";
@@ -34,6 +34,7 @@ export function Outline({
   onSections,
   onDelete,
   onDuplicate,
+  onSceneSettings,
   onAdd,
   onCollapse,
 }: {
@@ -52,6 +53,7 @@ export function Outline({
   onSections: (fn: (s: Section[]) => Section[]) => void;
   onDelete: (name: string) => void;
   onDuplicate: (name: string) => void;
+  onSceneSettings?: (name: string) => void;
   onCollapse: () => void;
   onAdd: (title: string, kind: "scene" | "chapter", section: number) => void;
 }) {
@@ -230,6 +232,7 @@ export function Outline({
                         onClick={() => onOpen(name)}
                         menu={(close) => (
                           <>
+                            {scene && onSceneSettings && <MenuItem icon={<Settings2 />} label="Scene settings" onClick={() => (close(), onSceneSettings(name))} />}
                             <MenuItem icon={<Pencil />} label="Rename" onClick={() => (close(), setRenaming(name))} />
                             <MenuItem icon={<Copy />} label="Duplicate" onClick={() => (close(), onDuplicate(name))} />
                             <MenuItem icon={<ArrowUp />} label="Move up" disabled={idx === 0} onClick={() => (close(), onMove(name, -1))} />

@@ -17,7 +17,7 @@ import { EditorState, StateField, Transaction, type Extension, type Range } from
 import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
 import { dump, load } from "js-yaml";
 import {
-  ArrowDown, ArrowUp, BookMarked, ChevronDown, ChevronRight, Clapperboard, Code2, Gem, KeyRound, Lightbulb, Link2, Map as MapIcon, MapPin,
+  ArrowDown, ArrowRight, ArrowUp, BookMarked, Clock, ChevronDown, ChevronRight, Clapperboard, Code2, Gem, KeyRound, Lightbulb, Link2, Map as MapIcon, MapPin,
   MessageSquareQuote, MoreHorizontal, Music, PanelLeft, Plus, RectangleHorizontal, ScrollText, Search, Settings2, Skull, Sparkles, Star, Swords, Table, Trash2, UserRound, Users, WandSparkles, X,
 } from "lucide-react";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Segmented, TextInput, Field } from "./ui";
@@ -175,7 +175,7 @@ function build(state: EditorState): CardState {
       let end = u.to;
       const ln = doc.lineAt(u.to).number;
       if (ln < doc.lines && !doc.line(ln + 1).text.trim()) end = doc.line(ln + 1).to;
-      out.push(hiddenScene.range(u.from, end));
+      out.push(Decoration.replace({ widget: new SceneStripWidget(state.doc.sliceString(u.from, u.to)), block: true }).range(u.from, end));
     } else if (u.type === "fence" || u.type === "front" || u.type === "table") {
       const text = state.doc.sliceString(u.from, u.to);
       out.push(Decoration.replace({ widget: new CardWidget(u.type, u.kind, text, selected), block: true }).range(u.from, u.to));
@@ -183,6 +183,17 @@ function build(state: EditorState): CardState {
       const head = state.doc.sliceString(u.from, u.headTo!);
       out.push(Decoration.replace({ widget: new HeadWidget(u.kind, head, selected), block: true }).range(u.from, u.headTo!));
       out.push(Decoration.replace({ widget: new CloseWidget(u.kind), block: true }).range(u.closeFrom!, u.to));
+    }
+  }
+  // A scene chapter without settings yet: offer them under the title.
+  if (!units.some((u) => u.type === "fence" && u.kind === "scene")) {
+    const doc = state.doc;
+    for (let n = 1; n <= Math.min(doc.lines, 8); n++) {
+      const l = doc.line(n);
+      if (/^#\s+Scene\s+\d+/i.test(l.text)) {
+        out.push(Decoration.widget({ widget: new SceneStripWidget(""), block: true, side: 1 }).range(l.to));
+        break;
+      }
     }
   }
   return { units, deco: Decoration.set(out, true) };
@@ -365,6 +376,84 @@ class CardWidget extends ReactWidget {
   get estimatedHeight() {
     return this.type === "front" ? 90 : 220;
   }
+}
+
+/** In Visual mode a scene's settings show as one quiet line of facts under the title; a click opens them. */
+class SceneStripWidget extends ReactWidget {
+  constructor(readonly text: string) {
+    super();
+  }
+  get key() {
+    return "scene-strip";
+  }
+  get className() {
+    return "cm-scene-strip";
+  }
+  eq(o: SceneStripWidget) {
+    return o.text === this.text;
+  }
+  toDOM(view: EditorView) {
+    const dom = super.toDOM(view);
+    dom.dataset.key = this.key;
+    return dom;
+  }
+  render() {
+    return <SceneStrip text={this.text} />;
+  }
+  get estimatedHeight() {
+    return 44;
+  }
+}
+
+/** Asks the editor to open the Scene settings pop-up. */
+export const SCENE_SETTINGS_EVENT = "manual:scene-settings";
+
+function SceneStrip({ text }: { text: string }) {
+  const { scenes } = useEnv();
+  let d: Data = {};
+  try {
+    const y = load(text.replace(/^(:::\s*wide\s*\n)?```\s*scene\s*\n/, "").replace(/```\s*(\n:::\s*)?$/, ""));
+    if (y && typeof y === "object") d = y as Data;
+  } catch {}
+  const name = (id: string) => scenes.find((x) => x.id === id)?.label ?? id;
+  const lt = d["leads-to"];
+  const leads = lt === "end" ? "Ending" : typeof lt === "string" ? name(lt) : Array.isArray(lt) ? lt.map((x) => (typeof x === "string" ? name(x) : name(Object.keys(x as object)[0] ?? ""))).join(", ") : "";
+  const facts = ([
+    [<Clock key="t" />, str(d.time)],
+    [<Swords key="y" />, Array.isArray(d.type) ? d.type.join(", ") : str(d.type)],
+    [<MapIcon key="m" />, str(d.map)],
+    [<Music key="s" />, str(d.soundtrack)],
+    [<ArrowRight key="l" />, leads],
+  ] as [React.ReactNode, string][]).filter((f) => !!f[1]);
+  const art = str(d.art);
+  const open = () => window.dispatchEvent(new CustomEvent(SCENE_SETTINGS_EVENT));
+  return (
+    <button
+      type="button"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={open}
+      className="group flex w-full items-center gap-x-3 gap-y-1 rounded-lg border border-border px-2.5 py-1.5 text-left font-sans text-[13px] text-muted-foreground transition-colors hover:bg-muted"
+    >
+      {facts.length || art ? (
+        <>
+          {art && <img src={art} alt="" className="h-7 w-11 shrink-0 rounded object-cover" style={{ objectPosition: `50% ${str(d["art-y"]) || "50%"}` }} />}
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1">
+            {facts.map(([icon, v], i) => (
+              <span key={i} className="inline-flex min-w-0 items-center gap-1.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:opacity-70">
+                {icon}
+                <span className="truncate text-foreground">{v}</span>
+              </span>
+            ))}
+          </span>
+          <Settings2 className="size-4 shrink-0 opacity-0 transition-opacity group-hover:opacity-70" />
+        </>
+      ) : (
+        <span className="inline-flex items-center gap-1.5 [&_svg]:size-3.5">
+          <Plus /> Add scene settings
+        </span>
+      )}
+    </button>
+  );
 }
 
 class HeadWidget extends ReactWidget {
@@ -918,6 +1007,7 @@ function BoxHead({ kind, text, host }: { kind: string; text: string; host: Host 
 
 const cardTheme = EditorView.theme({
   ".cm-card-host": { padding: "6px 20px", fontFamily: "var(--font-inter), system-ui, sans-serif", lineHeight: "1.4", cursor: "default" },
+  ".cm-scene-strip": { padding: "2px 20px 10px", fontFamily: "var(--font-inter), system-ui, sans-serif", lineHeight: "1.4", cursor: "default" },
   ".cm-card-host textarea, .cm-card-host input, .cm-box-head input": { cursor: "text" },
   ".cm-card-selected .cm-card, .cm-box-head.cm-card-selected": { outline: "2px solid var(--primary)", outlineOffset: "1px" },
   ".cm-box-head, .cm-box-foot": { margin: "0 20px", backgroundColor: "color-mix(in oklab, var(--muted) 70%, transparent)", fontFamily: "var(--font-inter), system-ui, sans-serif" },
@@ -937,22 +1027,6 @@ export function sceneBlock(text: string) {
   return { from, to: from + m[1].length, yaml: m[1] };
 }
 
-/** In Visual mode the scene block is not shown in the text: its fields live in the Scene settings pop-up. */
-class HiddenWidget extends WidgetType {
-  eq() {
-    return true;
-  }
-  toDOM() {
-    const d = document.createElement("div");
-    d.className = "cm-hidden-block";
-    d.style.display = "none";
-    return d;
-  }
-  get estimatedHeight() {
-    return 0;
-  }
-}
-export const hiddenScene = Decoration.replace({ widget: new HiddenWidget(), block: true });
 
 /** The scene's facts as a pop-up form: time, type, map, music, where it leads, scene art. Writes back into the text. */
 export function SceneSettingsDialog({ open, onClose, text, onChange }: { open: boolean; onClose: () => void; text: string; onChange: (next: string) => void }) {

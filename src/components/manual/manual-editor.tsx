@@ -27,7 +27,7 @@ import { CodeEditor, type CodeEditorHandle } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
 import { SavePill } from "./save-pill";
-import { SceneSettingsDialog, sceneBlock, setCardEnv } from "./block-cards";
+import { SCENE_SETTINGS_EVENT, SceneSettingsDialog, sceneBlock, setCardEnv } from "./block-cards";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, Switch, clearLook, setYamlKey, themeOf, withThemeId } from "./settings-form";
 import { SrdPanel } from "./srd-library";
@@ -255,18 +255,30 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   /* ---------- actions ---------- */
   /** Inserts a block where the cursor is. Scene settings are the exception: they live in their own pop-up,
    *  so this adds an empty set under the scene title (if there is none yet) and opens it. */
-  const isScene = !!sceneBlock(files[active] ?? "") || /^#\s+Scene\s+\d+/im.test(files[active] ?? "");
-  const insertBlock = (sn: Snippet) => {
-    if (sn.id !== "scene") return editor.current?.insert(sn.text);
-    const text = files[active] ?? "";
-    if (!sceneBlock(text)) {
+  /** Opens a chapter's Scene settings, adding an empty set under its title first if it has none. */
+  const openSceneSettings = (name: string) => {
+    if (name !== active) setActive(name);
+    setFiles((f) => {
+      const text = f[name] ?? "";
+      if (sceneBlock(text)) return f;
       const h = text.match(/^#\s.*$/m);
       const at = h ? (h.index ?? 0) + h[0].length : 0;
-      const block = "\n\n:::wide\n```scene\n```\n:::";
-      setFiles((f) => ({ ...f, [active]: text.slice(0, at) + block + text.slice(at) }));
-    }
+      return { ...f, [name]: text.slice(0, at) + "\n\n:::wide\n```scene\n```\n:::" + text.slice(at) };
+    });
     setSceneOpen(true);
   };
+  const insertBlock = (sn: Snippet) => (sn.id === "scene" ? openSceneSettings(active) : editor.current?.insert(sn.text));
+  const activeRef = React.useRef(active);
+  const openSceneRef = React.useRef(openSceneSettings);
+  React.useEffect(() => {
+    activeRef.current = active;
+    openSceneRef.current = openSceneSettings;
+  });
+  React.useEffect(() => {
+    const on = () => openSceneRef.current(activeRef.current);
+    window.addEventListener(SCENE_SETTINGS_EVENT, on);
+    return () => window.removeEventListener(SCENE_SETTINGS_EVENT, on);
+  }, []);
 
 
   const save = React.useCallback(async () => {
@@ -406,6 +418,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const onSourceClick = React.useCallback(
     (file: string, line: number) => {
       if (!(file in files)) return;
+      // A click on a scene's facts or art opens its settings.
+      const fence = /^```\s*scene\s*$/m.exec(files[file]);
+      if (fence && files[file].slice(0, fence.index).split("\n").length === line) return openSceneRef.current(file);
       setMarking(false);
       setView((v) => (v === "pages" || v === "map" || v === "world" ? writeLayout.current : v));
       openAt(file, line);
@@ -906,11 +921,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             onInsert={insertBlock}
             onWrap={(x, y) => editor.current?.wrap(x, y)}
           />
-          {isScene && (
-            <Button variant="ghost" className="shrink-0" onClick={() => insertBlock(BLOCKS.find((b) => b.id === "scene")!)}>
-              Scene settings
-            </Button>
-          )}
           <IconButton label="Find and replace" shortcut={`${mod} F`} onClick={() => editor.current?.find()}>
             <Search />
           </IconButton>
@@ -945,6 +955,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
               setTimeout(() => preview.current?.scrollToFile(n, headingIdAbove(n, line)), 40);
             }}
             onRename={renameChapter}
+            onSceneSettings={openSceneSettings}
             onMove={moveChapter}
             onDelete={deleteChapter}
             onDuplicate={duplicateChapter}
