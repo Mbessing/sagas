@@ -32,7 +32,7 @@ Listen to DR P1 for updates.
 Say the time out loud whenever it jumps. The clock is the villain of this game.
 
 ## The survivors
-
+/
 Every character is a level 5 human with no magic. They were on their way home on a Friday night. Hand out the sheets in this order: the first four are the core group, and the story leans on them.
 
 | Survivor | AC | HP | Init | Good at |
