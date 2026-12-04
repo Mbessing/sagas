@@ -14,10 +14,10 @@ fonts:
   logo: cinzel-decorative
   initial: barlow-condensed
 ornaments:
-  set: field-notes
-  line: dashed
-  ends: ring
-  mark: compass
+  set: plain
+  line: none
+  ends: none
+  mark: none
   hand: clean
   worn: false
   'off': []
