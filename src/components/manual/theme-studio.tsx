@@ -24,7 +24,8 @@ const BOXES = ".read-aloud, .sidebar, .tip, .location, .map-card, .npc, .item, .
  * What each part of the pages is styled by, in priority order: the first entry the pointer is inside
  * wins. Hovering the pages shows the label; clicking opens the setting ("<group>.<setting>").
  */
-const PICK: { sel: string; field: string; label: string }[] = [
+const PICK: { sel: string; field: string; label: string; edge?: number }[] = [
+  { sel: ".ch-head > h1.ch-title, .toc-title", field: "ornaments.line", label: "Lines · Line under titles", edge: 0.3 },
   { sel: ".tp-badge", field: "brand.badge", label: "Brand · Cover badge" },
   { sel: ".tp-brand", field: "brand.name", label: "Brand · Name and logo" },
   { sel: ".colophon", field: "brand.colophon", label: "Brand · Last page" },
