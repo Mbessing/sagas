@@ -6,7 +6,7 @@ colors:
   ink: '#000000'
   dark: '#000000'
   material: paper
-  texture: speckled
+  texture: none
   kind: ''
   grain: true
 fonts:
@@ -46,3 +46,5 @@ boxes:
   corners: square
   headers: dark
   rules: line
+  diagram: outlined
+  arrows: curved
