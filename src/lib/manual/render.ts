@@ -389,7 +389,7 @@ function buildMd() {
     if (!e) return `<span class="xref-broken">${esc(label ?? id)}</span>`;
     const href = e.kind === "scene" ? ctx.sceneAnchors.get(e.file) ?? "" : anchorOf(e);
     const text = md.renderInline(label ?? e.name);
-    return e.file ? `<a class="xref" href="#${href}">${text}</a> <a class="pref" href="#${href}"></a>` : text;
+    return e.file ? `<a class="xref xref-${e.kind}" href="#${href}">${text}</a> <a class="pref" href="#${href}"></a>` : text;
   };
 
   // Images with a title become figures: ![Alt](src "Caption")

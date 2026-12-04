@@ -641,3 +641,18 @@ tbody tr:nth-child(even) td { background: none !important; }
 .statblock .sb-abilities span { font: 600 9pt/1.3 var(--ff-body) !important; font-variant: small-caps !important; letter-spacing: .06em !important; color: var(--grey) !important; text-transform: lowercase; }
 .statblock h5 { font: 600 10.5pt/1.1 var(--ff-body) !important; font-variant: small-caps !important; text-transform: none !important; letter-spacing: .04em !important; color: var(--head) !important; border-bottom: 0.5pt solid var(--head-line) !important; margin: 2.4mm 0 1mm !important; padding-bottom: .6mm !important; }
 .statblock em b, .statblock b em, .statblock i b { color: var(--ink) !important; }
+
+/* Spells. In the text the name is in italics, the book's sign for magic ("a knock spell, p. 14").
+   In the back of the book each spell is an entry like a creature, without a panel: red small-caps name,
+   grey italic level line, bold facts, then the text. Dividers sit between entries. */
+a.xref-spell { font-style: italic !important; font-weight: 400 !important; }
+.item.spell { display: block !important; margin: 4mm 0 3mm !important; break-inside: avoid; }
+.item.spell > p, .item.spell > div { display: block !important; }
+.item.spell > p::after, .item.spell > p.item-meta::after, .item.spell > p.box-label::after { content: none !important; }
+.item.spell > p.box-label { font: 600 13pt/1.1 var(--ff-body) !important; font-variant: small-caps !important; letter-spacing: .04em !important; color: var(--head) !important; margin: 0 !important; }
+.item.spell > p.box-label .ico { display: none !important; }
+.item.spell > p.item-meta { font-style: italic; color: var(--grey); margin: .3mm 0 1.4mm !important; }
+.item.spell .spell-facts p { margin: 0 !important; text-align: left; }
+.item.spell .spell-facts { margin-bottom: 1.4mm; }
+.item.spell > p + p:not(.item-meta) { text-indent: 1em; }
+.item.spell > p.item-meta { text-indent: 0 !important; }
