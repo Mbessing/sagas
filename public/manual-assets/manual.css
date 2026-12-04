@@ -205,8 +205,10 @@ aside p + p, .statblock p + p { text-indent: 0; }
 .scene-info .ico { width: 3.4mm; height: 3.4mm; color: var(--red); align-self: center; }
 .scene-info .si-label { font: 600 7.6pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .12em; color: var(--grey); }
 .scene-info .si-value { font-weight: 600; white-space: nowrap; } /* Safari otherwise wraps "25 min" under itself */
-.wide .scene-info { grid-template-columns: repeat(4, auto); justify-content: space-between; }
-.wide .scene-info > div { border-top: 0 !important; }
+/* One row, spread out, every fact sized to its text: flex, not grid, because Safari pushed the last fact past the
+   rules when a grid track held text that may not wrap. */
+.wide .scene-info { display: flex; justify-content: space-between; gap: 4mm; }
+.wide .scene-info > div { border-top: 0 !important; display: flex !important; align-items: baseline; gap: 1.6mm; min-width: 0; }
 
 /* NPC card */
 .npc { margin: 4mm 0 3mm; padding-top: 2.2mm; border-top: 0.35pt solid color-mix(in srgb, var(--ink) 45%, transparent); font: 400 9.4pt/1.38 var(--ff-body); break-inside: avoid; }
