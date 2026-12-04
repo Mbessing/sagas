@@ -15,7 +15,6 @@ Signe has a serum in her lab at the Panum Institute. It is the wrong way. Every 
 **The secret:** Signe's lab was the first to handle the sample from patient zero. She does not know if she started this, and she is afraid to find out.
 
 ## What's in the box
-
 - **DM manual:** this book
 - **Battle maps:** Map 1 the metro, Map 2 the bridge, Map 3 Panum, Map 4 Kastellet, Map 5 the checkpoint
 - **Character sheets:** six survivors, ready to play
