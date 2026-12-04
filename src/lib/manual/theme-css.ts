@@ -90,13 +90,14 @@ export function themeCss(t: Theme, base: string) {
   if (!pg.signOff) out.push(`.colophon { display: none; }`);
 
   // Lines, place by place. Every one is drawn whole at its real width, so shaped and hand-drawn rules keep their look.
-  const rule = (w: number, seed: number) => svgUrl(handRuleSvg(st, c.accent, c.paper, w, { hand: t.ornaments.hand, worn: t.ornaments.worn, seed }));
+  // preserveAspectRatio none: Safari rounds the box a hair off the drawing's shape and would otherwise shrink the line
+  // and centre it, leaving a gap at the start.
+  const rule = (w: number, seed: number) => svgUrl(handRuleSvg(st, c.accent, c.paper, w, { hand: t.ornaments.hand, worn: t.ornaments.worn, seed }).replace("<svg ", `<svg width='${w}mm' height='4.6mm' preserveAspectRatio='none' `));
   if (has("coverSeries")) out.push(`.tp-series::after { height: 4.6mm; background: ${rule(120, 7)} left center / 100% 100% no-repeat; }`);
   if (has("coverRule")) out.push(`.tp-facts::before { content: ""; position: absolute; left: 0; top: -7mm; width: 100mm; height: 4.6mm; background: ${rule(100, 9)} left center / 100mm 4.6mm no-repeat; }`);
   if (has("chapterRule")) {
     out.push(`:root { --chapter-rule: 0 solid transparent; --plain-rule: 0; }`);
     // Full measure for chapter titles and Contents, one column otherwise.
-    // Drawn on its own layer pinned to the title's left edge (a plain background drifted right in Safari).
     out.push(`h1, h2.toc-title { position: relative; } h1::after, h2.toc-title::after { content: ""; position: absolute; left: 0; right: 0; bottom: -0.8mm; height: 4.6mm; pointer-events: none; background: ${rule(84, 5)} left center / 84mm 4.6mm no-repeat; }`);
     out.push(`.ch-head > h1.ch-title::after, h2.toc-title::after { background: ${rule(173, 3)} left center / 173mm 4.6mm no-repeat; }`);
     // Scene titles: the line replaces the facts row's top rule, or they keep only that rule.
