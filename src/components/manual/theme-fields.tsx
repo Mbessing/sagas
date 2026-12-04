@@ -1,26 +1,29 @@
 "use client";
 
 import * as React from "react";
+import { HexColorPicker } from "react-colorful";
 import { AlertTriangle, Check, ChevronDown, ImageUp, LayoutTemplate, Palette, PenTool, Signature, SquareDashed, Type } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { DEFAULT_THEME, ORNAMENT_GROUPS, PAPERS, contrast, palette, type Theme, type ThemeGroup } from "@/lib/manual/themes";
+import { DEFAULT_THEME, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type Theme, type ThemeGroup } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, FONT_ROLES, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
-import { ORNAMENT_SETS } from "@/lib/manual/ornaments";
+import { ORNAMENT_SETS, svgUrl } from "@/lib/manual/ornaments";
 import { Popover, Segmented, Switch, TextInput, Tip } from "./ui";
 
 /** The six groups of a theme, as the Themes page lists them. Each one is a group of the theme file. */
-export const CATEGORIES: { id: ThemeGroup; label: string; icon: React.ReactNode; summary: (t: Theme) => string }[] = [
+export const CATEGORIES: { id: ThemeGroup; label: string; hint: string; icon: React.ReactNode; summary: (t: Theme) => string }[] = [
   {
     id: "colors",
     label: "Colour & paper",
+    hint: "The accent, the paper and the dark strips",
     icon: <Palette />,
-    summary: (t) => `${ACCENTS.find((a) => a.hex === t.colors.accent)?.label ?? "Custom"} · ${PAPERS.find((p) => p.paper === t.colors.paper)?.label ?? "Custom"} paper`,
+    summary: (t) => `${ACCENTS.find((a) => a.hex === t.colors.accent)?.label ?? "Custom"} accent · ${PAPERS.find((p) => p.paper === t.colors.paper)?.label ?? "Custom"} paper`,
   },
-  { id: "fonts", label: "Type", icon: <Type />, summary: (t) => [...new Set([t.fonts.display, t.fonts.body])].map((f) => fontById(f).family).join(" · ") },
+  { id: "fonts", label: "Type", hint: "Fonts for headings, text, boxes and brand", icon: <Type />, summary: (t) => [...new Set([t.fonts.display, t.fonts.body])].map((f) => fontById(f).family).join(" · ") },
   {
     id: "ornaments",
     label: "Ornaments",
+    hint: "The drawings on rules, frames and the cover",
     icon: <PenTool />,
     summary: (t) => {
       const set = ORNAMENT_SETS.find((s) => s.id === t.ornaments.set);
@@ -28,18 +31,26 @@ export const CATEGORIES: { id: ThemeGroup; label: string; icon: React.ReactNode;
       return `${set?.name ?? "Plain rules"}${n ? ` · ${n} off` : ""}`;
     },
   },
-  { id: "brand", label: "Brand", icon: <Signature />, summary: (t) => [t.brand.name || "No name", t.brand.logo === "raven" ? "Raven" : t.brand.logo === "none" ? "No logo" : "Own logo"].join(" · ") },
+  {
+    id: "brand",
+    label: "Brand",
+    hint: "Name, logo and the lines on the cover and last page",
+    icon: <Signature />,
+    summary: (t) => [t.brand.name || "No name", t.brand.logo === "raven" ? "Raven" : t.brand.logo === "none" ? "No logo" : "Own logo"].join(" · "),
+  },
   {
     id: "page",
     label: "Page",
+    hint: "Running head, footer, tabs, drop caps and art frames",
     icon: <LayoutTemplate />,
     summary: (t) => `${t.page.footer === "timeline" ? "Timeline" : "Page numbers"}${t.page.tabs ? " · Tabs" : ""}${t.page.dropcap ? " · Drop caps" : ""}`,
   },
   {
     id: "boxes",
     label: "Boxes",
+    hint: "How read-aloud, tips, NPCs and stat blocks look",
     icon: <SquareDashed />,
-    summary: (t) => `${t.boxes.style === "filled" ? "Filled" : "Outlined"} · ${t.boxes.corners === "square" ? "Square" : "Rounded"} · ${t.boxes.headers === "dark" ? "Dark" : "Colour"} strips`,
+    summary: (t) => `${t.boxes.style === "filled" ? "Filled" : "Outlined"} · ${t.boxes.corners === "square" ? "Square" : "Rounded"} · ${t.boxes.headers === "dark" ? "Dark" : "Accent"} strips`,
   },
 ];
 
@@ -50,42 +61,48 @@ const groupsOf = (setId: string) => {
   return ORNAMENT_GROUPS.filter((g) => g.slots.some((s) => set.slots[s]));
 };
 
-/** The settings of one group. `field` marks the setting to point at (after a click on the pages). */
+/** Hovering a setting tells the page preview which parts to mark (null when the pointer leaves). */
+export const SpotContext = React.createContext<(field: string | null) => void>(() => {});
+
+/** The settings of one group. */
 export function CategoryFields({ category, theme: t, onChange }: { category: ThemeGroup; theme: Theme; onChange: (patch: Partial<Theme>) => void }) {
   const set = <G extends ThemeGroup>(g: G, patch: Partial<Theme[G]>) => onChange({ [g]: { ...t[g], ...patch } } as Partial<Theme>);
+  const p = palette(t.colors);
 
   if (category === "colors") {
     const c = t.colors;
-    const p = palette(c);
     const warnings = [
-      contrast(c.ink, c.paper) < 7 && "Text is hard to read on the page.",
-      contrast(c.accent, c.paper) < 3 && "The accent is faint on the page.",
+      contrast(c.ink, c.paper) < 7 && "Text is hard to read on the paper.",
+      contrast(c.accent, c.paper) < 3 && "The accent is faint on the paper.",
       contrast(p.onDark, c.dark) < 4.5 && "Text on dark strips is hard to read.",
     ].filter(Boolean) as string[];
     return (
       <>
-        <Item field="colors.accent" label="Accent" hint="Headings, rules, ornaments and tabs">
-          <ColorChoice value={c.accent} presets={ACCENTS.map((a) => ({ label: a.label, hex: a.hex }))} onChange={(v) => set("colors", { accent: v })} />
+        <Item field="colors.accent" label="Accent" hint="Headings, rules, ornaments and scene tabs">
+          <ColorField label="Accent" value={c.accent} presets={ACCENTS.map((a) => ({ label: a.label, hex: a.hex }))} onChange={(v) => set("colors", { accent: v })} />
         </Item>
-        <Item field="colors.paper" label="Paper" hint="Boxes, cards and lines follow it">
-          <ColorChoice
+        <Item field="colors.paper" label="Paper" hint="The page. Boxes, cards and lines are tinted to match">
+          <ColorField
+            label="Paper"
             value={c.paper}
-            presets={PAPERS.map((x) => ({ label: x.label, hex: x.paper }))}
+            presets={[...PAPERS.map((x) => ({ label: x.label, hex: x.paper })), { label: "Parchment", hex: "#f1e6cf" }, { label: "Ash", hex: "#eeedea" }, { label: "Sage", hex: "#eef0e8" }]}
             onChange={(v) => {
               const preset = PAPERS.find((x) => x.paper === v);
               set("colors", { paper: v, ...(preset ? { texture: preset.texture } : {}) });
             }}
-            light
           />
         </Item>
-        <div className="grid grid-cols-2 gap-3">
-          <Item field="colors.ink" label="Text" hint="Running text">
-            <ColorInput label="Text" value={c.ink} onChange={(v) => set("colors", { ink: v })} />
-          </Item>
-          <Item field="colors.dark" label="Dark" hint="Strips and cover">
-            <ColorInput label="Dark" value={c.dark} onChange={(v) => set("colors", { dark: v })} />
-          </Item>
-        </div>
+        <Item field="colors.ink" label="Text" hint="Running text. Quiet text and captions are a lighter shade of it">
+          <ColorField label="Text" value={c.ink} presets={[{ label: "Black", hex: "#000000" }, { label: "Ink", hex: "#1d1a16" }, { label: "Sepia", hex: "#3b2a1a" }, { label: "Slate", hex: "#1f2933" }]} onChange={(v) => set("colors", { ink: v })} />
+        </Item>
+        <Item field="colors.dark" label="Dark" hint="The cover and the strips on NPCs, tables and cues">
+          <ColorField
+            label="Dark"
+            value={c.dark}
+            presets={[{ label: "Black", hex: "#000000" }, { label: "Charcoal", hex: "#1f1d1b" }, { label: "Navy", hex: "#121a2b" }, { label: "Oxblood", hex: "#2a0f12" }, { label: "Forest", hex: "#132016" }]}
+            onChange={(v) => set("colors", { dark: v })}
+          />
+        </Item>
         {warnings.length > 0 && (
           <p className="flex gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-800 dark:text-amber-300">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
@@ -93,8 +110,8 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
           </p>
         )}
         <Divider />
-        <SwitchItem field="colors.texture" label="Paper texture" hint="A faint mottle on every page" checked={c.texture} onChange={(v) => set("colors", { texture: v })} />
-        <SwitchItem field="colors.grain" label="Box grain" hint="Fine grain in filled boxes" checked={c.grain} onChange={(v) => set("colors", { grain: v })} />
+        <SwitchItem field="colors.texture" label="Paper texture" hint="A faint mottle on every page, like real paper" checked={c.texture} onChange={(v) => set("colors", { texture: v })} />
+        <SwitchItem field="colors.grain" label="Box grain" hint="A fine grain inside filled boxes" checked={c.grain} onChange={(v) => set("colors", { grain: v })} />
       </>
     );
   }
@@ -114,21 +131,54 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
     const groups = groupsOf(t.ornaments.set);
     return (
       <>
-        <Item field="ornaments.set" label="Set">
-          <Segmented full value={t.ornaments.set} onChange={(v) => set("ornaments", { set: v, off: [] })} options={ORNAMENT_SETS.map((s) => ({ id: s.id, label: s.name }))} />
+        <Item field="ornaments.set" label="Set" hint="One family of drawings for every rule, frame and the cover">
+          <div role="radiogroup" className="grid grid-cols-2 gap-2">
+            {ORNAMENT_SETS.map((s) => {
+              const on = t.ornaments.set === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => set("ornaments", { set: s.id, off: [] })}
+                  className={cn("overflow-hidden rounded-lg border text-left transition-colors", on ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/40")}
+                >
+                  <span className="relative block h-12" style={{ background: p.paper }}>
+                    {s.draw ? (
+                      <>
+                        <span className="absolute inset-x-2 top-2 h-[5px]" style={{ background: `${svgUrl(s.draw.band(mixHex(p.line, p.ink, 0.3), p.paper, 0.6))} center / 100% 100% no-repeat` }} />
+                        <span className="absolute inset-x-2 top-[22px] h-[14px]" style={{ background: `${svgUrl(s.draw.divider(p.accent))} center / contain no-repeat` }} />
+                      </>
+                    ) : (
+                      <span className="absolute inset-x-6 top-[28px] h-px" style={{ background: p.accent }} />
+                    )}
+                  </span>
+                  <span className="block border-t border-border px-2.5 py-1.5">
+                    <span className="block text-[12.5px] font-medium">{s.name}</span>
+                    <span className="block truncate text-[11.5px] text-muted-foreground">{s.hint}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </Item>
-        <Divider />
-        {groups.map((g) => (
-          <SwitchItem
-            key={g.id}
-            field={`ornaments.${g.id}`}
-            label={g.label}
-            hint={g.hint}
-            checked={!t.ornaments.off.includes(g.id)}
-            onChange={(on) => set("ornaments", { off: on ? t.ornaments.off.filter((x) => x !== g.id) : [...t.ornaments.off, g.id] })}
-          />
-        ))}
-        <p className="text-[12px] text-muted-foreground">Anything switched off gets a plain rule.</p>
+        {groups.length > 1 && (
+          <>
+            <Divider />
+            <p className="-mb-2 text-[12px] text-muted-foreground">Where to use them. Anything switched off gets a plain rule.</p>
+            {groups.map((g) => (
+              <SwitchItem
+                key={g.id}
+                field={`ornaments.${g.id}`}
+                label={g.label}
+                hint={g.hint}
+                checked={!t.ornaments.off.includes(g.id)}
+                onChange={(on) => set("ornaments", { off: on ? t.ornaments.off.filter((x) => x !== g.id) : [...t.ornaments.off, g.id] })}
+              />
+            ))}
+          </>
+        )}
       </>
     );
   }
@@ -136,86 +186,110 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
   if (category === "brand")
     return (
       <>
-        <Item field="brand.name" label="Name" hint="Cover, running head and last page">
+        <Item field="brand.name" label="Name" hint="On the cover, in the running head and on the last page">
           <TextInput value={t.brand.name} onChange={(e) => set("brand", { name: e.target.value })} placeholder="None" />
         </Item>
-        <Item field="brand.logo" label="Logo">
+        <Item field="brand.logo" label="Logo" hint="Next to the name. An SVG or PNG under 200 KB">
           <LogoPicker value={t.brand.logo} onChange={(v) => set("brand", { logo: v })} />
         </Item>
-        <Item field="brand.colophon" label="Last-page line" hint="Under the brand at the end of the book">
+        <Item field="brand.colophon" label="Last-page line" hint="A small line under the name at the end of the book">
           <TextInput value={t.brand.colophon} onChange={(e) => set("brand", { colophon: e.target.value })} placeholder="None" />
         </Item>
-        <Item field="brand.badge" label="Cover badge">
+        <Item field="brand.badge" label="Cover badge" hint="A small label at the foot of the cover">
           <TextInput value={t.brand.badge} onChange={(e) => set("brand", { badge: e.target.value })} placeholder="None" />
         </Item>
       </>
     );
 
-  if (category === "page")
+  if (category === "page") {
+    const head = (w: string) => <Mini><i className="absolute left-1.5 top-1.5 h-[2px] bg-current opacity-60" style={{ width: w }} /><Lines /></Mini>;
     return (
       <>
-        <Item field="page.runningHead" label="Running head" hint="Top of left pages">
-          <Segmented
-            full
+        <Item field="page.runningHead" label="Running head" hint="The small line at the top of each left page">
+          <Choices
             value={t.page.runningHead}
             onChange={(v) => set("page", { runningHead: v })}
             options={[
-              { id: "brand-title", label: "Brand + title" },
-              { id: "title", label: "Title" },
-              { id: "none", label: "None" },
+              { id: "brand-title", label: "Brand + title", sample: head("70%") },
+              { id: "title", label: "Title", sample: head("40%") },
+              { id: "none", label: "None", sample: head("0") },
             ]}
           />
         </Item>
-        <Item field="page.footer" label="Footer">
-          <Segmented
-            full
+        <Item field="page.footer" label="Footer" hint="The foot of each page">
+          <Choices
             value={t.page.footer}
             onChange={(v) => set("page", { footer: v })}
             options={[
-              { id: "page-number", label: "Page number" },
-              { id: "timeline", label: "Timeline", tip: "Every scene along the foot of the page" },
+              { id: "page-number", label: "Page number", sample: <Mini><Lines /><i className="absolute bottom-1.5 left-1.5 size-[3px] bg-current" /></Mini> },
+              {
+                id: "timeline",
+                label: "Timeline",
+                sample: (
+                  <Mini>
+                    <Lines />
+                    <i className="absolute bottom-1.5 left-1.5 right-1.5 flex justify-between">
+                      {[0, 1, 2, 3, 4].map((k) => <i key={k} className={cn("size-[4px] rounded-full", k === 2 ? "bg-[var(--sample-accent)]" : "bg-current opacity-40")} />)}
+                    </i>
+                  </Mini>
+                ),
+              },
             ]}
+            accent={p.accent}
           />
         </Item>
         <Divider />
-        <SwitchItem field="page.tabs" label="Scene tabs" hint="Numbered tabs on the page edge" checked={t.page.tabs} onChange={(v) => set("page", { tabs: v })} />
-        <SwitchItem field="page.dropcap" label="Drop caps" hint="Big first letter in chapters" checked={t.page.dropcap} onChange={(v) => set("page", { dropcap: v })} />
-        <SwitchItem field="page.artPlaceholders" label="Art frames" hint="Where scene art will go" checked={t.page.artPlaceholders} onChange={(v) => set("page", { artPlaceholders: v })} />
+        <SwitchItem field="page.tabs" label="Scene tabs" hint="Numbered tabs on the page edge, to find a scene fast" checked={t.page.tabs} onChange={(v) => set("page", { tabs: v })} />
+        <SwitchItem field="page.dropcap" label="Drop caps" hint="A big first letter at the start of each chapter" checked={t.page.dropcap} onChange={(v) => set("page", { dropcap: v })} />
+        <SwitchItem field="page.artPlaceholders" label="Art frames" hint="Marks where scene art will go until it exists" checked={t.page.artPlaceholders} onChange={(v) => set("page", { artPlaceholders: v })} />
       </>
     );
+  }
 
+  const box = (o: { fill?: boolean; round?: boolean; strip?: string }) => (
+    <i
+      className="absolute inset-x-2 bottom-2 top-2 overflow-hidden"
+      style={{
+        background: o.fill === false ? "transparent" : p.box,
+        boxShadow: o.fill === false ? `inset 0 0 0 1px ${p.line}` : undefined,
+        borderRadius: o.round ? 5 : 0,
+      }}
+    >
+      {o.strip && <i className="absolute inset-x-0 top-0 h-[7px]" style={{ background: o.strip }} />}
+    </i>
+  );
   return (
     <>
-      <Item field="boxes.style" label="Style">
-        <Segmented
-          full
+      <Item field="boxes.style" label="Style" hint="Tinted boxes, or outlines on the paper">
+        <Choices
           value={t.boxes.style}
           onChange={(v) => set("boxes", { style: v })}
+          paper={p.paper}
           options={[
-            { id: "filled", label: "Filled" },
-            { id: "outlined", label: "Outlined" },
+            { id: "filled", label: "Filled", sample: box({ round: t.boxes.corners === "rounded" }) },
+            { id: "outlined", label: "Outlined", sample: box({ fill: false, round: t.boxes.corners === "rounded" }) },
           ]}
         />
       </Item>
-      <Item field="boxes.corners" label="Corners">
-        <Segmented
-          full
+      <Item field="boxes.corners" label="Corners" hint="The corners of every box">
+        <Choices
           value={t.boxes.corners}
           onChange={(v) => set("boxes", { corners: v })}
+          paper={p.paper}
           options={[
-            { id: "square", label: "Square" },
-            { id: "rounded", label: "Rounded" },
+            { id: "square", label: "Square", sample: box({ fill: t.boxes.style === "filled" }) },
+            { id: "rounded", label: "Rounded", sample: box({ fill: t.boxes.style === "filled", round: true }) },
           ]}
         />
       </Item>
-      <Item field="boxes.headers" label="Header strips" hint="NPCs, tables, stat blocks and cues">
-        <Segmented
-          full
+      <Item field="boxes.headers" label="Header strips" hint="The bar on top of NPCs, tables, stat blocks and cues">
+        <Choices
           value={t.boxes.headers}
           onChange={(v) => set("boxes", { headers: v })}
+          paper={p.paper}
           options={[
-            { id: "dark", label: "Dark" },
-            { id: "accent", label: "Accent" },
+            { id: "dark", label: "Dark", sample: box({ fill: t.boxes.style === "filled", round: t.boxes.corners === "rounded", strip: p.dark }) },
+            { id: "accent", label: "Accent", sample: box({ fill: t.boxes.style === "filled", round: t.boxes.corners === "rounded", strip: p.accent }) },
           ]}
         />
       </Item>
@@ -225,24 +299,31 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
 
 /* ---------- layout ---------- */
 
-/** A setting: label (and hint) above a full-width control. */
-function Item({ field, label, hint, children }: { field: string; label: string; hint?: string; children: React.ReactNode }) {
+/** A setting: label and hint above a full-width control. Hovering it marks what it changes on the pages. */
+function Item({ field, label, hint, children }: { field: string; label: string; hint: string; children: React.ReactNode }) {
+  const spot = React.useContext(SpotContext);
   return (
-    <div data-field={field} className="theme-field -mx-2 rounded-lg px-2 py-1">
+    <div data-field={field} onMouseEnter={() => spot(field)} onMouseLeave={() => spot(null)} className="theme-field -mx-2 rounded-lg px-2 py-1.5 transition-colors">
       <p className="text-[13px] font-medium">{label}</p>
-      {hint && <p className="text-[12px] text-muted-foreground">{hint}</p>}
+      <p className="text-[12px] leading-snug text-muted-foreground">{hint}</p>
       <div className="mt-2">{children}</div>
     </div>
   );
 }
 
-/** An on/off setting: label (and hint) with the switch on the right. */
-function SwitchItem({ field, label, hint, checked, onChange }: { field: string; label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
+/** An on/off setting: label and hint with the switch on the right. */
+function SwitchItem({ field, label, hint, checked, onChange }: { field: string; label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+  const spot = React.useContext(SpotContext);
   return (
-    <label data-field={field} className="theme-field -mx-2 flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1">
+    <label
+      data-field={field}
+      onMouseEnter={() => spot(field)}
+      onMouseLeave={() => spot(null)}
+      className="theme-field -mx-2 flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors"
+    >
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-medium">{label}</span>
-        {hint && <span className="block text-[12px] text-muted-foreground">{hint}</span>}
+        <span className="block text-[12px] leading-snug text-muted-foreground">{hint}</span>
       </span>
       <Switch checked={checked} onChange={onChange} label={label} />
     </label>
@@ -251,65 +332,108 @@ function SwitchItem({ field, label, hint, checked, onChange }: { field: string; 
 
 const Divider = () => <hr className="border-border" />;
 
-/* ---------- controls ---------- */
+/** A small page-shaped sample for the choice cards. */
+const Mini = ({ children }: { children: React.ReactNode }) => <i className="absolute inset-x-3 inset-y-1.5 rounded-[2px] bg-background text-foreground shadow-[0_0_0_1px_var(--border)]">{children}</i>;
+const Lines = () => (
+  <i className="absolute inset-x-1.5 top-[40%] flex flex-col gap-[3px]">
+    <i className="h-px bg-current opacity-25" />
+    <i className="h-px bg-current opacity-25" />
+    <i className="h-px w-2/3 bg-current opacity-25" />
+  </i>
+);
 
-const HEX = /^#[0-9a-f]{6}$/i;
-
-/** A swatch and its hex code, in the shape of a text field. */
-function ColorInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  const [text, setText] = React.useState(value);
-  React.useEffect(() => setText(value), [value]); // eslint-disable-line react-hooks/set-state-in-effect
+/** Pick one, each choice drawn as a small sample with its name under it. */
+function Choices<T extends string>({ value, onChange, options, paper, accent }: { value: T; onChange: (v: T) => void; options: { id: T; label: string; sample: React.ReactNode }[]; paper?: string; accent?: string }) {
   return (
-    <div className="flex h-8 items-center gap-2 rounded-lg border border-input bg-background pl-1 pr-2.5 shadow-[0_1px_1px_rgb(0_0_0/0.04)] focus-within:border-foreground/40 focus-within:ring-2 focus-within:ring-foreground/10">
-      <span className="relative size-6 shrink-0 overflow-hidden rounded-md border border-black/10" style={{ background: value }}>
-        <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label={`${label} colour`} className="absolute inset-0 cursor-pointer opacity-0" />
-      </span>
-      <input
-        value={text}
-        aria-label={`${label} hex code`}
-        onChange={(e) => (setText(e.target.value), HEX.test(e.target.value) && onChange(e.target.value.toLowerCase()))}
-        onBlur={() => setText(value)}
-        spellCheck={false}
-        className="w-full min-w-0 bg-transparent font-mono text-[12.5px] uppercase outline-none"
-      />
+    <div role="radiogroup" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`, ["--sample-accent" as string]: accent }}>
+      {options.map((o) => {
+        const on = value === o.id;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(o.id)}
+            className={cn("overflow-hidden rounded-lg border text-center transition-colors", on ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/40")}
+          >
+            <span className="relative block h-12 bg-muted" style={paper ? { background: paper } : undefined}>
+              {o.sample}
+            </span>
+            <span className={cn("block border-t border-border px-1 py-1 text-[12px]", on ? "font-medium" : "text-muted-foreground")}>{o.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-/** Preset swatches plus "any colour". */
-function ColorChoice({ value, presets, onChange, light }: { value: string; presets: { label: string; hex: string }[]; onChange: (v: string) => void; light?: boolean }) {
-  const custom = !presets.some((a) => a.hex === value);
-  const ring = "ring-offset-2 ring-offset-background";
+/* ---------- controls ---------- */
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** The one colour control: a swatch and its name or code; it opens a picker with suggestions and a hex field. */
+function ColorField({ label, value, presets, onChange }: { label: string; value: string; presets: { label: string; hex: string }[]; onChange: (v: string) => void }) {
+  const [text, setText] = React.useState(value);
+  React.useEffect(() => setText(value), [value]); // eslint-disable-line react-hooks/set-state-in-effect
+  const name = presets.find((x) => x.hex === value)?.label;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {presets.map((a) => {
-        const on = value === a.hex;
-        return (
-          <Tip key={a.hex} label={a.label}>
-            <button
-              type="button"
-              aria-label={a.label}
-              aria-pressed={on}
-              onClick={() => onChange(a.hex)}
-              className={cn("grid size-7 place-items-center rounded-full", ring, light && "border border-black/15", on && "ring-2 ring-foreground")}
-              style={{ background: a.hex }}
-            >
-              {on && <Check className={cn("size-3.5", light ? "text-black" : "text-white")} />}
-            </button>
-          </Tip>
-        );
-      })}
-      <Tip label={custom ? `Custom ${value}` : "Any colour"}>
-        <label
-          className={cn("relative grid size-7 cursor-pointer place-items-center rounded-full border border-black/10", ring, custom && "ring-2 ring-foreground")}
-          style={{ background: custom ? value : light ? "conic-gradient(#f6f1e7, #fff8dc, #eef2f0, #ece6f2, #f6f1e7)" : "conic-gradient(#c8102e, #9a6f0e, #4a6b23, #0d6a6a, #24508f, #6a2f80, #c8102e)" }}
+    <Popover
+      width={256}
+      className="w-full"
+      trigger={({ open, toggle }) => (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={toggle}
+          className="flex h-9 w-full items-center gap-2.5 rounded-lg border border-input bg-background pl-1.5 pr-2.5 text-left shadow-[0_1px_1px_rgb(0_0_0/0.04)] hover:bg-muted/50"
         >
-          <input type="color" aria-label="Any colour" value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
-          {custom && <Check className={cn("size-3.5", contrast(value, "#000000") > 8 ? "text-black" : "text-white")} />}
-        </label>
-      </Tip>
-      {custom && <span className="font-mono text-[12px] uppercase text-muted-foreground">{value}</span>}
-    </div>
+          <span className="size-6 shrink-0 rounded-md shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)]" style={{ background: value }} />
+          <span className="flex-1 truncate text-[13px]">{name ?? "Custom"}</span>
+          <span className="font-mono text-[12px] uppercase text-muted-foreground">{value}</span>
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+        </button>
+      )}
+    >
+      {() => (
+        <div className="p-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            {presets.map((x) => (
+              <Tip key={x.hex} label={x.label}>
+                <button
+                  type="button"
+                  aria-label={x.label}
+                  aria-pressed={x.hex === value}
+                  onClick={() => onChange(x.hex)}
+                  className={cn("grid size-7 place-items-center rounded-md shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)] ring-offset-2 ring-offset-popover", x.hex === value && "ring-2 ring-foreground")}
+                  style={{ background: x.hex }}
+                >
+                  {x.hex === value && <Check className={cn("size-3.5", contrast(x.hex, "#000000") > 8 ? "text-black" : "text-white")} />}
+                </button>
+              </Tip>
+            ))}
+          </div>
+          <div className="theme-picker mt-3">
+            <HexColorPicker color={value} onChange={(v) => onChange(v.toLowerCase())} />
+          </div>
+          <div className="mt-3 flex h-8 items-center gap-2 rounded-lg border border-input bg-background px-2.5">
+            <span className="text-[12px] text-muted-foreground">Hex</span>
+            <input
+              value={text}
+              aria-label={`${label} hex code`}
+              onChange={(e) => {
+                const v = e.target.value.startsWith("#") ? e.target.value : `#${e.target.value}`;
+                setText(v);
+                if (HEX.test(v)) onChange(v.toLowerCase());
+              }}
+              onBlur={() => setText(value)}
+              spellCheck={false}
+              className="w-full min-w-0 bg-transparent font-mono text-[12.5px] uppercase outline-none"
+            />
+          </div>
+        </div>
+      )}
+    </Popover>
   );
 }
 

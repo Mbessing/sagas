@@ -1,6 +1,6 @@
 import { ORNAMENT_GROUPS, mixHex, palette, type Theme } from "./themes";
 import { fontFaces, fontStack } from "./fonts";
-import { ORNAMENT_SETS, braid, frame, ringknot, ruleCenter, ruleDiamond, runes, svgUrl, taper, type OrnamentSlot } from "./ornaments";
+import { ORNAMENT_SETS, svgUrl, taper, type OrnamentSlot } from "./ornaments";
 
 export { mixHex, luminance, contrast } from "./themes";
 
@@ -16,6 +16,7 @@ export function themeCss(t: Theme, base: string) {
   const set = ORNAMENT_SETS.find((s) => s.id === t.ornaments.set) ?? ORNAMENT_SETS[0];
   const off = new Set(ORNAMENT_GROUPS.filter((g) => t.ornaments.off.includes(g.id)).flatMap((g) => g.slots));
   const has = (slot: OrnamentSlot) => !!set.slots[slot] && !off.has(slot);
+  const d = set.draw;
   const strip = t.boxes.headers === "accent" ? c.accent : c.dark;
   const onStrip = t.boxes.headers === "accent" ? c.onAccent : c.onDark;
   const grain = t.colors.grain ? `url(${base}/manual-assets/textures/grain.svg)` : "";
@@ -42,29 +43,29 @@ export function themeCss(t: Theme, base: string) {
 
   // Ornaments, slot by slot.
   if (has("pageHead")) {
-    const u = svgUrl(braid(mixHex(c.line, c.ink, 0.17), c.paper, 0.4));
+    const u = svgUrl(d!.band(mixHex(c.line, c.ink, 0.17), c.paper, 0.4));
     for (const [side, left] of [["left", 17], ["right", 20]] as const)
       out.push(`@page :${side} { background-image: ${u}; background-repeat: no-repeat; background-size: 173mm 1.7mm; background-position: calc(${left}mm + var(--bleed)) calc(14.8mm + var(--bleed)); }`);
   }
   if (has("coverArt"))
-    out.push(`@page cover { background-image: ${svgUrl(ringknot(mixHex(c.dark, c.paper, 0.125), c.dark))}; background-repeat: no-repeat; background-size: 190mm 190mm; background-position: calc(60mm + var(--bleed)) calc(-30mm + var(--bleed)); }`);
-  if (has("coverSeries")) out.push(`.tp-series::after { height: 2.4mm; background: ${svgUrl(braid(c.accent, c.dark, 0.55))} 0 0 / auto 2.4mm repeat-x; }`);
-  if (has("coverRule")) out.push(`.tp-facts::before { content: ""; position: absolute; left: 0; right: 0; top: -5mm; height: 3mm; background: ${svgUrl(ruleCenter(c.accent))} center / 100% 3mm no-repeat; }`);
+    out.push(`@page cover { background-image: ${svgUrl(d!.cover(mixHex(c.dark, c.paper, 0.125), c.dark))}; background-repeat: no-repeat; background-size: 190mm 190mm; background-position: calc(60mm + var(--bleed)) calc(-30mm + var(--bleed)); }`);
+  if (has("coverSeries")) out.push(`.tp-series::after { height: 2.4mm; background: ${svgUrl(d!.band(c.accent, c.dark, 0.55))} 0 0 / auto 2.4mm repeat-x; }`);
+  if (has("coverRule")) out.push(`.tp-facts::before { content: ""; position: absolute; left: 0; right: 0; top: -5mm; height: 3mm; background: ${svgUrl(d!.divider(c.accent))} center / 100% 3mm no-repeat; }`);
   if (has("chapterRule")) {
     out.push(`:root { --chapter-rule: 0 solid transparent; }`);
-    out.push(`h1, h2.toc-title { background: ${svgUrl(ruleDiamond(c.accent))} left bottom / 100% 3mm no-repeat; }`);
+    out.push(`h1, h2.toc-title { background: ${svgUrl(d!.rule(c.accent))} left bottom / 100% 3mm no-repeat; }`);
     out.push(`.chapter > h1:first-of-type, .toc-title { background-size: 100% 3.2mm; }`);
   }
-  if (has("readAloud")) out.push(`.read-aloud { border: 2.6mm solid transparent; border-image: ${svgUrl(frame(c.accent))} 12 stretch; }`);
+  if (has("readAloud")) out.push(`.read-aloud { border: 2.6mm solid transparent; border-image: ${svgUrl(d!.frame(c.accent))} 12 stretch; }`);
   if (has("boxBand")) {
-    const band = (color: string, w: number) => svgUrl(braid(color, c.box, w));
+    const band = (color: string, w: number) => svgUrl(d!.band(color, c.box, w));
     const bg = (u: string) => `background-image: ${u}${grain ? `, ${grain}` : ""}; background-repeat: no-repeat${grain ? ", repeat" : ""}; background-size: 100% 2.4mm${grain ? ", 40mm 40mm" : ""}; background-position: left 1.6mm${grain ? ", 0 0" : ""};`;
     out.push(`.sidebar { border-top: 0; padding-top: 5.4mm; ${bg(band(mixHex(c.ink, c.box, 0.1), 0.5))} }`);
     out.push(`.sidebar.rule-box { ${bg(band(c.accent, 0.55))} }`);
   }
-  if (has("tipDivider")) out.push(`.tip { border-top: 0; padding-top: 4.6mm; background: ${svgUrl(runes(c.accent))} center top / 100% 3mm no-repeat; }`);
+  if (has("tipDivider")) out.push(`.tip { border-top: 0; padding-top: 4.6mm; background: ${svgUrl(d!.tip(c.accent))} center top / 100% 3mm no-repeat; }`);
   if (has("statRule")) out.push(`.statblock .sb-rule { border-top: 0; height: 0.9mm; background: ${svgUrl(taper(c.accent))} left center / 100% 100% no-repeat; }`);
-  if (has("colophon")) out.push(`.colophon { background: ${svgUrl(runes(mixHex(c.ink, c.box, 0.1)))} center top / 70mm 3mm no-repeat; }`);
+  if (has("colophon")) out.push(`.colophon { background: ${svgUrl(d!.tip(mixHex(c.ink, c.box, 0.1)))} center top / 70mm 3mm no-repeat; }`);
 
   // Boxes.
   if (t.boxes.style === "outlined") {

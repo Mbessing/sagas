@@ -2,27 +2,29 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronLeft, ChevronRight, Copy, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
-import { cn } from "@/lib/utils";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme, type ThemeGroup } from "@/lib/manual/themes";
 import { FONTS, fontFaces } from "@/lib/manual/fonts";
 import { SPECIMEN } from "@/lib/manual/specimen";
 import type { ManualSource } from "@/lib/manual/types";
 import type { StoreKind } from "@/lib/manual/store";
-import { CATEGORIES, CategoryFields, isDefaultGroup } from "./theme-fields";
-import { PagePreview } from "./page-preview";
+import { CATEGORIES, CategoryFields, SpotContext, isDefaultGroup } from "./theme-fields";
+import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
+import { SavePill } from "./save-pill";
 import { ThemeSwatch } from "./settings-form";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Select, TextInput, Tip } from "./ui";
 
 type ManualRef = { slug: string; title: string; theme: string };
 const PAGES_KEY = "sagas-theme-pages";
+const BOXES = ".read-aloud, .sidebar, .tip, .location, .map-card, .npc, .item, .handout, .statblock, .secrets, .rewards, .scene-info, .evening, table";
+const STRIPS = ".npc-head, .loc-head, thead, .cue, .scale, .quickstats";
 
 /**
- * What each part of the pages is styled by, in priority order. Hovering the pages shows the label;
- * clicking opens the setting. The first entry the pointer is inside wins. The field is "<group>.<setting>", as in theme-fields.tsx.
+ * What each part of the pages is styled by, in priority order: the first entry the pointer is inside
+ * wins. Hovering the pages shows the label; clicking opens the setting ("<group>.<setting>").
  */
 const PICK: { sel: string; field: string; label: string }[] = [
   { sel: ".tp-badge", field: "brand.badge", label: "Brand · Cover badge" },
@@ -37,48 +39,109 @@ const PICK: { sel: string; field: string; label: string }[] = [
   { sel: ".tab-run", field: "page.tabs", label: "Page · Scene tabs" },
   { sel: ".timeline-run, .pagedjs_margin-bottom-center, .pagedjs_margin-bottom-left, .pagedjs_margin-bottom-right", field: "page.footer", label: "Page · Footer" },
   { sel: ".pagedjs_margin-top-left, .pagedjs_margin-top-right", field: "page.runningHead", label: "Page · Running head" },
-  { sel: ".npc-head, .loc-head, thead, .cue, .scale, .quickstats", field: "boxes.headers", label: "Boxes · Header strips" },
-  {
-    sel: ".read-aloud, .sidebar, .tip, .location, .map-card, .npc, .item, .handout, .statblock, .secrets, .rewards, .scene-info, .evening, table",
-    field: "boxes.style",
-    label: "Boxes",
-  },
+  { sel: STRIPS, field: "boxes.headers", label: "Boxes · Header strips" },
+  { sel: ".read-aloud", field: "ornaments.boxes", label: "Ornaments · Boxes" },
+  { sel: BOXES, field: "boxes.style", label: "Boxes · Style" },
   { sel: "h1, h2, h3, h4, .toc-title", field: "fonts.display", label: "Type · Headings" },
   { sel: "p, li, .toc", field: "fonts.body", label: "Type · Text" },
   { sel: ".pagedjs_sheet", field: "colors.paper", label: "Colour · Paper" },
 ];
 
+/** What a setting changes on the pages, marked while the pointer is on it. */
+const SPOT: Record<string, string> = {
+  "colors.accent": "h1, h2, .tp-series, .tab-run, .box-label, .sb-rule",
+  "colors.paper": ".pagedjs_sheet",
+  "colors.ink": ".chapter p",
+  "colors.dark": `.title-page, ${STRIPS}`,
+  "colors.texture": ".pagedjs_sheet",
+  "colors.grain": ".read-aloud, .sidebar, .location, .npc, .statblock, .handout, .item",
+  "fonts.display": "h1, h2, h3, .tp-title, .toc-title",
+  "fonts.body": ".chapter p, .tp-tagline",
+  "fonts.ui": ".tip, .sidebar, table, .statblock, .npc",
+  "fonts.logo": ".tp-brand, .colophon",
+  "ornaments.set": ".tp-series, .tp-facts, h1, .toc-title, .read-aloud, .sidebar, .tip, .colophon, .pagedjs_margin-top",
+  "ornaments.cover": ".title-page",
+  "ornaments.pageHeads": ".pagedjs_margin-top",
+  "ornaments.headings": "h1, .toc-title",
+  "ornaments.boxes": ".read-aloud, .sidebar, .tip, .statblock",
+  "ornaments.lastPage": ".colophon",
+  "brand.name": ".tp-brand, .colophon, .pagedjs_left_page .pagedjs_margin-top-left",
+  "brand.logo": ".tp-brand, .colophon",
+  "brand.colophon": ".colophon",
+  "brand.badge": ".tp-badge",
+  "page.runningHead": ".pagedjs_left_page .pagedjs_margin-top-left",
+  "page.footer": ".pagedjs_margin-bottom",
+  "page.tabs": ".tab-run",
+  "page.dropcap": ".dropcap",
+  "page.artPlaceholders": ".opener-art",
+  "boxes.style": BOXES,
+  "boxes.corners": BOXES,
+  "boxes.headers": STRIPS,
+};
+
+/** Places to jump to in the pages. */
+const JUMPS: { label: string; sel: string }[] = [
+  { label: "Cover", sel: ".pagedjs_first_page" },
+  { label: "Contents", sel: ".toc-title" },
+  { label: "Chapter", sel: ".chapter:not(.scene):not(.glance)" },
+  { label: "Scene", sel: ".chapter.scene" },
+  { label: "Back", sel: ".pagedjs_page:last-child" },
+];
+
+type History = { past: Theme[]; future: Theme[]; at: number };
+
 /**
  * The Themes page, laid out like a store theme editor: pick a theme at the top, drill into one of six
- * groups on the left, and see the pages on the right. Clicking a part of the pages opens the setting
- * that styles it. Nothing is stored until Save (⌘S).
+ * groups on the left, and see the pages on the right. Hovering a setting marks what it changes;
+ * clicking a part of the pages opens its setting. Changes save on their own, like the manual editor.
  */
 export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; store: StoreKind; manuals: ManualRef[] }) {
-  const [saved, setSaved] = React.useState<Theme[]>(initial);
-  const [drafts, setDrafts] = React.useState<Record<string, Theme>>({});
+  const [themes, setThemes] = React.useState<Theme[]>(initial);
+  /** The saved file of each theme, to tell what still needs saving. */
+  const [savedYaml, setSavedYaml] = React.useState<Record<string, string>>(() => Object.fromEntries(initial.map((t) => [t.id, themeYaml(t)])));
   const [selected, setSelected] = React.useState(initial[0]?.id ?? "");
   const [category, setCategory] = React.useState<ThemeGroup | null>(null);
   const [flash, setFlash] = React.useState<{ field: string; n: number } | null>(null);
-  const [busy, setBusy] = React.useState(false);
+  const [saving, setSaving] = React.useState<"idle" | "saving" | "error">("idle");
   const [error, setError] = React.useState("");
   const [dialog, setDialog] = React.useState<null | "rename" | "delete">(null);
   const [nameDraft, setNameDraft] = React.useState("");
+  const [hist, setHist] = React.useState<History>({ past: [], future: [], at: 0 });
+  const preview = React.useRef<PreviewHandle>(null);
 
-  const all = React.useMemo(() => {
-    const ids = new Set(saved.map((t) => t.id));
-    return [...saved.map((t) => drafts[t.id] ?? t), ...Object.values(drafts).filter((t) => !ids.has(t.id))];
-  }, [saved, drafts]);
-  const theme = all.find((t) => t.id === selected);
-  const original = saved.find((t) => t.id === selected);
-  const isNew = !!theme && !original;
-  const isDirty = (t: Theme) => !saved.some((s) => s.id === t.id && JSON.stringify(s) === JSON.stringify(t));
-  const changed = !!theme && isDirty(theme);
+  const theme = themes.find((t) => t.id === selected);
+  const dirty = themes.filter((t) => savedYaml[t.id] !== themeYaml(t));
   const usedBy = (id: string) => manuals.filter((m) => m.theme === id);
   const canSave = store !== "read-only";
 
-  const edit = (patch: Partial<Theme>) => theme && setDrafts((d) => ({ ...d, [theme.id]: { ...theme, ...patch } }));
-  const freeId = (name: string, self?: string) => {
-    const taken = new Set(all.map((t) => t.id).filter((id) => id !== self));
+  const replace = (t: Theme) => setThemes((all) => all.map((x) => (x.id === t.id ? t : x)));
+  /** A change to the open theme. Quick changes in a row (dragging a colour) undo as one step. */
+  const edit = (patch: Partial<Theme>) => {
+    if (!theme) return;
+    const now = Date.now();
+    setHist((h) => ({ past: now - h.at > 700 ? [...h.past.slice(-99), theme] : h.past, future: [], at: now }));
+    replace({ ...theme, ...patch });
+  };
+  const undo = () => {
+    const prev = hist.past.at(-1);
+    if (!prev || !theme) return;
+    setHist((h) => ({ past: h.past.slice(0, -1), future: [...h.future, theme], at: 0 }));
+    replace(prev);
+  };
+  const redo = () => {
+    const next = hist.future.at(-1);
+    if (!next || !theme) return;
+    setHist((h) => ({ past: [...h.past, theme], future: h.future.slice(0, -1), at: 0 }));
+    replace(next);
+  };
+  const select = (id: string) => {
+    setSelected(id);
+    setCategory(null);
+    setHist({ past: [], future: [], at: 0 });
+  };
+
+  const freeId = (name: string) => {
+    const taken = new Set(themes.map((t) => t.id));
     const base = slugifyTheme(name);
     let id = base;
     for (let i = 2; taken.has(id); i++) id = `${base}-${i}`;
@@ -87,59 +150,97 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
   const add = (from?: Theme) => {
     const name = from ? `${from.name} copy` : "New theme";
     const t: Theme = { ...(from ?? DEFAULT_THEME), id: freeId(name), name };
-    setDrafts((d) => ({ ...d, [t.id]: t }));
-    setSelected(t.id);
-    setCategory(null);
+    setThemes((all) => [...all, t]);
+    select(t.id);
     setNameDraft(name);
     setDialog("rename");
   };
 
   const post = async (body: object) => {
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch("/api/manual-themes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not save.");
-      return true;
-    } catch (e) {
-      setError((e as Error).message);
-      return false;
-    } finally {
-      setBusy(false);
-    }
+    const res = await fetch("/api/manual-themes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not save.");
   };
-  const save = async () => {
-    if (!theme) return;
-    // A new theme's file is named after its name when it is first saved (later renames keep the file).
-    const final = isNew ? { ...theme, id: freeId(theme.name, theme.id) } : theme;
-    if (!(await post({ id: final.id, source: themeYaml(final) }))) return;
-    setSaved((s) => (s.some((t) => t.id === final.id) ? s.map((t) => (t.id === final.id ? final : t)) : [...s, final]));
-    setDrafts(({ [theme.id]: _done, ...rest }) => rest); // eslint-disable-line @typescript-eslint/no-unused-vars
-    setSelected(final.id);
-  };
+  /** Save every theme with changes. */
+  const saveRef = React.useRef<() => Promise<void>>(async () => {});
+  // Kept fresh after each render, so the timer below always saves the latest themes.
+  React.useLayoutEffect(() => {
+    saveRef.current = async () => {
+      if (!canSave || saving === "saving" || !dirty.length) return;
+      setSaving("saving");
+      setError("");
+      try {
+        for (const t of dirty) {
+          const yaml = themeYaml(t);
+          await post({ id: t.id, source: yaml });
+          setSavedYaml((s) => ({ ...s, [t.id]: yaml }));
+        }
+        setSaving("idle");
+      } catch (e) {
+        setError((e as Error).message);
+        setSaving("error");
+      }
+    };
+  });
+  const save = () => saveRef.current();
+  // Save on its own a moment after the last change (longer on GitHub, where every save is a commit).
+  const dirtyKey = dirty.map((t) => themeYaml(t)).join("\n");
+  React.useEffect(() => {
+    if (!dirtyKey || !canSave || dialog === "rename") return;
+    const t = setTimeout(() => saveRef.current(), store === "github" ? 8000 : 1200);
+    return () => clearTimeout(t);
+  }, [dirtyKey, canSave, store, dialog]);
+  // Don't lose changes on leaving the page.
+  React.useEffect(() => {
+    if (!dirtyKey || !canSave) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirtyKey, canSave]);
+
   const remove = async () => {
     if (!theme) return;
-    if (!isNew && !(await post({ id: theme.id, delete: true }))) return;
-    setSaved((s) => s.filter((t) => t.id !== theme.id));
-    setDrafts(({ [theme.id]: _gone, ...rest }) => rest); // eslint-disable-line @typescript-eslint/no-unused-vars
-    setSelected(all.find((t) => t.id !== theme.id)?.id ?? "");
-    setCategory(null);
+    try {
+      if (savedYaml[theme.id] !== undefined) await post({ id: theme.id, delete: true });
+    } catch (e) {
+      setError((e as Error).message);
+      setSaving("error");
+      return;
+    }
+    setThemes((all) => all.filter((t) => t.id !== theme.id));
+    setSavedYaml(({ [theme.id]: _gone, ...rest }) => rest); // eslint-disable-line @typescript-eslint/no-unused-vars
+    select(themes.find((t) => t.id !== theme.id)?.id ?? "");
     setDialog(null);
   };
-  const revert = () => theme && setDrafts(({ [theme.id]: _old, ...rest }) => rest); // eslint-disable-line @typescript-eslint/no-unused-vars
 
-  // ⌘S / Ctrl S saves; Escape goes back to the list of groups.
+  // ⌘S saves now, ⌘Z / ⇧⌘Z undo and redo, Escape goes back to the list of groups.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "s") {
+      const mod = e.metaKey || e.ctrlKey;
+      const typing = (e.target as HTMLElement).closest("input, textarea");
+      if (mod && e.key === "s") {
         e.preventDefault();
-        if (changed && canSave && !busy) save();
-      } else if (e.key === "Escape" && category && !dialog && (e.target === document.body || (e.target as HTMLElement).closest("aside[aria-label='Theme settings']") === null && !(e.target as HTMLElement).closest("input, textarea, [aria-expanded]"))) {
+        save();
+      } else if (mod && e.key.toLowerCase() === "z" && !typing) {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (e.key === "Escape" && category && !dialog && !typing && !(e.target as HTMLElement).closest("[aria-expanded=true]")) {
         setCategory(null);
       }
     };
+    // The same shortcuts, pressed while the pages have focus.
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type !== "manual:key") return;
+      if (e.data.key === "s") save();
+      else if (e.data.shift) redo();
+      else undo();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("message", onMsg);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("message", onMsg);
+    };
   });
 
   /** A click on the pages: open that group and point at the setting. */
@@ -155,213 +256,221 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
     el.scrollIntoView({ block: "nearest", behavior: "smooth" });
     el.animate([{ backgroundColor: "color-mix(in oklab, var(--primary) 16%, transparent)" }, { backgroundColor: "transparent" }], { duration: 1800, easing: "ease-out" });
   }, [flash, category]);
+  /** The pointer is over a part of the pages: mark its setting in the panel, if it is showing. */
+  const onHoverPage = React.useCallback((field: string | null) => {
+    panel.current?.querySelectorAll(".theme-field.bg-muted").forEach((el) => el.classList.remove("bg-muted"));
+    if (field) panel.current?.querySelector(`[data-field="${field}"]`)?.classList.add("bg-muted");
+  }, []);
+  const spot = React.useCallback((field: string | null) => preview.current?.spot(field ? (SPOT[field] ?? null) : null), []);
 
   const mod = typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘" : "Ctrl";
   const open = CATEGORIES.find((c) => c.id === category);
+  const h = hist;
 
   return (
-    <div className="flex h-dvh flex-col bg-background font-sans text-foreground">
-      {/* The theme fonts, so the font menu can show each font in its own letters. */}
-      <style dangerouslySetInnerHTML={{ __html: fontFaces(FONTS.map((f) => f.id), "") }} />
+    <SpotContext.Provider value={spot}>
+      <div className="flex h-dvh flex-col bg-background font-sans text-foreground">
+        {/* The theme fonts, so the font menu can show each font in its own letters. */}
+        <style dangerouslySetInnerHTML={{ __html: fontFaces(FONTS.map((f) => f.id), "") }} />
 
-      <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border px-2.5">
-        <Tip label="All manuals">
-          <Link href="/manual" className="flex size-8 items-center justify-center rounded-lg hover:bg-muted" aria-label="All manuals">
-            <RavenMark className="size-5 text-primary" />
-          </Link>
-        </Tip>
-        <Link href="/manual" className="inline-flex h-8 items-center rounded-lg px-2 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
-          Manuals
-        </Link>
-        <span className="text-muted-foreground/60">/</span>
-        <span className="px-1.5 text-[13px] text-muted-foreground">Themes</span>
-        <span className="text-muted-foreground/60">/</span>
-        <Popover
-          width={300}
-          trigger={({ open: o, toggle }) => (
-            <button type="button" aria-expanded={o} onClick={toggle} className="inline-flex h-8 items-center gap-2 rounded-lg px-2 text-[14px] font-medium hover:bg-muted aria-expanded:bg-muted">
-              {theme && <ThemeSwatch theme={theme} size={16} />}
-              {theme?.name || "No theme"}
-              <ChevronDown className="size-4 text-muted-foreground" />
-            </button>
-          )}
-        >
-          {(close) => (
-            <>
-              <MenuLabel>Themes</MenuLabel>
-              <div className="max-h-[320px] overflow-y-auto">
-                {all.map((t) => {
-                  const n = usedBy(t.id).length;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => (setSelected(t.id), setCategory(null), close())}
-                      className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted"
-                    >
-                      <ThemeSwatch theme={t} size={20} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium">{t.name}</span>
-                        <span className="block truncate text-[12px] text-muted-foreground">
-                          {isDirty(t) ? "Not saved" : n ? `${n} ${n === 1 ? "manual" : "manuals"}` : "Not used yet"}
-                        </span>
-                      </span>
-                      {t.id === selected && <span className="size-1.5 shrink-0 rounded-full bg-foreground" aria-label="Open" />}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="my-1 h-px bg-border" />
-              <MenuItem icon={<Plus />} label="New theme" onClick={() => (close(), add())} />
-              {theme && (
-                <>
-                  <MenuItem icon={<Copy />} label="Duplicate" onClick={() => (close(), add(theme))} />
-                  <MenuItem icon={<Pencil />} label="Rename…" onClick={() => (close(), setNameDraft(theme.name), setDialog("rename"))} />
-                  <MenuItem
-                    icon={<Trash2 />}
-                    label="Delete…"
-                    hint={usedBy(theme.id).length ? "In use: pick another theme in those manuals first" : undefined}
-                    disabled={usedBy(theme.id).length > 0 || (!canSave && !isNew)}
-                    danger
-                    onClick={() => (close(), setDialog("delete"))}
-                  />
-                </>
-              )}
-            </>
-          )}
-        </Popover>
-        {changed && <span className="rounded-full bg-muted px-2 py-0.5 text-[12px] text-muted-foreground">Not saved</span>}
-
-        <div className="ml-auto flex items-center gap-2">
-          {error && <span className="max-w-[280px] truncate text-[12.5px] text-primary">{error}</span>}
-          {changed && !isNew && (
-            <Button variant="ghost" onClick={revert}>
-              Undo changes
-            </Button>
-          )}
-          <Tip label={canSave ? `Save · ${mod} S` : "Saving is off on this site"}>
-            <Button variant="primary" disabled={!changed || !canSave || busy || !theme?.name.trim()} onClick={save}>
-              {busy ? "Saving…" : changed ? "Save" : "Saved"}
-            </Button>
+        <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border px-2.5">
+          <Tip label="All manuals">
+            <Link href="/manual" className="flex size-8 items-center justify-center rounded-lg hover:bg-muted" aria-label="All manuals">
+              <RavenMark className="size-5 text-primary" />
+            </Link>
           </Tip>
-        </div>
-      </header>
-
-      <div className="flex min-h-0 flex-1">
-        {/* Settings: the six groups, then one group at a time. */}
-        <aside ref={panel} aria-label="Theme settings" className="flex w-[340px] shrink-0 flex-col border-r border-border">
-          {!theme ? (
-            <div className="grid flex-1 place-items-center p-6 text-center text-[13px] text-muted-foreground">
-              <div>
-                <p>No themes yet.</p>
-                <Button className="mt-3" onClick={() => add()}>
-                  <Plus /> New theme
-                </Button>
-              </div>
-            </div>
-          ) : !open ? (
-            <div className="min-h-0 flex-1 overflow-y-auto p-2">
-              <ul>
-                {CATEGORIES.map((c) => (
-                  <li key={c.id}>
-                    <button type="button" onClick={() => setCategory(c.id)} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left hover:bg-muted">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4">{c.icon}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 text-[13.5px] font-medium">
-                          {c.label}
-                          {!isDefaultGroup(theme, c.id) && (
-                            <Tip label="Changed from the default">
-                              <span className="size-1.5 rounded-full bg-primary" />
-                            </Tip>
-                          )}
+          <Link href="/manual" className="inline-flex h-8 items-center rounded-lg px-2 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+            Manuals
+          </Link>
+          <span className="text-muted-foreground/60">/</span>
+          <span className="px-1.5 text-[13px] text-muted-foreground">Themes</span>
+          <span className="text-muted-foreground/60">/</span>
+          <Popover
+            width={300}
+            trigger={({ open: o, toggle }) => (
+              <button type="button" aria-expanded={o} onClick={toggle} className="inline-flex h-9 items-center gap-2 rounded-lg px-2 text-[14px] font-medium hover:bg-muted aria-expanded:bg-muted">
+                {theme && <ThemeSwatch theme={theme} size={18} />}
+                {theme?.name || "No theme"}
+                <ChevronDown className="size-4 text-muted-foreground" />
+              </button>
+            )}
+          >
+            {(close) => (
+              <>
+                <MenuLabel>Themes</MenuLabel>
+                <div className="max-h-[360px] overflow-y-auto">
+                  {themes.map((t) => {
+                    const n = usedBy(t.id).length;
+                    return (
+                      <button key={t.id} type="button" onClick={() => (select(t.id), close())} className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-muted">
+                        <ThemeSwatch theme={t} size={26} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px] font-medium">{t.name}</span>
+                          <span className="block truncate text-[12px] text-muted-foreground">{n ? `Used by ${n} ${n === 1 ? "manual" : "manuals"}` : "Not used yet"}</span>
                         </span>
-                        <span className="block truncate text-[12.5px] text-muted-foreground">{c.summary(theme)}</span>
-                      </span>
-                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <p className="mx-2.5 mt-4 border-t border-border pt-4 text-[12.5px] text-muted-foreground">
-                {usedBy(theme.id).length ? `Used by ${usedBy(theme.id).map((m) => m.title).join(", ")}.` : "Not used by any manual yet."} Click any part of the pages to change it.
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2">
-                <IconButton label="Back · Esc" onClick={() => setCategory(null)}>
-                  <ChevronLeft />
-                </IconButton>
-                <h2 className="flex-1 text-[14px] font-semibold">{open.label}</h2>
-                {!isDefaultGroup(theme, open.id) && (
-                  <IconButton label="Reset to default" onClick={() => edit({ [open.id]: DEFAULT_THEME[open.id] } as Partial<Theme>)}>
-                    <RotateCcw />
-                  </IconButton>
+                        {t.id === selected && <span className="size-1.5 shrink-0 rounded-full bg-foreground" aria-label="Open" />}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="my-1 h-px bg-border" />
+                <MenuItem icon={<Plus />} label="New theme" onClick={() => (close(), add())} />
+                {theme && (
+                  <>
+                    <MenuItem icon={<Copy />} label="Duplicate" onClick={() => (close(), add(theme))} />
+                    <MenuItem icon={<Pencil />} label="Rename…" onClick={() => (close(), setNameDraft(theme.name), setDialog("rename"))} />
+                    <MenuItem
+                      icon={<Trash2 />}
+                      label="Delete…"
+                      hint={usedBy(theme.id).length ? "In use: pick another theme in those manuals first" : undefined}
+                      disabled={usedBy(theme.id).length > 0 || !canSave}
+                      danger
+                      onClick={() => (close(), setDialog("delete"))}
+                    />
+                  </>
                 )}
+              </>
+            )}
+          </Popover>
+
+          <div className="ml-auto flex items-center gap-0.5">
+            <IconButton label="Undo" shortcut={`${mod} Z`} disabled={!h.past.length} onClick={undo}>
+              <Undo2 />
+            </IconButton>
+            <IconButton label="Redo" shortcut={`⇧ ${mod} Z`} disabled={!h.future.length} onClick={redo}>
+              <Redo2 />
+            </IconButton>
+            <SavePill store={store} changes={dirty.length} saving={saving} error={error} restored={false} onSave={save} />
+          </div>
+        </header>
+
+        <div className="flex min-h-0 flex-1">
+          {/* Settings: the six groups, then one group at a time. */}
+          <aside ref={panel} aria-label="Theme settings" className="flex w-[340px] shrink-0 flex-col border-r border-border">
+            {!theme ? (
+              <div className="grid flex-1 place-items-center p-6 text-center text-[13px] text-muted-foreground">
+                <div>
+                  <p>No themes yet.</p>
+                  <Button className="mt-3" onClick={() => add()}>
+                    <Plus /> New theme
+                  </Button>
+                </div>
               </div>
-              <div className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-4", "flex flex-col gap-4")}>
-                <CategoryFields category={open.id} theme={theme} onChange={edit} />
+            ) : !open ? (
+              <div className="min-h-0 flex-1 overflow-y-auto p-2">
+                <ul>
+                  {CATEGORIES.map((c) => (
+                    <li key={c.id}>
+                      <button type="button" onClick={() => setCategory(c.id)} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left hover:bg-muted">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4">{c.icon}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13.5px] font-medium">{c.label}</span>
+                          <span className="block truncate text-[12.5px] text-muted-foreground">{c.summary(theme)}</span>
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mx-2.5 mt-4 border-t border-border pt-4 text-[12.5px] leading-relaxed text-muted-foreground">
+                  A theme is the look of a manual: the same colours, type and ornaments on every page, cover included. Point at a setting to see what it changes, or click any part of the pages to find its setting.
+                </p>
+                <p className="mx-2.5 mt-2 text-[12.5px] text-muted-foreground">{usedBy(theme.id).length ? `Used by ${usedBy(theme.id).map((m) => m.title).join(", ")}.` : "Not used by any manual yet."}</p>
               </div>
+            ) : (
+              <>
+                <div className="flex shrink-0 items-start gap-1 border-b border-border px-2 py-2">
+                  <IconButton label="Back · Esc" onClick={() => setCategory(null)}>
+                    <ChevronLeft />
+                  </IconButton>
+                  <div className="min-w-0 flex-1 pt-1">
+                    <h2 className="text-[14px] font-semibold leading-tight">{open.label}</h2>
+                    <p className="text-[12px] text-muted-foreground">{open.hint}</p>
+                  </div>
+                  {!isDefaultGroup(theme, open.id) && (
+                    <IconButton label="Reset to default" onClick={() => edit({ [open.id]: DEFAULT_THEME[open.id] } as Partial<Theme>)}>
+                      <RotateCcw />
+                    </IconButton>
+                  )}
+                </div>
+                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+                  <CategoryFields category={open.id} theme={theme} onChange={edit} />
+                </div>
+              </>
+            )}
+          </aside>
+
+          <ThemePreview ref={preview} theme={theme} manuals={manuals} onPick={onPick} onHover={onHoverPage} />
+        </div>
+
+        <Dialog
+          open={dialog === "rename"}
+          title="Name the theme"
+          width={400}
+          onClose={() => setDialog(null)}
+          footer={
+            <>
+              <Button onClick={() => setDialog(null)}>Cancel</Button>
+              <Button variant="primary" disabled={!nameDraft.trim()} onClick={() => (edit({ name: nameDraft.trim() }), setDialog(null))}>
+                Done
+              </Button>
             </>
-          )}
-        </aside>
-
-        <ThemePreview theme={theme} manuals={manuals} onPick={onPick} />
+          }
+        >
+          <TextInput
+            autoFocus
+            aria-label="Theme name"
+            value={nameDraft}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => setNameDraft(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && nameDraft.trim() && (edit({ name: nameDraft.trim() }), setDialog(null))}
+          />
+        </Dialog>
+        <Dialog
+          open={dialog === "delete"}
+          title="Delete theme"
+          width={400}
+          onClose={() => setDialog(null)}
+          footer={
+            <>
+              <Button onClick={() => setDialog(null)}>Cancel</Button>
+              <Button variant="primary" onClick={remove}>
+                Delete
+              </Button>
+            </>
+          }
+        >
+          <p className="text-[13px]">Delete &ldquo;{theme?.name}&rdquo;? This can&rsquo;t be undone.</p>
+        </Dialog>
       </div>
-
-      <Dialog
-        open={dialog === "rename"}
-        title="Rename theme"
-        width={400}
-        onClose={() => setDialog(null)}
-        footer={
-          <>
-            <Button onClick={() => setDialog(null)}>Cancel</Button>
-            <Button variant="primary" disabled={!nameDraft.trim()} onClick={() => (edit({ name: nameDraft.trim() }), setDialog(null))}>
-              Rename
-            </Button>
-          </>
-        }
-      >
-        <TextInput
-          autoFocus
-          aria-label="Theme name"
-          value={nameDraft}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => setNameDraft(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && nameDraft.trim() && (edit({ name: nameDraft.trim() }), setDialog(null))}
-        />
-      </Dialog>
-      <Dialog
-        open={dialog === "delete"}
-        title="Delete theme"
-        width={400}
-        onClose={() => setDialog(null)}
-        footer={
-          <>
-            <Button onClick={() => setDialog(null)}>Cancel</Button>
-            <Button variant="primary" disabled={busy} onClick={remove}>
-              Delete
-            </Button>
-          </>
-        }
-      >
-        <p className="text-[13px]">Delete &ldquo;{theme?.name}&rdquo;? This can&rsquo;t be undone.</p>
-      </Dialog>
-    </div>
+    </SpotContext.Provider>
   );
 }
 
 /** The pages, drawn with the theme being edited: the specimen manual, or a real one. */
-function ThemePreview({ theme, manuals, onPick }: { theme?: Theme; manuals: ManualRef[]; onPick: (field: string) => void }) {
+const ThemePreview = React.forwardRef<PreviewHandle, { theme?: Theme; manuals: ManualRef[]; onPick: (field: string) => void; onHover: (field: string | null) => void }>(function ThemePreview(
+  { theme, manuals, onPick, onHover },
+  ref,
+) {
   const [slug, setSlug] = React.useState(SPECIMEN.slug);
   const [fetched, setFetched] = React.useState<ManualSource | null>(null);
   const source = slug === SPECIMEN.slug ? SPECIMEN : fetched?.slug === slug ? fetched : null;
   const [zoom, setZoom] = React.useState(0.5);
   const [spread, setSpread] = React.useState(true);
   const box = React.useRef<HTMLDivElement>(null);
+  const inner = React.useRef<PreviewHandle>(null);
+  React.useImperativeHandle(ref, () => ({
+    spot: (s) => inner.current?.spot(s),
+    jump: (s) => inner.current?.jump(s),
+    highlight: () => {},
+    scrollToFile: () => {},
+  }));
   const [origin, setOrigin] = React.useState("");
-  React.useEffect(() => setOrigin(window.location.origin), []); // eslint-disable-line react-hooks/set-state-in-effect
+  const [pickColor, setPickColor] = React.useState("");
+  React.useEffect(() => {
+    setOrigin(window.location.origin); // eslint-disable-line react-hooks/set-state-in-effect
+    setPickColor(getComputedStyle(document.documentElement).getPropertyValue("--primary").trim());
+  }, []);
 
   React.useEffect(() => {
     try {
@@ -412,24 +521,40 @@ function ThemePreview({ theme, manuals, onPick }: { theme?: Theme; manuals: Manu
     // The theme wins over any look the manual sets itself, so the preview shows the theme as it is.
     const settings = source.settings.replace(/^(accent|ornaments|paper|footer|tabs|artPlaceholders)\s*:.*\n?/gm, "");
     const html = manualDocument(renderManual({ ...source, settings, theme: shown }), { variant: "playtest", base: origin, interactive: true });
-    return html.replace("<head>", `<head><script>window.__pick=${JSON.stringify(PICK)}</script>`);
-  }, [source, shown, origin]);
+    return html.replace("<head>", `<head><script>window.__pick=${JSON.stringify(PICK)};window.__pickColor=${JSON.stringify(pickColor)}</script>`);
+  }, [source, shown, origin, pickColor]);
+
+  // Open each manual on its first chapter, which shows more of the theme than the cover.
+  const opened = React.useRef("");
+  const onPages = React.useCallback(() => {
+    if (opened.current === slug) return;
+    opened.current = slug;
+    setTimeout(() => inner.current?.jump(JUMPS[2].sel), 50);
+  }, [slug]);
 
   return (
-    <section className="relative flex min-w-0 flex-1 flex-col">
+    <section className="flex min-w-0 flex-1 flex-col">
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
+        <Select
+          value={slug}
+          onChange={(e) => setSlug(e.target.value)}
+          options={[{ value: SPECIMEN.slug, label: "Sample pages (every block)" }, ...manuals.map((m) => ({ value: m.slug, label: m.title }))]}
+          aria-label="Pages to preview"
+          className="w-56"
+        />
+        <span className="mx-1 h-5 w-px bg-border" />
+        <nav aria-label="Jump to" className="flex items-center gap-0.5">
+          {JUMPS.map((j) => (
+            <button key={j.label} type="button" onClick={() => inner.current?.jump(j.sel)} className="h-8 rounded-lg px-2.5 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+              {j.label}
+            </button>
+          ))}
+        </nav>
+      </div>
       <div ref={box} className="relative min-h-0 flex-1">
-        {doc ? <PagePreview html={doc} zoom={zoom} spread={spread} onPages={() => {}} onPick={onPick} /> : <p className="p-6 text-[13px] text-muted-foreground">Loading pages…</p>}
-        <div className="absolute left-3 top-3 z-10">
-          <Select
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            options={[{ value: SPECIMEN.slug, label: "Specimen (every block)" }, ...manuals.map((m) => ({ value: m.slug, label: m.title }))]}
-            aria-label="Pages to preview"
-            className="w-60 shadow-[0_8px_24px_-10px_rgb(0_0_0/0.35)]"
-          />
-        </div>
+        {doc ? <PagePreview ref={inner} html={doc} zoom={zoom} spread={spread} onPages={onPages} onPick={onPick} onHover={onHover} /> : <p className="p-6 text-[13px] text-muted-foreground">Loading pages…</p>}
         <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={changeSpread} onFit={fit} />
       </div>
     </section>
   );
-}
+});

@@ -4,7 +4,8 @@ import * as React from "react";
 import { dump, load } from "js-yaml";
 import { Check, Code2, ExternalLink } from "lucide-react";
 import type { ManualSettings } from "@/lib/manual/types";
-import { LOOK_KEYS, themeSummary, type Theme } from "@/lib/manual/themes";
+import { LOOK_KEYS, mixHex, palette, themeSummary, type Theme } from "@/lib/manual/themes";
+import { ORNAMENT_SETS, svgUrl } from "@/lib/manual/ornaments";
 import { Button, Field, TextArea, TextInput } from "./ui";
 
 /**
@@ -151,19 +152,20 @@ export function ThemeCard({ theme: t, selected, onClick }: { theme: Theme; selec
   );
 }
 
+/** A tiny page in the theme's paper, ink, accent and ornaments: how themes are told apart in lists. */
 export function ThemeSwatch({ theme: t, size = 36 }: { theme: Theme; size?: number }) {
+  const p = palette(t.colors);
+  const d = ORNAMENT_SETS.find((s) => s.id === t.ornaments.set)?.draw;
+  const abs = "absolute left-[12%] right-[12%]";
   return (
-    <span
-      aria-hidden
-      className="relative shrink-0 overflow-hidden rounded-md border border-black/10"
-      style={{ width: size, height: size * 1.3, background: t.colors.paper }}
-    >
-      <span className="absolute inset-x-[18%] top-[22%] h-[9%]" style={{ background: t.colors.ink }} />
-      <span className="absolute inset-x-[18%] top-[36%]" style={{ height: t.ornaments.set === "plain" ? 1.5 : 3, background: t.colors.accent }} />
-      <span className="absolute inset-x-[18%] top-[50%] h-px bg-black/30" />
-      <span className="absolute inset-x-[18%] top-[60%] h-px bg-black/30" />
-      <span className="absolute left-[18%] right-[40%] top-[70%] h-px bg-black/30" />
-      <span className="absolute right-0 top-[30%] h-[16%] w-[10%]" style={{ background: t.colors.accent }} />
+    <span aria-hidden className="relative block shrink-0 overflow-hidden rounded-[3px] shadow-[0_0_0_1px_rgb(0_0_0/0.14),0_1px_2px_rgb(0_0_0/0.12)]" style={{ width: size, height: size * 1.3, background: p.paper }}>
+      {d && <span className={`${abs} top-[9%] h-[5%]`} style={{ background: `${svgUrl(d.band(mixHex(p.line, p.ink, 0.3), p.paper, 0.7))} center / 100% 100% no-repeat` }} />}
+      <span className={`${abs} top-[20%] right-[40%] h-[8%]`} style={{ background: p.ink }} />
+      <span className={`${abs} top-[31%] h-[2px]`} style={{ background: p.accent }} />
+      <span className={`${abs} top-[44%] h-[22%]`} style={{ background: t.boxes.style === "filled" ? p.box : "transparent", boxShadow: t.boxes.style === "outlined" ? `inset 0 0 0 1px ${p.line}` : undefined, borderRadius: t.boxes.corners === "rounded" ? 2 : 0 }} />
+      <span className={`${abs} top-[44%] h-[5%]`} style={{ background: t.boxes.headers === "accent" ? p.accent : p.dark }} />
+      <span className={`${abs} top-[74%] h-px`} style={{ background: p.line }} />
+      <span className={`${abs} top-[82%] right-[30%] h-px`} style={{ background: p.line }} />
     </span>
   );
 }

@@ -267,3 +267,9 @@
    header (header + 24px + title + gap + bottom air). Phones and tall screens keep full width. */
 :root { --video-chrome: 14rem; }
 
+
+/* Themes page colour picker (react-colorful): full width, rounded like the rest. */
+.theme-picker .react-colorful { width: 100%; height: 150px; }
+.theme-picker .react-colorful__saturation { border-radius: 8px 8px 0 0; }
+.theme-picker .react-colorful__last-control { border-radius: 0 0 8px 8px; }
+.theme-picker .react-colorful__pointer { width: 18px; height: 18px; }

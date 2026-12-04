@@ -7,7 +7,7 @@ import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote,
   FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Printer, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
-  UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, CloudCheck, CloudAlert, CloudUpload, CloudOff, LoaderCircle, Copy, Eye, PanelLeftOpen, Pencil,
+  UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, Copy, Eye, PanelLeftOpen, Pencil,
   RefreshCw,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
@@ -26,6 +26,7 @@ import type { StoreKind } from "@/lib/manual/store";
 import { CodeEditor, type CodeEditorHandle } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
+import { SavePill } from "./save-pill";
 import { Inspector } from "./inspector";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, Switch, ThemeSwatch, clearLook, themeOf, withThemeId } from "./settings-form";
@@ -870,39 +871,6 @@ function setTitle(yml: string, title: string) {
   return /^title\s*:.*$/m.test(yml) ? yml.replace(/^title\s*:.*$/m, line) : `${line}\n${yml}`;
 }
 
-/** Save state as one small icon, like Docs' cloud: the words live in the tooltip. */
-function SavePill({ store, changes, saving, error, restored, onSave }: { store: StoreKind; changes: number; saving: string; error: string; restored: boolean; onSave: () => void }) {
-  let icon = <CloudCheck />;
-  let tip = store === "github" ? "Saved to GitHub" : "Saved";
-  let tone = "text-muted-foreground";
-  if (saving === "saving") {
-    icon = <LoaderCircle className="animate-spin" />;
-    tip = "Saving…";
-  } else if (saving === "error") {
-    icon = <CloudAlert />;
-    tone = "text-primary";
-    tip = `Not saved · click to retry${error ? `. ${error.length > 90 ? error.slice(0, 88) + "…" : error}` : ""}`;
-  } else if (store === "read-only") {
-    icon = <CloudOff />;
-    tip = changes ? "Saving is off · draft kept in this browser" : "Saving is off here";
-  } else if (changes) {
-    icon = <CloudUpload />;
-    tip = restored ? "Unsaved draft from last time · click to save" : "Unsaved changes · click to save";
-  }
-  const canSave = store !== "read-only" && changes > 0 && saving !== "saving";
-  return (
-    <Tip label={tip}>
-      <button
-        type="button"
-        aria-label={tip}
-        onClick={canSave ? onSave : undefined}
-        className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-lg outline-none [&_svg]:size-[18px]", canSave ? "hover:bg-muted" : "cursor-default", tone)}
-      >
-        {icon}
-      </button>
-    </Tip>
-  );
-}
 
 function Toolbar({
   mod,
