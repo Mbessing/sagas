@@ -13,7 +13,11 @@ import { parseTheme, SAFE_THEME_ID, type Theme } from "./themes";
 const ROOT = path.join(process.cwd(), "content", "manuals");
 const THEMES = "content/manual-themes";
 const REPO = process.env.MANUAL_GITHUB_REPO ?? "Mbessing/sagas";
-const BRANCH = process.env.MANUAL_GITHUB_BRANCH ?? "main";
+// A Vercel preview reads and saves on its own branch, so a manual added on a branch shows up in that branch's preview.
+const BRANCH =
+  process.env.MANUAL_GITHUB_BRANCH ??
+  (process.env.VERCEL_ENV === "preview" ? process.env.VERCEL_GIT_COMMIT_REF : undefined) ??
+  "main";
 const TOKEN = process.env.MANUAL_GITHUB_TOKEN;
 
 const SAFE_SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;

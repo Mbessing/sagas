@@ -436,7 +436,15 @@ let currentEnv: RenderEnv | null = null;
 const getMd = () => (mdSingleton ??= buildMd());
 
 type TocItem = { level: 1 | 2; text: string; id: string; file: string };
-type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom" };
+/** Which part of the scene art shows in the band: top, upper, center, lower, bottom or a percentage. */
+const ART_Y: Record<string, string> = { top: "0%", upper: "25%", center: "50%", lower: "75%", bottom: "100%" };
+function artY(v: unknown): string | undefined {
+  const t = String(v ?? "").trim().toLowerCase();
+  if (ART_Y[t]) return ART_Y[t];
+  const n = /^(\d{1,3})%?$/.exec(t);
+  return n ? `${Math.min(100, Number(n[1]))}%` : undefined;
+}
+type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string };
 type RenderEnv = {
   ids: Set<string>;
   toc: TocItem[];
@@ -550,6 +558,7 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
     // "art: none" means this scene has no art: no image and no empty frame either.
     art: extra.art ? String(extra.art) : undefined,
     artAt: /^bottom$/i.test(String((extra as Record<string, unknown>)["art-at"] ?? "")) ? "bottom" : "top",
+    artY: artY((extra as Record<string, unknown>)["art-y"]),
   };
 }
 
@@ -649,7 +658,7 @@ export function renderManual(source: ManualSource): RenderedManual {
     // Keep a heading with the first thing under it (a paragraph, list or box): Chromium ignores break-after: avoid
     // inside columns, so wrap the pair in a block that may not break. The heading part may not run past another
     // heading, or a heading followed by a box would sweep everything up to the next paragraph into one block.
-    body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
+    body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside|table)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
     if (isGlance) {
       const facts = [
         settings.level && `Level ${settings.level}`,
@@ -676,9 +685,16 @@ export function renderManual(source: ManualSource): RenderedManual {
     let closer = "";
     if (sc && sc.art !== "none" && (sc.art || theme.page.artPlaceholders)) {
       const cls = sc.artAt === "bottom" ? "closer-art" : "opener-art";
+      // A different torn edge per scene, so the art doesn't end in the same shape on every scene.
+      // The theme picks the kind of edge (torn, deckle, brush or straight).
+      const tear = ((Math.max(1, Number(sc.num) || 1) - 1) % 8) + 1;
+      const kind = theme.page.artEdge;
+      const tearCss = kind === "straight"
+        ? "--torn:linear-gradient(#000,#000);--torn-top:linear-gradient(#000,#000)"
+        : `--torn:url('/manual-assets/edges/${kind}-${tear}.svg');--torn-top:url('/manual-assets/edges/${kind}-top-${tear}.svg')`;
       const art = sc.art
-        ? `<div class="${cls}" style="background-image:url('${esc(sc.art)}')"></div>`
-        : `<div class="${cls} placeholder"><span>Scene art goes here</span></div>`;
+        ? `<div class="${cls}" style="${tearCss};background-image:url('${esc(sc.art)}')${sc.artY ? `;background-position:50% ${sc.artY} !important` : ""}"></div>`
+        : `<div class="${cls} placeholder" style="${tearCss}"><span>Scene art goes here</span></div>`;
       if (sc.artAt === "bottom") closer = art;
       else body = body.replace(/<h1\b/, `${art}<h1`);
     }
@@ -807,8 +823,18 @@ export function manualDocument(
   // The theme's CSS and the variant's page rules sit after manual.css so they win.
   const cover = typeof settings.cover === "string" && /^(\/(?!\/)|https:\/\/)[^"'()\s]+$/.test(settings.cover.trim()) ? settings.cover.trim() : "";
   const dk = palette(rendered.theme.colors).dark;
+  // The shade under the cover text: deep behind the title block (at the foot or the head), light behind the brand.
+  const pg = rendered.theme.page;
+  const shade = pg.coverShade === "none" ? null : pg.coverShade === "soft" ? ["cc", "8c", "50%", "66"] : ["f5", "d9", "62%", "99"];
+  const [titleSide, brandSide] = pg.coverTitle === "top" ? ["bottom", "top"] : ["top", "bottom"];
+  const shades = !shade
+    ? ""
+    : settings.coverText === false
+      ? `linear-gradient(to top, ${dk}e6 0%, ${dk}00 22%), `
+      : `linear-gradient(to ${titleSide}, ${dk}${shade[0]} 0%, ${dk}${shade[1]} 30%, ${dk}00 ${shade[2]}), ` +
+        (pg.coverBrand || pg.coverTitle === "top" ? `linear-gradient(to ${brandSide}, ${dk}${shade[3]}, ${dk}00 24%), ` : "");
   const coverCss = cover
-    ? `@page cover { background-image: ${settings.coverText === false ? `linear-gradient(to top, ${dk}e6 0%, ${dk}00 22%)` : `linear-gradient(to top, ${dk}f5 0%, ${dk}d9 30%, ${dk}00 62%)`}, linear-gradient(to bottom, ${dk}99, ${dk}00 24%), url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
+    ? `@page cover { background-image: ${shades}url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
     : "";
   const pageCss =
     themeCss(rendered.theme, b) +
@@ -841,18 +867,40 @@ window.PagedConfig = { auto: true, after: function (flow) {
     sh.dataset.paper = sheet + (left !== flip ? "l" : "r");
     if (flip) sh.dataset.flip = "";
   });
+  // Screen pixels per millimetre right now (the preview may be zoomed while this runs), so sizes are set in mm
+  // and stay right at every zoom.
+  function pxPerMm(host) {
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:0;height:100mm;top:0;left:0";
+    host.appendChild(probe);
+    var k = probe.getBoundingClientRect().height / 100;
+    probe.remove();
+    return k || 96 / 25.4;
+  }
+  // Art above a scene title: drawn on the page sheet from the top edge; the block in the text only keeps the room.
+  document.querySelectorAll(".opener-art").forEach(function (el) {
+    var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet");
+    if (!sheet || el.classList.contains("opener-band")) return;
+    // The room the art took in the text becomes padding on the head (same height, so pages break the same way):
+    // Safari painted the title a second time next to a hidden block left in its place.
+    var head = el.parentElement, room = el.getBoundingClientRect().height + parseFloat(getComputedStyle(el).marginBottom || "0");
+    sheet.appendChild(el);
+    el.classList.add("opener-band");
+    if (head) head.style.paddingTop = (room / pxPerMm(sheet)) + "mm";
+    page.classList.add("has-opener-art");
+  });
   // Art at the foot of a scene fills the space left under the scene's last text, down to the page edges.
   // Less than about 35 mm left: the art is left out on that page.
-  var mm = 96 / 25.4;
   document.querySelectorAll(".closer-art").forEach(function (el) {
     var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet"), area = el.closest(".pagedjs_page_content");
     var body = el.previousElementSibling;
     if (!sheet || !area || !body || !body.classList.contains("ch-body")) { el.style.display = "none"; return; }
     // Balance the two columns of the scene's last page, so the space left is one block under both.
     body.style.columnFill = "balance";
-    var top = body.getBoundingClientRect().bottom + 6 * mm, s = sheet.getBoundingClientRect();
+    var mm = pxPerMm(sheet), top = body.getBoundingClientRect().bottom + 6 * mm, s = sheet.getBoundingClientRect();
     if (area.getBoundingClientRect().bottom - top < 35 * mm) { el.style.display = "none"; return; }
-    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + (s.bottom - top) + "px";
+    // In mm, not screen pixels, so zooming the preview never moves it onto the text.
+    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + ((s.bottom - top) / mm) + "mm";
     sheet.appendChild(el);
     page.classList.add("has-closer-art");
   });

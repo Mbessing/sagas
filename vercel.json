@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)content/manuals' ':(exclude)content/manual-themes'"
+  "ignoreCommand": "P=${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}; git cat-file -e $P 2>/dev/null || git fetch -q --depth=1 origin $P 2>/dev/null; git diff --quiet $P HEAD -- . ':!content/manuals' ':!content/manual-themes' 2>/dev/null; [ $? -eq 0 ]"
 }

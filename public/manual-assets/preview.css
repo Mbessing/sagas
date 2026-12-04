@@ -5,13 +5,16 @@
   body { margin: 0; }
   .pagedjs_pages {
     display: flex; flex-direction: column; align-items: center; gap: 8mm;
-    padding: 10mm 0 20mm; zoom: var(--preview-zoom, 1);
+    padding: 10mm 16px 20mm; transform-origin: 0 0; box-sizing: content-box;
   }
   .pagedjs_page { background: var(--paper, #fff); box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 10px 30px -12px rgb(0 0 0 / .35); margin: 0 !important; }
   html[data-spread="1"] .pagedjs_pages {
     flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 8mm 0;
     width: calc(var(--pagedjs-width) * 2); margin: 0 auto;
   }
+  /* Editor preview: holds the pages at their zoomed size (the zoom is a transform, see page-preview.tsx). */
+  .zoom-holder { overflow: hidden; margin: 0 auto; }
+  .zoom-holder > .pagedjs_pages { margin: 0 !important; }
   /* The cover sits alone, centred above the spreads (it is a right-hand page in print). */
   html[data-spread="1"] .pagedjs_first_page { margin: 0 calc(var(--pagedjs-width) / 2) !important; }
   html[data-spread="1"] .pagedjs_page { box-shadow: 0 10px 30px -12px rgb(0 0 0 / .35); }
@@ -20,7 +23,8 @@
 /* Editor preview: the block under the cursor, and a hint that blocks are clickable. */
 @media screen {
   html[data-interactive="1"] [data-line] { cursor: text; }
-  .src-hl { outline: 1px solid color-mix(in oklab, var(--red, #c8102e) 55%, transparent); outline-offset: 1.5mm; border-radius: 1px; }
+  /* A thin bar in the margin beside the block, not a box around it. */
+  .src-hl { box-shadow: -2.4mm 0 0 -1.8mm color-mix(in oklab, var(--accent, #c8102e) 70%, transparent); }
 }
 
 /* Themes page: which setting styles what. --pick is the app's accent. */
@@ -29,4 +33,10 @@
   .pick-hover { outline: 0.7mm solid var(--pick, #c8102e) !important; outline-offset: 0.6mm; }
   .pick-spot { outline: 0.7mm dashed var(--pick, #c8102e) !important; outline-offset: 0.6mm; }
   .pick-tag { display: none; position: fixed; z-index: 10; pointer-events: none; padding: 3px 8px; border-radius: 6px; background: #1c1b19; color: #fff; font: 500 12px/1.3 system-ui, -apple-system, sans-serif; white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / .3); }
+}
+
+/* Scene art is masked (torn edge). Safari sometimes repainted only part of a masked block inside the zoomed
+   pages, leaving the art half drawn until the next scroll: give it its own layer on screen. */
+@media screen {
+  .opener-art.opener-band, .closer-art { transform: translateZ(0); }
 }

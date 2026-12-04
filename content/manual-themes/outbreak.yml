@@ -1,11 +1,13 @@
 # A Sagas manual theme. Edit it on the Themes page (/manual/themes).
 name: Outbreak
 colors:
-  accent: '#a8401a'
+  accent: '#c8102e'
   paper: '#ffffff'
   ink: '#000000'
   dark: '#000000'
-  texture: false
+  material: paper
+  texture: speckled
+  kind: ''
   grain: true
 fonts:
   display: barlow-condensed
@@ -14,8 +16,14 @@ fonts:
   logo: cinzel-decorative
   initial: barlow-condensed
 ornaments:
-  set: plain
+  set: custom
+  line: taper
+  ends: none
+  mark: none
+  hand: light
+  worn: false
   'off': []
+  sceneLine: false
 brand:
   name: Sagas
   logo: raven
@@ -26,7 +34,15 @@ page:
   tabs: false
   dropcap: true
   artPlaceholders: true
+  artEdge: brush
+  coverTitle: bottom
+  coverShade: strong
+  coverFacts: true
+  coverBrand: true
+  leaders: dots
+  signOff: true
 boxes:
   style: filled
   corners: square
   headers: dark
+  rules: line

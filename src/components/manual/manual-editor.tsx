@@ -29,10 +29,10 @@ import { PagesBar, fitZoom } from "./pages-bar";
 import { SavePill } from "./save-pill";
 import { setCardEnv } from "./block-cards";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
-import { SettingsForm, Switch, clearLook, themeOf, withThemeId } from "./settings-form";
+import { SettingsForm, Switch, clearLook, setYamlKey, themeOf, withThemeId } from "./settings-form";
 import { SrdPanel } from "./srd-library";
 import { loadIcons, missingIcons } from "@/lib/manual/game-icons";
-import { Button, Dialog, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
+import { Button, Dialog, IconButton, Kbd, MenuItem, MenuLabel, MenuSwitch, Popover, Segmented, Tip } from "./ui";
 
 type Files = Record<string, string>;
 type View = "write" | "split" | "pages";
@@ -103,6 +103,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [zoom, setZoom] = React.useState(0.62);
+  // The block being edited is marked on the pages only while the person is working in the editor
+  // (typing or clicking there), not after a click on the pages.
+  const [marking, setMarking] = React.useState(false);
   const [spread, setSpread] = React.useState(false);
   const [follow, setFollow] = React.useState(true);
   const [autoUpdate, setAutoUpdate] = React.useState(true);
@@ -358,6 +361,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const onSourceClick = React.useCallback(
     (file: string, line: number) => {
       if (!(file in files)) return;
+      setMarking(false);
       setView((v) => (v === "pages" ? "split" : v));
       openAt(file, line);
     },
@@ -480,9 +484,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
 
   React.useEffect(() => {
     if (active === SETTINGS_FILE || view === "write") return;
-    const t = setTimeout(() => preview.current?.highlight(active, cursorLine, follow), 140);
+    const t = setTimeout(() => preview.current?.highlight(active, marking ? cursorLine : -1, marking && follow), 140);
     return () => clearTimeout(t);
-  }, [active, cursorLine, follow, view, doc]);
+  }, [active, cursorLine, follow, view, doc, marking]);
 
   const issueCount = (name: string) => issues.filter((i) => i.file === name).length;
   // Light or dark builder: the Sagas style's day/night pair (shared with the website in this browser).
@@ -565,10 +569,46 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuItem icon={<History />} label="Version history" onClick={go(() => setHistoryOpen(true))} />
                   <div className="-mx-1 my-1 h-px bg-border" />
-                  <MenuItem icon={<Settings />} label="Settings" hint="Theme, light or dark" kbd={`${mod} ,`} onClick={go(() => setSettingsOpen(true))} />
-                  <MenuItem icon={<Palette />} label="Themes" onClick={go(() => window.open("/manual/themes", "_blank"))} />
+                  <MenuItem icon={<Settings />} label="Settings" hint="Light or dark, Visual or Code" kbd={`${mod} ,`} onClick={go(() => setSettingsOpen(true))} />
                   <MenuItem icon={<BookMarked />} label="Title page" onClick={go(() => (setSettingsAsText(false), open(SETTINGS_FILE)))} />
                   <MenuItem icon={<Eye />} label="Print preview" onClick={go(() => setView("pages"))} />
+                </>
+              );
+            }}
+          </AppMenu>
+          <AppMenu label="Style" width={300}>
+            {(close) => {
+              const value = files[SETTINGS_FILE] ?? "";
+              const setSettings = (v: string) => setFiles((f) => ({ ...f, [SETTINGS_FILE]: v }));
+              const { current, overrides } = themeOf(value);
+              const theme = themes.find((t) => t.id === current);
+              const has = (k: string) => new RegExp(`^${k}\\s*:`, "m").test(value);
+              const off = (k: string) => new RegExp(`^${k}\\s*:\\s*false\\s*$`, "m").test(value);
+              return (
+                <>
+                  <MenuLabel>Theme</MenuLabel>
+                  <div className="max-h-[40vh] overflow-y-auto">
+                    {themes.map((t) => (
+                      <MenuItem key={t.id} icon={<Palette />} label={t.name} hint={themeSummary(t)} check={t.id === current} onClick={() => (close(), t.id !== current && setSettings(withThemeId(value, t.id)))} />
+                    ))}
+                  </div>
+                  <div className="-mx-1 my-1 h-px bg-border" />
+                  <MenuItem
+                    icon={<Pencil />}
+                    label={theme ? `Edit ${theme.name}` : "Edit themes"}
+                    hint="Colours, fonts, lines and boxes"
+                    onClick={() => (close(), router.push(`/manual/themes?${theme ? `theme=${theme.id}&` : ""}from=${slug}`))}
+                  />
+                  {overrides.length > 0 && (
+                    <MenuItem icon={<RotateCcw />} label="Use only the theme" hint={`This manual sets its own ${overrides.join(", ")}`} onClick={() => (close(), setSettings(clearLook(value)))} />
+                  )}
+                  <div className="-mx-1 my-1 h-px bg-border" />
+                  <MenuLabel>This manual</MenuLabel>
+                  {has("cover") && (
+                    <MenuSwitch icon={<BookMarked />} label="Title on the cover image" hint="Off when the box art already shows it" checked={!off("coverText")} onChange={(on) => setSettings(setYamlKey(value, "coverText", on ? "" : false))} />
+                  )}
+                  <MenuSwitch icon={<Gem />} label="Icons" hint="On creatures, items and spells" checked={!off("icons")} onChange={(on) => setSettings(setYamlKey(value, "icons", on ? "" : false))} />
+                  <MenuSwitch icon={<Crop />} label="Bleed and crop marks" hint="Show the pages as the printer's file" checked={variant === "print"} onChange={(on) => setVariant(on ? "print" : "playtest")} />
                 </>
               );
             }}
@@ -774,7 +814,14 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   Form view
                 </Button>
               )}
-              <CodeEditor ref={editor} docKey={active} visual={visual} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} onShowCode={(line) => (setMode(false), setTimeout(() => editor.current?.goToLine(line), 30))} />
+              <div
+                className="contents"
+                onKeyDownCapture={() => setMarking(true)}
+                onMouseDownCapture={() => setMarking(true)}
+                onBlurCapture={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setMarking(false)}
+              >
+                <CodeEditor ref={editor} docKey={active} visual={visual} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} onShowCode={(line) => (setMode(false), setTimeout(() => editor.current?.goToLine(line), 30))} />
+              </div>
             </div>
           </div>
         </section>
@@ -826,7 +873,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         >
           <div ref={previewBox} className="relative min-h-0 flex-1">
             {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} />}
-              <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={setSpread} onFit={fit}>
+              <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={setSpread} onFit={fit} preview={preview}>
                 {!autoUpdate && (
                   <>
                     <span className="mx-0.5 h-5 w-px bg-border" />
@@ -888,8 +935,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         appearance={appearance}
         onAppearance={setAppearance}
         open={settingsOpen}
-        themes={themes}
-        value={files[SETTINGS_FILE] ?? ""}
         visual={visual}
         onVisual={setMode}
         follow={follow}
@@ -899,7 +944,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         spread={spread}
         onSpread={setSpread}
         onClose={() => setSettingsOpen(false)}
-        onApply={(v) => setFiles((f) => ({ ...f, [SETTINGS_FILE]: v }))}
       />
     </div>
   );
@@ -1029,12 +1073,9 @@ function HistoryDialog({ slug, open, onClose, onRestore }: { slug: string; open:
   );
 }
 
-/** File › Settings: this manual's theme (applied with Apply) and the editor's light or dark look (right away, this browser only). */
 /** Settings, one per row: what it is on the left, the control on the right. Changes apply at once. */
 function SettingsDialog({
   open,
-  value,
-  themes,
   appearance,
   onAppearance,
   visual,
@@ -1046,11 +1087,8 @@ function SettingsDialog({
   spread,
   onSpread,
   onClose,
-  onApply,
 }: {
   open: boolean;
-  value: string;
-  themes: Theme[];
   appearance: Appearance;
   onAppearance: (a: Appearance) => void;
   visual: boolean;
@@ -1062,10 +1100,7 @@ function SettingsDialog({
   spread: boolean;
   onSpread: (v: boolean) => void;
   onClose: () => void;
-  onApply: (v: string) => void;
 }) {
-  const { current, overrides } = themeOf(value);
-  const theme = themes.find((t) => t.id === current);
   const row = (label: string, hint: string, control: React.ReactNode) => (
     <div className="flex items-center justify-between gap-6 py-3">
       <div className="min-w-0">
@@ -1078,53 +1113,7 @@ function SettingsDialog({
   const heading = (t: string, first?: boolean) => <h3 className={cn("text-[15px] font-semibold", !first && "mt-5")}>{t}</h3>;
   return (
     <Dialog open={open} title="Settings" onClose={onClose} width={600}>
-      {heading("This manual", true)}
-      {row(
-        "Theme",
-        "Colour, ornaments and paper on every page",
-        <Popover
-          align="end"
-          width={280}
-          trigger={({ toggle, open: o }) => (
-            <Button onClick={toggle} aria-expanded={o} className="min-w-[180px] justify-between pl-1.5">
-              <span className="flex items-center gap-2">
-                {theme?.name ?? (current ? `“${current}” (missing)` : "No theme")}
-              </span>
-              <ChevronDown className="text-muted-foreground" />
-            </Button>
-          )}
-        >
-          {(close) => (
-            <>
-              {themes.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => (onApply(withThemeId(value, t.id)), close())}
-                  className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px]">{t.name}</span>
-                    <span className="block truncate text-[12px] text-muted-foreground">
-                      {themeSummary(t)}
-                    </span>
-                  </span>
-                  {t.id === current && <Check className="size-4 shrink-0" />}
-                </button>
-              ))}
-              <div className="-mx-1 my-1 h-px bg-border" />
-              <MenuItem icon={<Palette />} label="Edit themes" hint="Opens in a new tab" onClick={() => (close(), window.open("/manual/themes", "_blank"))} />
-            </>
-          )}
-        </Popover>,
-      )}
-      {overrides.length > 0 &&
-        row(
-          "Own look",
-          `This manual sets its own ${overrides.join(", ")}, which win over the theme`,
-          <Button onClick={() => onApply(clearLook(value))}>Use the theme</Button>,
-        )}
-      {heading("Editor")}
+      {heading("Editor", true)}
       {row(
         "Appearance",
         "The builder only, not the pages",
@@ -1154,7 +1143,7 @@ function SettingsDialog({
       {row("Auto-update", "Refresh the pages when you pause typing. Off: press ⌘ Enter", <Switch checked={autoUpdate} onChange={onAutoUpdate} label="Auto-update" />)}
       {row("Follow the cursor", "The pages scroll to what you are writing", <Switch checked={follow} onChange={onFollow} label="Follow the cursor" />)}
       {row("Two-page spreads", "Show the pages as the book opens", <Switch checked={spread} onChange={onSpread} label="Two-page spreads" />)}
-      <p className="mt-3 text-[12px] text-muted-foreground">Editor and page settings are saved in this browser. The theme is saved with the manual.</p>
+      <p className="mt-3 text-[12px] text-muted-foreground">Saved in this browser. The theme and the look of this manual are under Style.</p>
     </Dialog>
   );
 }

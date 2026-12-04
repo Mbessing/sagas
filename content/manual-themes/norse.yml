@@ -1,7 +1,7 @@
 # A Sagas manual theme. Edit it on the Themes page (/manual/themes).
 name: Norse
 colors:
-  accent: '#c8102e'
+  accent: '#a8401a'
   paper: '#f6f1e7'
   ink: '#000000'
   dark: '#000000'
@@ -14,9 +14,14 @@ fonts:
   logo: cinzel-decorative
   initial: cinzel-decorative
 ornaments:
-  set: norse
-  hand: strong
+  set: custom
+  line: none
+  ends: none
+  mark: none
+  hand: clean
+  worn: false
   'off': [cover]
+  sceneLine: false
 brand:
   name: Sagas
   logo: raven
@@ -27,7 +32,9 @@ page:
   tabs: false
   dropcap: true
   artPlaceholders: true
+  artEdge: torn
 boxes:
-  style: filled
+  style: outlined
   corners: square
   headers: dark
+  rules: line

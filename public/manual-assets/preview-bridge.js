@@ -8,11 +8,24 @@
      window.__pick is a list of { sel, field, label } in priority order: the first one the pointer is inside wins. */
   var pick = window.__pick;
   var hovered = null, tag = null, lastField = null;
-  function pickAt(el) {
+  /* An entry with "edge" only counts in the bottom part of its element (that share of its height): the line
+     drawn under a title sits there, the title's text above it. */
+  function pickAt(el, y, x) {
     if (!el || !el.closest) return null;
+    /* Everything under the pointer, not only the top element: scene art drawn on the sheet sits under the page layers. */
+    var stack = x === undefined ? [el] : document.elementsFromPoint(x, y);
+    if (!stack.length) stack = [el];
     for (var i = 0; i < pick.length; i++) {
-      var n = el.closest(pick[i].sel);
-      if (n) return { el: n, item: pick[i] };
+      for (var j = 0; j < stack.length; j++) {
+        if (!stack[j].closest) continue;
+        var n = stack[j].closest(pick[i].sel);
+        if (!n) continue;
+        if (pick[i].edge) {
+          var r = n.getBoundingClientRect();
+          if (y === undefined || y < r.bottom - r.height * pick[i].edge) continue;
+        }
+        return { el: n, item: pick[i] };
+      }
     }
     return null;
   }
@@ -32,8 +45,8 @@
     });
     tag = document.createElement("div");
     tag.className = "pick-tag";
-    document.addEventListener("mouseover", function (e) {
-      var hit = pickAt(e.target);
+    document.addEventListener("mousemove", function (e) {
+      var hit = pickAt(e.target, e.clientY, e.clientX);
       if (hovered && (!hit || hit.el !== hovered)) hovered.classList.remove("pick-hover");
       var field = hit ? hit.item.field : null;
       if (field !== lastField) { lastField = field; parent.postMessage({ type: "manual:hover", field: field }, "*"); }
@@ -65,7 +78,7 @@
   document.addEventListener("click", function (e) {
     if (pick) {
       e.preventDefault();
-      var hit = pickAt(e.target);
+      var hit = pickAt(e.target, e.clientY, e.clientX);
       if (hit) parent.postMessage({ type: "manual:pick", field: hit.item.field }, "*");
       return;
     }

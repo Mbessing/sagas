@@ -11,6 +11,11 @@ export type PreviewHandle = {
   spot: (selector: string | null) => void;
   /** Scroll so the page holding the first match of this selector is at the top. */
   jump: (selector: string) => void;
+  /** The cover, contents, each chapter and the back page, with the page each starts on (from 1). */
+  outline?: () => { label: string; page: number }[];
+  /** The page at the middle of the view (from 1), and how many there are. */
+  where?: () => { page: number; pages: number };
+  goToPage?: (page: number) => void;
 };
 
 /**
@@ -52,15 +57,42 @@ export const PagePreview = React.forwardRef<
   const zoomRef = React.useRef({ zoom, spread });
   zoomRef.current = { zoom, spread };
 
-  const applyView = React.useCallback((f: HTMLIFrameElement | null) => {
+  /**
+   * Zoom with a transform, never with CSS zoom: Safari re-wraps text under CSS zoom, so the columns came out
+   * different at every zoom level. A transform only scales the pages that were laid out at 100%.
+   * The pages sit in a holder sized to their scaled size, so the scroll area matches what you see.
+   */
+  const applyView = React.useCallback((f: HTMLIFrameElement | null, z = zoomRef.current.zoom) => {
     const doc = f?.contentDocument;
     if (!doc?.documentElement) return;
-    doc.documentElement.style.setProperty("--preview-zoom", String(zoomRef.current.zoom));
     doc.documentElement.dataset.spread = zoomRef.current.spread ? "1" : "0";
+    const pages = doc.querySelector<HTMLElement>(".pagedjs_pages");
+    const first = doc.querySelector<HTMLElement>(".pagedjs_page");
+    if (!pages || !first) return;
+    let holder = pages.parentElement as HTMLElement;
+    if (!holder.classList.contains("zoom-holder")) {
+      holder = doc.createElement("div");
+      holder.className = "zoom-holder";
+      pages.before(holder);
+      holder.appendChild(pages);
+      // The iframe resizes when the divider is dragged: size the holder again.
+      doc.defaultView?.addEventListener("resize", () => applyView(f));
+    }
+    const pw = first.offsetWidth;
+    pages.style.width = (zoomRef.current.spread ? pw * 2 : pw) + "px";
+    pages.style.transform = `scale(${z})`;
+    const w = pages.offsetWidth, h = pages.offsetHeight;
+    holder.style.width = w * z + "px";
+    holder.style.height = h * z + "px";
   }, []);
 
   React.useEffect(() => {
-    applyView(frames[frontRef.current].current);
+    const f = frames[frontRef.current].current;
+    const w = f?.contentWindow;
+    const root = f?.contentDocument?.documentElement;
+    const ratio = w && root && root.scrollHeight > 0 ? (w.scrollY + w.innerHeight / 2) / root.scrollHeight : null;
+    applyView(f);
+    if (w && root && ratio !== null) w.scrollTo(w.scrollX, ratio * root.scrollHeight - w.innerHeight / 2);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoom, spread, applyView]);
 
@@ -92,6 +124,19 @@ export const PagePreview = React.forwardRef<
       pending.current = null;
       setFront(idx);
       setBusy(false);
+      // Safari leaves a frame that was hidden unpainted (grey) until it scrolls, so nudge it once it is shown.
+      // Safari also may not let it scroll until the zoom changes, so give it a hair's breadth of zoom and back.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const w = next?.contentWindow;
+        const root = next?.contentDocument?.documentElement;
+        if (!w || !root) return;
+        applyView(next, zoomRef.current.zoom * 1.0001);
+        requestAnimationFrame(() => {
+          applyView(next);
+          w.scrollTo(0, ratioTop + 1);
+          w.scrollTo(0, ratioTop);
+        });
+      }));
       if (lastHl.current) next?.contentWindow?.postMessage({ type: "manual:highlight", ...lastHl.current }, "*");
       if (lastSpot.current) next?.contentWindow?.postMessage({ type: "manual:spot", selector: lastSpot.current }, "*");
       onPagesRef.current(pages || 0);
@@ -155,6 +200,38 @@ export const PagePreview = React.forwardRef<
       const win = doc.defaultView!;
       win.scrollTo({ top: (page as HTMLElement).getBoundingClientRect().top + win.scrollY - 16, behavior: "smooth" });
     },
+    outline() {
+      const doc = frames[frontRef.current].current?.contentDocument;
+      if (!doc) return [];
+      const pages = [...doc.querySelectorAll(".pagedjs_page")];
+      const at = (el: Element | null) => (el ? pages.indexOf(el.closest(".pagedjs_page")!) + 1 : 0);
+      const out: { label: string; page: number }[] = [];
+      if (pages.length) out.push({ label: "Cover", page: 1 });
+      const toc = at(doc.querySelector(".toc-title"));
+      if (toc) out.push({ label: "Contents", page: toc });
+      doc.querySelectorAll(".ch-head > h1.ch-title").forEach((h) => {
+        const p = at(h);
+        const label = (h.textContent ?? "").replace(/\s+/g, " ").trim();
+        if (p && label && !out.some((o) => o.page === p)) out.push({ label, page: p });
+      });
+      if (pages.length > 1 && !out.some((o) => o.page === pages.length)) out.push({ label: "Back page", page: pages.length });
+      return out.sort((a, b) => a.page - b.page);
+    },
+    where() {
+      const doc = frames[frontRef.current].current?.contentDocument;
+      const pages = doc ? [...doc.querySelectorAll<HTMLElement>(".pagedjs_page")] : [];
+      const win = doc?.defaultView;
+      if (!win || !pages.length) return { page: 0, pages: 0 };
+      const mid = win.innerHeight / 2;
+      const i = pages.findIndex((p) => p.getBoundingClientRect().bottom > mid);
+      return { page: (i < 0 ? pages.length - 1 : i) + 1, pages: pages.length };
+    },
+    goToPage(n) {
+      const doc = frames[frontRef.current].current?.contentDocument;
+      const page = doc?.querySelectorAll<HTMLElement>(".pagedjs_page")[n - 1];
+      const win = doc?.defaultView;
+      if (page && win) win.scrollTo({ top: page.getBoundingClientRect().top + win.scrollY - 16, behavior: "smooth" });
+    },
     scrollToFile(file, headingId) {
       const doc = frames[frontRef.current].current?.contentDocument;
       if (!doc) return;
@@ -181,7 +258,8 @@ export const PagePreview = React.forwardRef<
           ref={r}
           title={i === front ? "Manual preview" : "Manual preview (updating)"}
           className="absolute inset-0 h-full w-full border-0 bg-muted"
-          style={{ zIndex: i === front ? 1 : 0, pointerEvents: i === front ? "auto" : "none" }}
+          // The back frame is hidden, not just stacked under: Safari sometimes kept painting the old frame until the next zoom.
+          style={{ zIndex: i === front ? 1 : 0, pointerEvents: i === front ? "auto" : "none", visibility: i === front ? "visible" : "hidden" }}
           aria-hidden={i !== front}
           tabIndex={i === front ? 0 : -1}
           sandbox="allow-scripts allow-same-origin allow-modals"
