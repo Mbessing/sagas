@@ -4,9 +4,10 @@ import * as React from "react";
 import { HexColorPicker } from "react-colorful";
 import { AlertTriangle, BookOpen, Layers, Check, ChevronDown, Image as ImageIcon, ImageUp, Palette, PenTool, Signature, SquareDashed, Type } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BOX_RULES, DEFAULT_THEME, MATERIALS, TEXTURES, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type BoxRules, type Theme, type ThemeGroup } from "@/lib/manual/themes";
+import { BOX_RULES, DEFAULT_THEME, KINDS, MATERIALS, TEXTURES, kindOf, type Material, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type BoxRules, type Theme, type ThemeGroup } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
+import { surfaceOf } from "@/lib/manual/theme-css";
 import { LINE_LOOKS, handRuleSvg, lookOf, svgUrl, type Hand, type LineLook } from "@/lib/manual/ornaments";
 import { Popover, Segmented, Switch, TextInput, Tip } from "./ui";
 
@@ -38,8 +39,12 @@ export const SECTIONS: Section[] = [
     label: "Background",
     hint: "The paper every page is printed on",
     icon: <Layers />,
-    fields: ["colors.material", "colors.paper", "colors.texture"],
-    summary: (t) => (t.colors.material === "paper" ? `${TEXTURES.find((x) => x.id === t.colors.texture)?.label} paper` : MATERIALS.find((m) => m.id === t.colors.material)!.label),
+    fields: ["colors.material", "colors.paper", "colors.texture", "colors.kind"],
+    summary: (t) => {
+      const m = t.colors.material;
+      const type = m === "paper" ? TEXTURES.find((x) => x.id === t.colors.texture)?.label : KINDS[m].find((x) => x.id === kindOf(m, t.colors.kind))?.label;
+      return `${type} ${MATERIALS.find((x) => x.id === m)!.label.toLowerCase()}`;
+    },
   },
   {
     id: "type",
@@ -102,7 +107,7 @@ export function sectionOf(field: string): SectionId {
   const hit = SECTIONS.find((s) => s.fields.includes(field));
   if (hit) return hit.id;
   const g = field.split(".")[0];
-  return field === "colors.paper" || field === "colors.texture" || field === "colors.material" ? "background" : g === "fonts" ? "type" : g === "ornaments" ? "lines" : g === "boxes" ? "boxes" : g === "brand" ? "brand" : g === "page" ? (/^page\.(cover|leaders|signOff)/.test(field) ? "pages" : "art") : "colour";
+  return ["colors.paper", "colors.texture", "colors.material", "colors.kind"].includes(field) ? "background" : g === "fonts" ? "type" : g === "ornaments" ? "lines" : g === "boxes" ? "boxes" : g === "brand" ? "brand" : g === "page" ? (/^page\.(cover|leaders|signOff)/.test(field) ? "pages" : "art") : "colour";
 }
 
 const getPath = (t: Theme, path: string) => {
@@ -173,8 +178,8 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
         <Item field="colors.material" label="Material" hint="What the pages look printed on. Picking one also sets a colour that suits it">
           <Choices
             value={c.material}
-            onChange={(v) => set("colors", { material: v, paper: MATERIALS.find((m) => m.id === v)!.colour })}
-            options={MATERIALS.map((m) => ({ id: m.id, label: m.label, tip: m.hint, sample: <TextureSample id={m.id === "paper" ? "aged" : m.id} paper={m.colour} /> }))}
+            onChange={(v) => set("colors", { material: v, kind: "", paper: MATERIALS.find((m) => m.id === v)!.colour })}
+            options={MATERIALS.map((m) => ({ id: m.id, label: m.label, tip: m.hint, sample: <TextureSample id={m.id === "paper" ? "aged" : m.id} kind={m.id === "paper" ? undefined : ""} paper={m.colour} /> }))}
             columns={3}
           />
         </Item>
@@ -189,16 +194,26 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
             }}
           />
         </Item>
-        {c.material === "paper" && (
-        <Item field="colors.texture" label="Finish" hint="The surface of the paper. Prints as part of the page">
-          <Choices
-            value={c.texture}
-            onChange={(v) => set("colors", { texture: v })}
-            paper={c.paper}
-            options={TEXTURES.map((x) => ({ id: x.id, label: x.label, tip: x.hint, sample: <TextureSample id={x.id} /> }))}
-            columns={3}
-          />
-        </Item>
+        {c.material === "paper" ? (
+          <Item field="colors.texture" label="Type" hint="The kind of paper. Prints as part of the page">
+            <Choices
+              value={c.texture}
+              onChange={(v) => set("colors", { texture: v })}
+              paper={c.paper}
+              options={TEXTURES.map((x) => ({ id: x.id, label: x.label, tip: x.hint, sample: <TextureSample id={x.id} /> }))}
+              columns={3}
+            />
+          </Item>
+        ) : (
+          <Item field="colors.kind" label="Type" hint="The kind of surface. Prints as part of the page">
+            <Choices
+              value={kindOf(c.material, c.kind)}
+              onChange={(v) => set("colors", { kind: v })}
+              paper={c.paper}
+              options={KINDS[c.material].map((x) => ({ id: x.id, label: x.label, tip: x.hint, sample: <TextureSample id={c.material} kind={x.id} /> }))}
+              columns={3}
+            />
+          </Item>
         )}
       </>
     );
@@ -502,17 +517,15 @@ const SAMPLE: Record<string, string> = {
   mottled: "url(/manual-assets/textures/mottled.svg) 0 0 / 260% auto no-repeat",
   speckled: "url(/manual-assets/textures/speckled.svg) 0 0 / 110px repeat",
   linen: "url(/manual-assets/textures/linen.svg) 0 0 / 48px repeat",
-  parchment: "url(/manual-assets/textures/parchment.svg) center / 120% auto no-repeat",
-  stone: "url(/manual-assets/textures/stone.svg) 0 0 / 180px repeat",
-  wood: "url(/manual-assets/textures/wood.svg) 0 0 / 420px 210px repeat",
-  canvas: "url(/manual-assets/textures/canvas.svg) 0 0 / 40px repeat",
-  grid: "linear-gradient(to right, rgb(0 0 0 / .1) 1px, transparent 1px) 0 0 / 9px 9px, linear-gradient(rgb(0 0 0 / .1) 1px, transparent 1px) 0 0 / 9px 9px",
 };
-const TextureSample = ({ id, paper }: { id: string; paper?: string }) => (
-  <i className="absolute inset-0" style={{ background: paper }}>
-    {SAMPLE[id] && <i className="absolute inset-0 mix-blend-multiply" style={{ background: SAMPLE[id] }} />}
-  </i>
-);
+const TextureSample = ({ id, kind, paper }: { id: string; kind?: string; paper?: string }) => {
+  const bg = kind === undefined ? SAMPLE[id] : surfaceOf(id as Exclude<Material, "paper">, kindOf(id as Material, kind), "/manual-assets/textures", "#000000", "px");
+  return (
+    <i className="absolute inset-0" style={{ background: paper }}>
+      {bg && <i className="absolute inset-0 mix-blend-multiply" style={{ background: bg }} />}
+    </i>
+  );
+};
 
 /* ---------- controls ---------- */
 

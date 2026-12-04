@@ -1,8 +1,26 @@
-import { ORNAMENT_GROUPS, mixHex, palette, type Theme } from "./themes";
+import { ORNAMENT_GROUPS, kindOf, mixHex, palette, type Material, type Theme } from "./themes";
 import { fontById, fontFaces, fontStack } from "./fonts";
 import { handRuleSvg, svgUrl, taper, type LineStyle, type OrnamentSlot } from "./ornaments";
 
 export { mixHex, luminance, contrast } from "./themes";
+
+/**
+ * The surface of a material and type as a CSS background, multiplied over the page colour. Sizes are in mm on the
+ * pages; the Themes page shows the same at a small scale in px (1 mm = 2 px).
+ */
+export function surfaceOf(mat: Exclude<Material, "paper">, kind: string, dir: string, ink: string, unit: "mm" | "px") {
+  const u = (mm: number) => (unit === "mm" ? `${mm}mm` : `${Math.round(mm * 2)}px`);
+  const img = (f: string, size: string, op = 1) => (op < 1 ? `linear-gradient(rgb(255 255 255 / ${1 - op}), rgb(255 255 255 / ${1 - op})), ` : "") + `url(${dir}/${f}.svg) 0 0 / ${size} repeat`;
+  const g = `color-mix(in srgb, ${ink} 10%, transparent)`;
+  if (mat === "parchment") return kind === "clean" ? `url(${dir}/mottled.svg) 0 0 / 100% 100% no-repeat, url(${dir}/mottled.svg) 30% 60% / 160% 160% no-repeat` : `url(${dir}/parchment.svg) 0 0 / 100% 100% no-repeat`;
+  if (mat === "stone") return kind === "smooth" ? img("stone", `${u(200)} ${u(200)}`, 0.55) : img("stone", `${u(90)} ${u(90)}`);
+  if (mat === "wood") return kind === "fine" ? img("wood", `${u(150)} ${u(75)}`, 0.5) : img("wood", `${u(220)} ${u(110)}`);
+  if (mat === "canvas") return kind === "fine" ? img("canvas", `${u(9)} ${u(9)}`, 0.65) : img("canvas", `${u(18)} ${u(18)}`);
+  if (kind === "dots") return `radial-gradient(circle, color-mix(in srgb, ${ink} 22%, transparent) ${u(0.22)}, transparent ${u(0.3)}) 0 0 / ${u(5)} ${u(5)}`;
+  if (kind === "ruled") return `linear-gradient(${g} ${u(0.18)}, transparent ${u(0.18)}) 0 0 / 100% ${u(7)}`;
+  return `linear-gradient(to right, ${g} ${u(0.18)}, transparent ${u(0.18)}) 0 0 / ${u(5)} ${u(5)}, linear-gradient(${g} ${u(0.18)}, transparent ${u(0.18)}) 0 0 / ${u(5)} ${u(5)}`;
+}
+
 
 /**
  * Everything about a manual's look that comes from its theme, as CSS that goes after manual.css:
@@ -47,14 +65,7 @@ export function themeCss(t: Theme, base: string) {
   const mat = t.colors.material;
   const tex = mat === "paper" ? t.colors.texture : "none";
   const surface = (bg: string) => `.pagedjs_sheet::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: ${bg}; }`;
-  if (mat === "parchment") out.push(surface(`url(${base}/manual-assets/textures/parchment.svg) 0 0 / 100% 100% no-repeat`));
-  if (mat === "stone") out.push(surface(`url(${base}/manual-assets/textures/stone.svg) 0 0 / 90mm 90mm repeat`));
-  if (mat === "wood") out.push(surface(`url(${base}/manual-assets/textures/wood.svg) 0 0 / 220mm 110mm repeat`));
-  if (mat === "canvas") out.push(surface(`url(${base}/manual-assets/textures/canvas.svg) 0 0 / 18mm 18mm repeat`));
-  if (mat === "grid") {
-    const g = `color-mix(in srgb, ${c.ink} 9%, transparent)`;
-    out.push(surface(`linear-gradient(to right, ${g} 0.18mm, transparent 0.18mm) 0 0 / 5mm 5mm, linear-gradient(${g} 0.18mm, transparent 0.18mm) 0 0 / 5mm 5mm`));
-  }
+  if (mat !== "paper") out.push(surface(surfaceOf(mat, kindOf(mat, t.colors.kind), `${base}/manual-assets/textures`, c.ink, "mm")));
   if (tex === "mottled" || tex === "speckled" || tex === "linen")
     out.push(
       `.pagedjs_sheet::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: url(${base}/manual-assets/textures/${tex}.svg) 0 0 / ${tex === "mottled" ? "100% 100%" : tex === "speckled" ? "60mm 60mm" : "24mm 24mm"} ${tex === "mottled" ? "no-repeat" : "repeat"}; }`,

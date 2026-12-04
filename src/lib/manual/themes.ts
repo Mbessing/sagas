@@ -22,8 +22,10 @@ export type ThemeColors = {
   dark: string;
   /** What the pages are made of: paper, or another surface. */
   material: Material;
-  /** The finish of the paper (paper only). */
+  /** The type of paper (paper only). */
   texture: Texture;
+  /** The type of the other materials (see KINDS); the first one when unset. */
+  kind: string;
   /** Fine grain on box fills. */
   grain: boolean;
 };
@@ -150,6 +152,32 @@ export const MATERIALS: { id: Material; label: string; hint: string; colour: str
   { id: "canvas", label: "Canvas", hint: "Coarse cloth, for maps, tents and field notes", colour: "#ece6d8" },
   { id: "grid", label: "Grid", hint: "Squared paper, for lab notes, case files and modern stories", colour: "#fbfbf8" },
 ];
+/** The types of each material besides paper (paper's types are TEXTURES). The first is the default. */
+export const KINDS: Record<Exclude<Material, "paper">, { id: string; label: string; hint: string }[]> = {
+  parchment: [
+    { id: "worn", label: "Worn", hint: "Cloudy, with darkened edges" },
+    { id: "clean", label: "Clean", hint: "Soft cloudy hide, even to the edges" },
+  ],
+  stone: [
+    { id: "rough", label: "Rough", hint: "Pitted, weathered rock" },
+    { id: "smooth", label: "Smooth", hint: "Worn smooth, like old flagstones" },
+  ],
+  wood: [
+    { id: "coarse", label: "Coarse", hint: "Bold grain, like a rough plank" },
+    { id: "fine", label: "Fine", hint: "Quiet grain, like planed wood" },
+  ],
+  canvas: [
+    { id: "coarse", label: "Coarse", hint: "A heavy weave, like sailcloth" },
+    { id: "fine", label: "Fine", hint: "A tight weave, like a book cloth" },
+  ],
+  grid: [
+    { id: "squares", label: "Squares", hint: "5 mm squares" },
+    { id: "dots", label: "Dots", hint: "A 5 mm dot grid" },
+    { id: "ruled", label: "Ruled", hint: "Lines across, like a notebook" },
+  ],
+};
+/** The material's type, or its first one. */
+export const kindOf = (m: Material, k: string) => (m === "paper" ? "" : KINDS[m].some((x) => x.id === k) ? k : KINDS[m][0].id);
 /** A texture from a theme file: its id, or the older on/off switch (on was the aged paper). */
 const textureOf = (v: unknown, d: Texture): Texture => (v === true ? "aged" : v === false ? "none" : TEXTURES.some((x) => x.id === v) ? (v as Texture) : d);
 
@@ -206,7 +234,7 @@ export function palette(c: ThemeColors): Palette {
   };
 }
 
-export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0].paper, ink: "#000000", dark: "#000000", material: "paper", texture: "aged", grain: true };
+export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0].paper, ink: "#000000", dark: "#000000", material: "paper", texture: "aged", kind: "", grain: true };
 
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   colors: DEFAULT_COLORS,
@@ -301,6 +329,7 @@ export function normalizeTheme(data: Obj): Theme {
       dark: hex(c.dark, d.colors.dark),
       material: MATERIALS.some((m) => m.id === c.material) ? (c.material as Material) : d.colors.material,
       texture: textureOf(c.texture, d.colors.texture),
+      kind: typeof c.kind === "string" ? c.kind : "",
       grain: bool(c.grain, d.colors.grain),
     },
     fonts: Object.fromEntries(
