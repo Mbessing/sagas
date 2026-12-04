@@ -48,4 +48,4 @@ boxes:
   rules: line
   diagram: edge
   readAloud: label
-  arrows: curved
+  arrows: square
