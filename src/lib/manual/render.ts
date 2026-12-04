@@ -125,15 +125,15 @@ function renderStatBlock(md: MD, src: string) {
   const list = (items?: Named[]) =>
     (items ?? []).map((a) => `<p><b><i>${inl(a.name)}.</i></b> ${inl(a.text)}</p>`).join("");
   const section = (title: string, items?: Named[]) =>
-    items?.length ? `<h5>${title}</h5>${list(items)}` : "";
+    items?.length ? `<div class="sb-keep"><h5>${title}</h5>${list(items.slice(0, 1))}</div>${list(items.slice(1))}` : "";
   const typeLine = [s.size, s.type].filter(Boolean).join(" ") + (s.alignment ? `, ${s.alignment}` : "");
   const abil = (["str", "dex", "con", "int", "wis", "cha"] as const)
     .map((k) => `<div><span>${k.toUpperCase()}</span>${mod(s[k])}</div>`)
     .join("");
   return `<div class="statblock" id="sb-${s.id ?? slugId(s.name)}">
-<h4>${inl(s.name)}</h4>${typeLine ? `<p class="sb-type">${esc(typeLine)}</p>` : ""}
+<div class="sb-keep"><h4>${inl(s.name)}</h4>${typeLine ? `<p class="sb-type">${esc(typeLine)}</p>` : ""}
 <div class="sb-rule"></div>
-${line("Armor Class", s.ac)}${line("Hit Points", s.hp)}${line("Speed", s.speed)}
+${line("Armor Class", s.ac)}${line("Hit Points", s.hp)}${line("Speed", s.speed)}</div>
 <div class="sb-rule"></div>
 <div class="sb-abilities">${abil}</div>
 <div class="sb-rule"></div>
