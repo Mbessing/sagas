@@ -223,7 +223,7 @@ function renderQuickStats(md: MD, src: string, env: RenderEnv) {
     const as = opt.as && slugify(opt.as) !== slugify(name) ? `<span class="qs-as">${md.renderInline(opt.as)}</span>` : "";
     return `<tr><td class="qs-name">${md.renderInline(name)}${count}${as}</td><td>${esc(ac)}</td><td>${esc(hp)}</td><td>${esc(init)}</td><td>${md.renderInline(opt.key ?? "")}</td><td class="qs-where">${where}</td></tr>`;
   });
-  return `<div class="quickstats"><p class="box-label">${icon("swords")} Quick stats</p><table><thead><tr><th>Creature</th><th>AC</th><th>HP</th><th>Init</th><th>Watch for</th><th>Stats</th></tr></thead><tbody>${body.join("")}</tbody></table></div>`;
+  return `<div class="quickstats"><p class="box-label">${icon("swords")} Quick stats</p><table><thead><tr><th>Creature</th><th>AC</th><th>HP</th><th>Init</th><th>Abilities</th><th>Page</th></tr></thead><tbody>${body.join("")}</tbody></table></div>`;
 }
 
 function renderScale(md: MD, src: string) {
@@ -505,7 +505,7 @@ function eveningTable(env: RenderEnv) {
   const rows = env.scenes
     .map(
       (sc) =>
-        `<tr><td class="ev-n">${sc.num}</td><td><a href="#${sc.id}">${md.renderInline(sc.title)}</a></td><td>${md.renderInline(sc.type ?? "")}</td><td>${md.renderInline(sc.map ?? "")}</td><td class="ev-t">${esc(sc.time ?? "")}</td></tr>`,
+        `<tr><td class="ev-n">${sc.num}</td><td><a href="#${sc.id}">${md.renderInline(sc.title)}</a></td><td>${md.renderInline(sc.type ?? "")}</td><td class="ev-map">${esc(/^none$/i.test(sc.map ?? "") || !sc.map ? "\u2014" : (sc.map.match(/^Map\s+\d+/)?.[0] ?? sc.map))}</td><td class="ev-t">${esc(sc.time ?? "")}</td></tr>`,
     )
     .join("");
   return `<table class="evening"><thead><tr><th>#</th><th>Scene</th><th>Type</th><th>Map</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -631,8 +631,9 @@ export function renderManual(source: ManualSource): RenderedManual {
   // Scene tabs on the page edge were dropped (Magnus, 2026-12-04): the footer and running head already say where you are.
   const useTabs = false;
 
-  const glance: string[] = [];
   const chapters: string[] = [];
+  // A chapter with `template: credits` goes on the back of the title page, like a book's imprint page.
+  const credits: string[] = [];
   // Drop caps open a part, like a book's chapter openers: the manual's first chapter and every scene.
   // Reference chapters (rules primer, creatures, maps, credits) start plainly.
   let firstChapterSeen = false;
@@ -641,6 +642,7 @@ export function renderManual(source: ManualSource): RenderedManual {
     env.errors = [];
     const sc = scenes.find((x) => x.file === p.name);
     const isGlance = p.meta.template === "at-a-glance";
+    const isCredits = p.meta.template === "credits";
     const oneCol = /^[ \t]*\[one column\][ \t]*$/im.test(p.body);
     let body = renderChapter(p.body.replace(/^[ \t]*\[one column\][ \t]*$/gim, ""), env);
     // Keep a heading with the first thing under it (a paragraph, list or box): Chromium ignores break-after: avoid
@@ -653,16 +655,17 @@ export function renderManual(source: ManualSource): RenderedManual {
         settings.players && `${settings.players} players`,
         settings.length,
       ].filter(Boolean);
-      const kw = (p.meta.keywords ?? []).map((k) => `<span class="kw">${esc(k)}</span>`).join("");
-      const bar = `<div class="glance-bar">${kw}${facts.length ? `<span class="kw-facts">${facts.map((f) => esc(String(f))).join(" · ")}</span>` : ""}</div>`;
+      // One quiet subtitle line under the title, like a name's subtitle: keywords, then level, players and length.
+      const line = [...(p.meta.keywords ?? []), ...facts].map((f) => esc(String(f))).join(" \u00b7 ");
+      const bar = line ? `<div class="glance-bar">${line}</div>` : "";
       body = body.replace(/(<\/h1>)/, `$1${bar}`);
     }
     issues.push(...env.errors.map((e) => ({ file: p.name, ...e })));
     const run =
       (useTimeline ? timeline(scenes, sc?.num) : "") +
       (useTabs ? `<div class="tab-run${sc ? "" : " tab-empty"}">${sc ? `<span>Scene</span><b>${sc.num}</b>` : isGlance ? "<span>At a glance</span>" : ""}</div>` : "");
-    const opensPart = !isGlance && (!!sc || !firstChapterSeen);
-    if (!isGlance) firstChapterSeen = true;
+    const opensPart = !isGlance && !isCredits && (!!sc || !firstChapterSeen);
+    if (!isGlance && !isCredits) firstChapterSeen = true;
     if (opensPart && !oneCol && theme.page.dropcap) body = dropCap(body);
     // A place on the scene's own map needs no "Map 3" line: the key letter in front of its name is enough.
     const sceneMap = sc?.map?.match(/^Map\s+\d+/)?.[0];
@@ -684,9 +687,12 @@ export function renderManual(source: ManualSource): RenderedManual {
     );
     const { head, rest } = splitHead(body);
     body = `${head ? `<div class="ch-head">${head}</div>` : ""}<div class="ch-body">${rest}</div>${closer}`;
+    if (isCredits) {
+      credits.push(`<div class="imprint-part" data-file="${esc(p.name)}">${body}</div>`);
+      continue;
+    }
     const cls = ["chapter", oneCol && "one-column", isGlance && "glance", sc && "scene"].filter(Boolean).join(" ");
-    const html = `<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>`;
-    (isGlance ? glance : chapters).push(html);
+    chapters.push(`<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>`);
   }
 
   const facts = [
@@ -707,10 +713,20 @@ export function renderManual(source: ManualSource): RenderedManual {
   ${theme.brand.badge ? `<p class="tp-badge">${esc(theme.brand.badge)}</p>` : ""}
 </section>`;
 
+  // Inside the cover: a title page, and on its back the credits and the licence text (small, at the foot).
+  const titlePage = `<section class="half-title">
+  ${settings.series ? `<p class="ht-series">${esc(settings.series)}</p>` : ""}
+  <h1 class="ht-title">${esc(settings.title)}</h1>
+  ${settings.subtitle ? `<p class="ht-subtitle">${esc(settings.subtitle)}</p>` : ""}
+  ${facts.length ? `<p class="ht-facts">${facts.map(([, t]) => esc(t)).join(" \u00b7 ")}</p>` : ""}
+  ${theme.brand.badge ? `<p class="ht-badge">${esc(theme.brand.badge)}</p>` : ""}
+</section>`;
+
   const glanceFiles = new Set(parts.filter((p) => p.meta.template === "at-a-glance").map((p) => p.name));
+  const creditFiles = new Set(parts.filter((p) => p.meta.template === "credits").map((p) => p.name));
   // Contents like a printed rulebook: two columns, the manual's sections as parts (name and page over a rule),
   // chapters under them with dot leaders, and each chapter's sections below in plain text.
-  const items = env.toc.filter((t) => !glanceFiles.has(t.file) || t.level === 1);
+  const items = env.toc.filter((t) => !creditFiles.has(t.file) && (!glanceFiles.has(t.file) || t.level === 1));
   const item = (t: TocItem) => `<li class="toc-l${t.level}"><a href="#${t.id}">${esc(getMd().utils.unescapeAll(t.text))}</a></li>`;
   // Each chapter with its sections in one group, so a column never splits them.
   const list = (ts: TocItem[]) => {
@@ -739,14 +755,15 @@ export function renderManual(source: ManualSource): RenderedManual {
     .filter((v) => new RegExp(`SRD ${v.replace(".", "\\.")}\\b`).test(all) && !all.includes(`System Reference Document ${v}`))
     .map((v) => `<p class="srd-legal">${SRD_ATTRIBUTION[v]}</p>`)
     .join("");
-  if (legal && chapters.length) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `${legal}</section>`);
+  const imprint = credits.length || legal ? `<section class="imprint">${credits.join("")}${legal}</section>` : "";
   // The one place inside the book the brand appears again: a small colophon at the very end.
   const colophon = [logo("colophon-raven"), brand && `<span>${esc(brand)}</span>`, theme.brand.colophon && `<small>${esc(theme.brand.colophon)}</small>`,
     (env.usedIcons || (theme.ornaments.line !== "none" && isIconMark(theme.ornaments.mark))) && `<small class="colophon-credit">${esc(GAME_ICONS_CREDIT)}</small>`].filter(Boolean).join("");
   if (chapters.length && colophon) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `<div class="colophon">${colophon}</div></section>`);
 
-  // Order: title page, the at-a-glance spread (pages 2–3, so it opens flat), contents, chapters.
-  return { html: title + glance.join("\n") + toc + chapters.join("\n"), settings, theme, issues, toc: env.toc };
+  // Order like a book: cover, title page, credits on its back, contents, then the chapters in section order
+  // (an at-a-glance chapter starts on a left page, so its spread opens flat).
+  return { html: title + titlePage + imprint + toc + chapters.join("\n"), settings, theme, issues, toc: env.toc };
 }
 
 /**

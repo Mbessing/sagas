@@ -1,11 +1,5 @@
 # Before you play
 
-:::read-aloud
-Thor woke up and his hammer was gone. Somewhere in Jötunheim, under a hall of black ice, a giant is sitting on it and smiling.
-:::
-
-**Stealing Mjölnir** is a heist for three to six characters of 5th level. It takes one evening, about three and a half to four hours, and everything you need is in this box. You do not need any other books.
-
 You run the game as the DM. You do not need to prepare much: read this chapter and skim each scene before you play. Every scene opens with a short summary, what is on the table, and the music track to start.
 
 :::sidebar Music
