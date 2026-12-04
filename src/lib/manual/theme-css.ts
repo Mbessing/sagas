@@ -282,6 +282,14 @@ ${sel}::before { top: ${(-l.h / 2 + 0.3).toFixed(2)}mm !important; } ${sel}::aft
   if (t.boxes.readAloud === "icon")
     out.push(`.read-aloud { position: relative; padding-left: 10.5mm !important; } .read-aloud::before { content: ""; position: absolute; left: 3.4mm; top: 2.8mm; width: 4.6mm; height: 4.6mm; background: var(--head); -webkit-mask: ${SPEECH} center / contain no-repeat; mask: ${SPEECH} center / contain no-repeat; }`);
 
+  // Soundtrack cue: a grey italic aside (default), the track on its own line, or a run-in line. A cue naming the
+  // scene's own track (.same-track) leaves the track out.
+  out.push(`.cue.same-track .cue-track { display: none; }`);
+  if (t.boxes.cue === "aside")
+    out.push(`.cue { font-style: italic !important; color: color-mix(in srgb, var(--ink) 64%, transparent) !important; } .cue strong { font-weight: inherit !important; } .cue .box-body > p.box-label { font: inherit !important; font-variant: normal !important; letter-spacing: 0 !important; color: inherit !important; } .cue.same-track .box-body > p.box-label { display: none !important; }`);
+  if (t.boxes.cue === "line")
+    out.push(`.cue .box-body > p { display: block !important; } .cue .box-body > p.box-label { margin: 0 0 .6mm !important; } .cue .box-body > p.box-label::after { content: none !important; }`);
+
   // Scene diagram: the cards, and the arrows between them.
   if (t.boxes.diagram === "filled") out.push(`.scene-flow .sf-card { border-color: transparent; background: var(--box); }`);
   if (t.boxes.diagram === "ruled") out.push(`.scene-flow .sf-card { border-width: .6pt 0; border-color: var(--head-line); background: var(--paper, #fff); border-radius: 0 !important; }`);

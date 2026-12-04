@@ -20,6 +20,7 @@ type Section = { id: SectionId; part: "Foundations" | "Blocks" | "Brand"; label:
 const EDGE_LABEL = { torn: "Torn", deckle: "Deckle", brush: "Brush", straight: "Straight" } as const;
 const DIAGRAM_LABEL = { filled: "Panel", ruled: "Ruled", outlined: "Outlined", edge: "Accent edge" } as const;
 const READ_LABEL = { label: "Label", icon: "Icon", edge: "Edge", plain: "Plain" } as const;
+const CUE_LABEL = { aside: "Aside", line: "Own line", runin: "Run-in" } as const;
 export const USE_LABEL: Record<Use | "arrows" | "hook" | "stripes" | "rules" | "same", string> = {
   major: "Major", minor: "Minor", hairline: "Hairline", none: "None", arrows: "Arrows", hook: "Hook", stripes: "Stripes", rules: "Thin rules", same: "Same",
 };
@@ -59,8 +60,8 @@ function boxComponent(section: SectionId) {
     id,
     section,
     ...BOX_LABEL[id],
-    fields: [`parts.surface.${id}`, ...(id === "readAloud" ? ["boxes.readAloud"] : []), `parts.box.${id}.line`],
-    summary: (t: Theme) => (id === "readAloud" ? [READ_LABEL[t.boxes.readAloud], boxSummary(t, id)].join(" · ") : boxSummary(t, id)),
+    fields: [`parts.surface.${id}`, ...(id === "readAloud" ? ["boxes.readAloud"] : id === "cue" ? ["boxes.cue"] : []), `parts.box.${id}.line`],
+    summary: (t: Theme) => (id === "readAloud" ? [READ_LABEL[t.boxes.readAloud], boxSummary(t, id)].join(" · ") : id === "cue" ? [CUE_LABEL[t.boxes.cue], boxSummary(t, id)].join(" · ") : boxSummary(t, id)),
   });
 }
 function cardComponent(section: SectionId) {
@@ -452,6 +453,11 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
               <Choices value={t.boxes.readAloud} onChange={(v) => set("boxes", { readAloud: v })} paper={p.paper} options={(["label", "icon", "edge", "plain"] as const).map((x) => ({ id: x, label: READ_LABEL[x], sample: <ReadSample kind={x} filled={filled} p={p} /> }))} />
             </Item>
           )}
+          {k === "cue" && (
+            <Item field="boxes.cue" label="Style" hint="How a cue prints. When it names the scene's own track, only the instruction prints">
+              <Choices value={t.boxes.cue} onChange={(v) => set("boxes", { cue: v })} paper={p.paper} options={(["aside", "line", "runin"] as const).map((x) => ({ id: x, label: CUE_LABEL[x], sample: <CueSample kind={x} p={p} /> }))} />
+            </Item>
+          )}
           {RULED_BOXES.includes(k) ? (
             <LineChoice t={t} p={p} field={`parts.box.${k}.line`} label="Lines" hint="Above and below the box" value={ln} options={["arrows", "major", "minor", "hairline", "none"] as const} onChange={(v) => setBox(k, { line: v })} />
           ) : (
@@ -665,6 +671,32 @@ function roleBg(t: Theme, p: ReturnType<typeof palette>, r: LineRole, look?: str
 }
 
 /** A tiny read-aloud box: a label line, an icon, or an accent edge, over three italic text lines. */
+/** A two-line cue, drawn in each style. */
+function CueSample({ kind, p }: { kind: Theme["boxes"]["cue"]; p: { ink: string; accent: string } }) {
+  const bar = (w: string, c: string, h = 2) => <span style={{ display: "inline-block", width: w, height: h, background: c, borderRadius: 1, verticalAlign: "middle" }} />;
+  const grey = `color-mix(in srgb, ${p.ink} 45%, transparent)`;
+  return (
+    <span className="absolute inset-x-3 top-1/2 flex -translate-y-1/2 flex-col gap-[5px] pt-2 leading-none">
+      {kind === "line" ? (
+        <>
+          <span className="flex h-[6px] items-center gap-1">{bar("8px", p.accent, 6)}{bar("34%", p.accent, 3)}</span>
+          <span className="flex h-[6px] items-center">{bar("100%", p.ink)}</span>
+        </>
+      ) : kind === "runin" ? (
+        <>
+          <span className="flex h-[6px] items-center gap-1">{bar("30%", p.accent, 3)}{bar("66%", p.ink)}</span>
+          <span className="flex h-[6px] items-center">{bar("70%", p.ink)}</span>
+        </>
+      ) : (
+        <>
+          <span className="flex h-[6px] items-center">{bar("100%", grey)}</span>
+          <span className="flex h-[6px] items-center">{bar("62%", grey)}</span>
+        </>
+      )}
+    </span>
+  );
+}
+
 function ReadSample({ kind, filled, p }: { kind: Theme["boxes"]["readAloud"]; filled: boolean; p: { ink: string; accent: string; box: string } }) {
   const edge = kind === "edge";
   const x0 = kind === "icon" ? 17 : edge ? 13 : 11;

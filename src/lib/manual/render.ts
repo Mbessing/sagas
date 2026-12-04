@@ -42,6 +42,20 @@ const esc = (s: unknown) =>
 /** Mark an entry (person, place, item, spell) that follows one of the same kind, so the theme can draw a line
  * between them. A class, not a `+` selector: Paged.js drops sibling selectors, and the first entry under a
  * heading sits inside a .keep wrapper. */
+function markSameTrack(html: string): string {
+  // A cue naming the track the scene facts already list only says what to do: the track is not repeated.
+  const re = /<div\b[^>]*class="scene-info"[^>]*>((?:<div>[\s\S]*?<\/div>)*)<\/div>|<aside\b([^>]*?) class="cue"([^>]*)>([\s\S]*?<p class="box-label">Music<span class="cue-track"> · ([\s\S]*?)<\/span>)/g;
+  let track: string | null = null;
+  return html.replace(re, (all, info?: string, a?: string, b?: string, rest?: string, name?: string) => {
+    if (info !== undefined) {
+      const m = /si-label">Music<\/span><span class="si-value">([\s\S]*?)<\/span>/.exec(all);
+      track = m ? m[1].trim() : null;
+      return all;
+    }
+    return track && name!.trim() === track ? `<aside${a} class="cue same-track"${b}>${rest}` : all;
+  });
+}
+
 function markRuns(html: string): string {
   const re = /<aside\b([^>]*?) class="(npc|location|item spell|item)"/g;
   let prev: { kind: string; at: number } | null = null;
@@ -358,7 +372,7 @@ function buildMd() {
 
   box("read-aloud", "read-aloud");
   box("tip", "tip", { icon: "lightbulb", label: (a) => a || "DM tip" });
-  box("cue", "cue", { icon: "music", label: (a) => (a ? `Music · ${a}` : "Music") });
+  box("cue", "cue", { icon: "music", label: (a) => (a ? `Music<span class="cue-track"> · ${a}</span>` : "Music") });
   box("sidebar", "sidebar", { label: (a) => a });
   box("rule", "sidebar rule-box", { icon: "book", label: (a) => a || "Rule" });
   box("secrets", "secrets", { icon: "key", label: (a) => a || "Secrets and clues" });
@@ -753,7 +767,7 @@ export function renderManual(source: ManualSource): RenderedManual {
     // inside columns, so wrap the pair in a block that may not break. The heading part may not run past another
     // heading, or a heading followed by a box would sweep everything up to the next paragraph into one block.
     body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside|table)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
-    body = markRuns(body);
+    body = markSameTrack(markRuns(body));
     if (isGlance) {
       const facts = [
         settings.level && `Level ${settings.level}`,

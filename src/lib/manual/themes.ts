@@ -201,6 +201,8 @@ export type Theme = {
     arrows: "curved" | "square";
     /** How a read-aloud box is marked: a "Read aloud" label, a small icon, an accent edge with the label, or plain. */
     readAloud: "label" | "icon" | "edge" | "plain";
+    /** How a soundtrack cue prints: a grey italic aside, the track on its own line, or a run-in line. */
+    cue: "aside" | "line" | "runin";
   };
 };
 
@@ -334,7 +336,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false, divider: "hook" },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
   page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: false },
-  boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows", diagram: "filled", arrows: "curved", readAloud: "label" },
+  boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows", diagram: "filled", arrows: "curved", readAloud: "label", cue: "aside" },
   lines: {
     major: { look: "plain", weight: "regular", colour: "accent" },
     minor: { look: "plain", weight: "regular", colour: "faded" },
@@ -569,6 +571,7 @@ export function normalizeTheme(data: Obj): Theme {
       rules: pick(oldRules, BOX_RULES, d.boxes.rules),
       diagram: pick(b.diagram, ["filled", "ruled", "outlined", "edge"] as const, d.boxes.diagram),
       readAloud: pick(b.readAloud, ["label", "icon", "edge", "plain"] as const, d.boxes.readAloud),
+      cue: pick(b.cue, ["aside", "line", "runin"] as const, d.boxes.cue),
       arrows: pick(b.arrows, ["curved", "square"] as const, d.boxes.arrows),
     },
     lines: {
