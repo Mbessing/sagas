@@ -8,7 +8,7 @@ import {
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote,
   FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Printer, Plus, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, Copy, Eye, PanelLeftOpen, Pencil,
-  RefreshCw,
+  RefreshCw, Workflow,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { useSagaStyle } from "@/components/style-provider";
@@ -31,11 +31,12 @@ import { setCardEnv } from "./block-cards";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, Switch, clearLook, themeOf, withThemeId } from "./settings-form";
 import { SrdPanel } from "./srd-library";
+import { SceneMap } from "./scene-map";
 import { loadIcons, missingIcons } from "@/lib/manual/game-icons";
 import { Button, Dialog, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
 
 type Files = Record<string, string>;
-type View = "write" | "split" | "pages";
+type View = "write" | "split" | "pages" | "map";
 type Issue = { file: string; line: number; message: string; kind: "error" | "style" };
 
 const toFiles = (m: ManualSource): Files => ({ [SETTINGS_FILE]: m.settings, ...Object.fromEntries(m.chapters.map((c) => [c.name, c.source])) });
@@ -123,7 +124,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   React.useEffect(() => {
     try {
       const v = localStorage.getItem(VIEW_KEY) as View | null;
-      if (v === "write" || v === "split" || v === "pages") setView(v); // eslint-disable-line react-hooks/set-state-in-effect
+      if (v === "write" || v === "split" || v === "pages" || v === "map") setView(v); // eslint-disable-line react-hooks/set-state-in-effect
       if (localStorage.getItem(MODE_KEY) === "code") setVisual(false);
       const pv = JSON.parse(localStorage.getItem(PAGES_KEY) ?? "{}") as { spread?: boolean; follow?: boolean; auto?: boolean };
       if (typeof pv.spread === "boolean") setSpread(pv.spread);
@@ -362,7 +363,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
     (file: string, line: number) => {
       if (!(file in files)) return;
       setMarking(false);
-      setView((v) => (v === "pages" ? "split" : v));
+      setView((v) => (v === "pages" || v === "map" ? "split" : v));
       openAt(file, line);
     },
     [files, openAt],
@@ -498,8 +499,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       localStorage.setItem(MODE_KEY, v ? "visual" : "code");
     } catch {}
   };
-  const showEditor = view !== "pages";
-  const showPages = view !== "write";
+  const showEditor = view === "write" || view === "split";
+  const showPages = view === "split" || view === "pages";
   const settingsForm = active === SETTINGS_FILE && !settingsAsText;
 
   return (
@@ -625,6 +626,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   {row(<PenLine />, "Writing only", view === "write", () => setView("write"))}
                   {row(<Columns2 />, "Writing and pages", view === "split", () => setView("split"))}
                   {row(<FileText />, "Pages only", view === "pages", () => setView("pages"))}
+                  {row(<Workflow />, "Scene map", view === "map", () => setView("map"))}
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuLabel>Panels</MenuLabel>
                   {row(<PanelLeft />, "Chapter list", sidebarOpen, () => setSidebarOpen((o) => !o))}
@@ -663,6 +665,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   {row(<PenLine />, "Writing only", view === "write", () => setView("write"))}
                   {row(<Columns2 />, "Writing and pages", view === "split", () => setView("split"))}
                   {row(<FileText />, "Pages only", view === "pages", () => setView("pages"))}
+                  {row(<Workflow />, "Scene map", view === "map", () => setView("map"))}
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuLabel>Panels</MenuLabel>
                   {row(<PanelLeft />, "Chapter list", sidebarOpen, () => setSidebarOpen((o) => !o))}
@@ -758,6 +761,12 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             onCollapse={() => setSidebarOpen(false)}
           />
         </div>
+
+        {view === "map" && (
+          <section className="flex min-w-0 flex-1 flex-col">
+            <SceneMap source={source} onOpen={(file, line) => (setView("split"), openAt(file, line))} />
+          </section>
+        )}
 
         {/* Writing */}
         <section ref={writing} className={cn("min-w-0 flex-1 flex-col", showEditor ? "flex" : "hidden", dragging && "select-none")}>
@@ -878,7 +887,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         files={files}
         onGo={(i) => {
           if (!(i.file in files)) return;
-          setView((v) => (v === "pages" ? "split" : v));
+          setView((v) => (v === "pages" || v === "map" ? "split" : v));
           if (i.file === SETTINGS_FILE) {
             setActive(SETTINGS_FILE);
             setSettingsAsText(true);

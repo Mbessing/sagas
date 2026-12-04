@@ -10,6 +10,7 @@ time: 60 min
 type: Social, Combat
 map: Map 5
 soundtrack: Tension
+leads-to: scene-kastellet
 ```
 :::
 

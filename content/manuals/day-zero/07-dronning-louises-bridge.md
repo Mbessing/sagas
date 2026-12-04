@@ -10,6 +10,7 @@ time: 25 min
 type: Chase
 map: Map 2
 soundtrack: Chase
+leads-to: scene-panum
 art: /api/manual/day-zero/images/bridge.jpg
 ```
 :::

@@ -7,6 +7,7 @@ time: 35 min
 type: Combat
 map: Map 1 · B
 soundtrack: Horror
+leads-to: scene-the-choice
 art: /api/manual/day-zero/images/norreport-platform.jpg
 art-y: 9%
 ```

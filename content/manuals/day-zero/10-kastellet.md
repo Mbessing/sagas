@@ -7,6 +7,7 @@ time: 15 min
 type: Social
 map: Map 4 · A
 soundtrack: Rain
+leads-to: scene-the-bastion
 art: /api/manual/day-zero/images/kastellet.jpg
 ```
 :::

@@ -7,6 +7,9 @@ time: 15 min
 type: Choice
 map: None
 soundtrack: Rain
+leads-to:
+  - scene-the-bridge: Help Signe
+  - scene-the-checkpoint: Refuse
 art: /api/manual/day-zero/images/norreport-street.jpg
 ```
 :::
