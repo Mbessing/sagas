@@ -4,17 +4,13 @@ keywords: [Heist, Retrieval, Jötunheim]
 ---
 # Stealing Mjölnir at a glance
 
-Thor's hammer is under a giant's hall. The wedding is in three days. Someone has to wear the veil. Loki hires the characters to travel to Thrymheim as the bride's retinue, find the hammer and get it out before the vows.
-
-**The twist:** Thrym's sister took the hammer first. She plans to use it on her brother at the altar and take Jötunheim for herself.
-
 ## The evening
 
 [evening]
 
 ## Cast
 
-| Who | Role | Stats to use |
+| Who | Role | Stats |
 |---|---|---|
 | Loki | Your employer, a trickster | none |
 | Thrym | The groom, lord of the frost giants | Frost Giant |
@@ -29,16 +25,6 @@ Thor's hammer is under a giant's hall. The wedding is in three days. Someone has
 - Winter Wolf | key: Cold Breath, bite knocks prone
 - Wolf | key: Pack Tactics
 ```
-
-[column break]
-
-## Components
-
-- **Maps:** Map 1 ice bridge, Map 2 Thrym's hall, Map 3 caverns
-- **Cards:** 3 Loki's tools, iron gloves, belt of strength, Freyja's necklace
-- **DM screen:** suspicion track, quick stats, the bride's excuses
-- **Tokens:** 6 characters, wolves, troll, giants, guests, the cart
-- **Music:** Tavern, Frozen wilds, Feast, Deep caves, Epic battle, Triumph
 
 :::secrets
 1. Thrym's sister has not slept in the hall for three nights.

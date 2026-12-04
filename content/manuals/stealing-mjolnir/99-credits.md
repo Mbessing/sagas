@@ -1,3 +1,6 @@
+---
+template: credits
+---
 # Credits and licence
 
 [one column]

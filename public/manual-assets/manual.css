@@ -229,8 +229,9 @@ aside p + p, .statblock p + p { text-indent: 0; }
   border-bottom: 1.3mm solid var(--strip);
   font: 400 8.1pt/1.38 var(--ff-ui);
 }
-.statblock .sb-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; }
-.statblock .sb-head .gi { flex: none; width: 8.5mm; height: 8.5mm; color: var(--ink); margin-top: -0.4mm; }
+/* The creature's icon sits in front of its name, as tall as the name and type line together. */
+.statblock .sb-head { display: flex; justify-content: flex-start; align-items: center; gap: 3mm; }
+.statblock .sb-head .gi { flex: none; order: -1; width: 10mm; height: 10mm; color: var(--ink); }
 .statblock h4 { font: 700 16pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .03em; margin: 0; color: var(--red); }
 .statblock .sb-type { font: italic 400 8pt/1.3 var(--ff-ui); margin: .6mm 0 0; text-align: left; }
 .statblock p { text-align: left; margin: .3mm 0; }
@@ -288,9 +289,7 @@ html[data-variant="print"] .pagedjs_margin-left-middle .tab-run { margin-left: -
   background: var(--red); color: var(--on-accent); border: 0;
   padding: 3.2mm 4mm 2.6mm; margin: 0 0 2.5mm; font-size: 26pt;
 }
-.glance-bar { column-span: all; display: flex; flex-wrap: wrap; align-items: center; gap: 2mm 5mm; margin: 0 0 4mm; padding: 1.6mm 0 1.8mm; border-bottom: 0.5pt solid var(--ink); font: 700 9.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .12em; }
-.glance-bar .kw::before { content: "\25C6"; color: var(--red); margin-right: 1.4mm; font-size: 7pt; vertical-align: .1em; }
-.glance-bar .kw-facts { margin-left: auto; font-weight: 600; color: var(--grey); letter-spacing: .1em; }
+.glance-bar { column-span: all; margin: -1mm 0 5mm; font: italic 400 10.5pt/1.3 var(--ff-body); color: var(--grey); }
 .chapter.glance { font-size: 9.6pt; }
 .chapter.glance h2 { font-size: 12.5pt; margin: 4mm 0 1.5mm; color: var(--red); }
 .chapter.glance p + p { text-indent: 0; margin-top: .4em; }
@@ -302,8 +301,10 @@ table.evening th:last-child { text-align: right; }
 /* Fixed column widths: Safari gives an auto-width table in a column more room than the column has. */
 table.evening { table-layout: fixed; }
 table.evening th:first-child { width: 6mm; }
-table.evening th:nth-child(3) { width: 17mm; }
+table.evening th:nth-child(3) { width: 19mm; }
+table.evening th:nth-child(4) { width: 12mm; }
 table.evening th:last-child { width: 13mm; }
+table.evening td.ev-map { white-space: nowrap; }
 table { max-width: 100%; }
 
 /* ---------- more blocks, each with its own shape so they read in black and white ---------- */
@@ -407,11 +408,14 @@ a.xref { color: inherit; text-decoration: none; font-weight: 600; }
   margin-top: 0.8mm;
 }
 p.has-dropcap { text-indent: 0 !important; }
-/* Safari draws a floated letter next to a full-width heading in a two-column page twice (once above
-   the heading). Safari alone gets a raised initial instead; the PDFs are made in Chromium and keep the drop cap. */
+/* Safari: its own drop-cap feature (initial-letter) instead of a float, which Safari once drew twice next to a
+   full-width heading. Three lines deep, like the float in Chromium (which makes the PDFs). */
 @supports (-webkit-initial-letter: 3) {
-  .dropcap { float: none; padding: 0; margin: 0; font-size: 1.9em; line-height: 0.8; vertical-align: -0.04em; }
+  .dropcap { float: none; -webkit-initial-letter: 3; initial-letter: 3; font-size: 1em; line-height: inherit;
+    margin: 0 1.8mm 0 0; padding: 0; }
 }
+/* Safari leaves ::first-line in lower case here, so the print script wraps the first line in .lead-line instead. */
+.lead-line { text-transform: uppercase; font-size: .9em; letter-spacing: .015em; }
 
 /* Scene openers: full-bleed art band above the title (placeholder until the art exists). */
 .opener-art {
@@ -722,3 +726,26 @@ figure.fig figcaption { font: italic 400 8.6pt/1.3 var(--ff-body) !important; }
 .chapter:not(.scene) .statblock, .chapter:not(.scene) .item.spell, .chapter:not(.scene) .map-card { break-inside: auto !important; }
 .statblock .sb-keep, .statblock .sb-abilities, .statblock p { break-inside: avoid; }
 .chapter:not(.scene) .item.spell > p, .chapter:not(.scene) .map-card .loc-head { break-inside: avoid; }
+
+/* At a glance in the house style: title flush with the text (its old red band is gone), quiet numbers. */
+.chapter.glance .ch-head > h1.ch-title { padding: 0 0 1.6mm !important; background: none !important; }
+table.evening td.ev-n { font: 700 9.4pt/1.3 var(--ff-body) !important; color: var(--red); }
+.quickstats .qs-name { white-space: nowrap; }
+
+/* ---------- title page and its back (credits, licence) ---------- */
+@page front { @bottom-left { content: none; } @bottom-center { content: none; } @bottom-right { content: none; } @left-middle { content: none; } @right-middle { content: none; } }
+.half-title, .imprint { page: front; break-before: page; break-after: page; height: 252mm; display: flex; flex-direction: column; }
+.half-title { justify-content: center; align-items: center; text-align: center; padding-bottom: 30mm; }
+.half-title p { text-indent: 0; text-align: center; }
+.ht-series { font: italic 400 12pt/1.2 var(--ff-body); color: var(--grey); margin-bottom: 6mm; }
+.ht-title { font: 700 44pt/0.95 var(--ff-display); text-transform: uppercase; color: var(--head); margin: 0; padding-bottom: 5mm; border-bottom: 0.9pt solid var(--head-line); }
+.ht-subtitle { font: 600 13pt/1.2 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; margin-top: 5mm; }
+.ht-facts { font: italic 400 11pt/1.3 var(--ff-body); color: var(--grey); margin-top: 10mm; }
+.ht-badge { font: 400 8pt/1 var(--ff-body); text-transform: uppercase; letter-spacing: .18em; color: var(--grey); margin-top: 4mm; }
+.imprint { justify-content: flex-end; font-size: 8.4pt; line-height: 1.4; }
+.imprint p { text-indent: 0 !important; margin: 0 0 2mm; text-align: left; }
+.imprint .ch-head h1, .imprint h1 { font: 600 9pt/1.2 var(--ff-body) !important; text-transform: uppercase; letter-spacing: .14em; color: var(--ink) !important; border: 0 !important; padding: 0 !important; margin: 0 0 2mm !important; }
+.imprint h2 { font: 600 8.4pt/1.2 var(--ff-body) !important; text-transform: uppercase; letter-spacing: .14em; color: var(--ink) !important; border: 0 !important; margin: 4mm 0 1.5mm !important; padding: 0 !important; }
+.imprint h2::after, .imprint h2::before { content: none !important; }
+.imprint .ch-body { column-count: 1 !important; }
+.imprint .srd-legal { margin-top: 3mm; }
