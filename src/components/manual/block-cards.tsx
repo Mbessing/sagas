@@ -571,6 +571,11 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
     const next: Data = { ...data };
     if (v === "" || v === undefined || (Array.isArray(v) && !v.length)) delete next[k];
     else next[k] = v;
+    // The fold state is keyed by name: carry it over when the name changes, so the card stays open while typing.
+    if (k === "name") {
+      const was = openState.get(openKey);
+      if (was !== undefined) openState.set(`${kind}:${str(next.name)}`, was);
+    }
     setBody(yamlOut(next));
   };
   const openKey = `${kind}:${str(data.name)}`;
