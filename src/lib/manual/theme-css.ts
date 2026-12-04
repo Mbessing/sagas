@@ -44,7 +44,17 @@ export function themeCss(t: Theme, base: string) {
   // Paper texture: four aged-paper spreads (mottle, worn edges, foxing, water stains), each made as one sheet and cut
   // in half, so the left and right page of a printed spread match. The page script gives each spread one of them
   // (mirrored as a whole on later rounds). Multiplied over the paper colour.
-  const tex = t.colors.texture;
+  const mat = t.colors.material;
+  const tex = mat === "paper" ? t.colors.texture : "none";
+  const surface = (bg: string) => `.pagedjs_sheet::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: ${bg}; }`;
+  if (mat === "parchment") out.push(surface(`url(${base}/manual-assets/textures/parchment.svg) 0 0 / 100% 100% no-repeat`));
+  if (mat === "stone") out.push(surface(`url(${base}/manual-assets/textures/stone.svg) 0 0 / 90mm 90mm repeat`));
+  if (mat === "wood") out.push(surface(`url(${base}/manual-assets/textures/wood.svg) 0 0 / 220mm 110mm repeat`));
+  if (mat === "canvas") out.push(surface(`url(${base}/manual-assets/textures/canvas.svg) 0 0 / 18mm 18mm repeat`));
+  if (mat === "grid") {
+    const g = `color-mix(in srgb, ${c.ink} 9%, transparent)`;
+    out.push(surface(`linear-gradient(to right, ${g} 0.18mm, transparent 0.18mm) 0 0 / 5mm 5mm, linear-gradient(${g} 0.18mm, transparent 0.18mm) 0 0 / 5mm 5mm`));
+  }
   if (tex === "mottled" || tex === "speckled" || tex === "linen")
     out.push(
       `.pagedjs_sheet::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: url(${base}/manual-assets/textures/${tex}.svg) 0 0 / ${tex === "mottled" ? "100% 100%" : tex === "speckled" ? "60mm 60mm" : "24mm 24mm"} ${tex === "mottled" ? "no-repeat" : "repeat"}; }`,

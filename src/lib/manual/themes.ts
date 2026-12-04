@@ -20,7 +20,9 @@ export type ThemeColors = {
   ink: string;
   /** Dark strips and the cover. Text on dark is worked out from it. */
   dark: string;
-  /** The texture over the paper on every page. */
+  /** What the pages are made of: paper, or another surface. */
+  material: Material;
+  /** The finish of the paper (paper only). */
   texture: Texture;
   /** Fine grain on box fills. */
   grain: boolean;
@@ -138,6 +140,16 @@ export const TEXTURES: { id: Texture; label: string; hint: string }[] = [
   { id: "speckled", label: "Speckled", hint: "Small flecks in the sheet, like recycled paper" },
   { id: "linen", label: "Linen", hint: "Fine crossing threads, like linen-finish paper" },
 ];
+/** What the pages look printed on. Each has its own surface, multiplied over the page colour. */
+export type Material = "paper" | "parchment" | "stone" | "wood" | "canvas" | "grid";
+export const MATERIALS: { id: Material; label: string; hint: string; colour: string }[] = [
+  { id: "paper", label: "Paper", hint: "Book paper, with a finish of your choice", colour: "#f6f1e7" },
+  { id: "parchment", label: "Parchment", hint: "Old hide with darkened edges, for ancient and magical stories", colour: "#efe2c4" },
+  { id: "stone", label: "Stone", hint: "Weathered rock, for ruins, dungeons and the underworld", colour: "#e4e2dd" },
+  { id: "wood", label: "Wood", hint: "A pale plank with long grain, for taverns, ships and the wild", colour: "#eadbc0" },
+  { id: "canvas", label: "Canvas", hint: "Coarse cloth, for maps, tents and field notes", colour: "#ece6d8" },
+  { id: "grid", label: "Grid", hint: "Squared paper, for lab notes, case files and modern stories", colour: "#fbfbf8" },
+];
 /** A texture from a theme file: its id, or the older on/off switch (on was the aged paper). */
 const textureOf = (v: unknown, d: Texture): Texture => (v === true ? "aged" : v === false ? "none" : TEXTURES.some((x) => x.id === v) ? (v as Texture) : d);
 
@@ -194,7 +206,7 @@ export function palette(c: ThemeColors): Palette {
   };
 }
 
-export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0].paper, ink: "#000000", dark: "#000000", texture: "aged", grain: true };
+export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0].paper, ink: "#000000", dark: "#000000", material: "paper", texture: "aged", grain: true };
 
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   colors: DEFAULT_COLORS,
@@ -287,6 +299,7 @@ export function normalizeTheme(data: Obj): Theme {
       paper: hex(c.paper, d.colors.paper),
       ink: hex(c.ink, d.colors.ink),
       dark: hex(c.dark, d.colors.dark),
+      material: MATERIALS.some((m) => m.id === c.material) ? (c.material as Material) : d.colors.material,
       texture: textureOf(c.texture, d.colors.texture),
       grain: bool(c.grain, d.colors.grain),
     },

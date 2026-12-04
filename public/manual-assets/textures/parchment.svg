@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="1188" viewBox="0 0 840 1188">
+  <!-- Parchment: cloudy hide with darker, burnt-looking edges. One per page, multiplied over the page colour. -->
+  <filter id="m" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="5" seed="23"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.32  0 0 0 0 0.16  0 0 -0.9 0 0.5"/>
+  </filter>
+  <radialGradient id="e" cx="50%" cy="50%" r="72%">
+    <stop offset="0.62" stop-color="#7a5a2e" stop-opacity="0"/>
+    <stop offset="1" stop-color="#7a5a2e" stop-opacity="0.38"/>
+  </radialGradient>
+  <rect width="840" height="1188" filter="url(#m)"/>
+  <rect width="840" height="1188" fill="url(#e)"/>
+</svg>

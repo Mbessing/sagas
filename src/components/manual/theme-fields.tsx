@@ -4,7 +4,7 @@ import * as React from "react";
 import { HexColorPicker } from "react-colorful";
 import { AlertTriangle, BookOpen, Layers, Check, ChevronDown, Image as ImageIcon, ImageUp, Palette, PenTool, Signature, SquareDashed, Type } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BOX_RULES, DEFAULT_THEME, TEXTURES, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type BoxRules, type Theme, type ThemeGroup } from "@/lib/manual/themes";
+import { BOX_RULES, DEFAULT_THEME, MATERIALS, TEXTURES, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type BoxRules, type Theme, type ThemeGroup } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
 import { LINE_LOOKS, handRuleSvg, lookOf, svgUrl, type Hand, type LineLook } from "@/lib/manual/ornaments";
@@ -38,8 +38,8 @@ export const SECTIONS: Section[] = [
     label: "Background",
     hint: "The paper every page is printed on",
     icon: <Layers />,
-    fields: ["colors.paper", "colors.texture"],
-    summary: (t) => `${PAPERS.find((p) => p.paper === t.colors.paper)?.label ?? "Custom"} · ${TEXTURES.find((x) => x.id === t.colors.texture)?.label}`,
+    fields: ["colors.material", "colors.paper", "colors.texture"],
+    summary: (t) => (t.colors.material === "paper" ? `${TEXTURES.find((x) => x.id === t.colors.texture)?.label} paper` : MATERIALS.find((m) => m.id === t.colors.material)!.label),
   },
   {
     id: "type",
@@ -102,7 +102,7 @@ export function sectionOf(field: string): SectionId {
   const hit = SECTIONS.find((s) => s.fields.includes(field));
   if (hit) return hit.id;
   const g = field.split(".")[0];
-  return field === "colors.paper" || field === "colors.texture" ? "background" : g === "fonts" ? "type" : g === "ornaments" ? "lines" : g === "boxes" ? "boxes" : g === "brand" ? "brand" : g === "page" ? (/^page\.(cover|leaders|signOff)/.test(field) ? "pages" : "art") : "colour";
+  return field === "colors.paper" || field === "colors.texture" || field === "colors.material" ? "background" : g === "fonts" ? "type" : g === "ornaments" ? "lines" : g === "boxes" ? "boxes" : g === "brand" ? "brand" : g === "page" ? (/^page\.(cover|leaders|signOff)/.test(field) ? "pages" : "art") : "colour";
 }
 
 const getPath = (t: Theme, path: string) => {
@@ -170,7 +170,15 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
     const c = t.colors;
     return (
       <>
-        <Item field="colors.paper" label="Paper" hint="The page. Boxes and table stripes are a shade of it">
+        <Item field="colors.material" label="Material" hint="What the pages look printed on. Picking one also sets a colour that suits it">
+          <Choices
+            value={c.material}
+            onChange={(v) => set("colors", { material: v, paper: MATERIALS.find((m) => m.id === v)!.colour })}
+            options={MATERIALS.map((m) => ({ id: m.id, label: m.label, tip: m.hint, sample: <TextureSample id={m.id === "paper" ? "aged" : m.id} paper={m.colour} /> }))}
+            columns={3}
+          />
+        </Item>
+        <Item field="colors.paper" label="Colour" hint="The page colour. Boxes and table stripes are a shade of it">
           <ColorField
             label="Paper"
             value={c.paper}
@@ -181,7 +189,8 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
             }}
           />
         </Item>
-        <Item field="colors.texture" label="Texture" hint="Over the paper colour on every page. Prints as part of the page">
+        {c.material === "paper" && (
+        <Item field="colors.texture" label="Finish" hint="The surface of the paper. Prints as part of the page">
           <Choices
             value={c.texture}
             onChange={(v) => set("colors", { texture: v })}
@@ -190,6 +199,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
             columns={3}
           />
         </Item>
+        )}
       </>
     );
   }
@@ -487,18 +497,22 @@ function Choices<T extends string>({ value, onChange, options, paper, accent, co
 }
 
 /** A patch of a paper texture, multiplied over the paper colour like on the pages. */
-const TextureSample = ({ id }: { id: string }) =>
-  id === "none" ? null : (
-    <i
-      className="absolute inset-0 mix-blend-multiply"
-      style={{
-        background:
-          id === "aged"
-            ? "url(/manual-assets/textures/paper-2r.jpg) 70% 0 / 300% auto no-repeat"
-            : `url(/manual-assets/textures/${id}.svg) 0 0 / ${id === "mottled" ? "260% auto" : id === "speckled" ? "110px" : "48px"} ${id === "mottled" ? "no-repeat" : "repeat"}`,
-      }}
-    />
-  );
+const SAMPLE: Record<string, string> = {
+  aged: "url(/manual-assets/textures/paper-2r.jpg) 70% 0 / 300% auto no-repeat",
+  mottled: "url(/manual-assets/textures/mottled.svg) 0 0 / 260% auto no-repeat",
+  speckled: "url(/manual-assets/textures/speckled.svg) 0 0 / 110px repeat",
+  linen: "url(/manual-assets/textures/linen.svg) 0 0 / 48px repeat",
+  parchment: "url(/manual-assets/textures/parchment.svg) center / 120% auto no-repeat",
+  stone: "url(/manual-assets/textures/stone.svg) 0 0 / 180px repeat",
+  wood: "url(/manual-assets/textures/wood.svg) 0 0 / 420px 210px repeat",
+  canvas: "url(/manual-assets/textures/canvas.svg) 0 0 / 40px repeat",
+  grid: "linear-gradient(to right, rgb(0 0 0 / .1) 1px, transparent 1px) 0 0 / 9px 9px, linear-gradient(rgb(0 0 0 / .1) 1px, transparent 1px) 0 0 / 9px 9px",
+};
+const TextureSample = ({ id, paper }: { id: string; paper?: string }) => (
+  <i className="absolute inset-0" style={{ background: paper }}>
+    {SAMPLE[id] && <i className="absolute inset-0 mix-blend-multiply" style={{ background: SAMPLE[id] }} />}
+  </i>
+);
 
 /* ---------- controls ---------- */
 
