@@ -41,6 +41,8 @@ export type ManualSettings = {
   ornaments?: boolean;
   /** "Art to come" bands on scene openers that have no art yet (default on). */
   artPlaceholders?: boolean;
+  /** Game icons on creatures, items and spells (default on). A block can hide its own with icon: none. */
+  icons?: boolean;
   /** Accent colour for headings, rules and ornaments: an ACCENTS id or #rrggbb (default red). */
   accent?: string;
 };

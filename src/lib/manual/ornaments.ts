@@ -302,3 +302,4 @@ export function handRuleSvg(st: LineStyle, c: string, paper: string, w: number, 
   if (o.worn) s += wornSpecks(0, w, cy - 2.1, cy + 2.1, o.hand === "clean" ? 4 : 2.5, paper, seed + 8);
   return svgDoc(w, h, s);
 }
+

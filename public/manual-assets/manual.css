@@ -131,6 +131,8 @@ h1 {
 }
 h2 { font: 700 17pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .02em; margin: 7mm 0 1.6mm; color: var(--ink); }
 h2 + p, h3 + p, h4 + p { text-indent: 0; }
+.keep { break-inside: avoid; }
+.keep + p { text-indent: 1.1em; }
 h3 { font: 700 12pt/1.1 var(--ff-display); text-transform: uppercase; letter-spacing: .06em; color: var(--red); margin: 4.5mm 0 1.5mm; }
 h4 { font: 700 10.4pt/1.2 var(--ff-body); margin: 3mm 0 1mm; }
 h1 + h2 { margin-top: 0; }
@@ -149,7 +151,7 @@ aside p + p, .statblock p + p { text-indent: 0; }
 /* Read-aloud: what the DM says to the table. */
 .read-aloud {
   margin: 3.5mm 0 4mm;
-  padding: 1.6mm 2.4mm 1.8mm;
+  padding: 3mm 3.8mm 3.2mm;
   background: var(--box);
   font: italic 400 10.4pt/1.38 var(--ff-body);
 }
@@ -200,7 +202,6 @@ aside p + p, .statblock p + p { text-indent: 0; }
   border-top: 1pt solid var(--ink); border-bottom: 0.5pt solid var(--ink);
 }
 .scene-info > div { display: grid; grid-template-columns: 4mm auto 1fr; align-items: baseline; column-gap: 1.6mm; padding: 1.5mm 0; font: 400 8.2pt/1.3 var(--ff-ui); }
-.scene-info > div:nth-child(n+3) { border-top: 0.4pt solid color-mix(in srgb, var(--line-soft) 50%, var(--paper)); }
 .scene-info .ico { width: 3.4mm; height: 3.4mm; color: var(--red); align-self: center; }
 .scene-info .si-label { font: 600 7.6pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .12em; color: var(--grey); }
 .scene-info .si-value { font-weight: 600; }
@@ -228,6 +229,8 @@ aside p + p, .statblock p + p { text-indent: 0; }
   border-bottom: 1.3mm solid var(--strip);
   font: 400 8.1pt/1.38 var(--ff-ui);
 }
+.statblock .sb-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; }
+.statblock .sb-head .gi { flex: none; width: 8.5mm; height: 8.5mm; color: var(--ink); margin-top: -0.4mm; }
 .statblock h4 { font: 700 16pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .03em; margin: 0; color: var(--red); }
 .statblock .sb-type { font: italic 400 8pt/1.3 var(--ff-ui); margin: .6mm 0 0; text-align: left; }
 .statblock p { text-align: left; margin: .3mm 0; }

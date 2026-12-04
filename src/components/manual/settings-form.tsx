@@ -95,6 +95,13 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
           {text("level", "Level", "5")}
           {text("length", "Length", "3–4 hours")}
         </div>
+        <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 text-[13px]">
+          <span>
+            <span className="block font-medium">Icons on creatures, items and spells</span>
+            <span className="block text-[12px] text-muted-foreground">A block can still hide its own icon</span>
+          </span>
+          <Switch checked={s.icons !== false} onChange={(on) => set("icons", on ? "" : false)} label="Icons on creatures, items and spells" />
+        </label>
 
         <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">Edition</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
