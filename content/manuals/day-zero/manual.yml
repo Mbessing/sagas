@@ -10,7 +10,7 @@ length: 3½–4 hours
 version: "0.1"
 date: December 2026
 # The look (colours, ornaments, footer) comes from this theme: File › Manual settings, or the Themes page.
-theme: outbreak
+theme: norse
 coverText: false
 # Play: what the DM keeps count of at the table (Noise, from Rules of the night).
 trackers:
