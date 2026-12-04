@@ -70,7 +70,7 @@ Thor's hammer is under a giant's hall. The wedding is in three days. Someone has
 
 ```statblock
 id: wolf-2
-name: Wolf
+name: Cu
 size: Medium
 type: beast
 alignment: unaligned
