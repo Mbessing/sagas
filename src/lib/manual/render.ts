@@ -1103,36 +1103,6 @@ window.PagedConfig = { auto: true, after: function (flow) {
     sheet.appendChild(el);
     page.classList.add("has-closer-art");
   });
-  // Safari: the first line after a drop cap in capitals (Safari ignores text-transform in ::first-line here).
-  // Wrap the words of the first line in .lead-line, then hand back words that the capitals pushed onto line 2.
-  if (window.CSS && CSS.supports("-webkit-initial-letter", "3")) document.querySelectorAll("p.has-dropcap").forEach(function (p) {
-    var cap = p.querySelector(".dropcap"); if (!cap) return;
-    var walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nodes = [], t;
-    while ((t = walker.nextNode())) if (!cap.contains(t) && t.nodeValue) nodes.push(t);
-    if (!nodes.length) return;
-    var rng = document.createRange(), top = null, words = [], half = (parseFloat(getComputedStyle(p).lineHeight) || 16) / 2;
-    nodes.forEach(function (node) {
-      var re = /\\S+/g, m;
-      while ((m = re.exec(node.nodeValue))) { rng.setStart(node, m.index); rng.setEnd(node, m.index + 1); var r = rng.getClientRects()[0]; if (!r) continue;
-        if (top === null) top = r.top; if (r.top > top + half) return; words.push({ node: node, end: m.index + m[0].length }); }
-    });
-    if (!words.length) return;
-    var wrap = function (n) { // wrap the first n words; returns the spans
-      var spans = [], last = words[n - 1];
-      nodes.some(function (node) {
-        var end = node === last.node ? last.end : node.nodeValue.length;
-        if (end > 0) { var rest = node.splitText(end), s = document.createElement("span"); s.className = "lead-line"; node.parentNode.insertBefore(s, node); s.appendChild(node); spans.push(s); node.__rest = rest; }
-        return node === last.node;
-      });
-      return spans;
-    };
-    var unwrap = function (spans) { spans.forEach(function (s) { var tx = s.firstChild; s.parentNode.insertBefore(tx, s); s.remove(); if (tx.__rest) { tx.nodeValue += tx.__rest.nodeValue; tx.__rest.remove(); } }); };
-    for (var n = words.length; n > 0; n--) {
-      var spans = wrap(n), lastSpan = spans[spans.length - 1], rr = lastSpan.getClientRects();
-      if (rr[rr.length - 1].top <= top + half) break;
-      unwrap(spans);
-    }
-  });
   window.__manualReady = true;
   window.__manualPages = flow.total;
   try { parent.postMessage({ type: "manual:paged", pages: flow.total, gen: window.__manualGen }, "*"); } catch (e) {}
@@ -1160,10 +1130,145 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var h = (ar.bottom - top) / s - 2;
     if (h > 20) { b.style.height = h + "px"; b.dataset.sized = "1"; }
   }
+  // A copy of a source block, laid out in the block's own place on the page (same width and styles) to be measured,
+  // without Paged.js's references.
+  function probeFor(node, src) {
+    var probe = src.cloneNode(true);
+    probe.removeAttribute("data-ref");
+    probe.querySelectorAll("[data-ref]").forEach(function (el) { el.removeAttribute("data-ref"); });
+    probe.style.visibility = "hidden";
+    node.parentNode.insertBefore(probe, node);
+    return probe;
+  }
+  // The words of a paragraph after its drop cap: the text node each ends in, and where.
+  function words(p) {
+    var cap = p.querySelector(".dropcap"), walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), list = [], t;
+    while ((t = walker.nextNode())) {
+      if (cap && cap.contains(t)) continue;
+      var re = /\\S+/g, m;
+      while ((m = re.exec(t.nodeValue))) list.push({ node: t, start: m.index, end: m.index + m[0].length });
+    }
+    return list;
+  }
+  // Wrap the first n words in .lead-line spans (one per text node); unwrap puts the text back as it was.
+  function wrap(list, n, ref) {
+    var spans = [], last = list[n - 1], seen = [];
+    list.slice(0, n).forEach(function (w) { if (seen.indexOf(w.node) < 0) seen.push(w.node); });
+    seen.forEach(function (node, k) {
+      var end = node === last.node ? last.end : node.nodeValue.length;
+      var rest = end < node.nodeValue.length ? node.splitText(end) : null, s = document.createElement("span");
+      s.className = "lead-line";
+      if (ref) s.setAttribute("data-ref", ref + "-lead" + k);
+      node.parentNode.insertBefore(s, node); s.appendChild(node); spans.push({ span: s, text: node, rest: rest });
+    });
+    return spans;
+  }
+  function unwrap(spans) {
+    spans.forEach(function (x) { x.span.parentNode.insertBefore(x.text, x.span); x.span.remove(); if (x.rest) { x.text.nodeValue += x.rest.nodeValue; x.rest.remove(); } });
+  }
+  // The first line after a drop cap in capitals, a size down. Worked out here, while Paged.js lays the paragraph out,
+  // the same way in every browser (Safari ignores text-transform in ::first-line, Chrome's ::first-line broke the line
+  // elsewhere): as many words as fit on the first line in capitals go into .lead-line spans in the source, so the
+  // page is laid out with them.
+  function leadIn(node, src) {
+    node.classList.add("lead-done");
+    if (src.dataset.lead) return;
+    src.dataset.lead = "1";
+    src.classList.add("lead-done");
+    var probe = probeFor(node, src), list = words(probe), n = 0;
+    if (list.length) {
+      var r = document.createRange(), first = list[0];
+      r.setStart(first.node, first.start); r.setEnd(first.node, first.start + 1);
+      var top = r.getClientRects()[0] ? r.getClientRects()[0].top : 0, half = (parseFloat(getComputedStyle(probe).lineHeight) || 16) / 2;
+      var fits = function (k) {
+        var spans = wrap(list, k), rr = spans[spans.length - 1].span.getClientRects(), ok = rr.length > 0 && rr[rr.length - 1].top <= top + half;
+        unwrap(spans); return ok;
+      };
+      n = 1;
+      while (n < list.length && fits(n + 1)) n++;
+      if (!fits(n)) n = 0;
+      // The next word in capitals no longer fits, but in lower case it may: then end the line after the capitals, set
+      // full width with word spacing (a justified line, like the lines under it).
+      var ws = 0;
+      if (n && n < list.length) {
+        var spans = wrap(list, n), last = spans[spans.length - 1], nx = list[n], at = nx.node, off = nx.start;
+        if (at === last.text) { at = last.rest; off = nx.start - last.text.nodeValue.length; }
+        r.setStart(at, off); r.setEnd(at, off + 1);
+        var nr = r.getClientRects()[0];
+        if (nr && nr.top <= top + half) {
+          var br = document.createElement("br");
+          last.span.parentNode.insertBefore(br, last.span.nextSibling);
+          var gaps = 0;
+          spans.forEach(function (x, k) { gaps += ((k ? x.text.nodeValue : x.text.nodeValue.replace(/^\\s+/, "")).replace(/\\s+$/, "").match(/\\s+/g) || []).length; });
+          var right = function () { var rr = last.span.getClientRects(); return rr[rr.length - 1].right; };
+          var pr = probe.getClientRects()[0], edge = pr.right - parseFloat(getComputedStyle(probe).paddingRight || "0");
+          // Screen pixels per CSS pixel (the preview may be zoomed).
+          var per = pr.width / (parseFloat(getComputedStyle(probe).width) || pr.width), r0 = right();
+          if (gaps && per > 0) {
+            ws = Math.max(0, Math.floor(100 * (edge - r0) / gaps / per) / 100 - 0.05);
+            spans.forEach(function (x) { x.span.style.wordSpacing = ws + "px"; });
+            var lr = last.span.getClientRects();
+            if (lr[lr.length - 1].top > top + half) ws = 0;
+          }
+          n = -n;
+        }
+        unwrap(spans);
+        if (br) br.remove();
+      }
+    }
+    probe.remove();
+    if (!n) return;
+    var ref = src.getAttribute("data-ref") || "lead", made = wrap(words(src), Math.abs(n), ref);
+    if (n < 0) {
+      var end = made[made.length - 1].span, b = document.createElement("br");
+      b.setAttribute("data-ref", ref + "-leadbr");
+      end.parentNode.insertBefore(b, end.nextSibling);
+      if (ws) made.forEach(function (x) { x.span.style.wordSpacing = ws + "px"; });
+    }
+    // Already laid out with its content (not only the paragraph itself): lay that out again from the source.
+    if (node.firstChild) { node.textContent = ""; Array.prototype.forEach.call(src.childNodes, function (c) { node.appendChild(c.cloneNode(true)); }); }
+  }
+  // Table columns: each browser shares out an auto table's width in its own way, so rows wrapped differently and pages
+  // broke in other places. Work the widths out here once (each column gets its widest line when everything fits,
+  // otherwise its longest word plus a share of the rest) and fix them as percentages.
+  // Width of a box, from its first piece: a box cut across two columns reports both columns in its bounding box.
+  function width(el) { var r = el.getClientRects(); return (r.length ? r[0] : el.getBoundingClientRect()).width; }
+  function fixTable(node, src) {
+    if (src.dataset.cols) return;
+    src.dataset.cols = "1";
+    if (getComputedStyle(node).tableLayout === "fixed" || src.querySelector("[colspan]:not([colspan='1']), [rowspan]:not([rowspan='1'])")) return;
+    var probe = probeFor(node, src), W = width(probe), min = [], max = [];
+    Array.prototype.forEach.call(probe.rows, function (row) {
+      Array.prototype.forEach.call(row.cells, function (cell, j) {
+        var d = document.createElement("div");
+        while (cell.firstChild) d.appendChild(cell.firstChild);
+        cell.appendChild(d);
+        var pad = width(cell) - width(d);
+        d.style.width = "max-content"; var hi = width(d) + pad;
+        d.style.width = "min-content"; var lo = width(d) + pad;
+        max[j] = Math.max(max[j] || 0, hi); min[j] = Math.max(min[j] || 0, lo);
+      });
+    });
+    probe.remove();
+    var n = max.length, sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+    if (!n || !(W > 0)) return;
+    var sMax = sum(max), sMin = sum(min), w;
+    if (sMax <= W) w = max.map(function (x) { return x + (W - sMax) * x / sMax; });
+    else if (sMin <= W) w = min.map(function (x, j) { return x + (W - sMin) * (max[j] - x) / ((sMax - sMin) || 1); });
+    else return;
+    var pct = w.map(function (x) { return (Math.round(100000 * x / W) / 1000) + "%"; });
+    [src, node].forEach(function (t) {
+      t.style.tableLayout = "fixed";
+      Array.prototype.forEach.call(t.rows || [], function (row) { Array.prototype.forEach.call(row.cells, function (cell, j) { cell.style.width = pct[j]; }); });
+    });
+  }
   class FixedColumns extends Paged.Handler {
-    renderNode(node) {
+    renderNode(node, src) {
       if (!node || node.nodeType !== 1) return;
       size(node.classList.contains("ch-body") ? node : node.closest(".chapter > .ch-body"));
+      if (!src || src.nodeType !== 1 || !node.parentNode) return;
+      if (node.tagName === "P" && node.classList.contains("has-dropcap") && node.querySelector && src.querySelector(".dropcap")) leadIn(node, src);
+      else if (node.tagName === "TABLE") fixTable(node, src);
     }
   }
   Paged.registerHandlers(FixedColumns);
