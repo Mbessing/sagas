@@ -26,6 +26,8 @@ import { palette, resolveTheme, type Theme } from "./themes";
 import { themeCss } from "./theme-css";
 import { isIconMark } from "./ornaments";
 import { GAME_ICONS_CREDIT } from "./marks";
+import { ICON_PATHS } from "./srd-icons";
+import { pickIcon, type IconKind } from "./icon-rules";
 
 /* ---------- helpers ---------- */
 
@@ -72,6 +74,8 @@ const raven = (cls = "raven") => `<svg class="${cls}" viewBox="0 0 32 32" aria-h
 type Named = { name: string; text: string };
 type StatBlock = {
   id?: string;
+  /** A game-icons.net icon id, or "none". Left out: picked from the name and type. */
+  icon?: string;
   name: string;
   size?: string;
   type?: string;
@@ -117,7 +121,7 @@ function parseYaml<T>(src: string, kind: string): T {
   }
 }
 
-function renderStatBlock(md: MD, src: string) {
+function renderStatBlock(md: MD, src: string, env: RenderEnv) {
   const s = parseYaml<StatBlock>(src, "stat block");
   if (!s.name) throw new BlockError("The stat block needs a name.");
   const inl = (t: unknown) => md.renderInline(String(t ?? ""));
@@ -131,7 +135,7 @@ function renderStatBlock(md: MD, src: string) {
     .map((k) => `<div><span>${k.toUpperCase()}</span>${mod(s[k])}</div>`)
     .join("");
   return `<div class="statblock" id="sb-${s.id ?? slugId(s.name)}">
-<h4>${inl(s.name)}</h4>${typeLine ? `<p class="sb-type">${esc(typeLine)}</p>` : ""}
+<div class="sb-head"><div><h4>${inl(s.name)}</h4>${typeLine ? `<p class="sb-type">${esc(typeLine)}</p>` : ""}</div>${gameIcon(env, "creature", s.name, s.type, s.icon)}</div>
 <div class="sb-rule"></div>
 ${line("Armor Class", s.ac)}${line("Hit Points", s.hp)}${line("Speed", s.speed)}
 <div class="sb-rule"></div>
@@ -260,25 +264,25 @@ function renderScene(md: MD, src: string) {
   return `<div class="scene-info">${cells.join("")}</div>`;
 }
 
-type Item = { id?: string; name: string; type?: string; rarity?: string; attunement?: boolean | string; look?: string; text?: string; secret?: string; value?: string };
-function renderItem(md: MD, src: string) {
+type Item = { id?: string; icon?: string; name: string; type?: string; rarity?: string; attunement?: boolean | string; look?: string; text?: string; secret?: string; value?: string };
+function renderItem(md: MD, src: string, env: RenderEnv) {
   const it = parseYaml<Item>(src, "item");
   if (!it.name) throw new BlockError("The item block needs a name.");
   const meta = [it.type, it.rarity, it.attunement ? (typeof it.attunement === "string" ? `requires attunement ${it.attunement}` : "requires attunement") : ""].filter(Boolean).join(", ");
   return `<aside class="item" id="item-${it.id ?? slugId(it.name)}">
-<p class="box-label">${icon("star")} ${md.renderInline(it.name)}</p>${meta ? `<p class="item-meta">${esc(meta)}</p>` : ""}
+<p class="box-label">${gameIcon(env, "item", it.name, it.type, it.icon, "ico gi") || icon("star")} ${md.renderInline(it.name)}</p>${meta ? `<p class="item-meta">${esc(meta)}</p>` : ""}
 ${it.look ? `<p class="item-look">${md.renderInline(String(it.look))}</p>` : ""}${it.text ? md.render(String(it.text)) : ""}
 ${it.secret ? `<p class="item-secret"><b>DM only.</b> ${md.renderInline(String(it.secret))}</p>` : ""}${it.value ? `<p class="item-meta">Value: ${esc(it.value)}</p>` : ""}
 </aside>`;
 }
 
-type Spell = { id?: string; name: string; level?: string; casting?: string; range?: string; components?: string; duration?: string; text?: string; higher?: string; source?: string };
-function renderSpell(md: MD, src: string) {
+type Spell = { id?: string; icon?: string; name: string; level?: string; casting?: string; range?: string; components?: string; duration?: string; text?: string; higher?: string; source?: string };
+function renderSpell(md: MD, src: string, env: RenderEnv) {
   const sp = parseYaml<Spell>(src, "spell");
   if (!sp.name) throw new BlockError("The spell block needs a name.");
   const row = (label: string, v?: string) => (v ? `<p><b>${label}:</b> ${esc(String(v))}</p>` : "");
   return `<aside class="item spell" id="spell-${sp.id ?? slugId(sp.name)}">
-<p class="box-label">${icon("wand")} ${md.renderInline(sp.name)}</p>${sp.level ? `<p class="item-meta">${esc(sp.level)}</p>` : ""}
+<p class="box-label">${gameIcon(env, "spell", sp.name, sp.level, sp.icon, "ico gi") || icon("wand")} ${md.renderInline(sp.name)}</p>${sp.level ? `<p class="item-meta">${esc(sp.level)}</p>` : ""}
 <div class="spell-facts">${row("Casting Time", sp.casting)}${row("Range", sp.range)}${row("Components", sp.components)}${row("Duration", sp.duration)}</div>
 ${sp.text ? md.render(String(sp.text)) : ""}${sp.higher ? `<p><b><i>At higher levels.</i></b> ${md.renderInline(String(sp.higher))}</p>` : ""}
 </aside>`;
@@ -437,7 +441,24 @@ type RenderEnv = {
   entities: Map<string, Entity>;
   /** Chapter file → the id of its h1, for links to scenes. */
   sceneAnchors: Map<string, string>;
+  /** Game icons on creatures, items and spells (manual.yml icons: false turns them off). */
+  icons: boolean;
+  /** Set once an icon is drawn, so the credit line goes on the last page. */
+  usedIcons?: boolean;
 };
+
+/**
+ * The game-icons.net icon for a creature, item or spell, as one filled vector path in the accent colour.
+ * own: the block's icon field ("none" hides it, an icon id picks one); otherwise the name and type decide.
+ */
+function gameIcon(env: RenderEnv, kind: IconKind, name: string, type = "", own?: unknown, cls = "gi") {
+  if (!env.icons || own === "none" || own === false) return "";
+  const id = typeof own === "string" && ICON_PATHS[own] ? own : pickIcon(kind, name, type);
+  const d = ICON_PATHS[id];
+  if (!d) return "";
+  env.usedIcons = true;
+  return `<svg class="${cls}" viewBox="0 0 512 512" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
+}
 
 /** ":::name" blocks that never get their closing ":::" line (they would swallow the rest of the chapter). */
 export function unclosedBlocks(source: string) {
@@ -570,7 +591,7 @@ export function renderManual(source: ManualSource): RenderedManual {
   const sceneAnchors = new Map(
     parts.map((p) => [p.name, slugify(p.body.match(/^#\s+(.+)$/m)?.[1] ?? "")] as const),
   );
-  const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes, entities, sceneAnchors };
+  const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes, entities, sceneAnchors, icons: settings.icons !== false };
   const useTimeline = theme.page.footer === "timeline";
   const useTabs = theme.page.tabs;
 
@@ -646,7 +667,7 @@ export function renderManual(source: ManualSource): RenderedManual {
   if (legal && chapters.length) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `${legal}</section>`);
   // The one place inside the book the brand appears again: a small colophon at the very end.
   const colophon = [logo("colophon-raven"), brand && `<span>${esc(brand)}</span>`, theme.brand.colophon && `<small>${esc(theme.brand.colophon)}</small>`,
-    theme.ornaments.line !== "none" && isIconMark(theme.ornaments.mark) && `<small class="colophon-credit">${esc(GAME_ICONS_CREDIT)}</small>`].filter(Boolean).join("");
+    (env.usedIcons || (theme.ornaments.line !== "none" && isIconMark(theme.ornaments.mark))) && `<small class="colophon-credit">${esc(GAME_ICONS_CREDIT)}</small>`].filter(Boolean).join("");
   if (chapters.length && colophon) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `<div class="colophon">${colophon}</div></section>`);
 
   // Order: title page, the at-a-glance spread (pages 2–3, so it opens flat), contents, chapters.
