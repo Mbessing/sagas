@@ -535,11 +535,15 @@ function renderChapter(source: string, env: RenderEnv) {
   currentEnv = env;
   const pre = source
     // One line in, one line out, so source line numbers stay right.
-    .replace(/^[ \t]*\[page break\][ \t]*$/gim, '<div class="page-break"></div>')
-    .replace(/^[ \t]*\[column break\][ \t]*$/gim, '<div class="column-break"></div>')
+    // As HTML comments: a comment block ends on its own line, so a fence or list right under the break stays intact
+    // (a <div> line would swallow the lines after it up to the next blank line). Turned into divs after rendering.
+    .replace(/^[ \t]*\[page break\][ \t]*$/gim, "<!--sagas:page-break-->")
+    .replace(/^[ \t]*\[column break\][ \t]*$/gim, "<!--sagas:column-break-->")
     .replace(/^[ \t]*\[(?:evening|scene table)\][ \t]*$/gim, () => eveningTable(env))
     .replace(/^[ \t]*\[scene flow\][ \t]*$/gim, () => sceneFlowChart(env));
-  const html = getMd().render(pre, env);
+  const html = getMd().render(pre, env).replace(/<!--sagas:page-break-->/g, '<div class="page-break"></div>')
+    // Inline: Paged.js takes break-after out of the stylesheet and only acts on page breaks itself.
+    .replace(/<!--sagas:column-break-->/g, '<div class="column-break" style="break-after:column;-webkit-column-break-after:always"></div>');
   // Hyphenate running text only (soft hyphens), never headings or stat-block labels.
   return html.replace(/<(p|li|dd)( [^>]*)?>([\s\S]*?)<\/\1>/g, (m: string, tag: string, attrs: string = "", inner: string) =>
     /<(h\d|table|svg)/.test(inner) ? m : `<${tag}${attrs}>${hyphenateSync(inner, { minWordLength: 7 })}</${tag}>`,
@@ -1147,6 +1151,29 @@ window.PagedConfig = { auto: true, after: function (flow) {
 </script>
 
 <script src="${b}/manual-assets/vendor/paged.polyfill.min.js"></script>
+<script>
+/* Every page's text box gets a fixed height, from where it starts to the foot of the page, as soon as Paged.js puts it on
+   the page. With a height, CSS columns fill (left column, right column, then the next page) in every browser. Without
+   one Safari balanced the columns or kept everything in the left one, and pages broke too early. */
+(function () {
+  if (!window.Paged || !Paged.Handler) return;
+  function size(b) {
+    if (!b || b.dataset.sized || !b.parentElement) return;
+    var area = b.closest(".pagedjs_page_content");
+    if (!area) return;
+    var ar = area.getBoundingClientRect(), s = ar.height / (area.offsetHeight || ar.height) || 1;
+    var h = (ar.bottom - b.getBoundingClientRect().top) / s - 2;
+    if (h > 20) { b.style.height = h + "px"; b.dataset.sized = "1"; }
+  }
+  class FixedColumns extends Paged.Handler {
+    renderNode(node) {
+      if (!node || node.nodeType !== 1) return;
+      size(node.classList.contains("ch-body") ? node : node.closest(".chapter > .ch-body"));
+    }
+  }
+  Paged.registerHandlers(FixedColumns);
+})();
+</script>
 ${opts.interactive ? `<script src="${b}/manual-assets/preview-bridge.js"></script>` : ""}
 </head>
 <body>

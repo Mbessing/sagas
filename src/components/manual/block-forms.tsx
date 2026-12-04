@@ -939,7 +939,7 @@ export function QuickStatsForm({ rows, creatures, onChange }: { rows: QsRow[]; c
           const unknown = !creatures.includes(r.name);
           return (
             <React.Fragment key={i}>
-              <div className="min-w-0">
+              <div className="min-w-0 self-start">
                 <TextInput value={r.name} list={list} onChange={(e) => upd(i, { name: e.target.value })} />
                 {(unknown || r.as) && (
                   <Select
