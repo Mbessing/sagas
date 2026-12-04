@@ -1041,25 +1041,15 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var ch = body.parentElement, area = body.closest(".pagedjs_page_content");
     if (!area || body.nextElementSibling || ch.classList.contains("one-column")) return;
     if (getComputedStyle(body).columnCount !== "2") return;
-    // A short last page (less than half a page of balanced text) stays balanced: one full column next to an empty one looks unfinished.
-    // Set in mm on every browser: Safari balances a column box without a fixed height even when told to fill.
-    body.style.height = "auto";
-    body.style.flex = "none";
-    body.style.columnFill = "balance";
-    var top = body.getBoundingClientRect().top, low = top;
-    Array.prototype.forEach.call(body.children, function (c) { low = Math.max(low, c.getBoundingClientRect().bottom); });
+    // Always fill first, however short the page: the same on every browser, and text reads straight down from the top
+    // of the left column. Set in mm: Safari balances a column box without a fixed height even when told to fill.
+    var top = body.getBoundingClientRect().top;
     var k = pxPerMm(area), room = (area.getBoundingClientRect().bottom - top) / k - 1;
-    var have = (low - top) / k;
-    // At a glance always reads down the left column first: the scene table, then the cast under it.
-    // Balancing would cut a box in two across the columns (one short box left on the page): fill the left column instead.
-    var cut = body.children.length < 2 || Array.prototype.some.call(body.children, function (c) { var r = c.getClientRects(); return r.length > 1 && Math.abs(r[0].left - r[r.length - 1].left) > 4; });
-    if (have > room * 0.5 || cut || ch.classList.contains("glance")) {
-      body.style.height = room + "mm";
-      body.style.columnFill = "auto";
-      // A block that may not split can push text into a third column off the page: then keep the balanced layout.
-      if (body.scrollWidth > body.clientWidth + 2) { body.style.height = "auto"; body.style.columnFill = "balance"; }
-    }
-    else body.style.columnFill = "balance";
+    body.style.flex = "none";
+    body.style.height = room + "mm";
+    body.style.columnFill = "auto";
+    // A block that may not split can push text into a third column off the page: then keep the balanced layout.
+    if (body.scrollWidth > body.clientWidth + 2) { body.style.height = "auto"; body.style.columnFill = "balance"; }
   });
   // Art above a scene title: drawn on the page sheet from the top edge; the block in the text only keeps the room.
   document.querySelectorAll(".opener-art").forEach(function (el) {
