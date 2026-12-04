@@ -1,3 +1,5 @@
+import { unknownFields } from "./schema";
+
 /** House rules for Sagas copy, checked as you type. Each hit links to its line in the editor. */
 export type LintHit = { line: number; message: string; match: string };
 
@@ -31,5 +33,6 @@ export function lint(source: string): LintHit[] {
     else if (/^:::\s*$/.test(text)) open.pop();
   });
   for (const i of open) hits.push({ line: i + 1, message: "This box is never closed. Add a line with just ::: where it ends.", match: lines[i].trim() });
+  for (const u of unknownFields(lines)) hits.push({ line: u.line + 1, message: `"${u.key}" isn't a ${u.kind} field, so it won't print. Check the spelling.`, match: u.key });
   return hits.sort((a, b) => a.line - b.line);
 }

@@ -23,7 +23,7 @@ import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { SETTINGS_FILE, VARIANTS, type ManualSource, type Variant } from "@/lib/manual/types";
 import { themeSummary, type Theme } from "@/lib/manual/themes";
 import type { StoreKind } from "@/lib/manual/store";
-import { CodeEditor, type CodeEditorHandle } from "./code-editor";
+import { CodeEditor, type CodeEditorHandle, type EditorRefs } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
 import { SavePill } from "./save-pill";
@@ -443,7 +443,19 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   // One focus for every mode: the scene you are on. Writing follows the chapter you are in; Story and World set it
   // when you select a scene. The address bar carries mode and scene, so a reload or a shared link opens the same place.
   const calmSource = React.useMemo(() => ({ ...source, settings: calm[SETTINGS_FILE] ?? "", chapters: chapters.map((name) => ({ name, source: calm[name] ?? "" })) }), [calm]); // eslint-disable-line react-hooks/exhaustive-deps
-  const flow = React.useMemo(() => sceneFlow(buildModel(calmSource).entities), [calmSource]);
+  const entities = React.useMemo(() => buildModel(calmSource).entities, [calmSource]);
+  const flow = React.useMemo(() => sceneFlow(entities), [entities]);
+  // What Code mode suggests for [[links]], leads-to, map and stats.
+  const editorRefs = React.useMemo<EditorRefs>(() => {
+    const of = (k: string) => entities.filter((e) => e.kind === k);
+    const creatures = [...of("creature").map((e) => e.name), ...CREATURES.filter((c) => c.id !== "blank").map((c) => c.label)];
+    return {
+      ids: entities.map((e) => ({ id: e.id, label: e.name, kind: e.kind })),
+      scenes: of("scene").map((e) => e.id),
+      maps: of("map").map((e) => (e.data.number ? `Map ${e.data.number} · ${e.name}` : e.name)),
+      creatures: [...new Set(creatures)],
+    };
+  }, [entities]);
   const [focus, setFocus] = React.useState<string | null>(null);
   React.useEffect(() => {
     if (view === "write" || view === "split") writeLayout.current = view;
@@ -1031,7 +1043,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                 onMouseDownCapture={() => setMarking(true)}
                 onBlurCapture={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setMarking(false)}
               >
-                <CodeEditor ref={editor} docKey={active} visual={visual} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => (autoUpdate && preview.current?.cancel?.(), setFiles((f) => ({ ...f, [active]: v })))} onCursorLine={setCursorLine} onSave={save} onShowCode={(line) => (setMode(false), setTimeout(() => editor.current?.goToLine(line), 30))} />
+                <CodeEditor ref={editor} docKey={active} visual={visual} refs={editorRefs} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => (autoUpdate && preview.current?.cancel?.(), setFiles((f) => ({ ...f, [active]: v })))} onCursorLine={setCursorLine} onSave={save} onShowCode={(line) => (setMode(false), setTimeout(() => editor.current?.goToLine(line), 30))} />
               </div>
             </div>
           </div>
