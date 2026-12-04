@@ -14,7 +14,6 @@ import { CATEGORIES, CategoryFields, SpotContext, isDefaultGroup } from "./theme
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
 import { SavePill } from "./save-pill";
-import { ThemeSwatch } from "./settings-form";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Select, TextInput, Tip } from "./ui";
 
 type ManualRef = { slug: string; title: string; theme: string };
@@ -289,7 +288,6 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
             width={300}
             trigger={({ open: o, toggle }) => (
               <button type="button" aria-expanded={o} onClick={toggle} className="inline-flex h-9 items-center gap-2 rounded-lg px-2 text-[14px] font-medium hover:bg-muted aria-expanded:bg-muted">
-                {theme && <ThemeSwatch theme={theme} size={18} />}
                 {theme?.name || "No theme"}
                 <ChevronDown className="size-4 text-muted-foreground" />
               </button>
@@ -303,7 +301,6 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
                     const n = usedBy(t.id).length;
                     return (
                       <button key={t.id} type="button" onClick={() => (select(t.id), close())} className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-muted">
-                        <ThemeSwatch theme={t} size={26} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[13px] font-medium">{t.name}</span>
                           <span className="block truncate text-[12px] text-muted-foreground">{n ? `Used by ${n} ${n === 1 ? "manual" : "manuals"}` : "Not used yet"}</span>

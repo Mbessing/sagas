@@ -29,7 +29,7 @@ import { PagesBar, fitZoom } from "./pages-bar";
 import { SavePill } from "./save-pill";
 import { Inspector } from "./inspector";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
-import { SettingsForm, Switch, ThemeSwatch, clearLook, themeOf, withThemeId } from "./settings-form";
+import { SettingsForm, Switch, clearLook, themeOf, withThemeId } from "./settings-form";
 import { SrdPanel } from "./srd-library";
 import { Button, Dialog, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
 
@@ -1054,7 +1054,6 @@ function SettingsDialog({
           trigger={({ toggle, open: o }) => (
             <Button onClick={toggle} aria-expanded={o} className="min-w-[180px] justify-between pl-1.5">
               <span className="flex items-center gap-2">
-                {theme ? <ThemeSwatch theme={theme} size={18} /> : null}
                 {theme?.name ?? (current ? `“${current}” (missing)` : "No theme")}
               </span>
               <ChevronDown className="text-muted-foreground" />
@@ -1070,7 +1069,6 @@ function SettingsDialog({
                   onClick={() => (onApply(withThemeId(value, t.id)), close())}
                   className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted"
                 >
-                  <ThemeSwatch theme={t} size={22} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px]">{t.name}</span>
                     <span className="block truncate text-[12px] text-muted-foreground">
