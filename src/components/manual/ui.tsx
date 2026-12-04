@@ -37,9 +37,12 @@ export function Tip({ label, side = "bottom", children, className }: { label: st
     t.style.translate = "";
     const r = t.getBoundingClientRect();
     const dx = r.left < 6 ? 6 - r.left : r.right > window.innerWidth - 6 ? window.innerWidth - 6 - r.right : 0;
-    const dy = r.bottom > window.innerHeight - 6 ? window.innerHeight - 6 - r.bottom : r.top < 6 ? 6 - r.top : 0;
+    // Off the bottom or top: flip to the other side of the control instead of covering it.
+    const a = ref.current?.getBoundingClientRect();
+    const flip = a ? r.height + a.height + 8 : 0;
+    const dy = r.bottom > window.innerHeight - 6 ? (side === "bottom" ? -flip : window.innerHeight - 6 - r.bottom) : r.top < 6 ? (side === "top" ? flip : 6 - r.top) : 0;
     if (dx || dy) t.style.translate = `${dx}px ${dy}px`;
-  }, [pos]);
+  }, [pos, side]);
   return (
     <span
       ref={ref}
@@ -52,7 +55,7 @@ export function Tip({ label, side = "bottom", children, className }: { label: st
     >
       {children}
       {pos && (
-        <span ref={tip} role="tooltip" style={{ position: "fixed", ...pos }} className="pointer-events-none z-50 max-w-[320px] whitespace-normal rounded-lg bg-foreground px-2 py-1 text-[12px] font-medium text-background">
+        <span ref={tip} role="tooltip" style={{ position: "fixed", ...pos }} className="pointer-events-none z-50 w-max max-w-[320px] whitespace-normal rounded-lg bg-foreground px-2 py-1 text-[12px] font-medium text-background">
           {label}
         </span>
       )}
@@ -72,7 +75,7 @@ export function IconButton({ label, active, side, shortcut, className, children,
         aria-pressed={active}
         className={cn(
           "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35 aria-expanded:bg-muted aria-expanded:text-foreground [&_svg]:size-4",
-          active && "bg-muted text-foreground",
+          active && "bg-[color-mix(in_oklab,var(--primary)_16%,transparent)] text-primary hover:bg-[color-mix(in_oklab,var(--primary)_22%,transparent)] hover:text-primary",
           className,
         )}
         {...props}
@@ -90,15 +93,18 @@ export function Segmented<T extends string>({
   onChange,
   size = "sm",
   labelClassName,
+  full,
 }: {
   labelClassName?: string;
+  /** Stretch to the full width, options sharing it equally. */
+  full?: boolean;
   value: T;
   options: { id: T; label: string; icon?: React.ReactNode; tip?: string }[];
   onChange: (v: T) => void;
   size?: "sm" | "xs";
 }) {
   return (
-    <div role="radiogroup" className="inline-flex rounded-lg bg-muted p-0.5">
+    <div role="radiogroup" className={cn("rounded-lg bg-muted p-0.5", full ? "flex w-full [&>*]:flex-1" : "inline-flex")}>
       {options.map((o) => {
         const btn = (
           <button
@@ -108,9 +114,9 @@ export function Segmented<T extends string>({
             aria-checked={value === o.id}
             onClick={() => onChange(o.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-md font-medium transition-colors [&_svg]:size-3.5",
+              "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors [&_svg]:size-3.5",
               size === "sm" ? "h-7 px-2.5 text-[13px]" : "h-6 px-2 text-[12px]",
-              value === o.id ? "bg-background text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.12)]" : "text-muted-foreground hover:text-foreground",
+              value === o.id ? "bg-[var(--seg-on,var(--background))] text-foreground shadow-[var(--seg-shadow,0_1px_2px_rgb(0_0_0/0.14))]" : "text-muted-foreground/80 hover:text-foreground",
             )}
           >
             {o.icon}
@@ -291,13 +297,22 @@ export function Select({ options, ...props }: React.ComponentProps<"select"> & {
   );
 }
 
-export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+/** On/off switch (the one switch used everywhere in the builder). */
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 py-1 text-left text-[13px]">
-      <span>{label}</span>
-      <span className={cn("relative h-4.5 w-8 shrink-0 rounded-full transition-colors", checked ? "bg-foreground" : "bg-input")}>
-        <span className={cn("absolute top-0.5 size-3.5 rounded-full bg-white transition-[left]", checked ? "left-4" : "left-0.5")} />
-      </span>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative h-5 w-9 shrink-0 rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40",
+        checked ? "bg-primary" : "bg-muted-foreground/30",
+      )}
+    >
+      <span className={cn("absolute left-0 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
     </button>
   );
 }

@@ -7,6 +7,10 @@ export type PreviewHandle = {
   scrollToFile: (file: string, headingId?: string) => void;
   /** Outline the block that holds this line of the text; scroll if it is off screen. */
   highlight: (file: string, line: number, scroll: boolean) => void;
+  /** Themes page: mark every element matching this selector (null clears). */
+  spot: (selector: string | null) => void;
+  /** Scroll so the page holding the first match of this selector is at the top. */
+  jump: (selector: string) => void;
 };
 
 /**
@@ -19,8 +23,18 @@ export type PreviewHandle = {
  */
 export const PagePreview = React.forwardRef<
   PreviewHandle,
-  { html: string; zoom: number; spread: boolean; onPages: (n: number) => void; onSourceClick?: (file: string, line: number) => void }
->(function PagePreview({ html, zoom, spread, onPages, onSourceClick }, ref) {
+  {
+    html: string;
+    zoom: number;
+    spread: boolean;
+    onPages: (n: number) => void;
+    onSourceClick?: (file: string, line: number) => void;
+    /** Themes page: a click on the pages names the theme setting that styles what was clicked. */
+    onPick?: (field: string) => void;
+    /** Themes page: the pointer is over a part of the pages styled by this field (null: over none). */
+    onHover?: (field: string | null) => void;
+  }
+>(function PagePreview({ html, zoom, spread, onPages, onSourceClick, onPick, onHover }, ref) {
   const frames = [React.useRef<HTMLIFrameElement>(null), React.useRef<HTMLIFrameElement>(null)];
   const [front, setFront] = React.useState(0);
   const frontRef = React.useRef(0);
@@ -30,6 +44,11 @@ export const PagePreview = React.forwardRef<
   const lastHl = React.useRef<{ file: string; line: number; scroll: boolean } | null>(null);
   const clickRef = React.useRef(onSourceClick);
   clickRef.current = onSourceClick;
+  const pickRef = React.useRef(onPick);
+  pickRef.current = onPick;
+  const hoverRef = React.useRef(onHover);
+  hoverRef.current = onHover;
+  const lastSpot = React.useRef<string | null>(null);
   const zoomRef = React.useRef({ zoom, spread });
   zoomRef.current = { zoom, spread };
 
@@ -58,20 +77,15 @@ export const PagePreview = React.forwardRef<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html]);
 
-  React.useEffect(() => {
-    const onMsg = (e: MessageEvent) => {
-      if (e.data?.type === "manual:click") {
-        if (frames[frontRef.current].current?.contentWindow === e.source) clickRef.current?.(String(e.data.file), Number(e.data.line));
-        return;
-      }
-      if (e.data?.type !== "manual:paged") return;
-      const idx = frames.findIndex((r) => r.current?.contentWindow === e.source);
-      if (idx < 0 || idx !== pending.current) return;
-      if (e.data.gen !== undefined && Number(e.data.gen) !== gen.current) return;
+  const onPagesRef = React.useRef(onPages);
+  onPagesRef.current = onPages;
+  /** Show the back frame once its pages are laid out (only the newest version, never an older one). */
+  const swap = React.useCallback(
+    (idx: number, pages: number) => {
+      if (idx !== pending.current) return;
       const prev = frames[frontRef.current].current;
       const next = frames[idx].current;
-      const prevWin = prev?.contentWindow;
-      const ratioTop = prevWin ? prevWin.scrollY : 0;
+      const ratioTop = prev?.contentWindow ? prev.contentWindow.scrollY : 0;
       applyView(next);
       next?.contentWindow?.scrollTo(0, ratioTop);
       frontRef.current = idx;
@@ -79,17 +93,67 @@ export const PagePreview = React.forwardRef<
       setFront(idx);
       setBusy(false);
       if (lastHl.current) next?.contentWindow?.postMessage({ type: "manual:highlight", ...lastHl.current }, "*");
-      onPages(Number(e.data.pages) || 0);
+      if (lastSpot.current) next?.contentWindow?.postMessage({ type: "manual:spot", selector: lastSpot.current }, "*");
+      onPagesRef.current(pages || 0);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [applyView],
+  );
+
+  React.useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type === "manual:click") {
+        if (frames[frontRef.current].current?.contentWindow === e.source) clickRef.current?.(String(e.data.file), Number(e.data.line));
+        return;
+      }
+      if (e.data?.type === "manual:hover") {
+        if (frames[frontRef.current].current?.contentWindow === e.source) hoverRef.current?.(e.data.field ? String(e.data.field) : null);
+        return;
+      }
+      if (e.data?.type === "manual:pick") {
+        if (frames[frontRef.current].current?.contentWindow === e.source) pickRef.current?.(String(e.data.field));
+        return;
+      }
+      if (e.data?.type !== "manual:paged") return;
+      const idx = frames.findIndex((r) => r.current?.contentWindow === e.source);
+      if (idx < 0) return;
+      if (e.data.gen !== undefined && Number(e.data.gen) !== gen.current) return;
+      swap(idx, Number(e.data.pages));
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applyView, onPages]);
+  }, [swap]);
+
+  // Safety net: if the "done" message goes missing (some browsers drop it), look at the frame itself.
+  React.useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => {
+      const idx = pending.current;
+      if (idx === null) return;
+      const w = frames[idx].current?.contentWindow as (Window & { __manualReady?: boolean; __manualGen?: number; __manualPages?: number }) | null | undefined;
+      if (w?.__manualReady && w.__manualGen === gen.current) swap(idx, Number(w.__manualPages));
+    }, 400);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy, swap]);
 
   React.useImperativeHandle(ref, () => ({
     highlight(file, line, scroll) {
       lastHl.current = { file, line, scroll };
       frames[frontRef.current].current?.contentWindow?.postMessage({ type: "manual:highlight", file, line, scroll }, "*");
+    },
+    spot(selector) {
+      lastSpot.current = selector;
+      frames[frontRef.current].current?.contentWindow?.postMessage({ type: "manual:spot", selector }, "*");
+    },
+    jump(selector) {
+      const doc = frames[frontRef.current].current?.contentDocument;
+      const el = doc?.querySelector(selector);
+      const page = el?.closest(".pagedjs_page") ?? el;
+      if (!doc || !page) return;
+      const win = doc.defaultView!;
+      win.scrollTo({ top: (page as HTMLElement).getBoundingClientRect().top + win.scrollY - 16, behavior: "smooth" });
     },
     scrollToFile(file, headingId) {
       const doc = frames[frontRef.current].current?.contentDocument;
@@ -125,7 +189,7 @@ export const PagePreview = React.forwardRef<
       ))}
       <div
         role="status"
-        className={`pointer-events-none absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-2.5 py-1 text-[12px] text-muted-foreground shadow-sm transition-opacity ${busy ? "opacity-100 delay-300" : "opacity-0"}`}
+        className={`pointer-events-none absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-2.5 py-1 text-[12px] text-muted-foreground shadow-sm transition-opacity ${busy ? "opacity-100 delay-[1500ms]" : "opacity-0"}`}
       >
         <LoaderCircle className="size-3.5 animate-spin" /> Updating
       </div>

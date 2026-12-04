@@ -10,6 +10,7 @@ import { tags as t } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
 import { redo, undo } from "@codemirror/commands";
 import { openSearchPanel } from "@codemirror/search";
+import { findBar } from "./find-bar";
 import { autocompletion, type Completion, type CompletionContext } from "@codemirror/autocomplete";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { visualPlugin, visualTheme } from "./visual";
@@ -190,6 +191,10 @@ const theme = EditorView.theme({
   "&.cm-code .cm-scroller": { fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', fontSize: "13.5px", lineHeight: "1.7" },
   "&.cm-code .cm-content": { maxWidth: "88ch", margin: "0" },
   "&.cm-code .cm-line": { padding: "0 24px 0 12px" },
+  ".cm-panels": { backgroundColor: "var(--background)", color: "var(--foreground)", minWidth: "0", overflow: "hidden" },
+  ".cm-panels.cm-panels-top": { borderBottom: "none" },
+  ".cm-searchMatch": { backgroundColor: "color-mix(in oklab, var(--primary) 18%, transparent)", outline: "none" },
+  ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "color-mix(in oklab, var(--primary) 38%, transparent)" },
   ".cm-gutters": { backgroundColor: "var(--background)", borderRight: "1px solid var(--border)", color: "color-mix(in oklab, var(--muted-foreground) 70%, transparent)" },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 8px 0 14px", fontSize: "12px" },
   ".cm-foldGutter .cm-gutterElement": { padding: "0 4px", cursor: "pointer" },
@@ -197,7 +202,9 @@ const theme = EditorView.theme({
   ".cm-foldPlaceholder": { backgroundColor: "var(--muted)", border: "1px solid var(--border)", color: "var(--muted-foreground)", padding: "0 6px", borderRadius: "3px" },
   "&.cm-code .cm-block-fence, &.cm-code .cm-data-fence": { backgroundColor: "color-mix(in oklab, var(--muted) 80%, transparent)", fontSize: "inherit" },
   ".cm-activeLine": { backgroundColor: "color-mix(in oklab, var(--muted) 60%, transparent)" },
-  ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: `${tint(18)} !important` },
+  // A clear caret in both light and dark: 2px, in the accent colour.
+  ".cm-cursor, .cm-dropCursor, &.cm-focused .cm-cursor": { borderLeft: "2px solid var(--primary) !important", marginLeft: "-1px" },
+  ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: `${tint(30)} !important` },
   ".cm-block-fence": { color: "var(--primary)", fontWeight: "500", fontSize: "13.5px" },
   ".cm-data-fence": { color: "var(--muted-foreground)", fontWeight: "500", fontSize: "13.5px" },
   ".cm-break-line": { color: "var(--muted-foreground)", fontWeight: "500", fontSize: "13.5px" },
@@ -235,6 +242,7 @@ export const CodeEditor = React.forwardRef<
         doc,
         extensions: [
           basicSetup,
+          findBar,
           language,
           blockFolding,
           syntaxHighlighting(highlight),

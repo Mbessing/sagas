@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
-  Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Minus,
+  Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote,
   FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Printer, Plus, SlidersHorizontal, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
-  UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, MoveHorizontal, RectangleVertical, CloudCheck, CloudAlert, CloudUpload, CloudOff, LoaderCircle, Copy, Eye, PanelLeftOpen, Pencil,
+  UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, Copy, Eye, PanelLeftOpen, Pencil,
+  RefreshCw,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { useSagaStyle } from "@/components/style-provider";
@@ -20,13 +21,15 @@ import { flatten, readSections, writeSections, type Section } from "@/lib/manual
 import { addMissingIds } from "@/lib/manual/model";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
 import { SETTINGS_FILE, VARIANTS, type ManualSource, type Variant } from "@/lib/manual/types";
-import type { Theme } from "@/lib/manual/themes";
+import { themeSummary, type Theme } from "@/lib/manual/themes";
 import type { StoreKind } from "@/lib/manual/store";
 import { CodeEditor, type CodeEditorHandle } from "./code-editor";
 import { PagePreview, type PreviewHandle } from "./page-preview";
+import { PagesBar, fitZoom } from "./pages-bar";
+import { SavePill } from "./save-pill";
 import { Inspector } from "./inspector";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
-import { SettingsForm, Switch, ThemeSwatch, clearLook, themeOf, withThemeId } from "./settings-form";
+import { SettingsForm, Switch, clearLook, themeOf, withThemeId } from "./settings-form";
 import { SrdPanel } from "./srd-library";
 import { Button, Dialog, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
 
@@ -40,7 +43,6 @@ const VIEW_KEY = "sagas-manual-view";
 const MODE_KEY = "sagas-manual-mode";
 const PAGES_KEY = "sagas-manual-pages";
 const VARIANT_ICONS: Partial<Record<Variant, React.ReactNode>> = { playtest: <Printer />, print: <Crop /> };
-const PAGE_PX = 793.7; // 210 mm at 96 dpi
 const prefixOf = (n: string) => n.match(/^(\d+)-/)?.[1];
 
 const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -96,6 +98,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [zoom, setZoom] = React.useState(0.62);
   const [spread, setSpread] = React.useState(false);
   const [follow, setFollow] = React.useState(true);
+  const [autoUpdate, setAutoUpdate] = React.useState(true);
   const [inspectorOpen, setInspectorOpen] = React.useState(true);
   const [settingsAsText, setSettingsAsText] = React.useState(false);
   const [variant, setVariant] = React.useState<Variant>("playtest");
@@ -113,9 +116,10 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       const v = localStorage.getItem(VIEW_KEY) as View | null;
       if (v === "write" || v === "split" || v === "pages") setView(v); // eslint-disable-line react-hooks/set-state-in-effect
       if (localStorage.getItem(MODE_KEY) === "code") setVisual(false);
-      const pv = JSON.parse(localStorage.getItem(PAGES_KEY) ?? "{}") as { spread?: boolean; follow?: boolean };
+      const pv = JSON.parse(localStorage.getItem(PAGES_KEY) ?? "{}") as { spread?: boolean; follow?: boolean; auto?: boolean };
       if (typeof pv.spread === "boolean") setSpread(pv.spread);
       if (typeof pv.follow === "boolean") setFollow(pv.follow);
+      if (typeof pv.auto === "boolean") setAutoUpdate(pv.auto);
       const raw = localStorage.getItem(draftKey(slug));
       if (!raw) return;
       const draft = JSON.parse(raw) as { v?: number; files: Files };
@@ -159,12 +163,16 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
     [files, chapters, slug, themes],
   );
 
-  // Debounced render for the pages.
+  // The pages update once typing pauses (like Overleaf's auto-compile), or only on ⌘Enter / ⌘S when auto-update is off.
+  // The old pages stay in view until the new ones are laid out, so nothing flickers.
   const [renderSrc, setRenderSrc] = React.useState(source);
+  const refreshPreview = React.useCallback(() => setRenderSrc(source), [source]);
   React.useEffect(() => {
-    const t = setTimeout(() => setRenderSrc(source), 300);
+    if (!autoUpdate) return;
+    const t = setTimeout(() => setRenderSrc(source), 900);
     return () => clearTimeout(t);
-  }, [source]);
+  }, [source, autoUpdate]);
+  const stale = renderSrc !== source;
   const rendered = React.useMemo(() => renderManual(renderSrc), [renderSrc]);
   const [origin, setOrigin] = React.useState("");
   React.useEffect(() => setOrigin(window.location.origin), []); // eslint-disable-line react-hooks/set-state-in-effect
@@ -252,14 +260,22 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         setSettingsOpen(true);
         return;
       }
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        refreshPreview();
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         save();
+        refreshPreview();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [save]);
+    // Capture, so ⌘Enter reaches us before the text editor handles Enter.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [save, refreshPreview]);
 
   const discard = () => {
     setFiles(saved);
@@ -425,8 +441,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const fit = React.useCallback(() => {
     const w = previewBox.current?.clientWidth;
     if (!w) return;
-    const z = (w - 56) / (PAGE_PX * (spread ? 2 : 1));
-    setZoom(+Math.min(1.25, Math.max(0.25, z)).toFixed(2));
+    setZoom(fitZoom(w, spread));
   }, [spread]);
 
   const pagesPrefsLoaded = React.useRef(false);
@@ -437,9 +452,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       return;
     }
     try {
-      localStorage.setItem(PAGES_KEY, JSON.stringify({ spread, follow }));
+      localStorage.setItem(PAGES_KEY, JSON.stringify({ spread, follow, auto: autoUpdate }));
     } catch {}
-  }, [spread, follow]);
+  }, [spread, follow, autoUpdate]);
 
   React.useEffect(() => {
     try {
@@ -769,32 +784,17 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         <section className={cn("min-w-0 flex-col", showPages ? "flex" : "hidden", showEditor ? "w-[42%] shrink-0" : "flex-1")}>
           <div ref={previewBox} className="relative min-h-0 flex-1">
             {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} />}
-              <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-border bg-background p-1 shadow-[0_8px_24px_-10px_rgb(0_0_0/0.35)]">
-              <Segmented
-                size="xs"
-                value={spread ? "spread" : "single"}
-                onChange={(v) => setSpread(v === "spread")}
-                options={[
-                  { id: "single", label: "", icon: <RectangleVertical />, tip: "One page at a time" },
-                  { id: "spread", label: "", icon: <BookOpen />, tip: "Two-page spreads, as the book opens" },
-                ]}
-              />
-              <span className="mx-0.5 h-5 w-px bg-border" />
-              <IconButton label="Zoom out" onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.1).toFixed(2)))}>
-                <Minus />
-              </IconButton>
-              <Tip label="Zoom">
-                <button type="button" onClick={fit} className="h-8 w-11 rounded-lg text-[12.5px] tabular-nums text-muted-foreground hover:bg-muted hover:text-foreground">
-                  {Math.round(zoom * 100)}%
-                </button>
-              </Tip>
-              <IconButton label="Zoom in" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))}>
-                <Plus />
-              </IconButton>
-              <IconButton label="Fit to width" onClick={fit}>
-                <MoveHorizontal />
-              </IconButton>
-            </div>
+              <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={setSpread} onFit={fit}>
+                {!autoUpdate && (
+                  <>
+                    <span className="mx-0.5 h-5 w-px bg-border" />
+                    <IconButton label="Update preview" shortcut="⌘ Enter" disabled={!stale} onClick={refreshPreview} className="relative">
+                      <RefreshCw />
+                      {stale && <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary" />}
+                    </IconButton>
+                  </>
+                )}
+              </PagesBar>
           </div>
         </section>
 
@@ -852,6 +852,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         onVisual={setMode}
         follow={follow}
         onFollow={setFollow}
+        autoUpdate={autoUpdate}
+        onAutoUpdate={setAutoUpdate}
         spread={spread}
         onSpread={setSpread}
         onClose={() => setSettingsOpen(false)}
@@ -869,39 +871,6 @@ function setTitle(yml: string, title: string) {
   return /^title\s*:.*$/m.test(yml) ? yml.replace(/^title\s*:.*$/m, line) : `${line}\n${yml}`;
 }
 
-/** Save state as one small icon, like Docs' cloud: the words live in the tooltip. */
-function SavePill({ store, changes, saving, error, restored, onSave }: { store: StoreKind; changes: number; saving: string; error: string; restored: boolean; onSave: () => void }) {
-  let icon = <CloudCheck />;
-  let tip = store === "github" ? "Saved to GitHub" : "Saved";
-  let tone = "text-muted-foreground";
-  if (saving === "saving") {
-    icon = <LoaderCircle className="animate-spin" />;
-    tip = "Saving…";
-  } else if (saving === "error") {
-    icon = <CloudAlert />;
-    tone = "text-primary";
-    tip = `Not saved · click to retry${error ? `. ${error.length > 90 ? error.slice(0, 88) + "…" : error}` : ""}`;
-  } else if (store === "read-only") {
-    icon = <CloudOff />;
-    tip = changes ? "Saving is off · draft kept in this browser" : "Saving is off here";
-  } else if (changes) {
-    icon = <CloudUpload />;
-    tip = restored ? "Unsaved draft from last time · click to save" : "Unsaved changes · click to save";
-  }
-  const canSave = store !== "read-only" && changes > 0 && saving !== "saving";
-  return (
-    <Tip label={tip}>
-      <button
-        type="button"
-        aria-label={tip}
-        onClick={canSave ? onSave : undefined}
-        className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-lg outline-none [&_svg]:size-[18px]", canSave ? "hover:bg-muted" : "cursor-default", tone)}
-      >
-        {icon}
-      </button>
-    </Tip>
-  );
-}
 
 function Toolbar({
   mod,
@@ -1038,6 +1007,8 @@ function SettingsDialog({
   onVisual,
   follow,
   onFollow,
+  autoUpdate,
+  onAutoUpdate,
   spread,
   onSpread,
   onClose,
@@ -1052,6 +1023,8 @@ function SettingsDialog({
   onVisual: (v: boolean) => void;
   follow: boolean;
   onFollow: (v: boolean) => void;
+  autoUpdate: boolean;
+  onAutoUpdate: (v: boolean) => void;
   spread: boolean;
   onSpread: (v: boolean) => void;
   onClose: () => void;
@@ -1081,7 +1054,6 @@ function SettingsDialog({
           trigger={({ toggle, open: o }) => (
             <Button onClick={toggle} aria-expanded={o} className="min-w-[180px] justify-between pl-1.5">
               <span className="flex items-center gap-2">
-                {theme ? <ThemeSwatch theme={theme} size={18} /> : null}
                 {theme?.name ?? (current ? `“${current}” (missing)` : "No theme")}
               </span>
               <ChevronDown className="text-muted-foreground" />
@@ -1097,11 +1069,10 @@ function SettingsDialog({
                   onClick={() => (onApply(withThemeId(value, t.id)), close())}
                   className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted"
                 >
-                  <ThemeSwatch theme={t} size={22} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px]">{t.name}</span>
                     <span className="block truncate text-[12px] text-muted-foreground">
-                      {t.ornaments === "norse" ? "Norse ornaments" : "Simple rules"} · {t.paper === "white" ? "white" : "bone"} paper
+                      {themeSummary(t)}
                     </span>
                   </span>
                   {t.id === current && <Check className="size-4 shrink-0" />}
@@ -1146,6 +1117,7 @@ function SettingsDialog({
         />,
       )}
       {heading("Pages")}
+      {row("Auto-update", "Refresh the pages when you pause typing. Off: press ⌘ Enter", <Switch checked={autoUpdate} onChange={onAutoUpdate} label="Auto-update" />)}
       {row("Follow the cursor", "The pages scroll to what you are writing", <Switch checked={follow} onChange={onFollow} label="Follow the cursor" />)}
       {row("Two-page spreads", "Show the pages as the book opens", <Switch checked={spread} onChange={onSpread} label="Two-page spreads" />)}
       <p className="mt-3 text-[12px] text-muted-foreground">Editor and page settings are saved in this browser. The theme is saved with the manual.</p>

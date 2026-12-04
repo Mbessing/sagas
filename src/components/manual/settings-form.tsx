@@ -4,8 +4,8 @@ import * as React from "react";
 import { dump, load } from "js-yaml";
 import { Check, Code2, ExternalLink } from "lucide-react";
 import type { ManualSettings } from "@/lib/manual/types";
-import { LOOK_KEYS, type Theme } from "@/lib/manual/themes";
-import { Button, Field, TextArea, TextInput } from "./ui";
+import { LOOK_KEYS, themeSummary, type Theme } from "@/lib/manual/themes";
+import { Button, Field, Switch, TextArea, TextInput } from "./ui";
 
 /**
  * The title page as a form (StyleSettings below holds the manual-wide look). Each change rewrites only its own line of manual.yml,
@@ -33,6 +33,9 @@ function read(text: string): Partial<ManualSettings> {
     return {};
   }
 }
+
+/** Box art already on the site, offered as cover images. */
+const COVER_IMAGES = ["/images/poster-stealing-mjolnir.jpg", "/images/poster-day-zero-v2.jpg", "/images/poster-nine-days-dead.jpg"];
 
 export function SettingsForm({ value, onChange, onShowText, error }: { value: string; onChange: (v: string) => void; onShowText: () => void; error?: string }) {
   const s = read(value);
@@ -67,6 +70,23 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
           <Field label="Tagline">
             <TextArea rows={2} value={str("tagline")} onChange={(e) => set("tagline", e.target.value)} />
           </Field>
+          <Field label="Cover image" hint="The box art, behind the title. A path on this site or an https link">
+            <TextInput list="cover-images" value={str("cover")} placeholder="/images/poster-stealing-mjolnir.jpg" onChange={(e) => set("cover", e.target.value)} />
+            <datalist id="cover-images">
+              {COVER_IMAGES.map((u) => (
+                <option key={u} value={u} />
+              ))}
+            </datalist>
+          </Field>
+          {str("cover") && (
+            <label className="flex cursor-pointer items-center justify-between gap-3 text-[13px]">
+              <span>
+                <span className="block font-medium">Title on top of the image</span>
+                <span className="block text-[12px] text-muted-foreground">Switch off when the box art already shows the title</span>
+              </span>
+              <Switch checked={s.coverText !== false} onChange={(on) => set("coverText", on ? "" : false)} label="Title on top of the image" />
+            </label>
+          )}
         </div>
 
         <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">At the table</p>
@@ -139,32 +159,14 @@ export function ThemeCard({ theme: t, selected, onClick }: { theme: Theme; selec
       onClick={onClick}
       className="group flex items-center gap-3 rounded-lg border border-border p-2 text-left hover:bg-muted aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground"
     >
-      <ThemeSwatch theme={t} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13px] font-medium">{t.name}</span>
         <span className="block truncate text-[12px] text-muted-foreground">
-          {t.ornaments === "norse" ? "Norse ornaments" : "Simple rules"} · {t.paper === "white" ? "white" : "bone"}
+          {themeSummary(t)}
         </span>
       </span>
       {selected && <Check className="size-4 shrink-0" />}
     </button>
-  );
-}
-
-export function ThemeSwatch({ theme: t, size = 36 }: { theme: Pick<Theme, "accent" | "paper" | "ornaments">; size?: number }) {
-  return (
-    <span
-      aria-hidden
-      className="relative shrink-0 overflow-hidden rounded-md border border-black/10"
-      style={{ width: size, height: size * 1.3, background: t.paper === "white" ? "#fff" : "#f3ede2" }}
-    >
-      <span className="absolute inset-x-[18%] top-[22%] h-[9%]" style={{ background: "#111" }} />
-      <span className="absolute inset-x-[18%] top-[36%]" style={{ height: t.ornaments === "norse" ? 3 : 1.5, background: t.accent }} />
-      <span className="absolute inset-x-[18%] top-[50%] h-px bg-black/30" />
-      <span className="absolute inset-x-[18%] top-[60%] h-px bg-black/30" />
-      <span className="absolute left-[18%] right-[40%] top-[70%] h-px bg-black/30" />
-      <span className="absolute right-0 top-[30%] h-[16%] w-[10%]" style={{ background: t.accent }} />
-    </span>
   );
 }
 
@@ -180,17 +182,4 @@ export function Row({ label, hint, children }: { label: string; hint?: string; c
   );
 }
 
-export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`relative h-5 w-9 rounded-full transition-colors ${checked ? "bg-foreground" : "bg-muted-foreground/30"}`}
-    >
-      <span className={`absolute left-0 top-0.5 size-4 rounded-full bg-background transition-transform ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
-    </button>
-  );
-}
+export { Switch };

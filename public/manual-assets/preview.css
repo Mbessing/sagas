@@ -12,7 +12,8 @@
     flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 8mm 0;
     width: calc(var(--pagedjs-width) * 2); margin: 0 auto;
   }
-  html[data-spread="1"] .pagedjs_first_page { margin-left: var(--pagedjs-width) !important; }
+  /* The cover sits alone, centred above the spreads (it is a right-hand page in print). */
+  html[data-spread="1"] .pagedjs_first_page { margin: 0 calc(var(--pagedjs-width) / 2) !important; }
   html[data-spread="1"] .pagedjs_page { box-shadow: 0 10px 30px -12px rgb(0 0 0 / .35); }
 }
 
@@ -20,4 +21,12 @@
 @media screen {
   html[data-interactive="1"] [data-line] { cursor: text; }
   .src-hl { outline: 1px solid color-mix(in oklab, var(--red, #c8102e) 55%, transparent); outline-offset: 1.5mm; border-radius: 1px; }
+}
+
+/* Themes page: which setting styles what. --pick is the app's accent. */
+@media screen {
+  html[data-pick="1"] .pagedjs_pages * { cursor: pointer !important; }
+  .pick-hover { outline: 0.7mm solid var(--pick, #c8102e) !important; outline-offset: 0.6mm; }
+  .pick-spot { outline: 0.7mm dashed var(--pick, #c8102e) !important; outline-offset: 0.6mm; }
+  .pick-tag { display: none; position: fixed; z-index: 10; pointer-events: none; padding: 3px 8px; border-radius: 6px; background: #1c1b19; color: #fff; font: 500 12px/1.3 system-ui, -apple-system, sans-serif; white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / .3); }
 }

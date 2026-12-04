@@ -1,8 +1,32 @@
 # A Sagas manual theme. Edit it on the Themes page (/manual/themes).
 name: Outbreak
-accent: '#a8401a'
-ornaments: simple
-paper: white
-footer: timeline
-tabs: true
-artPlaceholders: true
+colors:
+  accent: '#a8401a'
+  paper: '#ffffff'
+  ink: '#000000'
+  dark: '#000000'
+  texture: false
+  grain: true
+fonts:
+  display: barlow-condensed
+  body: crimson-pro
+  ui: inter
+  logo: cinzel-decorative
+ornaments:
+  set: plain
+  'off': []
+brand:
+  name: Sagas
+  logo: raven
+  colophon: Designed in Denmark
+  badge: 5E-compatible
+page:
+  runningHead: brand-title
+  footer: timeline
+  tabs: true
+  dropcap: true
+  artPlaceholders: true
+boxes:
+  style: filled
+  corners: square
+  headers: dark

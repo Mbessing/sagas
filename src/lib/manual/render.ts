@@ -18,12 +18,14 @@ type MD = InstanceType<typeof MarkdownIt>;
 import container from "markdown-it-container";
 import { load as yamlLoad } from "js-yaml";
 import { hyphenateSync } from "hyphen/en-us";
-import { ACCENTS, type ManualSettings, type ManualSource, type Variant } from "./types";
+import type { ManualSettings, ManualSource, Variant } from "./types";
 import { CREATURES } from "./snippets";
 import { anchorOf, buildModel, slugId, splitIdArg, type Entity } from "./model";
 import { orderSource } from "./sections";
-import { accentHex, applyTheme } from "./themes";
-import { RED_ORNAMENTS } from "./ornament-svgs";
+import { palette, resolveTheme, type Theme } from "./themes";
+import { themeCss } from "./theme-css";
+import { isIconMark } from "./ornaments";
+import { GAME_ICONS_CREDIT } from "./marks";
 
 /* ---------- helpers ---------- */
 
@@ -437,6 +439,21 @@ type RenderEnv = {
   sceneAnchors: Map<string, string>;
 };
 
+/** ":::name" blocks that never get their closing ":::" line (they would swallow the rest of the chapter). */
+export function unclosedBlocks(source: string) {
+  const open: { line: number; name: string }[] = [];
+  let fence = false;
+  source.split("\n").forEach((text, i) => {
+    const t = text.trim();
+    if (t.startsWith("```")) fence = !fence;
+    if (fence) return;
+    const m = t.match(/^:::\s*([\w-]+)/);
+    if (m) open.push({ line: i + 1, name: m[1] });
+    else if (/^:::\s*$/.test(t)) open.pop();
+  });
+  return open.map((o) => ({ line: o.line, message: `The ":::${o.name}" block on this line is never closed. Add a line with just ":::" where it should end, or delete it.` }));
+}
+
 export type RenderIssue = { file: string; line: number; message: string; kind?: "error" | "style" };
 
 /** One chapter's Markdown → HTML. */
@@ -525,18 +542,23 @@ export function parseSettings(text: string): { settings: ManualSettings; error?:
   }
 }
 
-export type RenderedManual = { html: string; settings: ManualSettings; issues: RenderIssue[]; toc: TocItem[] };
+export type RenderedManual = { html: string; settings: ManualSettings; theme: Theme; issues: RenderIssue[]; toc: TocItem[] };
 
 export function renderManual(source: ManualSource): RenderedManual {
   const src = orderSource(source);
   const parsed = parseSettings(src.settings);
-  const settings = applyTheme(parsed.settings, src.theme);
+  const settings = parsed.settings;
+  const theme = resolveTheme(src.theme, settings);
+  const brand = theme.brand.name;
+  const logo = (cls: string) =>
+    theme.brand.logo === "none" ? "" : theme.brand.logo === "raven" ? raven(cls) : `<img class="${cls}" src="${esc(theme.brand.logo)}" alt="">`;
   const issues: RenderIssue[] = parsed.error ? [{ file: "manual.yml", line: 0, message: parsed.error }] : [];
   if (parsed.settings.theme && !src.theme) issues.push({ file: "manual.yml", line: 0, message: `There is no theme called "${parsed.settings.theme}". Pick one in File › Manual settings.` });
 
   const parts = src.chapters.map((c) => {
     const fm = splitFrontMatter(c.source);
     if (fm.error) issues.push({ file: c.name, line: 1, message: fm.error });
+    issues.push(...unclosedBlocks(c.source).map((e) => ({ file: c.name, ...e })));
     return { name: c.name, ...fm };
   });
   const scenes = parts
@@ -549,8 +571,8 @@ export function renderManual(source: ManualSource): RenderedManual {
     parts.map((p) => [p.name, slugify(p.body.match(/^#\s+(.+)$/m)?.[1] ?? "")] as const),
   );
   const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes, entities, sceneAnchors };
-  const useTimeline = settings.footer === "timeline";
-  const useTabs = settings.tabs !== false;
+  const useTimeline = theme.page.footer === "timeline";
+  const useTabs = theme.page.tabs;
 
   const glance: string[] = [];
   const chapters: string[] = [];
@@ -575,8 +597,8 @@ export function renderManual(source: ManualSource): RenderedManual {
     const run =
       (useTimeline ? timeline(scenes, sc?.num) : "") +
       (useTabs ? `<div class="tab-run${sc ? "" : " tab-empty"}">${sc ? `<span>Scene</span><b>${sc.num}</b>` : isGlance ? "<span>At a glance</span>" : ""}</div>` : "");
-    if (!isGlance && !oneCol) body = dropCap(body);
-    if (sc && (sc.art || settings.artPlaceholders !== false)) {
+    if (!isGlance && !oneCol && theme.page.dropcap) body = dropCap(body);
+    if (sc && (sc.art || theme.page.artPlaceholders)) {
       // Scene openers get a full-bleed art band above the title: the scene's art, or a placeholder until it exists.
       const art = sc.art
         ? `<div class="opener-art" style="background-image:url('${esc(sc.art)}')"></div>`
@@ -595,15 +617,15 @@ export function renderManual(source: ManualSource): RenderedManual {
   ].filter(Boolean) as [string, string][];
 
   const title = `<section class="title-page">
-  <div class="tp-top">${raven("tp-raven")}<span class="tp-brand">Sagas</span></div>
-  <div class="tp-main">
+  <div class="tp-top"${settings.coverText === false ? ' style="visibility:hidden"' : ""}>${logo("tp-raven")}${brand ? `<span class="tp-brand">${esc(brand)}</span>` : ""}</div>
+  <div class="tp-main"${settings.coverText === false ? ' style="visibility:hidden"' : ""}>
     ${settings.series ? `<p class="tp-series">${esc(settings.series)}</p>` : ""}
     <h1 class="tp-title">${esc(settings.title)}</h1>
     ${settings.subtitle ? `<p class="tp-subtitle">${esc(settings.subtitle)}</p>` : ""}
     ${settings.tagline ? `<p class="tp-tagline">${esc(settings.tagline)}</p>` : ""}
   </div>
   <div class="tp-facts">${facts.map(([i, t]) => `<span>${i}${esc(t)}</span>`).join("")}</div>
-  <p class="tp-badge">5E-compatible</p>
+  ${theme.brand.badge ? `<p class="tp-badge">${esc(theme.brand.badge)}</p>` : ""}
 </section>`;
 
   const glanceFiles = new Set(parts.filter((p) => p.meta.template === "at-a-glance").map((p) => p.name));
@@ -621,11 +643,13 @@ export function renderManual(source: ManualSource): RenderedManual {
     .map((v) => `<p class="srd-legal">${SRD_ATTRIBUTION[v]}</p>`)
     .join("");
   if (legal && chapters.length) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `${legal}</section>`);
-  // The one place inside the book the raven appears again: a small colophon at the very end.
-  if (chapters.length) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `<div class="colophon">${raven("colophon-raven")}<span>Sagas</span><small>Designed in Denmark</small></div></section>`);
+  // The one place inside the book the brand appears again: a small colophon at the very end.
+  const colophon = [logo("colophon-raven"), brand && `<span>${esc(brand)}</span>`, theme.brand.colophon && `<small>${esc(theme.brand.colophon)}</small>`,
+    theme.ornaments.line !== "none" && isIconMark(theme.ornaments.mark) && `<small class="colophon-credit">${esc(GAME_ICONS_CREDIT)}</small>`].filter(Boolean).join("");
+  if (chapters.length && colophon) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `<div class="colophon">${colophon}</div></section>`);
 
   // Order: title page, the at-a-glance spread (pages 2–3, so it opens flat), contents, chapters.
-  return { html: title + glance.join("\n") + toc + chapters.join("\n"), settings, issues, toc: env.toc };
+  return { html: title + glance.join("\n") + toc + chapters.join("\n"), settings, theme, issues, toc: env.toc };
 }
 
 /** A drop cap on the chapter's first paragraph of running text (not one inside a box or a table). */
@@ -662,39 +686,23 @@ export function manualDocument(
   const b = opts.base.replace(/\/$/, "");
   const body = rendered.html.replace(/(src|href)="\/(?!\/)/g, `$1="${b}/`);
   const draft = v === "playtest" ? `Playtest draft${settings.version ? ` ${settings.version}` : ""}${settings.date ? ` · ${settings.date}` : ""}` : "";
-  // The variant's page rules sit after manual.css so they win.
-  // @page rules can't be switched with an attribute, so the plain look adds its own.
-  const plainPages = settings.ornaments === false ? `@page :left { background-image: none; } @page :right { background-image: none; } @page cover { background-image: none; }` : "";
-  // Accent colour: swap the red for the chosen colour, and the red ornaments for recoloured copies
-  // (ready-made for the presets, recoloured here for any other colour).
-  const hex = accentHex(settings.accent);
-  const preset = ACCENTS.find((a) => a.hex === hex);
-  const orn = (name: string) =>
-    preset ? `url(${b}/manual-assets/ornaments/${preset.id}/${name}.svg)` : `url("data:image/svg+xml,${encodeURIComponent(RED_ORNAMENTS[name].replaceAll("#c8102e", hex))}")`;
-  const accentCss =
-    hex !== "#c8102e"
-      ? `:root { --red: ${hex}; }
-.tp-series::after { background-image: ${orn("braid-red")}; }
-.tp-facts::before { background-image: ${orn("rule-center")}; }
-h1, .toc-title { background-image: ${orn("rule-diamond")}; }
-.read-aloud { border-image-source: ${orn("frame-red")}; }
-.sidebar.rule-box { background-image: ${orn("braid-box-red")}, url(${b}/manual-assets/textures/grain.svg); }
-.tip { background-image: ${orn("runes")}; }
-.statblock .sb-rule { background-image: ${orn("taper")}; }
-html[data-ornaments="off"] h1, html[data-ornaments="off"] .toc-title, html[data-ornaments="off"] .tip, html[data-ornaments="off"] .sidebar.rule-box { background-image: none; }
-html[data-ornaments="off"] .read-aloud { border-image-source: none; }
-`
-      : "";
+  // The theme's CSS and the variant's page rules sit after manual.css so they win.
+  const cover = typeof settings.cover === "string" && /^(\/(?!\/)|https:\/\/)[^"'()\s]+$/.test(settings.cover.trim()) ? settings.cover.trim() : "";
+  const dk = palette(rendered.theme.colors).dark;
+  const coverCss = cover
+    ? `@page cover { background-image: ${settings.coverText === false ? `linear-gradient(to top, ${dk}e6 0%, ${dk}00 22%)` : `linear-gradient(to top, ${dk}f5 0%, ${dk}d9 30%, ${dk}00 62%)`}, linear-gradient(to bottom, ${dk}99, ${dk}00 24%), url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
+    : "";
   const pageCss =
-    plainPages +
-    accentCss +
+    themeCss(rendered.theme, b) +
+    "\n" +
+    coverCss +
     (v === "print"
       ? `@page { size: 210mm 297mm; bleed: 3mm; marks: crop; }`
       : v === "playtest"
         ? `@page :left { @top-right { content: "${draft.replace(/"/g, "'")}"; } } @page :right { @top-left { content: "${draft.replace(/"/g, "'")}"; } }`
         : ``);
   return `<!doctype html>
-<html lang="en" data-variant="${v}"${settings.paper === "white" ? ' data-paper="white"' : ""}${settings.ornaments === false ? ' data-ornaments="off"' : ""}${opts.interactive ? ' data-interactive="1"' : ""}>
+<html lang="en" data-variant="${v}"${opts.interactive ? ' data-interactive="1"' : ""}>
 <head>
 <meta charset="utf-8">
 <title>${esc(settings.title)}${settings.subtitle ? ` – ${esc(settings.subtitle)}` : ""}</title>
