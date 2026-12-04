@@ -29,7 +29,7 @@ brand:
 page:
   footer: timeline
   tabs: false
-  dropcap: true
+  dropcap: false
   artPlaceholders: true
   artEdge: brush
 boxes:
