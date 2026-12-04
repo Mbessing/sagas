@@ -540,8 +540,9 @@ a.pref { color: var(--grey) !important; font-weight: 400 !important; font-size: 
 .pagedjs_right_page .pagedjs_margin-bottom { grid-template-columns: 0 1fr auto !important; column-gap: 6mm; }
 
 /* ===== Book-style openers and inserts (Magnus, 2026-12-04) ===== */
-/* Lead-in: the first line after a drop cap in small caps, like a book's chapter opener */
-p.has-dropcap::first-line { font-variant: small-caps; letter-spacing: .05em; }
+/* Lead-in: the first line after a drop cap in capitals, like a book's chapter opener. Plain capitals a size down,
+   not font-variant: small-caps, which most web fonts fake (thin, widely spaced letters). */
+p.has-dropcap::first-line { text-transform: uppercase; font-size: .9em; letter-spacing: .015em; }
 
 /* Scene art: to the top and side edges of the page, torn edge at the bottom. Same shape for every image. */
 .opener-art, .opener-art.placeholder {
