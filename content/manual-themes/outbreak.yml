@@ -14,7 +14,12 @@ fonts:
   logo: cinzel-decorative
   initial: barlow-condensed
 ornaments:
-  set: plain
+  set: arcane
+  line: beaded
+  ends: diamond
+  mark: seven-pointed-star
+  hand: clean
+  worn: false
   'off': []
 brand:
   name: Sagas
@@ -26,6 +31,7 @@ page:
   tabs: false
   dropcap: true
   artPlaceholders: true
+  artEdge: torn
 boxes:
   style: filled
   corners: square
