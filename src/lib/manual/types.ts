@@ -18,6 +18,10 @@ export type ManualSettings = {
   subtitle?: string;
   series?: string;
   tagline?: string;
+  /** Cover image: the box art, full bleed behind the title (a path on the site like /images/x.jpg, or an https link). */
+  cover?: string;
+  /** false: the cover image already carries the title, so the title, subtitle and tagline are not set on top. */
+  coverText?: boolean;
   players?: string;
   level?: string;
   length?: string;
@@ -37,12 +41,13 @@ export type ManualSettings = {
   ornaments?: boolean;
   /** "Art to come" bands on scene openers that have no art yet (default on). */
   artPlaceholders?: boolean;
+  /** Game icons on creatures, items and spells (default on). A block can hide its own with icon: none. */
+  icons?: boolean;
   /** Accent colour for headings, rules and ornaments: an ACCENTS id or #rrggbb (default red). */
   accent?: string;
 };
 
-/** Accent colours a manual can pick. Recoloured ornaments for each live in manual-assets/ornaments/<id>/
- * (scripts/manual-ornaments.py makes them; keep the two lists in step). */
+/** Accent colour presets (a theme can use any colour; ornaments are drawn in it by src/lib/manual/ornaments.ts). */
 export const ACCENTS: { id: string; label: string; hex: string }[] = [
   { id: "red", label: "Red", hex: "#c8102e" },
   { id: "rust", label: "Rust", hex: "#a8401a" },

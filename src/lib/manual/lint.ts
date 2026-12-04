@@ -21,5 +21,15 @@ export function lint(source: string): LintHit[] {
       for (const m of text.matchAll(r.re)) hits.push({ line: i + 1, message: r.message(m[0]), match: m[0] });
     }
   });
-  return hits;
+  // Boxes (:::name … :::) that are never closed swallow the rest of the chapter, and Safari can drop them from the pages.
+  const open: number[] = [];
+  let fence = false;
+  lines.forEach((text, i) => {
+    if (/^\s*```/.test(text)) fence = !fence;
+    if (fence) return;
+    if (/^:::\s*[a-z]/i.test(text)) open.push(i);
+    else if (/^:::\s*$/.test(text)) open.pop();
+  });
+  for (const i of open) hits.push({ line: i + 1, message: "This box is never closed. Add a line with just ::: where it ends.", match: lines[i].trim() });
+  return hits.sort((a, b) => a.line - b.line);
 }

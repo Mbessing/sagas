@@ -144,7 +144,7 @@ export async function deleteTheme(id: string) {
 }
 
 /** Write one file of the repository (relative path): a commit on GitHub, or the file on disk. */
-async function writePath(p: string, source: string, message: string) {
+async function writePath(p: string, source: string | Buffer, message: string) {
   const kind = storeKind();
   if (kind === "read-only") throw new SavingOff();
   if (kind === "github") {
@@ -156,13 +156,13 @@ async function writePath(p: string, source: string, message: string) {
     }
     await gh(`contents/${p}`, {
       method: "PUT",
-      body: JSON.stringify({ message, content: Buffer.from(source, "utf8").toString("base64"), branch: BRANCH, ...(sha ? { sha } : {}) }),
+      body: JSON.stringify({ message, content: (typeof source === "string" ? Buffer.from(source, "utf8") : source).toString("base64"), branch: BRANCH, ...(sha ? { sha } : {}) }),
     });
     return;
   }
   const full = path.join(process.cwd(), p);
   await fs.mkdir(path.dirname(full), { recursive: true });
-  await fs.writeFile(full, source, "utf8");
+  await fs.writeFile(full, source);
 }
 
 async function deletePath(p: string, message: string) {
@@ -277,4 +277,32 @@ async function git(args: string[]): Promise<string> {
   return new Promise((resolve, reject) =>
     execFile("git", args, { cwd: process.cwd(), maxBuffer: 8 * 1024 * 1024 }, (err, stdout) => (err ? reject(err) : resolve(stdout))),
   );
+}
+
+/* ---------- images (portraits, maps …): content/manuals/<slug>/images/<name> ---------- */
+
+const SAFE_IMAGE = /^[a-z0-9][a-z0-9-]{0,80}\.(png|jpg|webp)$/;
+export const isSafeImage = (s: string) => SAFE_IMAGE.test(s);
+
+export async function writeImage(slug: string, name: string, data: Buffer) {
+  if (!isSafeSlug(slug) || !isSafeImage(name)) throw new Error("That image name is not allowed.");
+  await writePath(`content/manuals/${slug}/images/${name}`, data, `Manual: add image ${slug}/${name}`);
+}
+
+export async function readImage(slug: string, name: string): Promise<Buffer | null> {
+  if (!isSafeSlug(slug) || !isSafeImage(name)) return null;
+  const p = `content/manuals/${slug}/images/${name}`;
+  try {
+    if (storeKind() === "github") {
+      // The contents API only inlines files up to 1 MB; the raw media type works for any size.
+      const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${p}?ref=${BRANCH}`, {
+        headers: { Accept: "application/vnd.github.raw+json", Authorization: `Bearer ${TOKEN}`, "X-GitHub-Api-Version": "2022-11-28" },
+        cache: "no-store",
+      });
+      return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+    }
+    return await fs.readFile(path.join(process.cwd(), p));
+  } catch {
+    return null;
+  }
 }

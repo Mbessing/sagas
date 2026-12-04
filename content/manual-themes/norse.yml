@@ -12,8 +12,10 @@ fonts:
   body: crimson-pro
   ui: inter
   logo: cinzel-decorative
+  initial: cinzel-decorative
 ornaments:
   set: norse
+  hand: strong
   'off': [cover]
 brand:
   name: Sagas
@@ -21,9 +23,8 @@ brand:
   colophon: Designed in Denmark
   badge: 5E-compatible
 page:
-  runningHead: brand-title
   footer: timeline
-  tabs: true
+  tabs: false
   dropcap: true
   artPlaceholders: true
 boxes:

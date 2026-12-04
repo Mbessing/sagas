@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (!id || !SAFE_THEME_ID.test(id)) return NextResponse.json({ error: "Theme ids look like norse or day-zero." }, { status: 400 });
   try {
     if (body.delete) await deleteTheme(id);
-    else if (typeof source === "string" && source.length < 20_000) await writeTheme(id, source);
+    else if (typeof source === "string" && source.length < 400_000) await writeTheme(id, source);
     else return NextResponse.json({ error: "Bad request." }, { status: 400 });
     return NextResponse.json({ ok: true });
   } catch (e) {

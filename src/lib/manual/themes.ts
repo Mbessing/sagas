@@ -1,30 +1,173 @@
 import { dump, load } from "js-yaml";
 import { ACCENTS, type ManualSettings } from "./types";
+import { HANDS, LINE_ENDS, LINE_PATTERNS, MARKS, ORNAMENT_SETS, type Hand, type LineEnds, type LinePattern, type OrnamentSlot } from "./ornaments";
+import { FONTS, type FontRole } from "./fonts";
 
 /**
- * A theme is a saved look that any manual can use with `theme: <id>` in its manual.yml. Themes live in
- * content/manual-themes/<id>.yml and are made on the Themes page (/manual/themes). They hold only the
- * choices the house style leaves open; type, sizes and layout stay the same in every Saga.
+ * A theme is the whole look of a manual, in six groups that match the Themes page: colour and paper,
+ * type, ornaments, brand, page furniture and boxes. Any manual can use one with `theme: <id>` in its
+ * manual.yml. Themes live in content/manual-themes/<id>.yml and are made on the Themes page
+ * (/manual/themes). The look is the same on every page, cover included; a theme never changes the
+ * structure of a manual. Nothing in the stylesheet belongs to one theme: every colour, font, drawing
+ * and brand mark comes from here.
  */
+export type ThemeColors = {
+  /** Headings, rules, ornaments, tabs. */
+  accent: string;
+  /** The page. Boxes, cards and lines are worked out from it. */
+  paper: string;
+  /** Body text. Quiet text is worked out from it. */
+  ink: string;
+  /** Dark strips and the cover. Text on dark is worked out from it. */
+  dark: string;
+  /** Faint paper mottle on every page. */
+  texture: boolean;
+  /** Fine grain on box fills. */
+  grain: boolean;
+};
+
+export type ThemeFonts = Record<FontRole, string>;
+
+/** Ornament switches: each one covers a few places in the book. */
+export type OrnamentGroup = "cover" | "headings" | "boxes" | "lastPage";
+
+export const ORNAMENT_GROUPS: { id: OrnamentGroup; label: string; hint: string; slots: OrnamentSlot[] }[] = [
+  { id: "cover", label: "Cover", hint: "Line after the series name, divider above the facts", slots: ["coverSeries", "coverRule"] },
+  { id: "headings", label: "Headings", hint: "Rule under chapter titles", slots: ["chapterRule"] },
+  { id: "boxes", label: "Boxes", hint: "Tip and stat block dividers", slots: ["tipDivider", "statRule"] },
+  { id: "lastPage", label: "Last page", hint: "Divider above the brand", slots: ["colophon"] },
+];
+
 export type Theme = {
   id: string;
   name: string;
-  /** Any colour, as #rrggbb. The presets in ACCENTS have ready-made ornaments; other colours are recoloured on the fly. */
-  accent: string;
-  ornaments: "norse" | "simple";
-  paper: "tinted" | "white";
-  footer: "timeline" | "page-number";
-  tabs: boolean;
-  artPlaceholders: boolean;
+  colors: ThemeColors;
+  fonts: ThemeFonts;
+  ornaments: {
+    /** The ORNAMENT_SETS id it started from (a label; line, ends and mark below are what count). */
+    set: string;
+    /** The printer's rule every line uses ("none": plain rules everywhere). */
+    line: LinePattern;
+    /** Caps at the ends of lines and on frame corners. */
+    ends: LineEnds;
+    /** A MARKS id in the middle of dividers and at the start of chapter rules, or "none". */
+    mark: string;
+    /** How steady the hand that draws the lines is ("clean": perfect vector lines). */
+    hand: Hand;
+    /** Small nicks in the ink, like an old letterpress page. */
+    worn: boolean;
+    /** Groups switched to the plain rule. */
+    off: OrnamentGroup[];
+  };
+  brand: {
+    /** On the cover, in the running head and on the last page. Empty hides it. */
+    name: string;
+    /** "raven" (built in), "none", or an image (data: URL or https URL). */
+    logo: string;
+    /** Small line under the brand on the last page. */
+    colophon: string;
+    /** Badge at the foot of the cover. */
+    badge: string;
+  };
+  page: {
+    /** Left running head: brand and title, title alone, or nothing. */
+    footer: "timeline" | "page-number";
+    tabs: boolean;
+    dropcap: boolean;
+    artPlaceholders: boolean;
+  };
+  boxes: {
+    /** Filled boxes on the paper, or outlines only. */
+    style: "filled" | "outlined";
+    corners: "square" | "rounded";
+    /** Colour of header strips (NPC heads, table heads, stat-block bars, cues). */
+    headers: "dark" | "accent";
+  };
 };
 
+export type ThemeGroup = Exclude<keyof Theme, "id" | "name">;
+
+/** Every colour the stylesheet uses, worked out from the four a theme sets. */
+export type Palette = {
+  accent: string;
+  onAccent: string;
+  ink: string;
+  muted: string;
+  paper: string;
+  box: string;
+  card: string;
+  line: string;
+  lineSoft: string;
+  dark: string;
+  onDark: string;
+  onDarkSoft: string;
+  onDarkMuted: string;
+  darkLine: string;
+};
+
+/** Paper presets. Each has hand-tuned box, card and line colours; any other paper gets worked-out ones. */
+export const PAPERS: { id: string; label: string; paper: string; box: string; card: string; line: string; lineSoft: string; texture: boolean }[] = [
+  { id: "bone", label: "Bone", paper: "#f6f1e7", box: "#ebe4d6", card: "#fbf8f1", line: "#b9ad98", lineSoft: "#d9d0bf", texture: true },
+  { id: "white", label: "White", paper: "#ffffff", box: "#f1ece3", card: "#faf8f4", line: "#b9ad98", lineSoft: "#d9d0bf", texture: false },
+];
+
+/** Mix two #rrggbb colours: t = 0 gives a, 1 gives b. */
+export function mixHex(a: string, b: string, t: number) {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+/** Multiply blend: darkens a colour by itself, so a tinted paper gives a box of the same tint. */
+const multiply = (a: string, b: string) => {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return "#" + x.map((v, i) => Math.round((v * y[i]) / 255).toString(16).padStart(2, "0")).join("");
+};
+/** Relative luminance, for picking readable text on a colour. */
+export function luminance(hex: string) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+export const contrast = (a: string, b: string) => {
+  const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (l1 + 0.05) / (l2 + 0.05);
+};
+
+/** The full palette from accent, paper, text and dark. */
+export function palette(c: ThemeColors): Palette {
+  const preset = PAPERS.find((p) => p.paper === c.paper);
+  // A tinted box: the paper multiplied by itself, then a touch of text colour for white or very light paper.
+  const tint = multiply(c.paper, c.paper);
+  const box = preset?.box ?? (luminance(tint) > 0.85 ? mixHex(tint, c.ink, 0.06) : tint);
+  const darkIsDark = contrast(c.dark, "#ffffff") >= contrast(c.dark, c.ink);
+  const onDark = darkIsDark ? "#ffffff" : c.ink;
+  return {
+    accent: c.accent,
+    onAccent: contrast("#ffffff", c.accent) >= contrast(c.ink, c.accent) ? "#ffffff" : c.ink,
+    ink: c.ink,
+    muted: mixHex(c.ink, c.paper, 0.37),
+    paper: c.paper,
+    box,
+    card: preset?.card ?? mixHex(c.paper, "#ffffff", 0.45),
+    line: preset?.line ?? mixHex(box, c.ink, 0.22),
+    lineSoft: preset?.lineSoft ?? mixHex(box, c.ink, 0.09),
+    dark: c.dark,
+    onDark,
+    onDarkSoft: darkIsDark ? mixHex(c.paper, c.dark, 0.06) : mixHex(onDark, c.dark, 0.15),
+    onDarkMuted: darkIsDark ? mixHex(c.paper, c.dark, 0.25) : mixHex(onDark, c.dark, 0.35),
+    darkLine: mixHex(c.dark, onDark, 0.27),
+  };
+}
+
+export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0].paper, ink: "#000000", dark: "#000000", texture: true, grain: true };
+
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
-  accent: "#c8102e",
-  ornaments: "norse",
-  paper: "tinted",
-  footer: "page-number",
-  tabs: true,
-  artPlaceholders: true,
+  colors: DEFAULT_COLORS,
+  fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
+  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [] },
+  brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
+  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true },
+  boxes: { style: "filled", corners: "square", headers: "dark" },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -32,49 +175,142 @@ export const SAFE_THEME_ID = /^[a-z0-9][a-z0-9-]{0,60}$/;
 
 /** The accent as #rrggbb, from a preset id ("teal") or a colour. */
 export function accentHex(accent: string | undefined): string {
-  if (!accent) return DEFAULT_THEME.accent;
+  if (!accent) return DEFAULT_COLORS.accent;
   const preset = ACCENTS.find((a) => a.id === accent);
   if (preset) return preset.hex;
-  return HEX.test(accent) ? accent.toLowerCase() : DEFAULT_THEME.accent;
+  return HEX.test(accent) ? accent.toLowerCase() : DEFAULT_COLORS.accent;
 }
 
-export function parseTheme(id: string, text: string): Theme {
-  let data: Record<string, unknown> = {};
-  try {
-    data = (load(text) ?? {}) as Record<string, unknown>;
-  } catch {}
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const str = (v: unknown, d: string) => (typeof v === "string" ? v : d);
+const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
+const pick = <T extends string>(v: unknown, opts: readonly T[], d: T): T => (opts.includes(v as T) ? (v as T) : d);
+const hex = (v: unknown, d: string) => (typeof v === "string" && HEX.test(v) ? v.toLowerCase() : d);
+
+/** Line, ends and mark from a theme file: its own values, else its set's, else the fallback's. */
+function ornamentsFrom(o: Obj, fb: Theme["ornaments"]) {
+  const preset = ORNAMENT_SETS.find((x) => x.id === o.set);
+  const base = preset?.style ?? (o.set === undefined ? fb : ORNAMENT_SETS[0].style);
   return {
-    id,
-    name: typeof data.name === "string" && data.name.trim() ? data.name : id,
-    accent: accentHex(typeof data.accent === "string" ? data.accent : undefined),
-    ornaments: data.ornaments === "simple" || data.ornaments === false ? "simple" : "norse",
-    paper: data.paper === "white" ? "white" : "tinted",
-    footer: data.footer === "timeline" ? "timeline" : "page-number",
-    tabs: data.tabs !== false,
-    artPlaceholders: data.artPlaceholders !== false,
+    set: preset ? preset.id : o.set === undefined ? fb.set : "custom",
+    line: pick(o.line, LINE_PATTERNS.map((x) => x.id), base.line),
+    ends: pick(o.ends, LINE_ENDS.map((x) => x.id), base.ends),
+    mark: MARKS.some((m) => m.id === o.mark) ? String(o.mark) : base.mark,
+  };
+}
+
+/** Old themes (one flat list: accent, ornaments, paper, footer, tabs, artPlaceholders) in the current shape. */
+function fromV1(data: Obj): Obj {
+  const paper = PAPERS[data.paper === "white" ? 1 : 0];
+  return {
+    colors: { accent: accentHex(typeof data.accent === "string" ? data.accent : undefined), paper: paper.paper, texture: paper.texture },
+    ornaments: { set: data.ornaments === "simple" || data.ornaments === false ? "plain" : "norse" },
+    page: { footer: data.footer, tabs: data.tabs, artPlaceholders: data.artPlaceholders },
+  };
+}
+
+/** Themes saved before the six groups (paper texture apart, brand inside page, one switch per ornament place). */
+function fromV2(data: Obj): Obj {
+  const pa = obj(data.paper);
+  const pg = obj(data.page);
+  const o = obj(data.ornaments);
+  const off = Array.isArray(o.off) ? ORNAMENT_GROUPS.filter((g) => g.slots.some((s) => (o.off as unknown[]).includes(s))).map((g) => g.id) : [];
+  return {
+    ...data,
+    colors: { ...obj(data.colors), texture: pa.texture, grain: pa.grain },
+    ornaments: { ...o, off },
+    brand: { name: pg.brand, logo: pg.logo, colophon: pg.colophon, badge: pg.badge },
+  };
+}
+
+/** A theme from its YAML, filling in anything missing from the default. Reads older theme files too. */
+export function parseTheme(id: string, text: string): Theme {
+  let data: Obj = {};
+  try {
+    data = obj(load(text));
+  } catch {}
+  if (typeof data.colors !== "object") data = { ...data, ...fromV1(data) };
+  else if (!("brand" in data)) data = fromV2(data);
+  return normalizeTheme({ ...data, id });
+}
+
+/** Any partial theme object made whole and safe. */
+export function normalizeTheme(data: Obj): Theme {
+  const d = DEFAULT_THEME;
+  const c = obj(data.colors);
+  const fo = obj(data.fonts);
+  const o = obj(data.ornaments);
+  const br = obj(data.brand);
+  const pg = obj(data.page);
+  const b = obj(data.boxes);
+  return {
+    id: str(data.id, ""),
+    name: typeof data.name === "string" && data.name.trim() ? data.name : str(data.id, "Theme"),
+    colors: {
+      accent: hex(c.accent, d.colors.accent),
+      paper: hex(c.paper, d.colors.paper),
+      ink: hex(c.ink, d.colors.ink),
+      dark: hex(c.dark, d.colors.dark),
+      texture: bool(c.texture, d.colors.texture),
+      grain: bool(c.grain, d.colors.grain),
+    },
+    fonts: Object.fromEntries(
+      (Object.keys(d.fonts) as FontRole[]).map((r) => [r, FONTS.some((f) => f.id === fo[r]) ? String(fo[r]) : d.fonts[r]]),
+    ) as ThemeFonts,
+    ornaments: {
+      ...ornamentsFrom(o, d.ornaments),
+      hand: pick(o.hand, HANDS.map((x) => x.id), d.ornaments.hand),
+      worn: bool(o.worn, d.ornaments.worn),
+      off: Array.isArray(o.off) ? (o.off.filter((s) => ORNAMENT_GROUPS.some((g) => g.id === s)) as OrnamentGroup[]) : [],
+    },
+    brand: {
+      name: str(br.name, d.brand.name),
+      logo: str(br.logo, d.brand.logo),
+      colophon: str(br.colophon, d.brand.colophon),
+      badge: str(br.badge, d.brand.badge),
+    },
+    page: {
+      footer: pick(pg.footer, ["timeline", "page-number"] as const, d.page.footer),
+      tabs: bool(pg.tabs, d.page.tabs),
+      dropcap: bool(pg.dropcap, d.page.dropcap),
+      artPlaceholders: bool(pg.artPlaceholders, d.page.artPlaceholders),
+    },
+    boxes: {
+      style: pick(b.style, ["filled", "outlined"] as const, d.boxes.style),
+      corners: pick(b.corners, ["square", "rounded"] as const, d.boxes.corners),
+      headers: pick(b.headers, ["dark", "accent"] as const, d.boxes.headers),
+    },
   };
 }
 
 export function themeYaml(t: Theme): string {
   const { id: _id, ...rest } = t; // eslint-disable-line @typescript-eslint/no-unused-vars
-  return `# A Sagas manual theme. Edit it on the Themes page (/manual/themes).\n${dump(rest, { lineWidth: -1 })}`;
+  return `# A Sagas manual theme. Edit it on the Themes page (/manual/themes).\n${dump(rest, { lineWidth: -1, flowLevel: 2 })}`;
 }
 
-/** The manual's settings with the theme filled in. Look settings written in manual.yml itself still win. */
-export function applyTheme(s: ManualSettings, theme: Theme | undefined): ManualSettings {
+/** The theme a manual gets: its theme file, then the look settings written in manual.yml itself on top. */
+export function resolveTheme(theme: Theme | undefined, s: ManualSettings): Theme {
   const t = theme ?? { ...DEFAULT_THEME, id: "", name: "" };
+  const paper = s.paper === "white" ? PAPERS[1] : s.paper === "tinted" ? PAPERS[0] : null;
   return {
-    ...s,
-    accent: s.accent ?? t.accent,
-    ornaments: s.ornaments ?? t.ornaments === "norse",
-    paper: s.paper ?? t.paper,
-    footer: s.footer ?? t.footer,
-    tabs: s.tabs ?? t.tabs,
-    artPlaceholders: s.artPlaceholders ?? t.artPlaceholders,
+    ...t,
+    colors: {
+      ...t.colors,
+      ...(s.accent ? { accent: accentHex(s.accent) } : {}),
+      ...(paper ? { paper: paper.paper, texture: paper.texture } : {}),
+    },
+    ornaments: s.ornaments === undefined ? t.ornaments : { ...t.ornaments, ...ornamentsFrom({ set: s.ornaments ? "norse" : "plain" }, t.ornaments), off: [] },
+    page: {
+      ...t.page,
+      footer: s.footer ?? t.page.footer,
+      tabs: s.tabs ?? t.page.tabs,
+      artPlaceholders: s.artPlaceholders ?? t.page.artPlaceholders,
+    },
   };
 }
 
-/** manual.yml keys a theme takes over: picking a theme removes them so the theme shows. */
+/** manual.yml keys that override the theme: picking a theme removes them so the theme shows. */
 export const LOOK_KEYS = ["accent", "ornaments", "paper", "footer", "tabs", "artPlaceholders"] as const;
 
 export const slugifyTheme = (s: string) =>
@@ -85,3 +321,12 @@ export const slugifyTheme = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 60) || "theme";
+
+/** One line that tells themes apart in a list: ornaments and paper. */
+export function themeSummary(t: Theme) {
+  const o = t.ornaments;
+  const set = ORNAMENT_SETS.find((s) => s.style.line === o.line && s.style.ends === o.ends && s.style.mark === o.mark);
+  const paper = PAPERS.find((p) => p.paper === t.colors.paper)?.label.toLowerCase() ?? "custom";
+  const look = o.line === "none" ? "Plain rules" : set ? `${set.name} ornaments` : `${LINE_PATTERNS.find((l) => l.id === o.line)?.label} rules`;
+  return `${look} · ${paper} paper`;
+}

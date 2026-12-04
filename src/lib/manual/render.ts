@@ -7,7 +7,7 @@
  *   ## Section, ### Sub      normal headings
  *   :::read-aloud ... :::    boxed text the DM reads out
  *   :::tip Title ... :::     DM advice
- *   :::cue Scene ... :::     Pocket Bard soundtrack cue
+ *   :::cue Track ... :::     soundtrack cue (which track to start)
  *   :::sidebar Title ... ::: lore or rules box
  *   :::wide ... :::          spans both columns
  *   ```scene / ```npc / ```statblock   YAML blocks (see below)
@@ -18,12 +18,16 @@ type MD = InstanceType<typeof MarkdownIt>;
 import container from "markdown-it-container";
 import { load as yamlLoad } from "js-yaml";
 import { hyphenateSync } from "hyphen/en-us";
-import { ACCENTS, type ManualSettings, type ManualSource, type Variant } from "./types";
+import type { ManualSettings, ManualSource, Variant } from "./types";
 import { CREATURES } from "./snippets";
 import { anchorOf, buildModel, slugId, splitIdArg, type Entity } from "./model";
-import { orderSource } from "./sections";
-import { accentHex, applyTheme } from "./themes";
-import { RED_ORNAMENTS } from "./ornament-svgs";
+import { orderSource, readSections } from "./sections";
+import { palette, resolveTheme, type Theme } from "./themes";
+import { themeCss } from "./theme-css";
+import { isIconMark } from "./ornaments";
+import { GAME_ICONS_CREDIT } from "./marks";
+import { iconPath } from "./game-icons";
+import { pickIcon, type IconKind } from "./icon-rules";
 
 /* ---------- helpers ---------- */
 
@@ -70,6 +74,8 @@ const raven = (cls = "raven") => `<svg class="${cls}" viewBox="0 0 32 32" aria-h
 type Named = { name: string; text: string };
 type StatBlock = {
   id?: string;
+  /** A game-icons.net icon id, or "none". Left out: picked from the name and type. */
+  icon?: string;
   name: string;
   size?: string;
   type?: string;
@@ -115,7 +121,7 @@ function parseYaml<T>(src: string, kind: string): T {
   }
 }
 
-function renderStatBlock(md: MD, src: string) {
+function renderStatBlock(md: MD, src: string, env: RenderEnv) {
   const s = parseYaml<StatBlock>(src, "stat block");
   if (!s.name) throw new BlockError("The stat block needs a name.");
   const inl = (t: unknown) => md.renderInline(String(t ?? ""));
@@ -123,15 +129,15 @@ function renderStatBlock(md: MD, src: string) {
   const list = (items?: Named[]) =>
     (items ?? []).map((a) => `<p><b><i>${inl(a.name)}.</i></b> ${inl(a.text)}</p>`).join("");
   const section = (title: string, items?: Named[]) =>
-    items?.length ? `<h5>${title}</h5>${list(items)}` : "";
+    items?.length ? `<div class="sb-keep"><h5>${title}</h5>${list(items.slice(0, 1))}</div>${list(items.slice(1))}` : "";
   const typeLine = [s.size, s.type].filter(Boolean).join(" ") + (s.alignment ? `, ${s.alignment}` : "");
   const abil = (["str", "dex", "con", "int", "wis", "cha"] as const)
     .map((k) => `<div><span>${k.toUpperCase()}</span>${mod(s[k])}</div>`)
     .join("");
   return `<div class="statblock" id="sb-${s.id ?? slugId(s.name)}">
-<h4>${inl(s.name)}</h4>${typeLine ? `<p class="sb-type">${esc(typeLine)}</p>` : ""}
+<div class="sb-keep"><div class="sb-head"><div><h4>${inl(s.name)}</h4>${typeLine ? `<p class="sb-type">${esc(typeLine)}</p>` : ""}</div>${gameIcon(env, "creature", s.name, s.type, s.icon)}</div>
 <div class="sb-rule"></div>
-${line("Armor Class", s.ac)}${line("Hit Points", s.hp)}${line("Speed", s.speed)}
+${line("Armor Class", s.ac)}${line("Hit Points", s.hp)}${line("Speed", s.speed)}</div>
 <div class="sb-rule"></div>
 <div class="sb-abilities">${abil}</div>
 <div class="sb-rule"></div>
@@ -151,7 +157,7 @@ function renderNpc(md: MD, src: string, env: RenderEnv) {
   const label = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
   const stats = n.stats ? `<dt>Stats</dt><dd>${statsRef(md, String(n.stats), env)}</dd>` : "";
   return `<aside class="npc" id="npc-${n.id ?? slugId(n.name)}">
-<div class="npc-head">${n.portrait ? `<img class="npc-portrait" src="${esc(n.portrait)}" alt="">` : `<span class="npc-mark">${esc(n.name.replace(/^the\s+/i, "").charAt(0).toUpperCase())}</span>`}<div><h4>${md.renderInline(n.name)}</h4>${n.role ? `<p class="npc-role">${md.renderInline(n.role)}</p>` : ""}</div></div>
+<div class="npc-head">${n.portrait ? `<img class="npc-portrait" src="${esc(n.portrait)}" alt="">` : ""}<div><h4>${md.renderInline(n.name)}</h4>${n.role ? `<p class="npc-role">${md.renderInline(n.role)}</p>` : ""}</div></div>
 ${n.look ? `<p class="npc-look">${md.renderInline(String(n.look))}</p>` : ""}
 <dl>${stats}${fields.map(([k, v]) => `<dt>${esc(label(k))}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>
 </aside>`;
@@ -217,7 +223,7 @@ function renderQuickStats(md: MD, src: string, env: RenderEnv) {
     const as = opt.as && slugify(opt.as) !== slugify(name) ? `<span class="qs-as">${md.renderInline(opt.as)}</span>` : "";
     return `<tr><td class="qs-name">${md.renderInline(name)}${count}${as}</td><td>${esc(ac)}</td><td>${esc(hp)}</td><td>${esc(init)}</td><td>${md.renderInline(opt.key ?? "")}</td><td class="qs-where">${where}</td></tr>`;
   });
-  return `<div class="quickstats"><p class="box-label">${icon("swords")} Quick stats</p><table><thead><tr><th>Creature</th><th>AC</th><th>HP</th><th>Init</th><th>Watch for</th><th>Full stats</th></tr></thead><tbody>${body.join("")}</tbody></table></div>`;
+  return `<div class="quickstats"><p class="box-label">${icon("swords")} Quick stats</p><table><thead><tr><th>Creature</th><th>AC</th><th>HP</th><th>Init</th><th>Watch for</th><th>Stats</th></tr></thead><tbody>${body.join("")}</tbody></table></div>`;
 }
 
 function renderScale(md: MD, src: string) {
@@ -225,7 +231,7 @@ function renderScale(md: MD, src: string) {
   const rows = Object.entries(data).map(
     ([k, v]) => `<div class="sc-row"><span class="sc-n">${esc(k.replace(/-/g, "\u2013"))}</span><span>${md.renderInline(String(v))}</span></div>`,
   );
-  return `<aside class="scale"><p class="box-label">${icon("users")} Players</p>${rows.join("")}</aside>`;
+  return `<aside class="scale"><p class="box-label">${icon("users")} Party size</p>${rows.join("")}</aside>`;
 }
 
 /** YAML turns "Crossing in a hurry: DC 12" into an object; put it back together as text. */
@@ -236,8 +242,12 @@ type Location = { id?: string; name: string; map?: string; read?: string; facts?
 function renderLocation(md: MD, src: string) {
   const l = parseYaml<Location>(src, "location");
   if (!l.name) throw new BlockError("The location block needs a name.");
+  // "Map 3 · A": the key (A) goes in front of the name, as adventures key their areas; the map stays under it.
+  const mm = String(l.map ?? "").match(/^(.*?)\s*[·\-–]\s*([A-Z]\d{0,2})$/);
+  const key = mm ? mm[2] : "";
+  const mapName = mm ? mm[1] : String(l.map ?? "");
   return `<aside class="location" id="loc-${l.id ?? slugId(l.name)}">
-<div class="loc-head"><h4>${md.renderInline(l.name)}</h4>${l.map ? `<span class="loc-map">${icon("map")}${md.renderInline(String(l.map))}</span>` : ""}</div>
+<div class="loc-head"><h4>${key ? `<span class="loc-key">${esc(key)}.</span> ` : ""}${md.renderInline(l.name)}</h4>${mapName ? `<span class="loc-map">${md.renderInline(mapName)}</span>` : ""}</div>
 ${l.read ? `<p class="loc-read">${md.renderInline(String(l.read))}</p>` : ""}
 ${l.facts?.length ? `<ul>${l.facts.map((f) => `<li>${md.renderInline(asText(f))}</li>`).join("")}</ul>` : ""}
 </aside>`;
@@ -250,7 +260,7 @@ function renderScene(md: MD, src: string) {
     ["time", "clock", "Time"],
     ["type", "swords", "Type"],
     ["map", "map", "Map"],
-    ["soundtrack", "music", "Pocket Bard"],
+    ["soundtrack", "music", "Music"],
   ];
   const cells = known
     .filter(([k]) => s[k])
@@ -258,25 +268,27 @@ function renderScene(md: MD, src: string) {
   return `<div class="scene-info">${cells.join("")}</div>`;
 }
 
-type Item = { id?: string; name: string; type?: string; rarity?: string; attunement?: boolean | string; look?: string; text?: string; secret?: string; value?: string };
-function renderItem(md: MD, src: string) {
+type Item = { id?: string; icon?: string; name: string; type?: string; rarity?: string; attunement?: boolean | string; look?: string; text?: string; secret?: string; value?: string; card?: boolean };
+function renderItem(md: MD, src: string, env: RenderEnv) {
   const it = parseYaml<Item>(src, "item");
   if (!it.name) throw new BlockError("The item block needs a name.");
-  const meta = [it.type, it.rarity, it.attunement ? (typeof it.attunement === "string" ? `requires attunement ${it.attunement}` : "requires attunement") : ""].filter(Boolean).join(", ");
+  // The DMG's kind line ("Wondrous item, rare (requires attunement)"), then "Tool card" when the box holds a card for it.
+  const kind = [it.type, it.rarity].filter(Boolean).join(", ") + (it.attunement ? ` (requires attunement${typeof it.attunement === "string" ? ` ${it.attunement}` : ""})` : "");
+  const meta = [kind, it.card ? "tool card" : ""].filter(Boolean).join(" · ");
   return `<aside class="item" id="item-${it.id ?? slugId(it.name)}">
-<p class="box-label">${icon("star")} ${md.renderInline(it.name)}</p>${meta ? `<p class="item-meta">${esc(meta)}</p>` : ""}
+<p class="box-label">${gameIcon(env, "item", it.name, it.type, it.icon, "ico gi") || icon("star")} ${md.renderInline(it.name)}</p>${meta ? `<p class="item-meta">${esc(meta)}</p>` : ""}
 ${it.look ? `<p class="item-look">${md.renderInline(String(it.look))}</p>` : ""}${it.text ? md.render(String(it.text)) : ""}
-${it.secret ? `<p class="item-secret"><b>DM only.</b> ${md.renderInline(String(it.secret))}</p>` : ""}${it.value ? `<p class="item-meta">Value: ${esc(it.value)}</p>` : ""}
+${it.secret ? `<p class="item-secret"><b>Secret.</b> ${md.renderInline(String(it.secret))}</p>` : ""}${it.value ? `<p class="item-meta">Value: ${esc(it.value)}</p>` : ""}
 </aside>`;
 }
 
-type Spell = { id?: string; name: string; level?: string; casting?: string; range?: string; components?: string; duration?: string; text?: string; higher?: string; source?: string };
-function renderSpell(md: MD, src: string) {
+type Spell = { id?: string; icon?: string; name: string; level?: string; casting?: string; range?: string; components?: string; duration?: string; text?: string; higher?: string; source?: string };
+function renderSpell(md: MD, src: string, env: RenderEnv) {
   const sp = parseYaml<Spell>(src, "spell");
   if (!sp.name) throw new BlockError("The spell block needs a name.");
   const row = (label: string, v?: string) => (v ? `<p><b>${label}:</b> ${esc(String(v))}</p>` : "");
   return `<aside class="item spell" id="spell-${sp.id ?? slugId(sp.name)}">
-<p class="box-label">${icon("wand")} ${md.renderInline(sp.name)}</p>${sp.level ? `<p class="item-meta">${esc(sp.level)}</p>` : ""}
+<p class="box-label">${gameIcon(env, "spell", sp.name, sp.level, sp.icon, "ico gi") || icon("wand")} ${md.renderInline(sp.name)}</p>${sp.level ? `<p class="item-meta">${esc(sp.level)}</p>` : ""}
 <div class="spell-facts">${row("Casting Time", sp.casting)}${row("Range", sp.range)}${row("Components", sp.components)}${row("Duration", sp.duration)}</div>
 ${sp.text ? md.render(String(sp.text)) : ""}${sp.higher ? `<p><b><i>At higher levels.</i></b> ${md.renderInline(String(sp.higher))}</p>` : ""}
 </aside>`;
@@ -294,7 +306,7 @@ function renderMap(md: MD, src: string) {
   const areas = Array.isArray(m.areas) ? m.areas.map((a, i) => [String.fromCharCode(65 + i), String(a)]) : Object.entries(m.areas ?? {});
   const facts = [m.size, m.squares && `${m.squares} squares`].filter(Boolean).join(" · ");
   return `<aside class="map-card" id="map-${m.id ?? slugId(m.name)}">
-<div class="loc-head"><h4>${m.number ? `Map ${esc(m.number)} · ` : ""}${md.renderInline(m.name)}</h4>${facts ? `<span class="loc-map">${icon("map")}${esc(facts)}</span>` : ""}</div>
+<div class="loc-head"><h4>${m.number ? `Map ${esc(m.number)} · ` : ""}${md.renderInline(m.name)}</h4>${facts ? `<span class="loc-map">${esc(facts)}</span>` : ""}</div>
 ${areas.length ? `<dl>${areas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>` : ""}
 </aside>`;
 }
@@ -323,7 +335,7 @@ function buildMd() {
 
   box("read-aloud", "read-aloud");
   box("tip", "tip", { icon: "lightbulb", label: (a) => a || "DM tip" });
-  box("cue", "cue", { icon: "music", label: (a) => (a ? `Pocket Bard · ${a}` : "Pocket Bard") });
+  box("cue", "cue", { icon: "music", label: (a) => (a ? `Music · ${a}` : "Music") });
   box("sidebar", "sidebar", { label: (a) => a });
   box("rule", "sidebar rule-box", { icon: "book", label: (a) => a || "Rule" });
   box("secrets", "secrets", { icon: "key", label: (a) => a || "Secrets and clues" });
@@ -387,7 +399,7 @@ function buildMd() {
     if (!e) return `<span class="xref-broken">${esc(label ?? id)}</span>`;
     const href = e.kind === "scene" ? ctx.sceneAnchors.get(e.file) ?? "" : anchorOf(e);
     const text = md.renderInline(label ?? e.name);
-    return e.file ? `<a class="xref" href="#${href}">${text}</a> <a class="pref" href="#${href}"></a>` : text;
+    return e.file ? `<a class="xref xref-${e.kind}" href="#${href}">${text}</a> <a class="pref" href="#${href}"></a>` : text;
   };
 
   // Images with a title become figures: ![Alt](src "Caption")
@@ -424,7 +436,7 @@ let currentEnv: RenderEnv | null = null;
 const getMd = () => (mdSingleton ??= buildMd());
 
 type TocItem = { level: 1 | 2; text: string; id: string; file: string };
-type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string };
+type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom" };
 type RenderEnv = {
   ids: Set<string>;
   toc: TocItem[];
@@ -435,7 +447,39 @@ type RenderEnv = {
   entities: Map<string, Entity>;
   /** Chapter file → the id of its h1, for links to scenes. */
   sceneAnchors: Map<string, string>;
+  /** Game icons on creatures, items and spells (manual.yml icons: false turns them off). */
+  icons: boolean;
+  /** Set once an icon is drawn, so the credit line goes on the last page. */
+  usedIcons?: boolean;
 };
+
+/**
+ * The game-icons.net icon for a creature, item or spell, as one filled vector path in the accent colour.
+ * own: the block's icon field ("none" hides it, an icon id picks one); otherwise the name and type decide.
+ */
+function gameIcon(env: RenderEnv, kind: IconKind, name: string, type = "", own?: unknown, cls = "gi") {
+  if (!env.icons || own === "none" || own === false) return "";
+  const id = typeof own === "string" && iconPath(own) ? own : pickIcon(kind, name, type);
+  const d = iconPath(id);
+  if (!d) return "";
+  env.usedIcons = true;
+  return `<svg class="${cls}" viewBox="0 0 512 512" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
+}
+
+/** ":::name" blocks that never get their closing ":::" line (they would swallow the rest of the chapter). */
+export function unclosedBlocks(source: string) {
+  const open: { line: number; name: string }[] = [];
+  let fence = false;
+  source.split("\n").forEach((text, i) => {
+    const t = text.trim();
+    if (t.startsWith("```")) fence = !fence;
+    if (fence) return;
+    const m = t.match(/^:::\s*([\w-]+)/);
+    if (m) open.push({ line: i + 1, name: m[1] });
+    else if (/^:::\s*$/.test(t)) open.pop();
+  });
+  return open.map((o) => ({ line: o.line, message: `The ":::${o.name}" block on this line is never closed. Add a line with just ":::" where it should end, or delete it.` }));
+}
 
 export type RenderIssue = { file: string; line: number; message: string; kind?: "error" | "style" };
 
@@ -504,15 +548,44 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
     map: extra.map ? String(extra.map) : undefined,
     type: extra.type ? String(extra.type) : undefined,
     art: extra.art ? String(extra.art) : undefined,
+    artAt: /^bottom$/i.test(String((extra as Record<string, unknown>)["art-at"] ?? "")) ? "bottom" : "top",
   };
 }
 
 /** The running footer: every scene in order, the current one highlighted. */
+/**
+ * The chapter head (art band, title, glance bar and a :::wide right after the title) sits outside the two-column
+ * body. Safari draws text above a column-spanning title, so nothing in the head spans columns any more.
+ */
+function splitHead(body: string): { head: string; rest: string } {
+  const end = body.indexOf("</h1>");
+  if (end < 0) return { head: "", rest: body };
+  let i = end + 5;
+  // Pull up the glance bar and a :::wide block (balanced divs) that follow the title directly.
+  for (;;) {
+    const m = /^\s*<div class="(glance-bar|wide)"/.exec(body.slice(i));
+    if (!m) break;
+    let depth = 0;
+    let j = i + m[0].length - m[0].trimStart().length;
+    const re = /<div\b|<\/div>/g;
+    re.lastIndex = j;
+    let t: RegExpExecArray | null;
+    while ((t = re.exec(body))) {
+      depth += t[0] === "</div>" ? -1 : 1;
+      if (depth === 0) { j = t.index + 6; break; }
+    }
+    if (depth !== 0) break;
+    i = j;
+  }
+  return { head: body.slice(0, i), rest: body.slice(i) };
+}
+
 function timeline(scenes: SceneMeta[], current?: number) {
   if (!scenes.length) return "";
   const items = scenes
-    .map((sc) => `<span class="tl-item${sc.num === current ? " now" : ""}"><b>${sc.num}</b> ${esc(sc.short)}</span>`)
-    .join('<span class="tl-arrow"></span>');
+    // Quiet footer: the scene numbers, with the current scene's name beside its number.
+    .map((sc) => (sc.num === current ? `<span class="tl-item now"><b>${sc.num}</b> ${esc(sc.short)}</span>` : `<span class="tl-item"><b>${sc.num}</b></span>`))
+    .join("");
   return `<div class="timeline-run">${items}</div>`;
 }
 
@@ -525,18 +598,23 @@ export function parseSettings(text: string): { settings: ManualSettings; error?:
   }
 }
 
-export type RenderedManual = { html: string; settings: ManualSettings; issues: RenderIssue[]; toc: TocItem[] };
+export type RenderedManual = { html: string; settings: ManualSettings; theme: Theme; issues: RenderIssue[]; toc: TocItem[] };
 
 export function renderManual(source: ManualSource): RenderedManual {
   const src = orderSource(source);
   const parsed = parseSettings(src.settings);
-  const settings = applyTheme(parsed.settings, src.theme);
+  const settings = parsed.settings;
+  const theme = resolveTheme(src.theme, settings);
+  const brand = theme.brand.name;
+  const logo = (cls: string) =>
+    theme.brand.logo === "none" ? "" : theme.brand.logo === "raven" ? raven(cls) : `<img class="${cls}" src="${esc(theme.brand.logo)}" alt="">`;
   const issues: RenderIssue[] = parsed.error ? [{ file: "manual.yml", line: 0, message: parsed.error }] : [];
   if (parsed.settings.theme && !src.theme) issues.push({ file: "manual.yml", line: 0, message: `There is no theme called "${parsed.settings.theme}". Pick one in File › Manual settings.` });
 
   const parts = src.chapters.map((c) => {
     const fm = splitFrontMatter(c.source);
     if (fm.error) issues.push({ file: c.name, line: 1, message: fm.error });
+    issues.push(...unclosedBlocks(c.source).map((e) => ({ file: c.name, ...e })));
     return { name: c.name, ...fm };
   });
   const scenes = parts
@@ -548,12 +626,16 @@ export function renderManual(source: ManualSource): RenderedManual {
   const sceneAnchors = new Map(
     parts.map((p) => [p.name, slugify(p.body.match(/^#\s+(.+)$/m)?.[1] ?? "")] as const),
   );
-  const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes, entities, sceneAnchors };
-  const useTimeline = settings.footer === "timeline";
-  const useTabs = settings.tabs !== false;
+  const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes, entities, sceneAnchors, icons: settings.icons !== false };
+  const useTimeline = theme.page.footer === "timeline";
+  // Scene tabs on the page edge were dropped (Magnus, 2026-12-04): the footer and running head already say where you are.
+  const useTabs = false;
 
   const glance: string[] = [];
   const chapters: string[] = [];
+  // Drop caps open a part, like a book's chapter openers: the manual's first chapter and every scene.
+  // Reference chapters (rules primer, creatures, maps, credits) start plainly.
+  let firstChapterSeen = false;
   for (const p of parts) {
     env.file = p.name;
     env.errors = [];
@@ -561,6 +643,10 @@ export function renderManual(source: ManualSource): RenderedManual {
     const isGlance = p.meta.template === "at-a-glance";
     const oneCol = /^[ \t]*\[one column\][ \t]*$/im.test(p.body);
     let body = renderChapter(p.body.replace(/^[ \t]*\[one column\][ \t]*$/gim, ""), env);
+    // Keep a heading with the first thing under it (a paragraph, list or box): Chromium ignores break-after: avoid
+    // inside columns, so wrap the pair in a block that may not break. The heading part may not run past another
+    // heading, or a heading followed by a box would sweep everything up to the next paragraph into one block.
+    body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
     if (isGlance) {
       const facts = [
         settings.level && `Level ${settings.level}`,
@@ -575,14 +661,29 @@ export function renderManual(source: ManualSource): RenderedManual {
     const run =
       (useTimeline ? timeline(scenes, sc?.num) : "") +
       (useTabs ? `<div class="tab-run${sc ? "" : " tab-empty"}">${sc ? `<span>Scene</span><b>${sc.num}</b>` : isGlance ? "<span>At a glance</span>" : ""}</div>` : "");
-    if (!isGlance && !oneCol) body = dropCap(body);
-    if (sc && (sc.art || settings.artPlaceholders !== false)) {
-      // Scene openers get a full-bleed art band above the title: the scene's art, or a placeholder until it exists.
+    const opensPart = !isGlance && (!!sc || !firstChapterSeen);
+    if (!isGlance) firstChapterSeen = true;
+    if (opensPart && !oneCol && theme.page.dropcap) body = dropCap(body);
+    // A place on the scene's own map needs no "Map 3" line: the key letter in front of its name is enough.
+    const sceneMap = sc?.map?.match(/^Map\s+\d+/)?.[0];
+    if (sceneMap) body = body.replace(new RegExp(`<span class="loc-map">${sceneMap}</span>`, "g"), "");
+    // Scene art: a full-bleed band, either above the title (torn bottom edge) or at the foot of the scene's
+    // last page (torn top edge). The scene's art, or a placeholder until it exists.
+    let closer = "";
+    if (sc && (sc.art || theme.page.artPlaceholders)) {
+      const cls = sc.artAt === "bottom" ? "closer-art" : "opener-art";
       const art = sc.art
-        ? `<div class="opener-art" style="background-image:url('${esc(sc.art)}')"></div>`
-        : `<div class="opener-art placeholder"><span>Scene art goes here</span></div>`;
-      body = body.replace(/<h1\b/, `${art}<h1`);
+        ? `<div class="${cls}" style="background-image:url('${esc(sc.art)}')"></div>`
+        : `<div class="${cls} placeholder"><span>Scene art goes here</span></div>`;
+      if (sc.artAt === "bottom") closer = art;
+      else body = body.replace(/<h1\b/, `${art}<h1`);
     }
+    // Mark the chapter title (Paged.js turns :first-of-type into a check that also hits the first div, so use a class).
+    body = body.replace(/<h1\b([^>]*)>/, (m, attrs: string) =>
+      /class="/.test(attrs) ? `<h1${attrs.replace(/class="/, 'class="ch-title ')}>` : `<h1 class="ch-title"${attrs}>`,
+    );
+    const { head, rest } = splitHead(body);
+    body = `${head ? `<div class="ch-head">${head}</div>` : ""}<div class="ch-body">${rest}</div>${closer}`;
     const cls = ["chapter", oneCol && "one-column", isGlance && "glance", sc && "scene"].filter(Boolean).join(" ");
     const html = `<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>`;
     (isGlance ? glance : chapters).push(html);
@@ -595,23 +696,41 @@ export function renderManual(source: ManualSource): RenderedManual {
   ].filter(Boolean) as [string, string][];
 
   const title = `<section class="title-page">
-  <div class="tp-top">${raven("tp-raven")}<span class="tp-brand">Sagas</span></div>
-  <div class="tp-main">
+  <div class="tp-top"${settings.coverText === false ? ' style="visibility:hidden"' : ""}>${logo("tp-raven")}${brand ? `<span class="tp-brand">${esc(brand)}</span>` : ""}</div>
+  <div class="tp-main"${settings.coverText === false ? ' style="visibility:hidden"' : ""}>
     ${settings.series ? `<p class="tp-series">${esc(settings.series)}</p>` : ""}
     <h1 class="tp-title">${esc(settings.title)}</h1>
     ${settings.subtitle ? `<p class="tp-subtitle">${esc(settings.subtitle)}</p>` : ""}
     ${settings.tagline ? `<p class="tp-tagline">${esc(settings.tagline)}</p>` : ""}
   </div>
   <div class="tp-facts">${facts.map(([i, t]) => `<span>${i}${esc(t)}</span>`).join("")}</div>
-  <p class="tp-badge">5E-compatible</p>
+  ${theme.brand.badge ? `<p class="tp-badge">${esc(theme.brand.badge)}</p>` : ""}
 </section>`;
 
   const glanceFiles = new Set(parts.filter((p) => p.meta.template === "at-a-glance").map((p) => p.name));
-  const tocItems = env.toc
-    .filter((t) => !glanceFiles.has(t.file) || t.level === 1)
-    .map((t) => `<li class="toc-l${t.level}"><a href="#${t.id}">${esc(getMd().utils.unescapeAll(t.text))}</a></li>`)
+  // Contents like a printed rulebook: two columns, the manual's sections as parts (name and page over a rule),
+  // chapters under them with dot leaders, and each chapter's sections below in plain text.
+  const items = env.toc.filter((t) => !glanceFiles.has(t.file) || t.level === 1);
+  const item = (t: TocItem) => `<li class="toc-l${t.level}"><a href="#${t.id}">${esc(getMd().utils.unescapeAll(t.text))}</a></li>`;
+  // Each chapter with its sections in one group, so a column never splits them.
+  const list = (ts: TocItem[]) => {
+    const chunks: TocItem[][] = [];
+    ts.forEach((t) => (t.level === 1 || !chunks.length ? chunks.push([t]) : chunks[chunks.length - 1].push(t)));
+    return chunks.map((c) => `<ol class="toc-ch">${c.map(item).join("")}</ol>`).join("");
+  };
+  const sections = readSections(src.settings, src.chapters.map((c) => c.name), (n) => src.chapters.find((c) => c.name === n)?.source ?? "");
+  const placed = new Set<TocItem>();
+  const groups = sections
+    .map((sec) => {
+      const own = items.filter((t) => sec.chapters.includes(t.file));
+      own.forEach((t) => placed.add(t));
+      const first = own.find((t) => t.level === 1);
+      if (!first) return "";
+      return `<div class="toc-part"><a class="toc-part-title" href="#${first.id}">${esc(sec.title)}</a>${list(own)}</div>`;
+    })
     .join("");
-  const toc = `<section class="toc">${useTabs ? '<div class="tab-run tab-empty"></div>' : ""}<h2 class="toc-title">Contents</h2><ol>${tocItems}</ol></section>`;
+  const rest = items.filter((t) => !placed.has(t));
+  const toc = `<section class="toc">${useTabs ? '<div class="tab-run tab-empty"></div>' : ""}<h2 class="toc-title">Contents</h2><div class="toc-cols">${groups}${rest.length ? `<div class="toc-part">${list(rest)}</div>` : ""}</div></section>`;
 
   issues.push(...model.issues);
   // SRD content needs its CC-BY attribution: add it at the end if the manual uses an SRD and doesn't credit it yet.
@@ -621,13 +740,19 @@ export function renderManual(source: ManualSource): RenderedManual {
     .map((v) => `<p class="srd-legal">${SRD_ATTRIBUTION[v]}</p>`)
     .join("");
   if (legal && chapters.length) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `${legal}</section>`);
-  // The one place inside the book the raven appears again: a small colophon at the very end.
-  if (chapters.length) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `<div class="colophon">${raven("colophon-raven")}<span>Sagas</span><small>Designed in Denmark</small></div></section>`);
+  // The one place inside the book the brand appears again: a small colophon at the very end.
+  const colophon = [logo("colophon-raven"), brand && `<span>${esc(brand)}</span>`, theme.brand.colophon && `<small>${esc(theme.brand.colophon)}</small>`,
+    (env.usedIcons || (theme.ornaments.line !== "none" && isIconMark(theme.ornaments.mark))) && `<small class="colophon-credit">${esc(GAME_ICONS_CREDIT)}</small>`].filter(Boolean).join("");
+  if (chapters.length && colophon) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `<div class="colophon">${colophon}</div></section>`);
 
   // Order: title page, the at-a-glance spread (pages 2–3, so it opens flat), contents, chapters.
-  return { html: title + glance.join("\n") + toc + chapters.join("\n"), settings, issues, toc: env.toc };
+  return { html: title + glance.join("\n") + toc + chapters.join("\n"), settings, theme, issues, toc: env.toc };
 }
 
+/**
+ * Keeps a section heading with the paragraph after it, so a heading never ends a column on its own
+ * (Chromium ignores break-after: avoid inside columns).
+ */
 /** A drop cap on the chapter's first paragraph of running text (not one inside a box or a table). */
 function dropCap(html: string) {
   const start = html.indexOf("</h1>");
@@ -661,40 +786,21 @@ export function manualDocument(
   // No <base>: it would turn the table of contents' #links into external links in the PDF.
   const b = opts.base.replace(/\/$/, "");
   const body = rendered.html.replace(/(src|href)="\/(?!\/)/g, `$1="${b}/`);
-  const draft = v === "playtest" ? `Playtest draft${settings.version ? ` ${settings.version}` : ""}${settings.date ? ` · ${settings.date}` : ""}` : "";
-  // The variant's page rules sit after manual.css so they win.
-  // @page rules can't be switched with an attribute, so the plain look adds its own.
-  const plainPages = settings.ornaments === false ? `@page :left { background-image: none; } @page :right { background-image: none; } @page cover { background-image: none; }` : "";
-  // Accent colour: swap the red for the chosen colour, and the red ornaments for recoloured copies
-  // (ready-made for the presets, recoloured here for any other colour).
-  const hex = accentHex(settings.accent);
-  const preset = ACCENTS.find((a) => a.hex === hex);
-  const orn = (name: string) =>
-    preset ? `url(${b}/manual-assets/ornaments/${preset.id}/${name}.svg)` : `url("data:image/svg+xml,${encodeURIComponent(RED_ORNAMENTS[name].replaceAll("#c8102e", hex))}")`;
-  const accentCss =
-    hex !== "#c8102e"
-      ? `:root { --red: ${hex}; }
-.tp-series::after { background-image: ${orn("braid-red")}; }
-.tp-facts::before { background-image: ${orn("rule-center")}; }
-h1, .toc-title { background-image: ${orn("rule-diamond")}; }
-.read-aloud { border-image-source: ${orn("frame-red")}; }
-.sidebar.rule-box { background-image: ${orn("braid-box-red")}, url(${b}/manual-assets/textures/grain.svg); }
-.tip { background-image: ${orn("runes")}; }
-.statblock .sb-rule { background-image: ${orn("taper")}; }
-html[data-ornaments="off"] h1, html[data-ornaments="off"] .toc-title, html[data-ornaments="off"] .tip, html[data-ornaments="off"] .sidebar.rule-box { background-image: none; }
-html[data-ornaments="off"] .read-aloud { border-image-source: none; }
-`
-      : "";
+  // The theme's CSS and the variant's page rules sit after manual.css so they win.
+  const cover = typeof settings.cover === "string" && /^(\/(?!\/)|https:\/\/)[^"'()\s]+$/.test(settings.cover.trim()) ? settings.cover.trim() : "";
+  const dk = palette(rendered.theme.colors).dark;
+  const coverCss = cover
+    ? `@page cover { background-image: ${settings.coverText === false ? `linear-gradient(to top, ${dk}e6 0%, ${dk}00 22%)` : `linear-gradient(to top, ${dk}f5 0%, ${dk}d9 30%, ${dk}00 62%)`}, linear-gradient(to bottom, ${dk}99, ${dk}00 24%), url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
+    : "";
   const pageCss =
-    plainPages +
-    accentCss +
+    themeCss(rendered.theme, b) +
+    "\n" +
+    coverCss +
     (v === "print"
       ? `@page { size: 210mm 297mm; bleed: 3mm; marks: crop; }`
-      : v === "playtest"
-        ? `@page :left { @top-right { content: "${draft.replace(/"/g, "'")}"; } } @page :right { @top-left { content: "${draft.replace(/"/g, "'")}"; } }`
-        : ``);
+      : ``);
   return `<!doctype html>
-<html lang="en" data-variant="${v}"${settings.paper === "white" ? ' data-paper="white"' : ""}${settings.ornaments === false ? ' data-ornaments="off"' : ""}${opts.interactive ? ' data-interactive="1"' : ""}>
+<html lang="en" data-variant="${v}"${opts.interactive ? ' data-interactive="1"' : ""}>
 <head>
 <meta charset="utf-8">
 <title>${esc(settings.title)}${settings.subtitle ? ` – ${esc(settings.subtitle)}` : ""}</title>
@@ -706,6 +812,32 @@ window.PagedConfig = { auto: true, after: function (flow) {
   var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "${b}/manual-assets/preview.css"; css.media = "screen";
   document.head.appendChild(css);
   document.documentElement.dataset.pages = flow.total;
+  // Paper texture: page n (from 1, the cover is a right page) sits in spread floor(n / 2), left page when n is even.
+  // Each spread gets one of four two-page sheets; after the first four the whole sheet is mirrored, which swaps its
+  // halves, so facing pages still join up. Fixed order, so the PDF is the same every time.
+  document.querySelectorAll(".pagedjs_page").forEach(function (pg, i) {
+    var sh = pg.querySelector(".pagedjs_sheet");
+    if (!sh || pg.classList.contains("pagedjs_cover_page")) return;
+    var n = i + 1, spread = Math.floor(n / 2), sheet = ((spread + 3) % 4) + 1, flip = Math.floor((spread + 3) / 4) % 2 === 0;
+    var left = n % 2 === 0;
+    sh.dataset.paper = sheet + (left !== flip ? "l" : "r");
+    if (flip) sh.dataset.flip = "";
+  });
+  // Art at the foot of a scene fills the space left under the scene's last text, down to the page edges.
+  // Less than about 35 mm left: the art is left out on that page.
+  var mm = 96 / 25.4;
+  document.querySelectorAll(".closer-art").forEach(function (el) {
+    var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet"), area = el.closest(".pagedjs_page_content");
+    var body = el.previousElementSibling;
+    if (!sheet || !area || !body || !body.classList.contains("ch-body")) { el.style.display = "none"; return; }
+    // Balance the two columns of the scene's last page, so the space left is one block under both.
+    body.style.columnFill = "balance";
+    var top = body.getBoundingClientRect().bottom + 6 * mm, s = sheet.getBoundingClientRect();
+    if (area.getBoundingClientRect().bottom - top < 35 * mm) { el.style.display = "none"; return; }
+    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + (s.bottom - top) + "px";
+    sheet.appendChild(el);
+    page.classList.add("has-closer-art");
+  });
   window.__manualReady = true;
   window.__manualPages = flow.total;
   try { parent.postMessage({ type: "manual:paged", pages: flow.total, gen: window.__manualGen }, "*"); } catch (e) {}

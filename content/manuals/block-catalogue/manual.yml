@@ -1,0 +1,19 @@
+# Every block the builder has, each under a heading with its name, to check the house style in one place.
+title: Block Catalogue
+subtitle: DM manual
+series: A Sagas style sheet
+tagline: Every block the builder has, on real pages.
+cover: /images/poster-stealing-mjolnir.jpg
+coverText: false
+players: 3–6
+level: "3"
+length: 3 hours
+version: "0.1"
+theme: norse
+sections:
+  - title: Before play
+    chapters: [01-text.md, 02-boxes.md]
+  - title: Scenes
+    chapters: [03-scene.md, 04-scene-art-bottom.md]
+  - title: Back of the book
+    chapters: [90-reference.md, 91-spells.md, 92-maps.md]

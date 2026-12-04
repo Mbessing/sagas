@@ -1,79 +1,53 @@
 /*
  * Sagas DM manual: print stylesheet (Vanguard style).
  * Paged.js lays this out into A4 pages, in the editor preview and in the PDF.
- * Colours are pure values on purpose: body text is 100% black (#000) so it prints as K-only after CMYK conversion.
+ * Every colour, font and drawing comes from the theme; this file only holds the layout and the plain look.
  */
 
-@font-face { font-family: "Crimson Pro"; font-weight: 400; font-style: normal; src: url(fonts/crimson-pro-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: "Crimson Pro"; font-weight: 400; font-style: italic; src: url(fonts/crimson-pro-latin-400-italic.woff2) format("woff2"); }
-@font-face { font-family: "Crimson Pro"; font-weight: 600; font-style: normal; src: url(fonts/crimson-pro-latin-600-normal.woff2) format("woff2"); }
-@font-face { font-family: "Crimson Pro"; font-weight: 600; font-style: italic; src: url(fonts/crimson-pro-latin-600-italic.woff2) format("woff2"); }
-@font-face { font-family: "Crimson Pro"; font-weight: 700; font-style: normal; src: url(fonts/crimson-pro-latin-700-normal.woff2) format("woff2"); }
-@font-face { font-family: "Crimson Pro"; font-weight: 400; font-style: normal; src: url(fonts/crimson-pro-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02AF, U+1E00-1EFF; }
-@font-face { font-family: "Crimson Pro"; font-weight: 400; font-style: italic; src: url(fonts/crimson-pro-latin-ext-400-italic.woff2) format("woff2"); unicode-range: U+0100-02AF, U+1E00-1EFF; }
-@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 400; font-style: italic; src: url(fonts/inter-latin-400-italic.woff2) format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 700; font-style: normal; src: url(fonts/inter-latin-700-normal.woff2) format("woff2"); }
-@font-face { font-family: "Barlow Condensed"; font-weight: 500; src: url(fonts/barlow-condensed-latin-500-normal.woff2) format("woff2"); }
-@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
-@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); }
-@font-face { font-family: "Cinzel Decorative"; font-weight: 700; src: url(fonts/cinzel-decorative-latin-700-normal.woff2) format("woff2"); }
 
-:root {
-  --ink: #000;
-  --red: #c8102e;
-  --paper: #fff;
-  --tint: #f3efe8;      /* warm paper tint for boxes */
-  --tint-2: #e7e1d6;
-  --rule: #000;
-  --grey: #5c5c5c;
-  --ff-body: "Crimson Pro", Georgia, serif;
-  --ff-ui: "Inter", system-ui, sans-serif;
-  --ff-display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --ff-logo: "Cinzel Decorative", Georgia, serif;
-  --raven: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c8102e' d='M16 6 17.3 8.6 17.7 11.2 22 11.4 27 10.4 31.4 10 29.6 12.2 31.4 12.9 29 14.2 30.4 15.4 27.4 15.8 28.2 17 23.6 17.2 19.6 17 18.3 19.6 20.8 24.8 16 28 11.2 24.8 13.7 19.6 12.4 17 8.4 17.2 3.8 17 4.6 15.8 1.6 15.4 3 14.2 0.6 12.9 2.4 12.2 0.6 10 5 10.4 10 11.4 14.3 11.2 14.7 8.6z'/%3E%3C/svg%3E");
-}
+/* Colours and fonts come from the theme (src/lib/manual/theme-css.ts), which the page adds after this file:
+   --accent, --ink, --paper, --box, --box-2, --dark, --on-dark(-soft/-muted), --dark-line, --strip, --on-strip,
+   --on-accent, --grey, --line, --line-soft, --ff-display, --ff-body, --ff-ui, --ff-logo. */
+:root { --bleed: 0mm; }
+html[data-variant="print"] { --bleed: 3mm; }
 
 /* ---------- pages ---------- */
 
 @page {
   size: 210mm 297mm; /* A4 (written in mm: Paged.js only applies bleed to a size in mm) */
   margin: 19mm 17mm 21mm 20mm;
-  @top-left { content: ""; }
-  @bottom-left { content: counter(page); font: 600 9pt/1 var(--ff-display); letter-spacing: .08em; color: var(--ink); }
+  /* No running head (Magnus, 2026-12-04): the top of the page stays empty. */
+  @top-left { content: none; }
+  @top-right { content: none; }
 }
 @page :left {
   margin-left: 17mm;
   margin-right: 20mm;
-  @top-left { content: "Sagas  \00B7  " string(manual-title); font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; width: 110mm; }
-  @top-right { font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; }
-  @bottom-left { content: counter(page); }
+  /* Footer like a book: page number at the outer edge, then the chapter name in quiet caps. */
+  @bottom-left { content: counter(page) "\2003\2003" string(chapter); font: 400 7.6pt/1 var(--ff-body); text-transform: uppercase; letter-spacing: .14em; color: var(--grey); white-space: nowrap; }
   @bottom-right { content: none; }
 }
 @page :right {
   margin-left: 20mm;
   margin-right: 17mm;
-  @top-right { content: string(chapter); font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; width: 110mm; }
-  @top-left { font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; }
   @bottom-left { content: none; }
-  @bottom-right { content: counter(page); font: 600 9pt/1 var(--ff-display); letter-spacing: .08em; color: var(--ink); }
+  /* Chapter name and page number in two boxes: Paged.js drops the closing quote of string(), so nothing may follow it. */
+  @bottom-center { content: string(chapter); font: 400 7.6pt/1 var(--ff-body); text-transform: uppercase; letter-spacing: .14em; color: var(--grey); white-space: nowrap; text-align: right; }
+  @bottom-right { content: counter(page); font: 400 7.6pt/1 var(--ff-body); text-transform: uppercase; letter-spacing: .14em; color: var(--grey); white-space: nowrap; text-align: right; }
 }
-/* Playtest label sits in the top centre (set per variant); the scene timeline runs in the bottom centre. */
-@page {
-  @bottom-center { content: element(timeline); width: 150mm; }
-}
+/* The contents page names itself in the footer (a second string-set would break the chapter names elsewhere). */
+@page toc:left { @bottom-left { content: counter(page) "\2003\2003" "Contents"; } }
+@page toc:right { @bottom-center { content: "Contents"; } }
 /* Scene tabs on the outer edge */
 @page :left { @left-middle { content: element(tab); } }
 @page :right { @right-middle { content: element(tab); } }
 
-@page cover { margin: 0; background: #000; @top-left { content: none; } @top-right { content: none; } @top-center { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } @bottom-center { content: none; } @left-middle { content: none; } @right-middle { content: none; } }
-@page toc { @top-right { content: "Contents"; } }
+@page cover { margin: 0; background: var(--dark); @top-left { content: none; } @top-right { content: none; } @top-center { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } @bottom-center { content: none; } @left-middle { content: none; } @right-middle { content: none; } }
 
 /* ---------- base ---------- */
 
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-html { background: #fff; }
+html { background: var(--paper); }
 body {
   margin: 0;
   color: var(--ink);
@@ -91,7 +65,7 @@ strong, b { font-weight: 700; }
 a { color: inherit; text-decoration: none; }
 ul, ol { margin: 0.4em 0 0.6em; padding-left: 1.2em; }
 li { margin: 0.12em 0; text-align: justify; text-align-last: left; }
-li::marker { color: var(--red); }
+li::marker { color: var(--ink); font-size: .8em; }
 hr { border: 0; border-top: 0.5pt solid var(--ink); margin: 1em 0; }
 em { font-style: italic; }
 
@@ -104,8 +78,8 @@ em { font-style: italic; }
   padding: 22mm 20mm 20mm;
   display: flex;
   flex-direction: column;
-  background: #000;
-  color: #fff;
+  background: transparent;
+  color: var(--on-dark);
   break-after: page;
 }
 .tp-top { display: flex; align-items: center; gap: 3mm; }
@@ -116,16 +90,16 @@ em { font-style: italic; }
 .tp-title { font: 700 64pt/0.9 var(--ff-display); text-transform: uppercase; letter-spacing: .005em; margin: 0; string-set: manual-title content(text); }
 .tp-subtitle { font: 500 20pt/1.1 var(--ff-display); text-transform: uppercase; letter-spacing: .12em; margin-top: 5mm; }
 .title-page p { text-indent: 0; }
-.tp-tagline { font: italic 400 13pt/1.35 var(--ff-body); margin-top: 7mm; max-width: 120mm; text-align: left; color: #e9e4dc; }
-.tp-facts { display: flex; gap: 8mm; margin-top: 14mm; padding-top: 5mm; border-top: 0.75pt solid #fff; font: 600 10pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .14em; }
+.tp-tagline { font: italic 400 13pt/1.35 var(--ff-body); margin-top: 7mm; max-width: 120mm; text-align: left; color: var(--on-dark-soft); }
+.tp-facts { display: flex; gap: 8mm; margin-top: 14mm; position: relative; font: 600 10pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .14em; }
 .tp-facts span { display: inline-flex; align-items: center; gap: 2mm; }
 .tp-facts .ico { width: 4mm; height: 4mm; color: var(--red); }
-.tp-badge { margin-top: 6mm; font: 600 8pt/1 var(--ff-ui); text-transform: uppercase; letter-spacing: .18em; color: #bdb7ad; text-align: left; }
+.tp-badge { margin-top: 6mm; font: 600 8pt/1 var(--ff-ui); text-transform: uppercase; letter-spacing: .18em; color: var(--on-dark-muted); text-align: left; }
 
 /* ---------- contents ---------- */
 
 .toc { page: toc; break-after: page; }
-.toc-title { font: 700 30pt/1 var(--ff-display); text-transform: uppercase; margin: 0 0 8mm; padding-bottom: 3mm; border-bottom: 2.2pt solid var(--red); }
+.toc-title { font: 700 30pt/1 var(--ff-display); text-transform: uppercase; margin: 0 0 8mm; padding-bottom: 5mm; }
 .toc ol { list-style: none; padding: 0; margin: 0; column-count: 1; }
 .toc li { margin: 0; text-align: left; }
 .toc li::marker { content: none; }
@@ -139,24 +113,26 @@ em { font-style: italic; }
 
 /* ---------- chapters ---------- */
 
-.chapter { break-before: page; columns: 2; column-gap: 7mm; column-fill: auto; }
-.chapter > h1:first-of-type, .chapter > .wide { column-span: all; }
-.chapter.one-column { columns: auto; }
-.chapter.one-column > * { max-width: 128mm; }
-.chapter.one-column > h1:first-of-type { max-width: none; }
+.chapter { break-before: page; }
+.ch-body { columns: 2; column-gap: 7mm; column-fill: auto; }
+.ch-body > .wide { column-span: all; }
+.chapter.one-column .ch-body { columns: auto; }
+.chapter.one-column .ch-body > * { max-width: 128mm; }
+.chapter.one-column .ch-head > h1.ch-title { max-width: none; }
 
 h1, h2, h3, h4, h5 { break-after: avoid; break-inside: avoid; hyphens: none; text-align: left; }
 h1 {
   font: 700 34pt/0.92 var(--ff-display);
   text-transform: uppercase;
   letter-spacing: .005em;
-  margin: 6mm 0 7mm;
-  padding-bottom: 4mm;
-  border-bottom: 2.2pt solid var(--red);
+  margin: 2mm 0 7mm;
+  padding-bottom: 5.5mm;
   string-set: chapter content(text);
 }
-h2 { font: 700 17pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .02em; margin: 6mm 0 2.5mm; color: var(--ink); }
+h2 { font: 700 17pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .02em; margin: 7mm 0 1.6mm; color: var(--ink); }
 h2 + p, h3 + p, h4 + p { text-indent: 0; }
+.keep { break-inside: avoid; }
+.keep + p { text-indent: 1.1em; }
 h3 { font: 700 12pt/1.1 var(--ff-display); text-transform: uppercase; letter-spacing: .06em; color: var(--red); margin: 4.5mm 0 1.5mm; }
 h4 { font: 700 10.4pt/1.2 var(--ff-body); margin: 3mm 0 1mm; }
 h1 + h2 { margin-top: 0; }
@@ -175,10 +151,9 @@ aside p + p, .statblock p + p { text-indent: 0; }
 /* Read-aloud: what the DM says to the table. */
 .read-aloud {
   margin: 3.5mm 0 4mm;
-  padding: 3.2mm 4mm 3.4mm 4.4mm;
-  background: var(--tint);
-  border-left: 1.4mm solid var(--red);
-  font: italic 400 10.6pt/1.38 var(--ff-body);
+  padding: 3mm 3.8mm 3.2mm;
+  background: var(--box);
+  font: italic 400 10.4pt/1.38 var(--ff-body);
 }
 .read-aloud p + p { text-indent: 0; margin-top: 0.45em; }
 
@@ -186,10 +161,9 @@ aside p + p, .statblock p + p { text-indent: 0; }
 .tip {
   display: flex; gap: 2.5mm;
   margin: 3.5mm 0 4mm;
-  padding: 2.6mm 0 2.8mm;
-  border-top: 1pt solid var(--ink);
-  border-bottom: 0.5pt solid var(--ink);
-  font: 400 8.4pt/1.42 var(--ff-ui);
+  padding: 2.6mm 3mm 2.8mm;
+  background: var(--box);
+  font: 400 9.4pt/1.38 var(--ff-body);
 }
 .tip > .ico { width: 4.2mm; height: 4.2mm; color: var(--red); margin-top: .2mm; }
 .tip .box-label { color: var(--red); }
@@ -200,22 +174,21 @@ aside p + p, .statblock p + p { text-indent: 0; }
   display: flex; align-items: flex-start; gap: 2.6mm;
   margin: 3.5mm 0 4mm;
   padding: 2.6mm 3.4mm;
-  background: #000; color: #fff;
+  background: var(--strip); color: var(--on-strip);
   font: 400 8.2pt/1.4 var(--ff-ui);
 }
 .cue > .ico { width: 4.2mm; height: 4.2mm; color: var(--red); margin-top: .3mm; }
-.cue .box-label { color: #fff; }
+.cue .box-label { color: var(--on-strip); }
 .cue p { text-align: left; }
 
 /* Sidebar: lore, rules, variants */
 .sidebar {
   margin: 3.5mm 0 4mm;
-  padding: 3.4mm 4mm 3.6mm;
-  background: var(--tint);
-  border-top: 1.4mm solid var(--ink);
-  font: 400 8.4pt/1.45 var(--ff-ui);
+  padding: 2.6mm 3mm 2.8mm;
+  background: var(--box);
+  font: 400 9.4pt/1.38 var(--ff-body);
 }
-.sidebar.rule-box { display: flex; gap: 2.5mm; border-top-color: var(--red); }
+.sidebar.rule-box { display: flex; gap: 2.5mm; }
 .sidebar.rule-box > .ico { width: 4.2mm; height: 4.2mm; color: var(--red); }
 .sidebar p { text-align: left; }
 .sidebar p + p { margin-top: .5em; }
@@ -225,11 +198,10 @@ aside p + p, .statblock p + p { text-indent: 0; }
 /* Scene facts row */
 .scene-info {
   display: grid; grid-template-columns: repeat(2, 1fr);
-  gap: 0; margin: 0 0 4mm;
+  gap: 0; margin: 0 0 3mm;
   border-top: 1pt solid var(--ink); border-bottom: 0.5pt solid var(--ink);
 }
 .scene-info > div { display: grid; grid-template-columns: 4mm auto 1fr; align-items: baseline; column-gap: 1.6mm; padding: 1.5mm 0; font: 400 8.2pt/1.3 var(--ff-ui); }
-.scene-info > div:nth-child(n+3) { border-top: 0.4pt solid var(--tint-2); }
 .scene-info .ico { width: 3.4mm; height: 3.4mm; color: var(--red); align-self: center; }
 .scene-info .si-label { font: 600 7.6pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .12em; color: var(--grey); }
 .scene-info .si-value { font-weight: 600; }
@@ -237,37 +209,44 @@ aside p + p, .statblock p + p { text-indent: 0; }
 .wide .scene-info > div { border-top: 0 !important; }
 
 /* NPC card */
-.npc { margin: 3.5mm 0 4mm; border: 0.75pt solid var(--ink); font: 400 8.3pt/1.42 var(--ff-ui); }
-.npc-head { display: flex; align-items: center; gap: 2.4mm; background: #000; color: #fff; padding: 2mm 3mm; }
-.npc h4 { font: 700 12.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .04em; margin: 0; }
-.npc-role { font: italic 400 9pt/1.2 var(--ff-body); color: #e9e4dc; text-align: left; margin-top: .6mm !important; }
-.npc dl { margin: 0; padding: 2.4mm 3mm 2.6mm; display: grid; grid-template-columns: auto 1fr; gap: 1mm 3mm; }
-.npc dt { font: 600 7.6pt/1.6 var(--ff-display); text-transform: uppercase; letter-spacing: .12em; color: var(--red); }
+.npc { margin: 4mm 0 3mm; padding-top: 2.2mm; border-top: 0.35pt solid color-mix(in srgb, var(--ink) 45%, transparent); font: 400 9.4pt/1.38 var(--ff-body); break-inside: avoid; }
+.npc-head { display: flex; align-items: center; gap: 2.4mm; }
+.npc h4 { font: 700 11.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .03em; margin: 0; color: var(--red); }
+.npc-role { font: italic 400 9.4pt/1.3 var(--ff-body); color: var(--grey); text-align: left; margin-top: .6mm !important; }
+.npc dl { margin: 0; padding: 1.2mm 0 0; display: grid; grid-template-columns: auto 1fr; gap: .6mm 3mm; }
+.npc dt { font-weight: 700; }
+.npc dt::after { content: "."; }
 .npc dd { margin: 0; }
 
 /* Stat block (SRD 5.1 layout, Sagas look) */
 .statblock {
   margin: 3.5mm 0 4mm;
-  padding: 3mm 3.4mm 3.2mm;
-  background: var(--tint);
-  border-top: 1.4mm solid var(--red);
-  border-bottom: 1.4mm solid var(--red);
+  padding: 3.6mm;
+  background: var(--box-2);
+  /* Bars as borders (not pseudo elements) so Paged.js never leaves a stray bar when it moves the block. */
+  border: 0.4pt solid var(--line);
+  border-top: 1.3mm solid var(--strip);
+  border-bottom: 1.3mm solid var(--strip);
   font: 400 8.1pt/1.38 var(--ff-ui);
 }
-.statblock h4 { font: 700 15pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .02em; margin: 0; color: var(--ink); }
+.statblock .sb-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; }
+.statblock .sb-head .gi { flex: none; width: 8.5mm; height: 8.5mm; color: var(--ink); margin-top: -0.4mm; }
+.statblock h4 { font: 700 16pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .03em; margin: 0; color: var(--red); }
 .statblock .sb-type { font: italic 400 8pt/1.3 var(--ff-ui); margin: .6mm 0 0; text-align: left; }
 .statblock p { text-align: left; margin: .3mm 0; }
-.statblock .sb-rule { height: 0; border-top: 0.75pt solid var(--red); margin: 1.6mm 0; }
-.statblock .sb-abilities { display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; font-variant-numeric: lining-nums tabular-nums; }
+.statblock .sb-rule { height: 0; border-top: 0.75pt solid var(--red); margin: 1.8mm 0; }
+.statblock .sb-abilities { margin: .4mm 0; display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; font-variant-numeric: lining-nums tabular-nums; }
 .statblock .sb-abilities span { display: block; font: 700 7.6pt/1.3 var(--ff-display); letter-spacing: .1em; color: var(--red); }
-.statblock h5 { font: 700 10pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .1em; color: var(--red); margin: 2.6mm 0 1mm; padding-bottom: .8mm; border-bottom: 0.5pt solid var(--red); }
-.statblock .sb-source { font-size: 6.8pt; color: var(--grey); margin-top: 1.6mm; }
+.statblock h5 { font: 700 11pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .06em; color: var(--red); margin: 2.6mm 0 1mm; padding-bottom: .8mm; border-bottom: 0.6pt solid var(--red); }
+.statblock .sb-source { font-size: 6.8pt; color: var(--grey); margin-top: 1.6mm; text-align: right; letter-spacing: .06em; }
+.statblock > p:not(.sb-type):not(.sb-source) b { color: var(--red); }
+.statblock .sb-abilities div { font-size: 8.2pt; }
 
 /* Tables */
 table { width: 100%; border-collapse: collapse; margin: 3mm 0 4mm; font: 400 8.2pt/1.35 var(--ff-ui); font-variant-numeric: lining-nums tabular-nums; }
-thead th { font: 700 8.4pt/1.1 var(--ff-display); text-transform: uppercase; letter-spacing: .1em; text-align: left; padding: 1.4mm 1.6mm; background: #000; color: #fff; }
-td { padding: 1.2mm 1.6mm; vertical-align: top; border-bottom: 0.4pt solid var(--tint-2); }
-tbody tr:nth-child(even) td { background: var(--tint); }
+thead th { font: 700 8.2pt/1.15 var(--ff-ui); text-align: left; vertical-align: bottom; padding: 1.2mm 1.6mm; color: var(--ink); }
+td { padding: 1.2mm 1.6mm; vertical-align: top; }
+tbody tr:nth-child(even) td { background: var(--box); }
 
 /* Figures */
 figure.fig { margin: 3mm 0 4mm; }
@@ -280,18 +259,16 @@ html[data-variant="print"] .block-error { display: none; }
 
 /* ---------- running footer timeline and scene tabs ---------- */
 
-.timeline-run { position: running(timeline); display: flex; align-items: center; justify-content: center; gap: 1.8mm; font: 600 6.6pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .08em; color: var(--grey); white-space: nowrap; }
+.timeline-run { position: running(timeline); display: flex; align-items: center; justify-content: center; gap: 3.2mm; font: 600 6.6pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .08em; color: var(--grey); white-space: nowrap; }
 .pagedjs_margin-bottom-center .timeline-run { display: flex !important; }
 .timeline-run .tl-item { flex: none; display: inline-block; }
-.timeline-run .tl-item b { color: var(--ink); margin-right: .8mm; }
-.timeline-run .tl-item.now { background: var(--red); color: #fff; padding: .7mm 1.4mm; }
-.timeline-run .tl-item.now b { color: #fff; }
-.timeline-run .tl-arrow { display: inline-block; flex: none; width: 3.5mm; height: 0; border-top: 0.5pt solid var(--grey); position: relative; }
-.timeline-run .tl-arrow::after { content: ""; position: absolute; right: -0.5mm; top: -1.05mm; border: 1mm solid transparent; border-left: 1.4mm solid var(--grey); border-right: 0; }
+.timeline-run .tl-item b { font-weight: 600; }
+.timeline-run .tl-item.now { color: var(--red); }
+.timeline-run .tl-item.now b { margin-right: .8mm; font-weight: 700; }
 
 .tab-run { position: running(tab); }
 .pagedjs_margin-right-middle .tab-run, .pagedjs_margin-left-middle .tab-run {
-  width: 8mm; height: 34mm; background: var(--red); color: #fff;
+  width: 8mm; height: 34mm; background: var(--red); color: var(--on-accent);
   display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 1mm;
 }
 .pagedjs_margin-right-middle .tab-run { margin-left: auto; margin-right: -3mm; }
@@ -306,9 +283,9 @@ html[data-variant="print"] .pagedjs_margin-left-middle .tab-run { margin-left: -
 /* ---------- Saga at a glance (two-page spread right after the title page) ---------- */
 
 .chapter.glance { break-before: left; }
-.chapter.glance > h1:first-of-type {
+.chapter.glance .ch-head > h1.ch-title {
   break-before: auto;
-  background: var(--red); color: #fff; border: 0;
+  background: var(--red); color: var(--on-accent); border: 0;
   padding: 3.2mm 4mm 2.6mm; margin: 0 0 2.5mm; font-size: 26pt;
 }
 .glance-bar { column-span: all; display: flex; flex-wrap: wrap; align-items: center; gap: 2mm 5mm; margin: 0 0 4mm; padding: 1.6mm 0 1.8mm; border-bottom: 0.5pt solid var(--ink); font: 700 9.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .12em; }
@@ -322,6 +299,12 @@ html[data-variant="print"] .pagedjs_margin-left-middle .tab-run { margin-left: -
 table.evening td.ev-n { font: 700 11pt/1 var(--ff-display); color: var(--red); width: 6mm; }
 table.evening td.ev-t { white-space: nowrap; text-align: right; }
 table.evening th:last-child { text-align: right; }
+/* Fixed column widths: Safari gives an auto-width table in a column more room than the column has. */
+table.evening { table-layout: fixed; }
+table.evening th:first-child { width: 6mm; }
+table.evening th:nth-child(3) { width: 17mm; }
+table.evening th:last-child { width: 13mm; }
+table { max-width: 100%; }
 
 /* ---------- more blocks, each with its own shape so they read in black and white ---------- */
 
@@ -331,7 +314,7 @@ a.pref { white-space: nowrap; color: var(--red); font-weight: 600; }
 
 /* Quick stats: a table with a black header strip */
 .quickstats { margin: 3.5mm 0 4mm; break-inside: avoid; }
-.quickstats .box-label { display: flex; align-items: center; gap: 1.6mm; color: var(--red); }
+.quickstats .box-label { display: flex; align-items: center; gap: 1.6mm; color: var(--red); padding-bottom: 1mm; }
 .quickstats .box-label .ico { width: 3.6mm; height: 3.6mm; }
 .quickstats table { margin: 0; font-size: 7.8pt; }
 .quickstats thead th { padding: 1.2mm 1.4mm; font-size: 7.4pt; }
@@ -343,7 +326,7 @@ a.pref { white-space: nowrap; color: var(--red); font-weight: 600; }
 .quickstats .qs-where { white-space: nowrap; }
 
 /* Secrets and clues: dotted border */
-.secrets { display: flex; gap: 2.5mm; margin: 3.5mm 0 4mm; padding: 3mm 3.6mm 3.2mm; border: 1.3pt dotted var(--ink); font: 400 8.4pt/1.45 var(--ff-ui); }
+.secrets { background: none; display: flex; gap: 2.5mm; margin: 3.5mm 0 4mm; padding: 3mm 3.6mm 3.2mm; border: 1.3pt dotted var(--ink); font: 400 8.4pt/1.45 var(--ff-ui); }
 .secrets > .ico { width: 4.2mm; height: 4.2mm; color: var(--red); }
 .secrets .box-label { color: var(--red); }
 .secrets ol { margin: 0; padding-left: 4.6mm; }
@@ -351,119 +334,77 @@ a.pref { white-space: nowrap; color: var(--red); font-weight: 600; }
 .secrets li::marker { font: 700 9pt/1 var(--ff-display); color: var(--red); }
 
 /* Rewards: double rules */
-.rewards { display: flex; gap: 2.5mm; margin: 3.5mm 0 4mm; padding: 2.6mm 0 2.8mm; border-top: 2.5pt double var(--ink); border-bottom: 2.5pt double var(--ink); font: 400 8.4pt/1.45 var(--ff-ui); }
+.rewards { background: none; display: flex; gap: 2.5mm; margin: 3.5mm 0 4mm; padding: 2.6mm 0 2.8mm; border-top: 2.5pt double var(--ink); border-bottom: 2.5pt double var(--ink); font: 400 8.4pt/1.45 var(--ff-ui); }
 .rewards > .ico { width: 4.2mm; height: 4.2mm; color: var(--red); }
 .rewards .box-label { color: var(--red); }
 .rewards ul { margin: 0; padding-left: 4mm; }
 .rewards li { text-align: left; }
 
-/* Scaling: solid black block */
-.scale { margin: 3.5mm 0 4mm; padding: 2.6mm 3.4mm 2.8mm; background: #000; color: #fff; font: 400 8.2pt/1.4 var(--ff-ui); break-inside: avoid; }
-.scale .box-label { display: flex; align-items: center; gap: 1.6mm; color: #fff; }
+/* Scaling: a small striped table, no dark box */
+.scale { margin: 3.5mm 0 4mm; font: 400 8.2pt/1.4 var(--ff-ui); break-inside: avoid; }
+.scale .box-label { display: flex; align-items: center; gap: 1.6mm; color: var(--red); }
 .scale .box-label .ico { width: 3.8mm; height: 3.8mm; color: var(--red); }
-.scale .sc-row { display: grid; grid-template-columns: 9mm 1fr; gap: 2mm; padding: .9mm 0; border-top: 0.4pt solid #444; }
+.scale .sc-row { display: grid; grid-template-columns: 9mm 1fr; gap: 2mm; padding: 1mm 1.4mm; }
+.scale .sc-row:nth-of-type(odd) { background: var(--box); }
 .scale .sc-n { font: 700 10pt/1.1 var(--ff-display); color: var(--red); }
 
-/* Location card: notched corners */
-.location {
-  margin: 3.5mm 0 4mm; padding: 3mm 3.8mm 3.2mm; background: var(--tint); font: 400 8.3pt/1.42 var(--ff-ui);
-  clip-path: polygon(3mm 0, calc(100% - 3mm) 0, 100% 3mm, 100% calc(100% - 3mm), calc(100% - 3mm) 100%, 3mm 100%, 0 calc(100% - 3mm), 0 3mm);
-  border-left: 1.4mm solid var(--ink);
-}
-.location .loc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 2mm; }
-.location h4 { font: 700 12pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .03em; margin: 0; }
-.location .loc-map { display: inline-flex; align-items: center; gap: 1mm; font: 600 7.4pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .1em; color: var(--red); white-space: nowrap; }
-.location .loc-map .ico { width: 3.2mm; height: 3.2mm; }
-.location .loc-read { font: italic 400 9.8pt/1.35 var(--ff-body); margin: 1.4mm 0 1.2mm; text-align: left; }
-.location ul { margin: 0; padding-left: 4mm; }
-.location li { text-align: left; margin: .3mm 0; }
+/* Location: an entry, not a card. A line above, the name, an italic line, then run-in facts. */
+.location { margin: 4mm 0 3mm; padding-top: 2.2mm; border-top: 0.35pt solid color-mix(in srgb, var(--ink) 45%, transparent); font: 400 9.4pt/1.38 var(--ff-body); break-inside: avoid; }
+.location .loc-head { display: block; }
+.location h4 { font: 700 11.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .03em; margin: 0; color: var(--red); }
+.location .loc-map { display: block; font: italic 400 9.4pt/1.3 var(--ff-body); color: var(--grey); margin-top: .6mm; }
+.location .loc-read { font: italic 400 9.6pt/1.35 var(--ff-body); margin: 1.4mm 0 1.2mm; text-align: left; }
+.location ul { margin: 0; padding-left: 0; list-style: none; }
+.location li { text-align: left; margin: .6mm 0; padding-left: 3.5mm; text-indent: -3.5mm; }
 
 /* NPC additions: look line to read out, portrait */
-.npc .npc-look { font: italic 400 9.6pt/1.35 var(--ff-body); padding: 2.2mm 3mm 0; margin: 0; text-align: left; }
+.npc .npc-look { font: italic 400 9.4pt/1.35 var(--ff-body); padding: 1.2mm 0 0; margin: 0; text-align: left; }
 .npc .npc-portrait { width: 11mm; height: 11mm; object-fit: cover; border-radius: 50%; border: 0.75pt solid var(--red); flex: none; }
 
 /* ---------- items, maps, handouts, links (data model blocks) ---------- */
-.item { break-inside: avoid; margin: 0 0 4mm; padding: 2.6mm 3mm; border: .35mm solid var(--ink, #111); border-left: 1.4mm solid var(--red); font-family: var(--ff-ui); font-size: 8.4pt; }
+.item { break-inside: avoid; margin: 0 0 4mm; padding: 2.6mm 3mm; border: .35mm solid var(--ink, #111); border-left: 1.4mm solid var(--red); background: var(--box-2); font-family: var(--ff-ui); font-size: 8.4pt; }
 .item .box-label { color: var(--red); }
 .item .box-label .ico { width: 3.6mm; height: 3.6mm; vertical-align: -0.6mm; }
-.item-meta { font-style: italic; color: #555; margin: 0 0 1.2mm; }
+.item-meta { font-style: italic; color: var(--grey); margin: 0 0 1.2mm; }
 .item-look { font-family: var(--ff-body); font-style: italic; }
-.item-secret { border-top: .25mm dotted #999; padding-top: 1.2mm; margin-top: 1.2mm; }
-.map-card { break-inside: avoid; margin: 0 0 4mm; padding: 2.6mm 3mm; background: var(--tint); font-family: var(--ff-ui); font-size: 8.4pt; }
+.item-secret { border-top: .25mm dotted color-mix(in srgb, var(--ink) 40%, var(--paper)); padding-top: 1.2mm; margin-top: 1.2mm; }
+.map-card { break-inside: avoid; margin: 0 0 4mm; padding: 2.6mm 3mm; background: var(--box); font-family: var(--ff-ui); font-size: 8.4pt; }
 .map-card h4 { margin: 0; font: 700 11pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .04em; }
 .map-card dl { display: grid; grid-template-columns: 5mm 1fr; gap: .8mm 2mm; margin: 2mm 0 0; }
 .map-card dt { font-weight: 700; color: var(--red); }
 .map-card dd { margin: 0; }
-.handout { break-inside: avoid; margin: 0 0 4mm; padding: 4mm; border: .35mm dashed #777; font-family: var(--ff-body); background: #fbf8f1; }
-.handout .box-label { font-family: var(--ff-ui); color: #555; }
+.handout { break-inside: avoid; margin: 0 0 4mm; padding: 4mm; border: .35mm dashed color-mix(in srgb, var(--ink) 52%, var(--paper)); font-family: var(--ff-body); background: var(--box-2); }
+.handout .box-label { font-family: var(--ff-ui); color: var(--grey); }
 a.xref { color: inherit; text-decoration: none; font-weight: 600; }
 .xref-broken { color: var(--red); text-decoration: underline wavy; }
 
 /* =====================================================================
-   Sagas look, v2: paper, interlace and runes. Vector only (no filters or
-   raster textures), so it stays sharp and light on ink. The raven appears
-   on the cover and in the colophon only.
+   Pages, paper and the plain look. The theme's ornament set draws over
+   these rules slot by slot (src/lib/manual/theme-css.ts); a slot it leaves
+   empty keeps the plain rule below. Vector only, sharp and light on ink.
    ===================================================================== */
 
-:root {
-  --paper: #f6f1e7;   /* bone paper; set paper: white in manual.yml for a white page */
-  --box: #ebe4d6;     /* boxes on the paper */
-  --box-2: #fbf8f1;   /* lighter cards */
-  --bleed: 0mm;
-}
-html[data-variant="print"] { --bleed: 3mm; }
-html[data-paper="white"] { --paper: #fff; --box: #f1ece3; --box-2: #faf8f4; }
-html { background: var(--paper); }
-.tip, .rewards, .secrets { background: none; }
-
-/* Pages: paper colour and an interlace band under the running heads. */
 .pagedjs_page { background-color: var(--paper); }
-.pagedjs_cover_page { background-color: #000; }
-@page :left {
-  background-image: url(ornaments/braid-head.svg);
-  background-repeat: no-repeat;
-  background-size: 173mm 1.7mm;
-  background-position: calc(17mm + var(--bleed)) calc(14.8mm + var(--bleed));
-}
-@page :right {
-  background-image: url(ornaments/braid-head.svg);
-  background-repeat: no-repeat;
-  background-size: 173mm 1.7mm;
-  background-position: calc(20mm + var(--bleed)) calc(14.8mm + var(--bleed));
-}
-@page cover { background-image: url(ornaments/ringknot-cover.svg); background-repeat: no-repeat; background-size: 190mm 190mm; background-position: calc(60mm + var(--bleed)) calc(-30mm + var(--bleed)); background-color: #000; }
+.pagedjs_cover_page { background-color: var(--dark); }
 
-/* Cover: one brand mark at the top, the title low, a red interlace under the series line. */
-.title-page { background: transparent; }
+/* Cover: one brand mark at the top, the title low, a rule after the series line. */
 .tp-series { display: flex; align-items: center; gap: 3mm; }
-.tp-series::after { content: ""; flex: 1; height: 2.4mm; background: url(ornaments/braid-red.svg) 0 0 / auto 2.4mm repeat-x; }
+.tp-series::after { content: ""; flex: 1; height: 0.5mm; background: var(--accent); }
 .tp-title { font-size: 70pt; }
-.tp-facts { border-top: 0; padding-top: 0; position: relative; }
-.tp-facts::before { content: ""; position: absolute; left: 0; right: 0; top: -5mm; height: 3mm; background: url(ornaments/rule-center.svg) center / 100% 3mm no-repeat; }
+.tp-logo { width: 11mm; height: 11mm; object-fit: contain; }
 
-/* Chapter titles: no logo; a tapered rule with a knot in the middle. */
-h1 {
-  border-bottom: 0;
-  padding-bottom: 5.5mm;
-  background: url(ornaments/rule-diamond.svg) left bottom / 100% 3mm no-repeat;
-  margin-top: 2mm;
-}
-.chapter.glance > h1:first-of-type { background: var(--red); }
-.toc-title { border-bottom: 0; padding-bottom: 5mm; background: url(ornaments/rule-diamond.svg) left bottom / 100% 3mm no-repeat; }
-.chapter > h1:first-of-type, .toc-title { background-size: 100% 3.2mm; }
+/* Chapter titles and Contents: plain accent rule (the ornament set may draw its own). */
+.chapter:not(.glance) .ch-head > h1, .toc-title { border-bottom: var(--chapter-rule, 0.6mm solid var(--accent)); }
 
-/* Section heads: a short red tapered rule under h2, like the classic books, in Sagas red. */
-/* Line hierarchy: chapter = full red rule with a knot; section = a short thick red stroke;
-   boxes = ink lines; stat-block dividers = tapered red. */
-h2 { padding-bottom: 1.8mm; background: linear-gradient(var(--red), var(--red)) left bottom / 12mm 0.9mm no-repeat; }
 
-/* Drop cap on the first paragraph of a chapter. */
+/* Drop cap on the first paragraph of a chapter: three lines deep, its top level with the first line's capitals and
+   its foot on the third line's baseline, so exactly the three lines beside it are indented. */
 .dropcap {
   float: left;
-  font: 700 3.35em/0.82 var(--ff-display);
+  font: 700 4.5em/0.74 var(--ff-display);
   color: var(--red);
-  padding: 0.6mm 1.6mm 0 0;
-  margin-top: 0.4mm;
+  padding: 0 1.8mm 0 0;
+  margin-top: 0.8mm;
 }
 p.has-dropcap { text-indent: 0 !important; }
 /* Safari draws a floated letter next to a full-width heading in a two-column page twice (once above
@@ -477,7 +418,7 @@ p.has-dropcap { text-indent: 0 !important; }
   column-span: all;
   height: 56mm;
   margin: calc(-19mm - var(--bleed) - 1mm) -24mm 6mm;
-  background: #15120f center / cover no-repeat;
+  background: var(--dark) center / cover no-repeat;
   position: relative;
   z-index: 2;
 }
@@ -487,106 +428,297 @@ p.has-dropcap { text-indent: 0 !important; }
   height: 36mm;
   margin: 0 0 6mm;
   background: none;
-  border: 0.3mm dashed #b9ad98;
+  border: 0.3mm dashed var(--line);
   display: flex; align-items: center; justify-content: center;
 }
 .opener-art.placeholder span {
-  font: 500 7.5pt/1 var(--ff-ui); letter-spacing: .02em; color: #8b8073;
+  font: 500 7.5pt/1 var(--ff-ui); letter-spacing: .02em; color: color-mix(in srgb, var(--line) 75%, var(--ink));
 }
-.chapter.scene > h1 { margin-top: 0; }
+.chapter.scene .ch-head > h1 { margin-top: 0; }
 
-/* Read-aloud: framed in red knot corners, warm box, italic. */
-.read-aloud {
-  background: var(--box);
-  border-left: 0;
-  border: 2.6mm solid transparent;
-  border-image: url(ornaments/frame-red.svg) 12 stretch;
-  padding: 1.6mm 2.4mm 1.8mm;
-  font-size: 10.4pt;
-}
 
-/* Sidebar: paper card with an interlace band on top. */
-.sidebar {
-  background: var(--box);
-  border-top: 0;
-  padding-top: 5.4mm;
-  background-image: url(ornaments/braid-box.svg);
-  background-repeat: no-repeat;
-  background-size: 100% 2.4mm;
-  background-position: left 1.6mm;
-}
-.sidebar.rule-box { background-image: url(ornaments/braid-box-red.svg); }
 
-/* DM tip: rune divider on top instead of a plain rule. */
-.tip { border-top: 0; padding-top: 4.6mm; background: url(ornaments/runes.svg) center top / 100% 3mm no-repeat; }
-
-/* Location: lighter card so it reads on the paper. */
-.location { background: var(--box); }
-.map-card { background: var(--box); }
-.handout { background: var(--box-2); }
-.item { background: var(--box-2); }
-tbody tr:nth-child(even) td { background: var(--box); }
-td { border-bottom-color: #d9d0bf; }
-
-/* NPC card: black head with an initial medallion in place of the logo. */
-.npc { background: var(--box-2); }
+/* NPC card: strip head with an initial medallion. */
 .npc-mark {
   flex: none; width: 8.4mm; height: 8.4mm; border-radius: 50%;
-  border: 0.9pt solid var(--red); box-shadow: inset 0 0 0 0.9mm #000, inset 0 0 0 1.2mm var(--red);
+  border: 0.9pt solid var(--red); box-shadow: inset 0 0 0 0.9mm var(--strip), inset 0 0 0 1.2mm var(--red);
   display: flex; align-items: center; justify-content: center;
-  font: 700 12pt/1 var(--ff-display); color: #fff;
+  font: 700 12pt/1 var(--ff-display); color: var(--on-strip);
 }
 
-/* Stat block: the familiar 5E structure in Sagas colours.
-   Name, type line, tapered rules, AC / HP / Speed, the six abilities, then traits and Actions. */
-.statblock {
-  background: var(--box-2);
-  /* Bars as borders (not pseudo elements) so Paged.js never leaves a stray bar when it moves the block. */
-  border: 0.4pt solid #b9ad98;
-  border-top: 1.3mm solid #000;
-  border-bottom: 1.3mm solid #000;
-  padding: 3.6mm 3.6mm 3.6mm;
-}
-.statblock h4 { color: var(--red); font-size: 16pt; letter-spacing: .03em; }
-.statblock .sb-rule { border-top: 0; height: 0.9mm; background: url(ornaments/taper.svg) left center / 100% 100% no-repeat; margin: 1.8mm 0; }
-.statblock > p:not(.sb-type):not(.sb-source) b, .statblock .sb-abilities span { color: var(--red); }
-.statblock .sb-abilities { margin: .4mm 0; }
-.statblock .sb-abilities div { font-size: 8.2pt; }
-.statblock h5 { font-size: 11pt; letter-spacing: .06em; border-bottom: 0.6pt solid var(--red); }
-.statblock .sb-source { text-align: right; letter-spacing: .06em; }
-
-/* Quick stats and tables: ink header with an interlace hairline. */
-.quickstats .box-label { padding-bottom: 1mm; }
-
-/* Colophon: the raven once more, small, at the end of the book. */
-.colophon { column-span: all; break-inside: avoid; margin-top: 14mm; display: flex; flex-direction: column; align-items: center; gap: 1.4mm; padding-top: 6mm; background: url(ornaments/runes-ink.svg) center top / 70mm 3mm no-repeat; }
-.colophon-raven { width: 9mm; height: 9mm; color: var(--red); }
+/* Colophon: the brand once more, small, at the end of the book. */
+.colophon { column-span: all; break-inside: avoid; margin-top: 14mm; display: flex; flex-direction: column; align-items: center; gap: 1.4mm; padding-top: 6mm; background: linear-gradient(var(--ink), var(--ink)) center top / 16mm 0.3mm no-repeat; }
+.colophon-raven { width: 9mm; height: 9mm; color: var(--red); object-fit: contain; }
 .colophon span { font: 700 12pt/1 var(--ff-logo); }
 .colophon small { font: 600 6.6pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .2em; color: var(--grey); }
+.colophon small.colophon-credit { margin-top: 2mm; font: 400 6pt/1.3 var(--ff-ui); text-transform: none; letter-spacing: 0; }
 
-/* ---------- Manual style (manual.yml: ornaments, accent, paper) ---------- */
-
-/* Plain look: simple rules instead of interlace, runes and knot frames. */
-html[data-ornaments="off"] .tp-series::after { background: var(--red); height: 0.5mm; }
-html[data-ornaments="off"] .tp-facts::before { display: none; }
-html[data-ornaments="off"] .chapter:not(.glance) > h1, html[data-ornaments="off"] .toc-title { background: none; border-bottom: 0.6mm solid var(--red); }
-html[data-ornaments="off"] .read-aloud { border-image: none; border: 0; border-left: 1.2mm solid var(--red); }
-html[data-ornaments="off"] .sidebar { background-image: none; border-top: 1mm solid var(--ink); padding-top: 3mm; }
-html[data-ornaments="off"] .sidebar.rule-box { border-top-color: var(--red); }
-html[data-ornaments="off"] .tip { background: none; border-top: 0.4mm solid var(--ink); padding-top: 2.6mm; }
 /* Spells (```spell): the item card, with the casting facts in a tight list. */
 .spell-facts { margin: 0 0 1.4mm; }
 .spell-facts p { margin: 0; text-align: left; }
 .srd-legal { column-span: all; font: 400 7pt/1.35 var(--ff-ui); color: var(--grey); margin-top: 6mm; text-align: left; }
 
-/* ---------- Texture: faint paper and box grain (generated noise, very low ink) ----------
-   Pages on bone tint get a soft paper mottle; with paper: white the page stays clean (real cream stock
-   brings its own). Boxes get a fine grain on their flat fill so they don't look like screen colour. */
-.pagedjs_page .pagedjs_sheet { background-image: url(textures/paper.svg); background-size: 160mm 160mm; }
-html[data-paper="white"] .pagedjs_page .pagedjs_sheet { background-image: none; }
-.read-aloud, .location, .map-card, .handout, .item, .npc, .quickstats, .scene-info, .statblock, .secrets, .rewards, .cue {
-  background-image: url(textures/grain.svg); background-size: 40mm 40mm;
+/* ==========================================================================
+   House style (agreed with Magnus, 2026-12-04). One calm system:
+   - Two fonts: the body serif for everything you read (boxes, tables, scene row);
+     the display face only for chapter titles and section headings.
+   - One heading colour (--head, a deep red from the theme's red) for every heading,
+     from chapter title to box label. Body text is ink. Page refs are quiet grey.
+   - Smaller headings (names, h3, box labels) in small caps of the body serif.
+   - Label OR icon, never both: labels win, so blocks carry no icons.
+   - One panel (tint, no border) for every DM box; read-aloud is the same panel in italics.
+   - A thin line marks where a section starts (under h2, and under titles that have no
+     scene row), like a book. People, places and tool cards have no lines or boxes.
+   These rules sit last and use !important so a theme's older box styles can't bring
+   frames, bands or icons back.
+   ========================================================================== */
+:root {
+  --head: color-mix(in srgb, var(--red) 58%, #1c0b06);
+  --head-line: color-mix(in srgb, var(--head) 55%, transparent);
 }
-.sidebar { background-image: url(ornaments/braid-box.svg), url(textures/grain.svg); background-repeat: no-repeat, repeat; background-size: 100% 2.4mm, 40mm 40mm; background-position: left 1.6mm, 0 0; }
-.sidebar.rule-box { background-image: url(ornaments/braid-box-red.svg), url(textures/grain.svg); }
-html[data-ornaments="off"] .sidebar { background-image: url(textures/grain.svg); background-size: 40mm 40mm; background-repeat: repeat; }
+
+/* Fonts */
+.tip, .sidebar, .secrets, .rewards, .cue, .scale, .quickstats, .quickstats table, table, .scene-info > div, .item, .map-card { font-family: var(--ff-body) !important; }
+table, .scale, .quickstats table { font-size: 9pt !important; font-variant-numeric: lining-nums tabular-nums; }
+thead th { font: 700 7.6pt/1.15 var(--ff-display) !important; text-transform: uppercase !important; letter-spacing: .1em !important; color: var(--grey) !important; }
+.scene-info > div { font-size: 9.4pt !important; grid-template-columns: auto 1fr !important; }
+
+/* No icons in blocks, labels or the scene row */
+.ch-body .ico, .scene-info .ico { display: none !important; }
+
+/* Headings: one colour, title and sections in the display face, the rest in small caps */
+.ch-head > h1.ch-title, .toc-title { background: none !important; color: var(--head) !important; }
+h2 { color: var(--head) !important; }
+.ch-body h2 { margin: 6mm 0 2mm !important; padding-bottom: 1.1mm; border-bottom: 0.6pt solid var(--head-line); }
+.chapter:not(.scene) .ch-head > h1.ch-title { border-bottom: 0.9pt solid var(--head-line); padding-bottom: 2.2mm; }
+h3, .npc h4, .location h4, .box-label, .item > p.box-label {
+  font-family: var(--ff-body) !important; font-weight: 600 !important; font-variant: small-caps !important;
+  text-transform: none !important; letter-spacing: .04em !important; color: var(--head) !important;
+}
+h3 { font-size: 13pt !important; }
+.npc h4, .location h4 { font-size: 12.5pt !important; line-height: 1.1 !important; }
+.box-label { font-size: 10.5pt !important; line-height: 1.1 !important; }
+.dropcap { color: var(--head) !important; }
+.timeline-run .tl-item.now, .timeline-run b { color: var(--head) !important; }
+
+/* One panel for every DM box */
+.read-aloud, .tip, .sidebar, .secrets, .rewards {
+  background: var(--box) !important; color: var(--ink) !important; border: 0 !important; border-image: none !important; box-shadow: none !important;
+  padding: 2.6mm 3.2mm 2.8mm !important; margin: 4mm 0 !important; border-radius: 0 !important;
+  font-size: 9.4pt !important; line-height: 1.38 !important; display: block !important;
+}
+.read-aloud { font-size: 10pt !important; }
+.secrets ol { padding-left: 4.6mm !important; }
+.secrets li::marker { font: 700 9pt/1 var(--ff-body) !important; color: var(--ink) !important; }
+
+/* Music cue: one run-in line, no panel ("Music · Tavern. Start Tavern before…") */
+.cue { background: none !important; color: var(--ink) !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 2.5mm 0 !important; font-size: 9.6pt !important; line-height: 1.38 !important; display: block !important; }
+.cue .box-body > p { display: inline; margin: 0 !important; }
+.cue .box-body > p.box-label { margin-right: 1.4mm !important; }
+.cue .box-body > p.box-label::after { content: "."; }
+
+/* Tables: label, then striped rows. No panel. */
+.quickstats, .scale { margin: 4mm 0 !important; }
+.scale .sc-n { font: 700 9.4pt/1.3 var(--ff-body) !important; color: var(--ink) !important; }
+
+/* People and places: name, grey italic subtitle, run-in facts. No lines. */
+.npc, .location { border-top: 0 !important; padding-top: 0 !important; margin-top: 5mm !important; }
+.npc-head, .location .loc-head { border-bottom: 0 !important; padding-bottom: 0 !important; margin-bottom: .6mm !important; }
+
+/* Tool cards: run-in paragraphs inside the text ("Sleeping mead Tool card. One cask…") */
+.item { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 0 2.4mm !important; font-size: inherit !important; line-height: inherit !important; }
+.item > p { display: inline; margin: 0 !important; }
+.item > p.box-label { font-size: 10pt !important; letter-spacing: .02em !important; }
+.item > p.box-label::after { content: " "; }
+.item > p.item-meta { font-style: italic; color: var(--grey); font-size: inherit !important; }
+.item > p.item-meta::after { content: ". "; font-style: normal; }
+.item > p:not(.item-secret):not(.box-label):not(.item-meta)::after { content: " "; }
+.item > p.item-secret { display: block; margin-top: .8mm !important; border-top: 0 !important; padding-top: 0 !important; text-align: left !important; }
+
+/* Page references are quiet: the bold name says "look it up" */
+a.pref { color: var(--grey) !important; font-weight: 400 !important; font-size: .9em; }
+.quickstats .qs-where, .quickstats a { color: var(--grey) !important; }
+
+
+/* Footer boxes: Paged.js lays the bottom boxes out as a grid. Left pages give the whole row
+   to the outer box; right pages put the chapter name (centre box, right-aligned) beside the number. */
+.pagedjs_left_page .pagedjs_margin-bottom { grid-template-columns: 1fr 0 0 !important; }
+.pagedjs_right_page .pagedjs_margin-bottom { grid-template-columns: 0 1fr auto !important; column-gap: 6mm; }
+
+/* ===== Book-style openers and inserts (Magnus, 2026-12-04) ===== */
+/* Lead-in: the first line after a drop cap in capitals, like a book's chapter opener. Plain capitals a size down,
+   not font-variant: small-caps, which most web fonts fake (thin, widely spaced letters). */
+p.has-dropcap::first-line { text-transform: uppercase; font-size: .9em; letter-spacing: .015em; }
+
+/* Scene art: to the top and side edges of the page, torn edge at the bottom. Same shape for every image. */
+.opener-art, .opener-art.placeholder {
+  height: 80mm !important;
+  margin-top: calc(-19mm - var(--bleed)) !important;
+  margin-bottom: 3mm !important;
+  border: 0 !important; border-radius: 0 !important;
+  background-size: cover !important; background-position: center !important;
+  -webkit-mask-image: linear-gradient(#000, #000), url(/manual-assets/edges/torn.svg);
+  -webkit-mask-size: 100% calc(100% - 13mm), 100% 13mm;
+  -webkit-mask-position: top, bottom;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: linear-gradient(#000, #000), url(/manual-assets/edges/torn.svg);
+  mask-size: 100% calc(100% - 13mm), 100% 13mm;
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+}
+.pagedjs_right_page .opener-art { margin-left: calc(-20mm - var(--bleed)) !important; margin-right: calc(-17mm - var(--bleed)) !important; }
+.pagedjs_left_page .opener-art { margin-left: calc(-17mm - var(--bleed)) !important; margin-right: calc(-20mm - var(--bleed)) !important; }
+/* Until the scene has art: the same torn band in a quiet tint, so pages break as they will with art. */
+.opener-art.placeholder { background: color-mix(in srgb, var(--box) 80%, var(--line)) !important; display: flex !important; align-items: center; justify-content: center; }
+.opener-art.placeholder span { padding-bottom: 10mm; }
+
+/* Inserts like the book: sidebars and tips are a tinted panel between two ink rules with small arrow ends. */
+.sidebar, .tip, .secrets, .rewards { position: relative; padding-top: 3.4mm !important; padding-bottom: 3.4mm !important; margin: 5mm 0 !important; }
+.sidebar::before, .sidebar::after, .tip::before, .tip::after, .secrets::before, .secrets::after, .rewards::before, .rewards::after {
+  content: ""; position: absolute; left: -1.2mm; right: -1.2mm; height: 1.6mm; background: var(--ink);
+  clip-path: polygon(0 50%, 1.8mm 0, 1.8mm calc(50% - .35pt), calc(100% - 1.8mm) calc(50% - .35pt), calc(100% - 1.8mm) 0, 100% 50%, calc(100% - 1.8mm) 100%, calc(100% - 1.8mm) calc(50% + .35pt), 1.8mm calc(50% + .35pt), 1.8mm 100%);
+}
+.sidebar::before, .tip::before, .secrets::before, .rewards::before { top: -.8mm; }
+.sidebar::after, .tip::after, .secrets::after, .rewards::after { bottom: -.8mm; }
+.sidebar .box-label, .tip .box-label, .secrets .box-label, .rewards .box-label { color: var(--ink) !important; font-weight: 700 !important; font-size: 11pt !important; }
+
+/* Tables like the book: small-caps title in ink, bold header row, warm stripes, no rules */
+.quickstats .box-label, .scale .box-label { color: var(--ink) !important; font-weight: 700 !important; font-size: 11pt !important; }
+table { border-collapse: collapse !important; }
+thead th { font: 700 8.6pt/1.2 var(--ff-body) !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--ink) !important; border: 0 !important; background: none !important; padding: 1mm 1.6mm !important; text-align: left; }
+tbody td { border: 0 !important; padding: 1mm 1.6mm !important; }
+tbody tr:nth-child(odd) td { background: color-mix(in srgb, var(--box) 70%, #e9d9a8) !important; }
+tbody tr:nth-child(even) td { background: none !important; }
+.scale > div:nth-child(even) { background: color-mix(in srgb, var(--box) 70%, #e9d9a8) !important; }
+.scale > div:nth-child(odd):not(.box-label) { background: none !important; }
+/* When Paged.js splits a box over two columns, draw the top rule only on the first piece and the bottom rule only on the last. */
+[data-split-to]::after, [data-split-from]::before { display: none !important; }
+
+/* Tables: the title sits right on the table, rows are compact (Magnus, 2026-12-04). */
+.quickstats .box-label, .scale .box-label { padding-bottom: 0 !important; margin: 0 0 .6mm !important; }
+.quickstats thead th, .scale thead th { padding: .4mm 1.4mm .8mm !important; vertical-align: bottom; }
+.quickstats td { padding: .7mm 1.4mm !important; line-height: 1.28; }
+.scale .sc-row { padding: .7mm 1.4mm !important; }
+.quickstats, .scale { margin: 3mm 0 3.5mm !important; }
+.chapter.scene .ch-head > h1.ch-title { margin-bottom: 3mm !important; padding-bottom: 0 !important; }
+.keep { break-inside: avoid; }
+
+/* Scene art at the foot of the scene's last page: to the bottom and side edges, torn edge on top.
+   It takes no room while the text is laid out; the page script then fills the space left under the text. */
+.closer-art {
+  height: 0; margin: 0; break-inside: avoid;
+  background-size: cover; background-position: center;
+  -webkit-mask-image: url(/manual-assets/edges/torn-top.svg), linear-gradient(#000, #000);
+  -webkit-mask-size: 100% 13mm, 100% calc(100% - 13mm);
+  -webkit-mask-position: top, bottom;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: url(/manual-assets/edges/torn-top.svg), linear-gradient(#000, #000);
+  mask-size: 100% 13mm, 100% calc(100% - 13mm);
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+}
+.closer-art.placeholder { background-color: color-mix(in srgb, var(--box) 80%, var(--line)); }
+.closer-art.placeholder span { display: none; }
+/* The footer sits on the art in paper colour. */
+.has-closer-art .pagedjs_pagebox { z-index: 2; }
+.has-closer-art .pagedjs_sheet { position: relative; }
+.has-closer-art .pagedjs_margin-bottom .pagedjs_margin-content::after { color: var(--paper, #fff) !important; text-shadow: 0 0 2mm rgba(0,0,0,.6); }
+
+/* Divider (a Markdown --- line): a thin pen line with a small hook near its end, like the DMG puts between entries. */
+.ch-body hr {
+  border: 0 !important; height: 2.6mm; margin: 4mm 0 2.5mm !important; background: var(--head-line);
+  -webkit-mask: url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat;
+  mask: url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat;
+  break-after: avoid;
+}
+/* The divider belongs to the entry below it: air above, close to the name under it
+   (the negative bottom margin takes back most of the entry's own top margin). */
+/* Divider: even space above and below; an entry right after it drops its own top margin. */
+.ch-body hr { margin: 5mm 0 !important; }
+.ch-body hr + aside, .ch-body hr + .keep { margin-top: 0 !important; }
+/* Colour rule: red marks where to find things (titles, section heads, names of people and places);
+   everything inside a block (box and table labels, tool-card names, bold terms) is ink. */
+.item > p.box-label { color: var(--ink) !important; font-weight: 700 !important; }
+
+/* Stat blocks in the house style: one tinted panel, body serif, name in small caps like people and places,
+   hairlines between parts, labels and trait names in ink. No bars, no frame. */
+.statblock { background: var(--box) !important; border: 0 !important; border-radius: 0 !important; padding: 3mm 3.4mm 2.6mm !important; font: 400 8.8pt/1.36 var(--ff-body) !important; }
+.statblock h4 { font: 600 13pt/1.1 var(--ff-body) !important; font-variant: small-caps !important; text-transform: none !important; letter-spacing: .04em !important; color: var(--head) !important; }
+.statblock .sb-type { font: italic 400 8.8pt/1.3 var(--ff-body) !important; color: var(--grey) !important; margin-top: .3mm !important; }
+.statblock .sb-rule { border-top: 0.5pt solid var(--head-line) !important; background: none !important; height: 0 !important; margin: 1.6mm 0 !important; }
+.statblock > p:not(.sb-type):not(.sb-source) b, .statblock b, .statblock strong { color: var(--ink) !important; }
+.statblock .sb-abilities div { font-size: 8.6pt !important; }
+.statblock .sb-abilities span { font: 600 9pt/1.3 var(--ff-body) !important; font-variant: small-caps !important; letter-spacing: .06em !important; color: var(--grey) !important; text-transform: lowercase; }
+.statblock h5 { font: 600 10.5pt/1.1 var(--ff-body) !important; font-variant: small-caps !important; text-transform: none !important; letter-spacing: .04em !important; color: var(--head) !important; border-bottom: 0.5pt solid var(--head-line) !important; margin: 2.4mm 0 1mm !important; padding-bottom: .6mm !important; }
+.statblock em b, .statblock b em, .statblock i b { color: var(--ink) !important; }
+
+/* Spells. In the text the name is in italics, the book's sign for magic ("a knock spell, p. 14").
+   In the back of the book each spell is an entry like a creature, without a panel: red small-caps name,
+   grey italic level line, bold facts, then the text. Dividers sit between entries. */
+a.xref-spell { font-style: italic !important; font-weight: 400 !important; }
+.item.spell { display: block !important; margin: 4mm 0 3mm !important; break-inside: avoid; }
+.item.spell > p, .item.spell > div { display: block !important; }
+.item.spell > p::after, .item.spell > p.item-meta::after, .item.spell > p.box-label::after { content: none !important; }
+.item.spell > p.box-label { font: 600 13pt/1.1 var(--ff-body) !important; font-variant: small-caps !important; letter-spacing: .04em !important; color: var(--head) !important; margin: 0 !important; }
+.item.spell > p.box-label .ico { display: none !important; }
+.item.spell > p.item-meta { font-style: italic; color: var(--grey); margin: .3mm 0 1.4mm !important; }
+.item.spell .spell-facts p { margin: 0 !important; text-align: left; }
+.item.spell .spell-facts { margin-bottom: 1.4mm; }
+.item.spell > p + p:not(.item-meta) { text-indent: 1em; }
+.item.spell > p.item-meta { text-indent: 0 !important; }
+.item:not(.spell) { margin-top: 2.4mm !important; }
+
+/* Items as entries, like the DMG's magic items: name on its own line (red small caps, like every name you
+   look up), the kind on an italic line under it, then the text. Same shape as people, places and spells. */
+.item:not(.spell) { margin: 3.5mm 0 2.5mm !important; break-inside: avoid; }
+.item:not(.spell) > p { display: block !important; }
+.item:not(.spell) > p::after, .item:not(.spell) > p.item-meta::after, .item:not(.spell) > p.box-label::after { content: none !important; }
+.item:not(.spell) > p.box-label { font: 600 12.5pt/1.1 var(--ff-body) !important; font-variant: small-caps !important; letter-spacing: .04em !important; color: var(--head) !important; margin: 0 !important; }
+.item:not(.spell) > p.box-label .ico { display: none !important; }
+.item:not(.spell) > p.item-meta { font-style: italic; color: var(--grey); margin: .2mm 0 .8mm !important; text-indent: 0 !important; }
+.item:not(.spell) > p.item-look { font-style: italic; margin: 0 0 .4mm !important; }
+/* Like the DMG, later paragraphs inside a sidebar or tip are indented too. */
+.sidebar p + p, .tip p + p, .secrets p + p { text-indent: 1.1em !important; }
+.sidebar .box-label + p, .tip .box-label + p, .secrets .box-label + p, .rewards .box-label + p { text-indent: 0 !important; }
+
+/* Battle map key: an entry like a location (red name, grey facts line, keyed list), not a filled box. */
+.map-card { background: none !important; padding: 0 !important; margin: 0 0 6mm !important; font: 400 9.4pt/1.38 var(--ff-body) !important; }
+.map-card h4 { font-family: var(--ff-body) !important; font-weight: 600 !important; font-variant: small-caps; text-transform: none !important; letter-spacing: .04em !important; font-size: 12.5pt !important; line-height: 1.1 !important; color: var(--head) !important; }
+.map-card .loc-map { display: block; font: italic 400 9.4pt/1.3 var(--ff-body); color: var(--grey); margin-top: .6mm; }
+.map-card dl { margin-top: 1.4mm !important; }
+
+/* Every entry you look up (people, places, items, spells, map keys) uses the same text size. */
+.item { font-size: 9.4pt !important; line-height: 1.38 !important; }
+/* Captions in the text serif like everything else, small and grey. */
+figure.fig figcaption { font: italic 400 8.6pt/1.3 var(--ff-body) !important; }
+
+/* Contents like a printed rulebook: two columns; each section a part (small caps, page number, rule under);
+   chapters in small caps with dot leaders; their sections in plain text below. Numbers in ink. */
+.toc-title { text-align: center; border-bottom: 0 !important; padding-bottom: 0 !important; margin-bottom: 9mm !important; }
+.toc-cols { column-count: 2; column-gap: 10mm; }
+.toc-part { margin: 0 0 6mm; }
+.toc-ch { break-inside: avoid; }
+.toc a.toc-part-title { break-after: avoid; }
+.toc-part ol { list-style: none; padding: 0; margin: 0; }
+.toc a.toc-part-title { display: flex; justify-content: space-between; align-items: baseline; font: 600 13.5pt/1.2 var(--ff-body); font-variant: small-caps; letter-spacing: .05em; color: var(--head); padding-bottom: 1.2mm; margin-bottom: 2mm; border-bottom: 0.6pt solid var(--head-line); }
+.toc a.toc-part-title::before { content: none; }
+.toc a.toc-part-title::after { content: target-counter(attr(href), page); font: 400 11pt/1 var(--ff-body); color: var(--ink); }
+.toc-l1 { font: 600 11pt/1.3 var(--ff-body) !important; font-variant: small-caps !important; text-transform: none !important; letter-spacing: .04em !important; margin: 2mm 0 0 !important; padding-left: 2mm; }
+.toc-l1 a::after { color: var(--ink) !important; font-weight: 400; }
+.toc-l2 { font: 400 10pt/1.45 var(--ff-body) !important; padding-left: 5mm !important; }
+.toc a::before { border-bottom: 0.6pt dotted color-mix(in srgb, var(--ink) 55%, transparent) !important; }
+
+/* Stat blocks in a reference chapter (not inside a scene) print like a rulebook appendix: no panel, a larger
+   red small-caps name, and tapered red rules between the parts. Inside a scene they keep the panel. */
+.chapter:not(.scene) .statblock { background: none !important; padding: 0 !important; margin: 0 0 7mm !important; }
+.chapter:not(.scene) .statblock h4 { font-size: 15pt !important; }
+.chapter:not(.scene) .statblock .sb-rule {
+  border-top: 0 !important; height: 0.7mm !important; margin: 1.8mm 0 !important;
+  background: var(--head) !important; clip-path: polygon(0 50%, 3% 0, 97% 0, 100% 50%, 97% 100%, 3% 100%);
+}
+/* In reference chapters a stat block (or spell, or map key) may run on into the next column, like a rulebook
+   appendix, so the columns fill up. The name and first lines, the ability row, each trait and each heading with
+   its first entry stay in one piece. Inside a scene the panel stays whole. */
+.chapter:not(.scene) .statblock, .chapter:not(.scene) .item.spell, .chapter:not(.scene) .map-card { break-inside: auto !important; }
+.statblock .sb-keep, .statblock .sb-abilities, .statblock p { break-inside: avoid; }
+.chapter:not(.scene) .item.spell > p, .chapter:not(.scene) .map-card .loc-head { break-inside: avoid; }
