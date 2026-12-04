@@ -623,3 +623,9 @@ tbody tr:nth-child(even) td { background: none !important; }
   mask: url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat;
   break-after: avoid;
 }
+/* The divider belongs to the entry below it: air above, close to the name under it
+   (the negative bottom margin takes back most of the entry's own top margin). */
+.ch-body hr { margin: 5mm 0 -3.4mm !important; }
+/* Colour rule: red marks where to find things (titles, section heads, names of people and places);
+   everything inside a block (box and table labels, tool-card names, bold terms) is ink. */
+.item > p.box-label { color: var(--ink) !important; font-weight: 700 !important; }
