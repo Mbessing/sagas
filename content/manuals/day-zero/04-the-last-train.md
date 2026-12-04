@@ -49,7 +49,7 @@ voice: Sharp and dry. Gives orders like someone used to being right.
 offers: She knows how it spreads, can tell how far an infection has gone, and has the lab code, the serum, a van and her name on the evacuation list.
 secret: Her lab received the sample from patient zero first. She is afraid she started this.
 ```
-
+---
 ```npc
 id: ella-holm
 name: Ella Holm
