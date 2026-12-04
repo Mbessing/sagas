@@ -2,10 +2,10 @@
 name: Outbreak
 colors:
   accent: '#c8102e'
-  paper: '#eadbc0'
+  paper: '#fbfbf8'
   ink: '#000000'
   dark: '#000000'
-  material: wood
+  material: grid
   texture: aged
   grain: true
 fonts:
