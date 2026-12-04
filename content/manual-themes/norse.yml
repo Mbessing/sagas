@@ -15,7 +15,11 @@ fonts:
   initial: cinzel-decorative
 ornaments:
   set: norse
+  line: single
+  ends: none
+  mark: none
   hand: strong
+  worn: false
   'off': [cover]
 brand:
   name: Sagas
@@ -27,7 +31,8 @@ page:
   tabs: false
   dropcap: true
   artPlaceholders: true
+  artEdge: torn
 boxes:
   style: filled
-  corners: square
+  corners: rounded
   headers: dark
