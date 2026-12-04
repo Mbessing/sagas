@@ -43,9 +43,9 @@ export const CATEGORIES: { id: ThemeGroup; label: string; hint: string; icon: Re
   {
     id: "page",
     label: "Page",
-    hint: "Running head, footer, tabs, drop caps and art frames",
+    hint: "Running head, footer, drop caps and art frames",
     icon: <LayoutTemplate />,
-    summary: (t) => `${t.page.footer === "timeline" ? "Timeline" : "Page numbers"}${t.page.tabs ? " · Tabs" : ""}${t.page.dropcap ? " · Drop caps" : ""}`,
+    summary: (t) => `${t.page.footer === "timeline" ? "Timeline" : "Page numbers"}${t.page.dropcap ? " · Drop caps" : ""}`,
   },
   {
     id: "boxes",
@@ -80,7 +80,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
     ].filter(Boolean) as string[];
     return (
       <>
-        <Item field="colors.accent" label="Accent" hint="Headings, rules, ornaments and scene tabs">
+        <Item field="colors.accent" label="Accent" hint="Headings, rules and ornaments">
           <ColorField label="Accent" value={c.accent} presets={ACCENTS.map((a) => ({ label: a.label, hex: a.hex }))} onChange={(v) => set("colors", { accent: v })} />
         </Item>
         <Item field="colors.paper" label="Paper" hint="The page. Boxes, cards and lines are tinted to match">
@@ -302,7 +302,6 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
           />
         </Item>
         <Divider />
-        <SwitchItem field="page.tabs" label="Scene tabs" hint="Numbered tabs on the page edge, to find a scene fast" checked={t.page.tabs} onChange={(v) => set("page", { tabs: v })} />
         <SwitchItem field="page.dropcap" label="Drop caps" hint="A big first letter at the start of each chapter" checked={t.page.dropcap} onChange={(v) => set("page", { dropcap: v })} />
         <SwitchItem field="page.artPlaceholders" label="Art frames" hint="Marks where scene art will go until it exists" checked={t.page.artPlaceholders} onChange={(v) => set("page", { artPlaceholders: v })} />
       </>
