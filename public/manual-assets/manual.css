@@ -117,10 +117,10 @@ em { font-style: italic; }
 /* ---------- chapters ---------- */
 
 .chapter { break-before: page; columns: 2; column-gap: 7mm; column-fill: auto; }
-.chapter > h1:first-of-type, .chapter > .wide { column-span: all; }
+.chapter > h1, .chapter > .wide { column-span: all; }
 .chapter.one-column { columns: auto; }
 .chapter.one-column > * { max-width: 128mm; }
-.chapter.one-column > h1:first-of-type { max-width: none; }
+.chapter.one-column > h1 { max-width: none; }
 
 h1, h2, h3, h4, h5 { break-after: avoid; break-inside: avoid; hyphens: none; text-align: left; }
 h1 {
@@ -285,7 +285,7 @@ html[data-variant="print"] .pagedjs_margin-left-middle .tab-run { margin-left: -
 /* ---------- Saga at a glance (two-page spread right after the title page) ---------- */
 
 .chapter.glance { break-before: left; }
-.chapter.glance > h1:first-of-type {
+.chapter.glance > h1 {
   break-before: auto;
   background: var(--red); color: var(--on-accent); border: 0;
   padding: 3.2mm 4mm 2.6mm; margin: 0 0 2.5mm; font-size: 26pt;
