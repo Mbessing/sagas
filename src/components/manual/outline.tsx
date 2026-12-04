@@ -2,7 +2,7 @@
 
 import { CHAPTER_SETTINGS } from "./block-cards";
 import * as React from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, LayoutGrid, EllipsisVertical, Copy, PanelLeftClose, Pencil, Trash2, Clapperboard, Settings2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, EllipsisVertical, Copy, PanelLeftClose, Pencil, Trash2, Clapperboard, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { headings } from "@/lib/manual/blocks";
 import { SETTINGS_FILE } from "@/lib/manual/types";
@@ -113,6 +113,36 @@ export function Outline({
           title="Title page"
           onClick={() => onOpen(SETTINGS_FILE)}
         />
+        {/* Credits print on the back of the title page, so they sit right under it here too, in a fixed spot. */}
+        {chapters.filter((n) => isCredits(files[n] ?? "")).map((name) =>
+          renaming === name ? (
+            <RenameField
+              key={name}
+              initial={chapterTitle(name, files[name] ?? "")}
+              onDone={(t) => {
+                setRenaming(null);
+                if (t && t !== chapterTitle(name, files[name] ?? "")) onRename(name, t);
+              }}
+            />
+          ) : (
+            <Row
+              key={name}
+              active={active === name}
+              dirty={dirty(name)}
+              issues={issueCount(name)}
+              icon={<FileText />}
+              title={chapterTitle(name, files[name] ?? "")}
+              onClick={() => onOpen(name)}
+              menu={(close) => (
+                <>
+                  <MenuItem icon={<Pencil />} label="Rename" onClick={() => (close(), setRenaming(name))} />
+                  <div className="my-1 h-px bg-border" />
+                  <DeleteItem onConfirm={() => (close(), onDelete(name))} />
+                </>
+              )}
+            />
+          ),
+        )}
         {sections.map((g, si) => (
           <div
             key={si}
@@ -173,16 +203,15 @@ export function Outline({
               </div>
             )}
             <ol>
-              {!g.chapters.length && (
+              {dragging && !g.chapters.some((n) => !isCredits(files[n] ?? "")) && (
                 <li className={cn("mx-2 rounded-md border border-dashed px-2 py-1.5 text-[12px] text-muted-foreground", drop?.section === si ? "border-primary text-foreground" : "border-border")}>
-                  {dragging ? "Drop here" : "No chapters yet"}
+                  Drop here
                 </li>
               )}
               {g.chapters.map((name, ci) => {
                 const src = files[name] ?? "";
+                if (isCredits(src)) return null; // shown under the title page
                 const scene = src.match(SCENE_H1);
-                const glance = /^---[\s\S]*?template:\s*at-a-glance[\s\S]*?---/.test(src);
-                const front = /^---[\s\S]*?template:\s*credits[\s\S]*?---/.test(src);
                 const idx = chapters.indexOf(name);
                 const isActive = active === name;
                 const allSubs = headings(src).filter((h) => h.level === 2);
@@ -223,9 +252,8 @@ export function Outline({
                         active={isActive}
                         dirty={dirty(name)}
                         issues={issueCount(name)}
-                        icon={scene ? <Clapperboard /> : glance ? <LayoutGrid /> : <FileText />}
+                        icon={scene ? <Clapperboard /> : <FileText />}
                         chip={scene ? scene[1] : undefined}
-                        note={front ? { label: "Front", tip: "Prints on the back of the title page. Change it under Page layout" } : undefined}
                         expandable={allSubs.length > 0}
                         open={open}
                         onToggle={() => toggle(name)}
@@ -302,6 +330,9 @@ export function Outline({
     </nav>
   );
 }
+
+/** A credits chapter prints small on the back of the title page, wherever it sits in the list. */
+const isCredits = (src: string) => /^---[\s\S]*?template:\s*credits[\s\S]*?---/.test(src);
 
 function Row({
   active,

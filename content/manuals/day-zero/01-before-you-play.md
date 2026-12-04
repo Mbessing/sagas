@@ -1,6 +1,3 @@
----
-template: at-a-glance
----
 # Before you play
 
 You run the game as the DM. You do not need to prepare much: read this chapter and the rules of the night, then skim each scene. Every scene opens with a short summary, what is on the table, and the music to start.

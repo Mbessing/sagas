@@ -1,4 +1,5 @@
 ---
+template: at-a-glance
 keywords:
   - Survival horror
   - Escape
