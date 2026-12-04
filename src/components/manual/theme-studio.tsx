@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpenText, Check, Eye, Palette, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, BookOpenText, LocateFixed, Check, Eye, Palette, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
 import { FONTS, fontFaces } from "@/lib/manual/fonts";
@@ -609,6 +609,9 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                     {uses.n ? (
                       <>
                         <span className="flex-1 tabular-nums">Used {uses.n}×{uses.n > 1 && <> · {uses.i + 1} of {uses.n}</>}</span>
+                        <IconButton label="Show on the page" onClick={() => goUse(0)}>
+                          <LocateFixed />
+                        </IconButton>
                         {uses.n > 1 && (
                           <>
                             <IconButton label="Previous" onClick={() => goUse(-1)}>
