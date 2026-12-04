@@ -555,6 +555,7 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
     time: extra.time ? String(extra.time) : undefined,
     map: extra.map ? String(extra.map) : undefined,
     type: extra.type ? String(extra.type) : undefined,
+    // "art: none" means this scene has no art: no image and no empty frame either.
     art: extra.art ? String(extra.art) : undefined,
     artAt: /^bottom$/i.test(String((extra as Record<string, unknown>)["art-at"] ?? "")) ? "bottom" : "top",
     artY: artY((extra as Record<string, unknown>)["art-y"]),
@@ -682,7 +683,7 @@ export function renderManual(source: ManualSource): RenderedManual {
     // Scene art: a full-bleed band, either above the title (torn bottom edge) or at the foot of the scene's
     // last page (torn top edge). The scene's art, or a placeholder until it exists.
     let closer = "";
-    if (sc && (sc.art || theme.page.artPlaceholders)) {
+    if (sc && sc.art !== "none" && (sc.art || theme.page.artPlaceholders)) {
       const cls = sc.artAt === "bottom" ? "closer-art" : "opener-art";
       const art = sc.art
         ? `<div class="${cls}" style="background-image:url('${esc(sc.art)}')${sc.artY ? `;background-position:50% ${sc.artY} !important` : ""}"></div>`
