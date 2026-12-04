@@ -22,7 +22,6 @@ brand:
   colophon: Designed in Denmark
   badge: 5E-compatible
 page:
-  runningHead: brand-title
   footer: timeline
   tabs: false
   dropcap: true

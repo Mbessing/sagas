@@ -4,8 +4,6 @@ import { capSvg, handRuleSvg, lineSvg, svgUrl, taper, tileSvg, type LineStyle, t
 
 export { mixHex, luminance, contrast } from "./themes";
 
-const cssString = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, " ")}"`;
-
 /**
  * Everything about a manual's look that comes from its theme, as CSS that goes after manual.css:
  * fonts, colour tokens, paper, the ornament in each slot (manual.css draws the plain rule when a slot is empty),
@@ -35,17 +33,9 @@ export function themeCss(t: Theme, base: string) {
   if (t.colors.texture) out.push(`.pagedjs_page .pagedjs_sheet { background-image: url(${base}/manual-assets/textures/paper.svg); background-size: 160mm 160mm; }`);
   if (grain) out.push(`.read-aloud, .map-card, .handout, .item, .statblock, .secrets, .rewards, .cue, .sidebar, .tip { background-image: ${grain}; background-size: 40mm 40mm; }`);
 
-  // Running head on left pages.
-  const head = t.page.runningHead === "none" ? '""' : t.page.runningHead === "title" || !t.brand.name ? "string(manual-title)" : `${cssString(`${t.brand.name}  ·  `)} string(manual-title)`;
-  out.push(`@page :left { @top-left { content: ${head}; } }`);
   if (!t.brand.badge) out.push(`.tp-badge { display: none; }`);
 
   // Ornaments, slot by slot.
-  if (has("pageHead")) {
-    const u = svgUrl(lineSvg({ ...st, mark: "none" }, mixHex(c.line, c.ink, 0.17), 173, { h: 1.7 }));
-    for (const [side, left] of [["left", 17], ["right", 20]] as const)
-      out.push(`@page :${side} { background-image: ${u}; background-repeat: no-repeat; background-size: 173mm 1.7mm; background-position: calc(${left}mm + var(--bleed)) calc(14.8mm + var(--bleed)); }`);
-  }
   if (has("coverSeries")) out.push(`.tp-series::after { height: 2.4mm; background: ${svgUrl(tileSvg(st.line, c.accent))} 0 0 / auto 2.4mm repeat-x; }`);
   if (has("coverRule")) out.push(`.tp-facts::before { content: ""; position: absolute; left: 0; top: -6mm; width: 100mm; height: 3mm; background: ${svgUrl(lineSvg(st, c.accent, 100, { mark: "start" }))} left center / 100mm 3mm no-repeat; }`);
   if (has("chapterRule")) {

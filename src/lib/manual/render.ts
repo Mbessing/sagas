@@ -720,7 +720,6 @@ export function manualDocument(
   // No <base>: it would turn the table of contents' #links into external links in the PDF.
   const b = opts.base.replace(/\/$/, "");
   const body = rendered.html.replace(/(src|href)="\/(?!\/)/g, `$1="${b}/`);
-  const draft = v === "playtest" ? `Playtest draft${settings.version ? ` ${settings.version}` : ""}${settings.date ? ` · ${settings.date}` : ""}` : "";
   // The theme's CSS and the variant's page rules sit after manual.css so they win.
   const cover = typeof settings.cover === "string" && /^(\/(?!\/)|https:\/\/)[^"'()\s]+$/.test(settings.cover.trim()) ? settings.cover.trim() : "";
   const dk = palette(rendered.theme.colors).dark;
@@ -733,9 +732,7 @@ export function manualDocument(
     coverCss +
     (v === "print"
       ? `@page { size: 210mm 297mm; bleed: 3mm; marks: crop; }`
-      : v === "playtest"
-        ? `@page :left { @top-right { content: "${draft.replace(/"/g, "'")}"; } } @page :right { @top-left { content: "${draft.replace(/"/g, "'")}"; } }`
-        : ``);
+      : ``);
   return `<!doctype html>
 <html lang="en" data-variant="${v}"${opts.interactive ? ' data-interactive="1"' : ""}>
 <head>

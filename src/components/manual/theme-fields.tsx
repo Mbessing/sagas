@@ -265,20 +265,8 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
     );
 
   if (category === "page") {
-    const head = (w: string) => <Mini><i className="absolute left-1.5 top-1.5 h-[2px] bg-current opacity-60" style={{ width: w }} /><Lines /></Mini>;
     return (
       <>
-        <Item field="page.runningHead" label="Running head" hint="The small line at the top of each left page">
-          <Choices
-            value={t.page.runningHead}
-            onChange={(v) => set("page", { runningHead: v })}
-            options={[
-              { id: "brand-title", label: "Brand + title", sample: head("70%") },
-              { id: "title", label: "Title", sample: head("40%") },
-              { id: "none", label: "None", sample: head("0") },
-            ]}
-          />
-        </Item>
         <Item field="page.footer" label="Footer" hint="The foot of each page">
           <Choices
             value={t.page.footer}

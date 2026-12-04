@@ -16,26 +16,24 @@ html[data-variant="print"] { --bleed: 3mm; }
 @page {
   size: 210mm 297mm; /* A4 (written in mm: Paged.js only applies bleed to a size in mm) */
   margin: 19mm 17mm 21mm 20mm;
-  @top-left { content: ""; }
+  /* No running head (Magnus, 2026-12-04): the top of the page stays empty. */
+  @top-left { content: none; }
+  @top-right { content: none; }
   @bottom-left { content: counter(page); font: 600 9pt/1 var(--ff-display); letter-spacing: .08em; color: var(--ink); }
 }
 @page :left {
   margin-left: 17mm;
   margin-right: 20mm;
-  @top-left { content: "Sagas  \00B7  " string(manual-title); font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; width: 110mm; }
-  @top-right { font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; }
   @bottom-left { content: counter(page); }
   @bottom-right { content: none; }
 }
 @page :right {
   margin-left: 20mm;
   margin-right: 17mm;
-  @top-right { content: string(chapter); font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; width: 110mm; }
-  @top-left { font: 600 7.5pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .16em; color: var(--grey); white-space: nowrap; }
   @bottom-left { content: none; }
   @bottom-right { content: counter(page); font: 600 9pt/1 var(--ff-display); letter-spacing: .08em; color: var(--ink); }
 }
-/* Playtest label sits in the top centre (set per variant); the scene timeline runs in the bottom centre. */
+/* The scene timeline runs in the bottom centre. */
 @page {
   @bottom-center { content: element(timeline); width: 150mm; }
 }
@@ -44,7 +42,6 @@ html[data-variant="print"] { --bleed: 3mm; }
 @page :right { @right-middle { content: element(tab); } }
 
 @page cover { margin: 0; background: var(--dark); @top-left { content: none; } @top-right { content: none; } @top-center { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } @bottom-center { content: none; } @left-middle { content: none; } @right-middle { content: none; } }
-@page toc { @top-right { content: "Contents"; } }
 
 /* ---------- base ---------- */
 
