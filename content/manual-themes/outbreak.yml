@@ -2,7 +2,7 @@
 name: Outbreak
 colors:
   accent: '#41db30'
-  paper: '#ffffff'
+  paper: '#7b1111'
   ink: '#000000'
   dark: '#000000'
   texture: true
