@@ -17,10 +17,10 @@ fonts:
   initial: barlow-condensed
 ornaments:
   set: custom
-  line: taper
+  line: single
   ends: none
   mark: none
-  hand: light
+  hand: clean
   worn: false
   'off': [cover]
   sceneLine: false
@@ -32,7 +32,7 @@ brand:
 page:
   footer: timeline
   tabs: false
-  dropcap: true
+  dropcap: false
   artPlaceholders: true
   artEdge: brush
   coverTitle: bottom
