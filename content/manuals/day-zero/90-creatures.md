@@ -4,7 +4,6 @@ Every creature in Day Zero. The quick stats in each scene point here. The zombie
 
 All zombies share three things: they are immune to poison damage and to the charmed, frightened and poisoned conditions; they have darkvision; and any of them can bite a creature it has grappled.
 
-
 ```statblock
 id: walker
 name: Walker
