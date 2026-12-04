@@ -5,12 +5,12 @@ import Link from "next/link";
 import { ChevronDown, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { manualDocument, renderManual } from "@/lib/manual/render";
-import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme, type ThemeGroup } from "@/lib/manual/themes";
+import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
 import { FONTS, fontFaces } from "@/lib/manual/fonts";
 import { SPECIMEN } from "@/lib/manual/specimen";
 import type { ManualSource } from "@/lib/manual/types";
 import type { StoreKind } from "@/lib/manual/store";
-import { CATEGORIES, CategoryFields, SpotContext, isDefaultGroup } from "./theme-fields";
+import { CategoryFields, SECTIONS, SpotContext, isDefaultSection, resetSection, sectionOf, type SectionId } from "./theme-fields";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
 import { SavePill } from "./save-pill";
@@ -25,7 +25,7 @@ const BOXES = ".read-aloud, .sidebar, .tip, .location, .map-card, .npc, .item, .
  * wins. Hovering the pages shows the label; clicking opens the setting ("<group>.<setting>").
  */
 const PICK: { sel: string; field: string; label: string; edge?: number }[] = [
-  { sel: ".ch-head > h1.ch-title, .toc-title", field: "ornaments.line", label: "Lines · Line under titles", edge: 0.3 },
+  { sel: ".ch-head > h1.ch-title, .toc-title", field: "ornaments.line", label: "Lines · Line", edge: 0.3 },
   { sel: ".tp-badge", field: "brand.badge", label: "Brand · Cover badge" },
   { sel: ".tp-brand", field: "brand.name", label: "Brand · Name and logo" },
   { sel: ".colophon", field: "brand.colophon", label: "Brand · Last page" },
@@ -33,11 +33,12 @@ const PICK: { sel: string; field: string; label: string; edge?: number }[] = [
   { sel: ".tp-title, .tp-subtitle, .tp-facts", field: "fonts.display", label: "Type · Headings" },
   { sel: ".tp-tagline", field: "fonts.body", label: "Type · Text" },
   { sel: ".title-page", field: "colors.dark", label: "Colour · Cover" },
-  { sel: ".dropcap", field: "page.dropcap", label: "Page · Drop caps" },
-  { sel: ".opener-art, .closer-art", field: "page.artEdge", label: "Page · Art edge" },
+  { sel: ".dropcap", field: "fonts.initial", label: "Type · Drop cap" },
+  { sel: ".opener-art, .closer-art", field: "page.artEdge", label: "Scene art · Edge" },
+  { sel: ".sidebar, .tip, .secrets, .rewards", field: "boxes.rules", label: "Boxes · Rules", edge: 0.12 },
   { sel: BOXES, field: "boxes.style", label: "Boxes · Style" },
   { sel: "h1, h2, h3, h4, .toc-title", field: "fonts.display", label: "Type · Headings" },
-  { sel: "p, li, .toc", field: "fonts.body", label: "Type · Text" },
+  { sel: "p, li, td, th, .toc", field: "fonts.body", label: "Type · Text" },
   { sel: ".pagedjs_sheet", field: "colors.paper", label: "Colour · Paper" },
 ];
 
@@ -51,17 +52,13 @@ const SPOT: Record<string, string> = {
   "colors.grain": ".read-aloud, .sidebar, .location, .npc, .statblock, .handout, .item",
   "fonts.display": "h1, h2, h3, .tp-title, .toc-title",
   "fonts.body": ".chapter p, .tp-tagline",
-  "fonts.ui": ".tip, .sidebar, table, .statblock, .npc",
   "fonts.logo": ".tp-brand, .colophon",
   "fonts.initial": ".dropcap",
-  "ornaments.set": ".tp-series, .tp-facts, .ch-title, .toc-title, .colophon",
   "ornaments.line": ".tp-series, .tp-facts, .ch-title, .toc-title, .colophon",
   "ornaments.hand": ".ch-title, .toc-title",
   "ornaments.worn": ".ch-title, .toc-title",
-  "ornaments.ends": ".ch-title, .toc-title, .colophon, .tp-facts",
-  "ornaments.mark": ".ch-title, .toc-title, .colophon, .tp-facts",
   "ornaments.cover": ".title-page",
-  "ornaments.headings": "h1, .toc-title",
+  "ornaments.headings": ".ch-title, .toc-title",
   "ornaments.lastPage": ".colophon",
   "brand.name": ".tp-brand, .colophon, .pagedjs_left_page .pagedjs_margin-top-left",
   "brand.logo": ".tp-brand, .colophon",
@@ -72,6 +69,7 @@ const SPOT: Record<string, string> = {
   "page.artEdge": ".opener-art, .closer-art",
   "boxes.style": BOXES,
   "boxes.corners": BOXES,
+  "boxes.rules": ".sidebar, .tip, .secrets, .rewards",
 };
 
 /** Places to jump to in the pages. */
@@ -95,7 +93,7 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
   /** The saved file of each theme, to tell what still needs saving. */
   const [savedYaml, setSavedYaml] = React.useState<Record<string, string>>(() => Object.fromEntries(initial.map((t) => [t.id, themeYaml(t)])));
   const [selected, setSelected] = React.useState(initial[0]?.id ?? "");
-  const [category, setCategory] = React.useState<ThemeGroup | null>(null);
+  const [category, setCategory] = React.useState<SectionId | null>(null);
   const [flash, setFlash] = React.useState<{ field: string; n: number } | null>(null);
   const [saving, setSaving] = React.useState<"idle" | "saving" | "error">("idle");
   const [error, setError] = React.useState("");
@@ -240,7 +238,7 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
 
   /** A click on the pages: open that group and point at the setting. */
   const onPick = React.useCallback((field: string) => {
-    setCategory(field.split(".")[0] as ThemeGroup);
+    setCategory(sectionOf(field));
     setFlash((f) => ({ field, n: (f?.n ?? 0) + 1 }));
   }, []);
   const panel = React.useRef<HTMLDivElement>(null);
@@ -259,7 +257,7 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
   const spot = React.useCallback((field: string | null) => preview.current?.spot(field ? (SPOT[field] ?? null) : null), []);
 
   const mod = typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘" : "Ctrl";
-  const open = CATEGORIES.find((c) => c.id === category);
+  const open = SECTIONS.find((c) => c.id === category);
   const h = hist;
 
   return (
@@ -351,22 +349,27 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
               </div>
             ) : !open ? (
               <div className="min-h-0 flex-1 overflow-y-auto p-2">
-                <ul>
-                  {CATEGORIES.map((c) => (
-                    <li key={c.id}>
-                      <button type="button" onClick={() => setCategory(c.id)} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left hover:bg-muted">
-                        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4">{c.icon}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[13.5px] font-medium">{c.label}</span>
-                          <span className="block truncate text-[12.5px] text-muted-foreground">{c.summary(theme)}</span>
-                        </span>
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                {(["Foundations", "Elements", "Brand"] as const).map((part) => (
+                  <section key={part} className="mb-2">
+                    <p className="px-2.5 pb-1 pt-2 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">{part}</p>
+                    <ul>
+                      {SECTIONS.filter((c) => c.part === part).map((c) => (
+                        <li key={c.id}>
+                          <button type="button" onClick={() => setCategory(c.id)} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-muted">
+                            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4">{c.icon}</span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[13.5px] font-medium">{c.label}</span>
+                              <span className="block truncate text-[12.5px] text-muted-foreground">{c.summary(theme)}</span>
+                            </span>
+                            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
                 <p className="mx-2.5 mt-4 border-t border-border pt-4 text-[12.5px] leading-relaxed text-muted-foreground">
-                  A theme is the look of a manual: the same colours, type and ornaments on every page, cover included. Point at a setting to see what it changes, or click any part of the pages to find its setting.
+                  A theme is the look of a manual, the same on every page and the cover. Start with the foundations; the elements are built from them. Point at a setting to see what it changes, or click the pages to find a setting.
                 </p>
                 <p className="mx-2.5 mt-2 text-[12.5px] text-muted-foreground">{usedBy(theme.id).length ? `Used by ${usedBy(theme.id).map((m) => m.title).join(", ")}.` : "Not used by any manual yet."}</p>
               </div>
@@ -380,8 +383,8 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
                     <h2 className="text-[14px] font-semibold leading-tight">{open.label}</h2>
                     <p className="text-[12px] text-muted-foreground">{open.hint}</p>
                   </div>
-                  {!isDefaultGroup(theme, open.id) && (
-                    <IconButton label="Reset to default" onClick={() => edit({ [open.id]: DEFAULT_THEME[open.id] } as Partial<Theme>)}>
+                  {!isDefaultSection(theme, open.id) && (
+                    <IconButton label="Reset to default" onClick={() => edit(resetSection(theme, open.id))}>
                       <RotateCcw />
                     </IconButton>
                   )}

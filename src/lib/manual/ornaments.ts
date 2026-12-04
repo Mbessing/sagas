@@ -18,7 +18,7 @@ export type OrnamentSlot =
   | "statRule" // dividers inside stat blocks (always the classic taper)
   | "colophon"; // divider above the brand at the end of the book
 
-export type LinePattern = "none" | "single" | "hairline" | "double" | "oxford" | "scotch" | "dotted" | "dashed" | "beaded" | "stitched";
+export type LinePattern = "none" | "single" | "hairline" | "double" | "oxford" | "scotch" | "dotted" | "dashed" | "beaded" | "stitched" | "swell" | "taper";
 export type LineEnds = "none" | "dot" | "diamond" | "bar" | "ring";
 
 export const LINE_PATTERNS: { id: LinePattern; label: string }[] = [
@@ -31,6 +31,8 @@ export const LINE_PATTERNS: { id: LinePattern; label: string }[] = [
   { id: "dashed", label: "Dashed" },
   { id: "beaded", label: "Beaded" },
   { id: "stitched", label: "Stitched" },
+  { id: "swell", label: "Swell" },
+  { id: "taper", label: "Taper" },
   { id: "none", label: "Plain" },
 ];
 
@@ -87,7 +89,26 @@ const STRANDS: Record<Exclude<LinePattern, "none">, Strand[]> = {
   dashed: [{ dy: 0, w: 0.28, kind: "dash", on: 1.8, off: 0.9 }],
   beaded: [{ dy: 0, w: 0.14, kind: "solid" }, { dy: 0, w: 0.7, kind: "dot", off: 2 }],
   stitched: [{ dy: -0.42, w: 0.2, kind: "dash", on: 1, off: 0.7 }, { dy: 0.42, w: 0.2, kind: "dash", on: 1, off: 0.7 }],
+  // Shaped rules: drawn whole by shapedRule (these strands are only the stand-in for repeating tiles).
+  swell: [{ dy: 0, w: 0.4, kind: "solid" }],
+  taper: [{ dy: 0, w: 0.4, kind: "solid" }],
 };
+
+/**
+ * The line looks the Themes page offers: each one a pattern drawn by a given hand, no ends and no marks.
+ * A theme stores line and hand; a theme whose pair matches none of these shows as "Custom".
+ */
+export type LineLook = { id: string; label: string; hint: string; line: LinePattern; hand: Hand };
+export const LINE_LOOKS: LineLook[] = [
+  { id: "ink", label: "Ink line", hint: "One line drawn with a loose pen", line: "single", hand: "strong" },
+  { id: "fine", label: "Fine pen", hint: "A thin, steady pen line", line: "hairline", hand: "light" },
+  { id: "brush", label: "Brush", hint: "One brush stroke that fades at the ends", line: "single", hand: "brush" },
+  { id: "swell", label: "Swell", hint: "Thick in the middle, fine at the ends", line: "swell", hand: "light" },
+  { id: "taper", label: "Taper", hint: "Heavy at the start, running to a point", line: "taper", hand: "light" },
+  { id: "double", label: "Double", hint: "Two fine pen lines", line: "double", hand: "light" },
+  { id: "plain", label: "Plain", hint: "A thin, even rule", line: "none", hand: "clean" },
+];
+export const lookOf = (line: LinePattern, hand: Hand) => LINE_LOOKS.find((l) => l.line === line && (l.hand === hand || (l.line === "none")));
 /** The repeat length of a pattern, so a tile joins up with itself. */
 const period = (p: Exclude<LinePattern, "none">) => STRANDS[p].reduce((m, s) => (s.kind === "solid" ? m : Math.max(m, s.kind === "dot" ? s.off! : s.on! + s.off!)), 0) || 2;
 
@@ -277,6 +298,25 @@ function wornSpecks(x0: number, x1: number, y0: number, y1: number, perMm: numbe
   return s;
 }
 
+/** A rule with a shape of its own: a swell (thick middle, fine ends) or a taper (heavy start to a point), as one filled outline. */
+function shapedRule(kind: "swell" | "taper", x0: number, x1: number, cy: number, hand: Hand, seed: number) {
+  const r = rng(seed);
+  const wob = drift(r, { clean: 0, light: 0.05, strong: 0.12, brush: 0.1 }[hand]);
+  const edge = drift(r, { clean: 0, light: 0.04, strong: 0.08, brush: 0.12 }[hand]);
+  const max = kind === "swell" ? 1.3 : 1;
+  const len = x1 - x0;
+  const top: number[][] = [], bot: number[][] = [];
+  for (let x = x0; x <= x1 + 0.001; x += 0.4) {
+    const u = (x - x0) / len;
+    const t = kind === "swell" ? max * Math.pow(Math.sin(Math.PI * u), 1.1) : max * Math.pow(1 - u, 0.85);
+    const half = Math.max(0.03, t / 2 + (t > 0.1 ? edge(x * 1.7) * 0.5 : 0));
+    const y = cy + wob(x);
+    top.push([x, y - half]);
+    bot.unshift([x, y + half]);
+  }
+  return `<path d="${outline([...top, ...bot])}"/>`;
+}
+
 /**
  * A chapter rule drawn by hand: the mark at the start, the theme's line (solid strands inked, others as they are),
  * an end cap. w × 4.6 mm; the line runs 1.5 mm above the bottom edge minus 0.8 (place it "left bottom -0.8mm").
@@ -288,10 +328,11 @@ export function handRuleSvg(st: LineStyle, c: string, paper: string, w: number, 
   const ms = 4.2;
   const x0 = st.mark === "none" ? capRoom(st.ends) : markRoom(st.mark, ms);
   const x1 = w - capRoom(st.ends);
-  const k = { clean: { wobble: 0, swell: 0, taper: 0 }, light: { wobble: 0.06, swell: 0.6, taper: 6 }, strong: { wobble: 0.14, swell: 1, taper: 14 }, brush: { wobble: 0.12, swell: 1, taper: 40 } }[o.hand];
+  const k = { clean: { wobble: 0, swell: 0, taper: 0 }, light: { wobble: 0.05, swell: 0.25, taper: 8 }, strong: { wobble: 0.1, swell: 0.45, taper: 18 }, brush: { wobble: 0.08, swell: 0.55, taper: 60 } }[o.hand];
   let s = `<g fill="${c}">`;
   if (st.mark !== "none") s += markSvg(st.mark, ms / 2, cy, ms, c);
-  if (o.hand === "brush") s += inkStroke(x0, x1, cy, 0.8, { seed, ...k });
+  if (st.line === "swell" || st.line === "taper") s += shapedRule(st.line, x0, x1, cy, o.hand, seed);
+  else if (o.hand === "brush") s += inkStroke(x0, x1, cy, 1, { seed, ...k });
   else if (st.line !== "none") {
     STRANDS[st.line].forEach((sd, i) => {
       if (sd.kind !== "solid" || o.hand === "clean") s += strand(sd, x0, x1, c, cy);

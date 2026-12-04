@@ -29,15 +29,18 @@ export type ThemeColors = {
 export type ArtEdge = "torn" | "deckle" | "brush" | "straight";
 export const ART_EDGES: ArtEdge[] = ["torn", "deckle", "brush", "straight"];
 
+export type BoxRules = "arrows" | "plain" | "line" | "none";
+export const BOX_RULES: BoxRules[] = ["arrows", "plain", "line", "none"];
+
 export type ThemeFonts = Record<FontRole, string>;
 
 /** Ornament switches: each one covers a few places in the book. */
 export type OrnamentGroup = "cover" | "headings" | "boxes" | "lastPage";
 
 export const ORNAMENT_GROUPS: { id: OrnamentGroup; label: string; hint: string; slots: OrnamentSlot[] }[] = [
-  { id: "cover", label: "Cover", hint: "Line after the series name, divider above the facts", slots: ["coverSeries", "coverRule"] },
-  { id: "headings", label: "Headings", hint: "Rule under chapter titles", slots: ["chapterRule"] },
-  { id: "lastPage", label: "Last page", hint: "Divider above the brand", slots: ["colophon"] },
+  { id: "headings", label: "Chapter titles", hint: "Under each chapter and scene title", slots: ["chapterRule"] },
+  { id: "cover", label: "Cover", hint: "After the series name and above the facts", slots: ["coverSeries", "coverRule"] },
+  { id: "lastPage", label: "Last page", hint: "Above your name at the end", slots: ["colophon"] },
 ];
 
 export type Theme = {
@@ -86,6 +89,8 @@ export type Theme = {
     corners: "square" | "rounded";
     /** Colour of header strips (NPC heads, table heads, stat-block bars, cues). */
     headers: "dark" | "accent";
+    /** The rules above and below tips, sidebars, secrets and rewards: arrow ends, a plain rule, the theme's line, or none. */
+    rules: BoxRules;
   };
 };
 
@@ -171,7 +176,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [] },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
   page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn" },
-  boxes: { style: "filled", corners: "square", headers: "dark" },
+  boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows" },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -285,6 +290,7 @@ export function normalizeTheme(data: Obj): Theme {
       style: pick(b.style, ["filled", "outlined"] as const, d.boxes.style),
       corners: pick(b.corners, ["square", "rounded"] as const, d.boxes.corners),
       headers: pick(b.headers, ["dark", "accent"] as const, d.boxes.headers),
+      rules: pick(b.rules, BOX_RULES, d.boxes.rules),
     },
   };
 }
