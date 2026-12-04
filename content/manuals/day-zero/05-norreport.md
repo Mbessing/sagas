@@ -8,9 +8,9 @@ type: Combat
 map: Map 1 · B
 soundtrack: Horror
 place: norreport
-leads-to: scene-the-choice
 art: /api/manual/day-zero/images/norreport-platform.jpg
-art-y: 9%
+art-y: 25%
+leads-to: scene-the-choice
 ```
 :::
 
