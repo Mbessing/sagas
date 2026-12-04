@@ -69,5 +69,13 @@ parts:
   statFill: filled
   cover: none
   lastPage: major
-  box: {readAloud: {fill: same, line: same}, tip: {fill: same, line: same}, sidebar: {fill: same, line: same}, ruleBox: {fill: same, line: same}, secrets: {fill: same, line: same}, rewards: {fill: same, line: same}, cue: {fill: same, line: same}, scale: {fill: same, line: same}, handout: {fill: same, line: same}}
+  box: {readAloud: {fill: same, line: none}, tip: {fill: same, line: minor}, sidebar: {fill: same, line: minor}, ruleBox: {fill: same, line: minor}, secrets: {fill: same, line: minor}, rewards: {fill: same, line: minor}, cue: {fill: same, line: none}, scale: {fill: same, line: none}, handout: {fill: same, line: none}}
   card: {npc: none, location: none, item: none, spell: none, map: none}
+  surface: {readAloud: frame, tip: frame, sidebar: frame, ruleBox: frame, secrets: frame, rewards: frame, cue: frame, scale: frame, handout: frame, npc: quiet, location: quiet, item: quiet, spell: quiet, map: panel, statblock: panel}
+surfaces:
+  panel: {fill: light, border: none, corners: square, grain: true}
+  frame: {fill: none, border: dashed, corners: square, grain: false}
+  quiet: {fill: none, border: none, corners: square, grain: false}
+sizes:
+  text: regular
+  headings: regular
