@@ -15,7 +15,7 @@ export const BLOCKS: Snippet[] = [
   { id: "item", label: "Item", hint: "A treasure or magic item, with what players see and what only the DM knows", text: "```item\nname: ¦Item name¦\ntype: Wondrous item\nrarity: uncommon\nlook: What the players see.\ntext: What it does.\nsecret: What only the DM knows.\n```\n" },
   { id: "spell", label: "Spell", hint: "A spell card: level, casting time, range, what it does", text: "```spell\nname: ¦Spell name¦\nlevel: 1st-level evocation\ncasting: 1 action\nrange: 60 feet\ncomponents: V, S\nduration: Instantaneous\ntext: What it does.\n```\n" },
   { id: "handout", label: "Handout", hint: "Text the players get to read: a letter, a map note, a riddle", text: ":::handout ¦Title¦\nThe text on the handout.\n:::\n" },
-  { id: "map", label: "Battle map", hint: "A map in the box, with its grid and lettered areas (for Foundry scenes)", text: "```map\nname: ¦Map name¦\nnumber: 1\nsize: A2\nsquares: 24 × 16\nfile: /manual-images/map-1.jpg\nareas:\n  A: First area\n  B: Second area\n```\n" },
+  { id: "map", label: "Battle map", hint: "A printed map from the box, with lettered areas the scenes can point to", text: "```map\nname: ¦Map name¦\nnumber: 1\nsize: A2\nsquares: 24 × 16\nfile: /manual-images/map-1.jpg\nareas:\n  A: First area\n  B: Second area\n```\n" },
   { id: "evening", label: "Scene list", hint: "All scenes with times and maps, made from the scene chapters", text: "[evening]\n" },
   { id: "sidebar", label: "Sidebar", hint: "Lore, background or a variant", text: ":::sidebar ¦Title¦\nText.\n:::\n" },
   { id: "rule", label: "Rule box", hint: "A rule explained in plain words", text: ":::rule ¦Rule name¦\nHow it works.\n:::\n" },

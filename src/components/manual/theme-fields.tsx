@@ -752,7 +752,7 @@ const BLOCK_DOCS: Record<string, { insert?: string; write?: string; tip: string 
   art: { write: "Scene settings → Art", tip: "Use the same art as the box when you can." },
   diagram: { write: "Made from each scene's Leads to", tip: "Two or three ways out of a scene is plenty." },
   sceneList: { insert: "evening", tip: "Put it in At a glance, so the DM sees the whole evening." },
-  map: { insert: "map", tip: "Letter the areas and use the same letters in the text." },
+  map: { insert: "map", tip: "Add the map picture so the DM sees which one it is. Use the same letters in the scenes." },
 };
 
 /** What a block is for and how to add it: the Insert item's own one-liner, where to find it, and one tip. */

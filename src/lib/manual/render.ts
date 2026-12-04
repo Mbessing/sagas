@@ -329,7 +329,7 @@ function renderMap(md: MD, src: string) {
   const areas = Array.isArray(m.areas) ? m.areas.map((a, i) => [String.fromCharCode(65 + i), String(a)]) : Object.entries(m.areas ?? {});
   const facts = [m.size, m.squares && `${m.squares} squares`].filter(Boolean).join(" · ");
   return `<aside class="map-card" id="map-${m.id ?? slugId(m.name)}">
-<div class="loc-head"><h4>${m.number ? `Map ${esc(m.number)} · ` : ""}${md.renderInline(m.name)}</h4>${facts ? `<span class="loc-map">${esc(facts)}</span>` : ""}</div>
+${m.file ? `<img class="map-thumb" src="${esc(String(m.file))}" alt="">` : ""}<div class="loc-head"><h4>${m.number ? `Map ${esc(m.number)} · ` : ""}${md.renderInline(m.name)}</h4>${facts ? `<span class="loc-map">${esc(facts)}</span>` : ""}</div>
 ${areas.length ? `<dl>${areas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>` : ""}
 </aside>`;
 }
