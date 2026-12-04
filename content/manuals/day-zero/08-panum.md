@@ -10,6 +10,7 @@ soundtrack: Tension
 place: panum
 leads-to: scene-kastellet
 art: /api/manual/day-zero/images/panum.jpg
+art-size: tall
 ```
 :::
 
