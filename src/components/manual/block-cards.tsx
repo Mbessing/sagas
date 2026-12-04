@@ -448,6 +448,7 @@ function Shell({
   collapsed,
   onCollapse,
   id,
+  menu,
   children,
 }: {
   kind: string;
@@ -460,6 +461,7 @@ function Shell({
   collapsed?: boolean;
   onCollapse?: () => void;
   id?: string;
+  menu?: (close: () => void) => React.ReactNode;
   children: React.ReactNode;
 }) {
   const meta = metaOf(kind);
@@ -477,7 +479,7 @@ function Shell({
         {summary && <span className="min-w-0 truncate text-muted-foreground">{summary}</span>}
         <div className="ml-auto flex shrink-0 items-center">
           {tools}
-          <CardMenu host={host} wide={wide} onWide={onWide} id={id} />
+          <CardMenu host={host} wide={wide} onWide={onWide} id={id} extra={menu} />
         </div>
       </div>
       {!collapsed && <div className="space-y-3 p-3">{children}</div>}
@@ -519,11 +521,21 @@ const ICON_KIND: Record<string, "creature" | "item" | "spell"> = { statblock: "c
 /** Fields the SRD doesn't have, kept when a block is filled from it. */
 const KEEP = ["id", "look", "secret", "icon"];
 const PLACEHOLDERS = ["What the players see.", "What only the DM knows."];
+/** The name a freshly inserted block has: such a card opens on the SRD search instead of the form. */
+const FRESH_NAMES: Record<string, string> = { statblock: "Creature", item: "Item name", spell: "Spell name" };
+const SEARCH_LABEL: Record<string, string> = { statblock: "Search SRD monsters", item: "Search SRD magic items", spell: "Search SRD spells" };
+/**
+ * Folded or open, per stat block, kept while the page is open so scrolling (which rebuilds cards) doesn't reset it.
+ * Stat blocks that were saved before (they have an id) start folded; new ones start open.
+ */
+const openState = new Map<string, boolean>();
 
 function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; body: string; setBody: (b: string) => void; wide: boolean; onWide: () => void; host: Host }) {
   const { creatures, maps } = useEnv();
-  const [collapsed, setCollapsed] = React.useState(kind === "statblock");
   const [srd, setSrd] = React.useState(false);
+  const [started, setStarted] = React.useState(false);
+  const [, rerender] = React.useState(0);
+  const formRef = React.useRef<HTMLDivElement>(null);
 
   if (kind === "quickstats") {
     const rows = parseQs(body);
@@ -561,25 +573,36 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
     else next[k] = v;
     setBody(yamlOut(next));
   };
+  const openKey = `${kind}:${str(data.name)}`;
+  if (!openState.has(openKey)) openState.set(openKey, !data.id);
+  const collapsed = kind === "statblock" && !openState.get(openKey);
+  const setCollapsed = (c: boolean) => {
+    openState.set(openKey, !c);
+    rerender((n) => n + 1);
+  };
+  const fresh = !!FRESH_NAMES[kind] && !started && !data.id && str(data.name) === FRESH_NAMES[kind];
   const fill = (e: SrdEntry) => {
     const keep = (k: string) => data[k] !== undefined && !PLACEHOLDERS.includes(String(data[k]));
     const next: Data = { ...(keep("id") ? { id: data.id } : {}), ...e.data };
     for (const k of KEEP.slice(1)) if (keep(k)) next[k] = data[k];
+    openState.set(`${kind}:${str(e.data.name)}`, true);
     setBody(yamlOut(next));
     setSrd(false);
-    setCollapsed(false);
+  };
+  const startBlank = () => {
+    setStarted(true);
+    requestAnimationFrame(() => {
+      const input = formRef.current?.querySelector<HTMLInputElement>("input");
+      input?.focus();
+      input?.select();
+    });
   };
   const cat = SRD_CAT[kind];
   const iconKind = ICON_KIND[kind];
   const name = str(data.name);
   const tools = (
     <>
-      {cat && (
-        <IconButton label="Fill from the SRD" active={srd} onClick={() => setSrd((s) => !s)}>
-          <Search />
-        </IconButton>
-      )}
-      {iconKind && <IconPicker d={data} kind={iconKind} set={set} />}
+      {iconKind && !fresh && <IconPicker d={data} kind={iconKind} set={set} />}
     </>
   );
   const summary = kind === "statblock" ? (collapsed ? <><span className="text-foreground">{name || "Unnamed"}</span>{statSummary(data) && <> · {statSummary(data)}</>}</> : null) : null;
@@ -593,13 +616,24 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
       tools={tools}
       id={typeof data.id === "string" ? data.id : undefined}
       summary={summary}
-      collapsed={kind === "statblock" ? collapsed : undefined}
-      onCollapse={kind === "statblock" ? () => setCollapsed((c) => !c) : undefined}
+      collapsed={kind === "statblock" && !fresh ? collapsed : undefined}
+      onCollapse={kind === "statblock" && !fresh ? () => setCollapsed(!collapsed) : undefined}
+      menu={cat && !fresh ? (close) => <MenuItem icon={<Search />} label="Fill from the SRD" onClick={() => (close(), setSrd(true), setCollapsed(false))} /> : undefined}
     >
+      {fresh && cat ? (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <SrdPicker cat={cat} onPick={fill} autoFocus placeholder={SEARCH_LABEL[kind]} />
+          </div>
+          <span className="text-[12.5px] text-muted-foreground">or</span>
+          <Button onClick={startBlank}>Start blank</Button>
+        </div>
+      ) : (
+      <div ref={formRef} className="space-y-3">
       {srd && cat && (
         <div className="flex items-center gap-1.5">
           <div className="min-w-0 flex-1">
-            <SrdPicker cat={cat} onPick={fill} />
+            <SrdPicker cat={cat} onPick={fill} autoFocus placeholder={SEARCH_LABEL[kind]} />
           </div>
           <IconButton label="Close" onClick={() => setSrd(false)}>
             <X />
@@ -623,6 +657,8 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
       ) : kind === "map" ? (
         <MapForm d={data} set={set} />
       ) : null}
+      </div>
+      )}
     </Shell>
   );
 }
