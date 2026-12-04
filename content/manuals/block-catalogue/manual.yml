@@ -16,4 +16,4 @@ sections:
   - title: Scenes
     chapters: [03-scene.md, 04-scene-art-bottom.md]
   - title: Back of the book
-    chapters: [90-reference.md, 92-maps.md]
+    chapters: [90-reference.md, 91-spells.md, 92-maps.md]
