@@ -3,7 +3,6 @@ keywords:
   - Survival horror
   - Escape
   - Copenhagen
-template: credits
 ---
 # Day Zero at a glance
 
