@@ -33,8 +33,6 @@ cha: 12
 saves: Dex +6, Con +11, Wis +7
 resistances: fire
 senses: darkvision 120 ft., passive Perception 11
-languages: Aquan, Draconic
-cr: 17 (18,000 XP)
 traits:
   - name: Amphibious
     text: The dragon turtle can breathe air and water.
