@@ -42,6 +42,9 @@ const PICK: { sel: string; field: string; label: string; edge?: number }[] = [
   { sel: ".tp-series", field: "ornaments.cover", label: "Lines · Cover" },
   { sel: ".tp-title, .tp-subtitle, .tp-facts", field: "fonts.display", label: "Type · Headings" },
   { sel: ".tp-tagline", field: "fonts.body", label: "Type · Text" },
+  { sel: ".glance-bar", field: "fonts.body", label: "Type · Text (in the muted text colour)" },
+  { sel: ".scene-flow .sf-card", field: "boxes.diagram", label: "Boxes · Scene diagram" },
+  { sel: ".scene-flow", field: "boxes.arrows", label: "Boxes · Scene diagram arrows" },
   { sel: ".title-page", field: "colors.dark", label: "Colour · Cover" },
   { sel: ".dropcap", field: "fonts.initial", label: "Type · Drop cap" },
   { sel: ".opener-art, .closer-art", field: "page.artEdge", label: "Scene art · Edge" },
@@ -87,6 +90,8 @@ const SPOT: Record<string, string> = {
   "boxes.style": BOXES,
   "boxes.corners": BOXES,
   "boxes.rules": ".sidebar, .tip, .secrets, .rewards",
+  "boxes.diagram": ".scene-flow",
+  "boxes.arrows": ".scene-flow",
 };
 
 /** Places to jump to in the pages. */

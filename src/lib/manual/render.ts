@@ -533,7 +533,9 @@ function sceneFlowChart(env: RenderEnv) {
     const x1 = ox + a.x, y1 = 4 + a.y + H, x2 = ox + b.x, y2 = 4 + b.y;
     if (y2 <= y1) continue;
     const my = (y1 + y2) / 2;
-    edges.push(`<path d="M${x1} ${y1} C${x1} ${my}, ${x2} ${my}, ${x2} ${y2 - 3}" fill="none" stroke="currentColor" stroke-width="1" marker-end="url(#sf-arrow)"/>`);
+    // Both shapes are drawn; the theme shows one (curved by default, square corners on request).
+    edges.push(`<path class="sf-c" d="M${x1} ${y1} C${x1} ${my}, ${x2} ${my}, ${x2} ${y2 - 3}" fill="none" stroke="currentColor" stroke-width="1" marker-end="url(#sf-arrow)"/>`);
+    edges.push(`<path class="sf-s" d="M${x1} ${y1} V${my} H${x2} V${y2 - 3}" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" marker-end="url(#sf-arrow)"/>`);
     if (l.label) labels.push(`<span class="sf-choice" style="left:${pct((x1 + x2) / 2, vw)};top:${pct(my, vh)}">${esc(l.label)}</span>`);
   }
   const cards = flow.scenes

@@ -286,12 +286,8 @@ html[data-variant="print"] .pagedjs_margin-left-middle .tab-run { margin-left: -
 /* ---------- Saga at a glance (two-page spread right after the title page) ---------- */
 
 .chapter.glance { break-before: left; }
-.chapter.glance .ch-head > h1.ch-title {
-  break-before: auto;
-  background: var(--red); color: var(--on-accent); border: 0;
-  padding: 3.2mm 4mm 2.6mm; margin: 0 0 2.5mm; font-size: 26pt;
-}
-.glance-bar { column-span: all; margin: -1mm 0 5mm; font: italic 400 10.5pt/1.3 var(--ff-body); color: var(--grey); }
+.chapter.glance .ch-head > h1.ch-title { break-before: auto; margin: 0 0 2.5mm; font-size: 26pt; }
+.glance-bar { column-span: all; margin: 0 0 5mm; font: italic 400 10.5pt/1.3 var(--ff-body); color: var(--grey); }
 .chapter.glance { font-size: 9.6pt; }
 .chapter.glance h2 { font-size: 12.5pt; margin: 4mm 0 1.5mm; color: var(--red); }
 .chapter.glance p + p { text-indent: 0; margin-top: .4em; }
@@ -397,7 +393,7 @@ a.xref { color: inherit; text-decoration: none; font-weight: 600; }
 .tp-logo { width: 11mm; height: 11mm; object-fit: contain; }
 
 /* Chapter titles and Contents: plain accent rule (the ornament set may draw its own). */
-.chapter:not(.glance) .ch-head > h1, .toc-title { border-bottom: var(--chapter-rule, 0.6mm solid var(--accent)); }
+.chapter .ch-head > h1, .toc-title { border-bottom: var(--chapter-rule, 0.6mm solid var(--accent)); }
 
 
 /* Drop cap on the first paragraph of a chapter: three lines deep, its top level with the first line's capitals and
@@ -731,8 +727,7 @@ figure.fig figcaption { font: italic 400 8.6pt/1.3 var(--ff-body) !important; }
 .statblock .sb-keep, .statblock .sb-abilities, .statblock p { break-inside: avoid; }
 .chapter:not(.scene) .item.spell > p, .chapter:not(.scene) .map-card .loc-head { break-inside: avoid; }
 
-/* At a glance in the house style: title flush with the text (its old red band is gone), quiet numbers. */
-.chapter.glance .ch-head > h1.ch-title { padding: 0 0 1.6mm !important; background: none !important; }
+/* At a glance in the house style: the title gets the same line as every chapter title; quiet numbers. */
 table.evening td.ev-n { font: 700 9.4pt/1.3 var(--ff-body) !important; color: var(--red); }
 .quickstats .qs-name { white-space: nowrap; }
 
@@ -776,6 +771,7 @@ table.evening td.ev-n { font: 700 9.4pt/1.3 var(--ff-body) !important; color: va
 /* [scene flow]: the scenes as a flowchart, from the leads-to links. */
 .scene-flow { margin: 3mm 0 4mm; break-inside: avoid; }
 .scene-flow .sf-chart { position: relative; width: 100%; color: var(--ink); }
+.scene-flow .sf-s { display: none; }
 .scene-flow svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: .7; }
 .scene-flow .sf-card { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 0 1.6mm 0 6.2mm; border: .5pt solid var(--ink); border-radius: .6mm; background: var(--paper, #fff); color: var(--ink); text-decoration: none; font: 400 6.6pt/1.15 var(--ff-ui, var(--ff-body)); overflow: hidden; }
 .scene-flow .sf-card > b { position: absolute; left: 1.6mm; top: 50%; transform: translateY(-50%); font: 700 9pt/1 var(--ff-display, inherit); color: var(--red); }

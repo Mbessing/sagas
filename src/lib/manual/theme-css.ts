@@ -97,7 +97,7 @@ export function themeCss(t: Theme, base: string) {
     out.push(`:root { --chapter-rule: 0 solid transparent; --plain-rule: 0; }`);
     // Full measure for chapter titles and Contents, one column otherwise.
     out.push(`h1, h2.toc-title { background: ${rule(84, 5)} left 0 bottom -0.8mm / 84mm 4.6mm no-repeat; }`);
-    out.push(`.ch-head > h1.ch-title, .toc-title { background: ${rule(173, 3)} left 0 bottom -0.8mm / 173mm 4.6mm no-repeat; }`);
+    out.push(`.ch-head > h1.ch-title, h2.toc-title { background: ${rule(173, 3)} left 0 bottom -0.8mm / 173mm 4.6mm no-repeat; }`);
     // Scene titles: the line replaces the facts row's top rule, or they keep only that rule.
     if (t.ornaments.sceneLine) out.push(`.scene .scene-info { border-top: 0 !important; }`);
     else out.push(`.scene .ch-head > h1.ch-title { background: none !important; }`);
@@ -127,7 +127,12 @@ export function themeCss(t: Theme, base: string) {
 tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--line-soft) 40%, transparent); }`);
   }
   if (t.boxes.corners === "rounded") {
-    out.push(`.read-aloud, .sidebar, .tip, .map-card, .handout, .item, .statblock, .cue, .secrets, .opener-art.placeholder { border-radius: 1.6mm; }`);
+    out.push(`.read-aloud, .sidebar, .tip, .map-card, .handout, .item, .statblock, .cue, .secrets, .opener-art.placeholder { border-radius: 1.6mm; }`, `.scene-flow .sf-card { border-radius: 1.2mm; }`);
   }
+
+  // Scene diagram: the cards, and the arrows between them.
+  if (t.boxes.diagram === "filled") out.push(`.scene-flow .sf-card { border-color: transparent; background: var(--box-2, var(--box)); }`);
+  if (t.boxes.diagram === "edge") out.push(`.scene-flow .sf-card { border-width: 0 0 0 0.9mm; border-color: var(--accent); background: var(--box-2, var(--box)); }`);
+  if (t.boxes.arrows === "square") out.push(`.scene-flow .sf-c { display: none; } .scene-flow .sf-s { display: inline; }`);
   return out.join("\n");
 }

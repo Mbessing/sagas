@@ -70,7 +70,7 @@ export const SECTIONS: Section[] = [
     label: "Boxes",
     hint: "Read-aloud text, tips, sidebars and stat blocks",
     icon: <SquareDashed />,
-    fields: ["boxes.style", "boxes.corners", "boxes.rules", "colors.grain"],
+    fields: ["boxes.style", "boxes.corners", "boxes.rules", "colors.grain", "boxes.diagram", "boxes.arrows"],
     summary: (t) => `${t.boxes.style === "filled" ? "Filled" : "Outlined"} · ${RULE_LABEL[t.boxes.rules]}`,
   },
   {
@@ -410,7 +410,48 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
         <Choices value={t.boxes.rules} onChange={(v) => set("boxes", { rules: v })} paper={p.paper} options={BOX_RULES.map((id) => ({ id, label: RULE_LABEL[id], sample: ruleSample(id) }))} />
       </Item>
       <SwitchItem field="colors.grain" label="Grain" hint="A fine texture inside filled boxes" checked={t.colors.grain} onChange={(v) => set("colors", { grain: v })} />
+      <GroupLabel hint="The flowchart of how the scenes connect, where a chapter has [scene flow]">Scene diagram</GroupLabel>
+      <Item field="boxes.diagram" label="Scenes" hint="How each scene card looks">
+        <Choices
+          value={t.boxes.diagram}
+          onChange={(v) => set("boxes", { diagram: v })}
+          paper={p.paper}
+          options={(["outlined", "filled", "edge"] as const).map((id) => ({ id, label: { outlined: "Outlined", filled: "Filled", edge: "Accent edge" }[id], sample: <FlowSample card={id} arrows={t.boxes.arrows} round={t.boxes.corners === "rounded"} p={p} /> }))}
+        />
+      </Item>
+      <Item field="boxes.arrows" label="Arrows" hint="How the arrows run from one scene to the next">
+        <Choices
+          value={t.boxes.arrows}
+          onChange={(v) => set("boxes", { arrows: v })}
+          paper={p.paper}
+          options={(["curved", "square"] as const).map((id) => ({ id, label: id === "curved" ? "Curved" : "Square", sample: <FlowSample card={t.boxes.diagram} arrows={id} round={t.boxes.corners === "rounded"} p={p} /> }))}
+        />
+      </Item>
     </>
+  );
+}
+
+/** A tiny scene diagram: one card on top, two below, joined by arrows. */
+function FlowSample({ card, arrows, round, p }: { card: Theme["boxes"]["diagram"]; arrows: Theme["boxes"]["arrows"]; round: boolean; p: { ink: string; accent: string; box: string; card: string } }) {
+  const box = (x: number, y: number) => {
+    const fill = card === "outlined" ? "none" : p.card;
+    return (
+      <g key={`${x}-${y}`}>
+        <rect x={x} y={y} width={22} height={9} rx={round ? 1.6 : 0.4} fill={fill} stroke={card === "outlined" ? p.ink : "none"} strokeWidth={0.6} />
+        {card === "edge" && <rect x={x} y={y} width={1.6} height={9} fill={p.accent} />}
+        <rect x={x + 4} y={y + 3.6} width={10} height={1.6} fill={p.ink} opacity={0.5} />
+      </g>
+    );
+  };
+  const path = (x1: number, x2: number) => (arrows === "curved" ? `M${x1} 13 C${x1} 17, ${x2} 17, ${x2} 21` : `M${x1} 13 V17 H${x2} V21`);
+  return (
+    <svg viewBox="0 0 80 34" className="absolute inset-0 size-full">
+      <path d={path(40, 22)} fill="none" stroke={p.ink} strokeWidth={0.6} opacity={0.7} />
+      <path d={path(40, 58)} fill="none" stroke={p.ink} strokeWidth={0.6} opacity={0.7} />
+      {box(29, 4)}
+      {box(11, 21)}
+      {box(47, 21)}
+    </svg>
   );
 }
 
