@@ -50,7 +50,7 @@ export function SettingsForm({ value, onChange, error }: { value: string; onChan
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-xl px-7 py-8">
-        <h2 className="text-lg font-semibold">Title page</h2>
+        <h2 className="text-lg font-semibold">Cover &amp; title page</h2>
         <p className="mt-1 text-[13px] text-muted-foreground">What the cover and title page say. How they look comes from the theme.</p>
         {error && <p className="mt-4 border-l-2 border-primary bg-muted px-3 py-2 text-[13px]">{error}</p>}
 
