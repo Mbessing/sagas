@@ -1036,7 +1036,12 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var k = pxPerMm(area), room = (area.getBoundingClientRect().bottom - top) / k - 1;
     var have = (low - top) / k;
     // At a glance always reads down the left column first: the scene table, then the cast under it.
-    if (have > room * 0.5 || ch.classList.contains("glance")) { body.style.height = room + "mm"; body.style.columnFill = "auto"; }
+    if (have > room * 0.5 || ch.classList.contains("glance")) {
+      body.style.height = room + "mm";
+      body.style.columnFill = "auto";
+      // A block that may not split can push text into a third column off the page: then keep the balanced layout.
+      if (body.scrollWidth > body.clientWidth + 2) { body.style.height = "auto"; body.style.columnFill = "balance"; }
+    }
     else body.style.columnFill = "balance";
   });
   // Art above a scene title: drawn on the page sheet from the top edge; the block in the text only keeps the room.
