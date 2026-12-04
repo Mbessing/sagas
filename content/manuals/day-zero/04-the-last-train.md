@@ -59,7 +59,6 @@ stats: Wolf
 wants: Her mum. To go home.
 voice: Asks questions nobody wants to answer. Goes quiet when the fever rises.
 noise: Scared and feverish, she adds Noise +1 each scene unless someone calms her (DC 12 Wisdom (Medicine) or Charisma (Persuasion)).
-portrait: /api/manual/day-zero/images/ella-holm-mx9350ra.jpg
 ```
 
 ## He goes still
