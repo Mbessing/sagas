@@ -100,6 +100,16 @@ A character with inspiration can spend it to gain advantage on one attack roll, 
 :::handout The last log entry
 Lamp lit at dusk. Something on the stairs again. I will not go down.
 :::
+
+## Pictures
+
+![The harbour road at night](/manual-assets/specimen/scene-1.jpg "The harbour road, the night the lamp went dark.")
+
+## The evening
+
+[evening]
+
+[scene flow]
 `;
 
 const scene = `# Scene 1: The Tower
@@ -111,6 +121,7 @@ time: 30 min
 type: Exploration
 map: Map 1 · The tower
 soundtrack: Storm at sea
+leads-to: scene-2-the-lamp-room
 \`\`\`
 :::
 
@@ -207,6 +218,32 @@ The glass on every side shows only black water. Maren does not turn round. "He t
 :::
 `;
 
+const back = `# Spells and maps
+
+Spells and battle maps live in the back of the book. The scenes point to them.
+
+\`\`\`spell
+name: Still Water
+level: 1st-level divination
+casting: 1 action
+range: Touch
+components: V, S
+duration: 10 minutes
+text: You touch a pool or puddle. Until the spell ends, it shows what happened beside it during the last hour, as if seen from the water.
+\`\`\`
+
+\`\`\`map
+name: The tower
+number: 1
+size: A2
+squares: 23 × 16
+areas:
+  A: The door
+  B: The stairs
+  C: The lamp room
+\`\`\`
+`;
+
 const brand = `# Brand
 
 Your name, logo and the small lines that sign the book. They sit on the cover and here, on the last page.
@@ -228,7 +265,7 @@ sections:
   - title: Foundations
     chapters: [00-foundations.md]
   - title: Blocks
-    chapters: [01-specimen.md, 02-scene-1.md, 03-scene-2.md]
+    chapters: [01-specimen.md, 02-scene-1.md, 03-scene-2.md, 035-back.md]
   - title: Brand
     chapters: [04-brand.md]
 `,
@@ -237,6 +274,7 @@ sections:
     { name: "01-specimen.md", source: intro },
     { name: "02-scene-1.md", source: scene },
     { name: "03-scene-2.md", source: sceneEnd },
+    { name: "035-back.md", source: back },
     { name: "04-brand.md", source: brand },
   ],
 };
