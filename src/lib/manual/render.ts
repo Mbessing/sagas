@@ -838,6 +838,36 @@ window.PagedConfig = { auto: true, after: function (flow) {
     sheet.appendChild(el);
     page.classList.add("has-closer-art");
   });
+  // Safari: the first line after a drop cap in capitals (Safari ignores text-transform in ::first-line here).
+  // Wrap the words of the first line in .lead-line, then hand back words that the capitals pushed onto line 2.
+  if (window.CSS && CSS.supports("-webkit-initial-letter", "3")) document.querySelectorAll("p.has-dropcap").forEach(function (p) {
+    var cap = p.querySelector(".dropcap"); if (!cap) return;
+    var walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nodes = [], t;
+    while ((t = walker.nextNode())) if (!cap.contains(t) && t.nodeValue) nodes.push(t);
+    if (!nodes.length) return;
+    var rng = document.createRange(), top = null, words = [], half = (parseFloat(getComputedStyle(p).lineHeight) || 16) / 2;
+    nodes.forEach(function (node) {
+      var re = /\\S+/g, m;
+      while ((m = re.exec(node.nodeValue))) { rng.setStart(node, m.index); rng.setEnd(node, m.index + 1); var r = rng.getClientRects()[0]; if (!r) continue;
+        if (top === null) top = r.top; if (r.top > top + half) return; words.push({ node: node, end: m.index + m[0].length }); }
+    });
+    if (!words.length) return;
+    var wrap = function (n) { // wrap the first n words; returns the spans
+      var spans = [], last = words[n - 1];
+      nodes.some(function (node) {
+        var end = node === last.node ? last.end : node.nodeValue.length;
+        if (end > 0) { var rest = node.splitText(end), s = document.createElement("span"); s.className = "lead-line"; node.parentNode.insertBefore(s, node); s.appendChild(node); spans.push(s); node.__rest = rest; }
+        return node === last.node;
+      });
+      return spans;
+    };
+    var unwrap = function (spans) { spans.forEach(function (s) { var tx = s.firstChild; s.parentNode.insertBefore(tx, s); s.remove(); if (tx.__rest) { tx.nodeValue += tx.__rest.nodeValue; tx.__rest.remove(); } }); };
+    for (var n = words.length; n > 0; n--) {
+      var spans = wrap(n), lastSpan = spans[spans.length - 1], rr = lastSpan.getClientRects();
+      if (rr[rr.length - 1].top <= top + half) break;
+      unwrap(spans);
+    }
+  });
   window.__manualReady = true;
   window.__manualPages = flow.total;
   try { parent.postMessage({ type: "manual:paged", pages: flow.total, gen: window.__manualGen }, "*"); } catch (e) {}

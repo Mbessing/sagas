@@ -407,11 +407,14 @@ a.xref { color: inherit; text-decoration: none; font-weight: 600; }
   margin-top: 0.8mm;
 }
 p.has-dropcap { text-indent: 0 !important; }
-/* Safari draws a floated letter next to a full-width heading in a two-column page twice (once above
-   the heading). Safari alone gets a raised initial instead; the PDFs are made in Chromium and keep the drop cap. */
+/* Safari: its own drop-cap feature (initial-letter) instead of a float, which Safari once drew twice next to a
+   full-width heading. Three lines deep, like the float in Chromium (which makes the PDFs). */
 @supports (-webkit-initial-letter: 3) {
-  .dropcap { float: none; padding: 0; margin: 0; font-size: 1.9em; line-height: 0.8; vertical-align: -0.04em; }
+  .dropcap { float: none; -webkit-initial-letter: 3; initial-letter: 3; font-size: 1em; line-height: inherit;
+    margin: 0 1.8mm 0 0; padding: 0; }
 }
+/* Safari leaves ::first-line in lower case here, so the print script wraps the first line in .lead-line instead. */
+.lead-line { text-transform: uppercase; font-size: .9em; letter-spacing: .015em; }
 
 /* Scene openers: full-bleed art band above the title (placeholder until the art exists). */
 .opener-art {
