@@ -25,6 +25,12 @@ const BOXES = ".read-aloud, .sidebar, .tip, .location, .map-card, .npc, .item, .
  * wins. Hovering the pages shows the label; clicking opens the setting ("<group>.<setting>").
  */
 const PICK: { sel: string; field: string; label: string; edge?: number }[] = [
+  { sel: ".gs-accent", field: "colors.accent", label: "Colour · Accent" },
+  { sel: ".gs-head", field: "colors.accent", label: "Colour · Accent (headings)" },
+  { sel: ".gs-paper, .gs-box", field: "colors.paper", label: "Colour · Paper" },
+  { sel: ".gs-ink", field: "colors.ink", label: "Colour · Text" },
+  { sel: ".gs-dark", field: "colors.dark", label: "Colour · Cover" },
+  { sel: ".scene .ch-head > h1.ch-title", field: "ornaments.sceneLine", label: "Lines · Scene titles", edge: 0.3 },
   { sel: ".ch-head > h1.ch-title, .toc-title", field: "ornaments.line", label: "Lines · Line", edge: 0.3 },
   { sel: ".tp-badge", field: "brand.badge", label: "Brand · Cover badge" },
   { sel: ".tp-brand", field: "brand.name", label: "Brand · Name and logo" },
@@ -60,6 +66,7 @@ const SPOT: Record<string, string> = {
   "ornaments.cover": ".title-page",
   "ornaments.headings": ".ch-title, .toc-title",
   "ornaments.lastPage": ".colophon",
+  "ornaments.sceneLine": ".scene .ch-title, .scene-info",
   "brand.name": ".tp-brand, .colophon, .pagedjs_left_page .pagedjs_margin-top-left",
   "brand.logo": ".tp-brand, .colophon",
   "brand.colophon": ".colophon",
@@ -534,7 +541,7 @@ const ThemePreview = React.forwardRef<PreviewHandle, { theme?: Theme; manuals: M
         <Select
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
-          options={[{ value: SPECIMEN.slug, label: "Sample pages (every block)" }, ...manuals.map((m) => ({ value: m.slug, label: m.title }))]}
+          options={[{ value: SPECIMEN.slug, label: "Style guide (every part)" }, ...manuals.map((m) => ({ value: m.slug, label: m.title }))]}
           aria-label="Pages to preview"
           className="w-56"
         />

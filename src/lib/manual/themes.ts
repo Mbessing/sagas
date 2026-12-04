@@ -63,6 +63,8 @@ export type Theme = {
     worn: boolean;
     /** Groups switched to the plain rule. */
     off: OrnamentGroup[];
+    /** The line under scene titles too (off: scene titles only have the facts row's thin rule). */
+    sceneLine: boolean;
   };
   brand: {
     /** On the cover, in the running head and on the last page. Empty hides it. */
@@ -173,7 +175,7 @@ export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0]
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   colors: DEFAULT_COLORS,
   fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
-  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [] },
+  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
   page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn" },
   boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows" },
@@ -272,6 +274,7 @@ export function normalizeTheme(data: Obj): Theme {
       hand: pick(o.hand, HANDS.map((x) => x.id), d.ornaments.hand),
       worn: bool(o.worn, d.ornaments.worn),
       off: Array.isArray(o.off) ? (o.off.filter((s) => ORNAMENT_GROUPS.some((g) => g.id === s)) as OrnamentGroup[]) : [],
+      sceneLine: bool(o.sceneLine, d.ornaments.sceneLine),
     },
     brand: {
       name: str(br.name, d.brand.name),

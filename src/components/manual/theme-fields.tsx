@@ -47,7 +47,7 @@ export const SECTIONS: Section[] = [
     label: "Lines",
     hint: "The drawn line under chapter titles, on the cover and the last page",
     icon: <PenTool />,
-    fields: ["ornaments.line", "ornaments.hand", "ornaments.worn", "ornaments.ends", "ornaments.mark", "ornaments.set", "ornaments.off"],
+    fields: ["ornaments.line", "ornaments.hand", "ornaments.worn", "ornaments.ends", "ornaments.mark", "ornaments.set", "ornaments.off", "ornaments.sceneLine"],
     summary: (t) => (lookOf(t.ornaments.line, t.ornaments.hand)?.label ?? "Custom") + (t.ornaments.worn && t.ornaments.line !== "none" ? " · Worn" : ""),
   },
   {
@@ -266,6 +266,13 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
                 onChange={(on) => set("ornaments", { off: on ? o.off.filter((x) => x !== g.id) : [...o.off, g.id] })}
               />
             ))}
+            <SwitchItem
+              field="ornaments.sceneLine"
+              label="Scene titles"
+              hint="Under each scene title, in place of the thin rule above the time and map"
+              checked={o.sceneLine}
+              onChange={(v) => set("ornaments", { sceneLine: v })}
+            />
           </>
         )}
       </>

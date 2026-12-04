@@ -4,17 +4,65 @@ import type { ManualSource } from "./types";
  * A short made-up manual with every kind of block, so a theme can be judged on all of it at once.
  * The Themes page shows it next to the settings; clicking a part of it opens the setting that styles it.
  */
-const intro = `# The Specimen
+const note = (where: string) => `<p class="guide-note">Theme: ${where}</p>`;
 
-The lighthouse at Gull Point went dark three nights ago. The keeper is missing, the lamp is cold, and the ships that rely on it are already turning back. Someone has to climb the tower and find out why.
+const foundations = `# Foundations
+
+Every page of a manual is built from four colours, a few fonts and one drawn line. Set them first: the boxes, scenes and brand that follow are made from them. Under each part is the theme setting that changes it.
+
+## Colour
+
+${note("Colour")}
+
+<div class="guide-swatches">
+<div class="gs-accent"><b>Accent</b><small>Drop caps, names, page numbers</small></div>
+<div class="gs-head"><b>Headings</b><small>A darker shade of the accent</small></div>
+<div class="gs-paper"><b>Paper</b><small>The page</small></div>
+<div class="gs-box"><b>Boxes</b><small>A shade of the paper</small></div>
+<div class="gs-ink"><b>Text</b><small>Everything you read</small></div>
+<div class="gs-dark"><b>Cover</b><small>Behind the cover title</small></div>
+</div>
+
+## Type
+
+${note("Type · Headings and Text")}
+
+### A smaller heading
+
+#### The smallest heading
+
+Running text is set in the text font, with **bold** for a term to look up and *italic* for the name of a spell or a book. A new paragraph starts with a small indent, like a printed book.
+
+The chapter title above, the headings and the short labels on boxes all use the headings font. The big first letter of each chapter uses the drop cap font.
+
+:::read-aloud
+Read-aloud text is the text font in italics, set in from both sides so the DM can find it at a glance.
+:::
+
+## Lines
+
+${note("Lines")}
+
+The line under the chapter title at the top of this page is the theme's line. The same line can go on the cover and on the last page.
+
+A divider between two entries of the same kind is a short space:
+
+---
+
+The text after it carries on as normal.
+`;
+
+const intro = `# Boxes
+
+Boxes hold the things a DM looks up during play. They share one style: filled or outlined, square or rounded, and the rules above and below.
+
+${note("Boxes · Style and Corners")}
 
 :::read-aloud
 Wind howls through the broken door. Salt crusts the stairs, and somewhere above you a shutter bangs, slow and steady, like a heartbeat.
 :::
 
-## How to run it
-
-Read each scene once before play. Every scene opens with a short summary, the facts the table needs, and the music to start.
+${note("Boxes · Rules (the lines above and below tips, sidebars, secrets and rewards)")}
 
 :::tip Running long?
 Skip the cellar and let the keeper's journal tell the players what they would have found there.
@@ -28,12 +76,16 @@ The lamp was lit by the same family for two hundred years. Nobody in the village
 A character with inspiration can spend it to gain advantage on one attack roll, saving throw or ability check.
 :::
 
+## Tables
+
 | d6 | What washes up |
 |---|---|
 | 1 | A boot, still laced |
 | 2 | A lantern with no glass |
 | 3 | A gull feather tied with red thread |
 | 4 | The keeper's hat |
+
+## Clues and rewards
 
 :::secrets
 1. The keeper went down, not up.
@@ -54,6 +106,7 @@ const scene = `# Scene 1: The Tower
 
 :::wide
 \`\`\`scene
+art: /manual-assets/specimen/scene-1.jpg
 time: 30 min
 type: Exploration
 map: Map 1 · The tower
@@ -62,6 +115,8 @@ soundtrack: Storm at sea
 :::
 
 The tower is narrow and wet. Each landing has one door, and the stairs creak loud enough to warn whatever waits at the top.
+
+${note("Scene art · Edge. The art above this title, and its torn edge")}
 
 :::cue Storm at sea
 Start **Storm at sea** as the characters reach the door.
@@ -130,6 +185,35 @@ secret: It shows the drowned as they were in life.
 \`\`\`
 `;
 
+const sceneEnd = `# Scene 2: The Lamp Room
+
+:::wide
+\`\`\`scene
+art: /manual-assets/specimen/scene-2.jpg
+art-at: bottom
+time: 20 min
+type: Social
+map: Map 1 · C
+soundtrack: Calm before
+\`\`\`
+:::
+
+Maren waits in the lamp room with the lantern in both hands. She will talk, but only while the lamp stays dark.
+
+${note("Scene art · Edge. Art can also close a scene, under the text")}
+
+:::read-aloud
+The glass on every side shows only black water. Maren does not turn round. "He told me never to light it," she says.
+:::
+`;
+
+const brand = `# Brand
+
+Your name, logo and the small lines that sign the book. They sit on the cover and here, on the last page.
+
+${note("Brand · Name, Logo, Last-page line and Cover badge. The font of the name is under Type")}
+`;
+
 export const SPECIMEN: ManualSource = {
   slug: "specimen",
   settings: `title: The Specimen
@@ -141,13 +225,18 @@ level: "3"
 length: 3 hours
 version: "0.1"
 sections:
-  - title: Before play
-    chapters: [01-specimen.md]
-  - title: Scenes
-    chapters: [02-scene-1.md]
+  - title: Foundations
+    chapters: [00-foundations.md]
+  - title: Elements
+    chapters: [01-specimen.md, 02-scene-1.md, 03-scene-2.md]
+  - title: Brand
+    chapters: [04-brand.md]
 `,
   chapters: [
+    { name: "00-foundations.md", source: foundations },
     { name: "01-specimen.md", source: intro },
     { name: "02-scene-1.md", source: scene },
+    { name: "03-scene-2.md", source: sceneEnd },
+    { name: "04-brand.md", source: brand },
   ],
 };
