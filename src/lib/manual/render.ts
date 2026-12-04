@@ -474,14 +474,14 @@ const getMd = () => (mdSingleton ??= buildMd());
 
 type TocItem = { level: 1 | 2; text: string; id: string; file: string };
 /** Which part of the scene art shows in the band: top, upper, center, lower, bottom or a percentage. */
-const ART_Y: Record<string, string> = { top: "0%", upper: "25%", center: "50%", lower: "75%", bottom: "100%" };
+const ART_Y: Record<string, string> = { top: "0%", upper: "25%", center: "50%", lower: "75%", bottom: "100%", left: "0%", right: "100%" };
 function artY(v: unknown): string | undefined {
   const t = String(v ?? "").trim().toLowerCase();
   if (ART_Y[t]) return ART_Y[t];
   const n = /^(\d{1,3})%?$/.exec(t);
   return n ? `${Math.min(100, Number(n[1]))}%` : undefined;
 }
-type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string; artH?: number; artFull?: boolean };
+type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string; artX?: string; artH?: number; artFull?: boolean };
 type RenderEnv = {
   ids: Set<string>;
   toc: TocItem[];
@@ -643,6 +643,7 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
     art: extra.art ? String(extra.art) : undefined,
     artAt: /^bottom$/i.test(String((extra as Record<string, unknown>)["art-at"] ?? "")) ? "bottom" : "top",
     artY: artY((extra as Record<string, unknown>)["art-y"]),
+    artX: artY((extra as Record<string, unknown>)["art-x"]),
     // How tall the art band is: band (80 mm, the default), tall or big.
     artFull: /^full$/i.test(String((extra as Record<string, unknown>)["art-size"] ?? "")),
     artH: ({ tall: 120, big: 170 } as Record<string, number>)[String((extra as Record<string, unknown>)["art-size"] ?? "").toLowerCase()] ?? 80,
@@ -803,12 +804,14 @@ export function renderManual(source: ManualSource): RenderedManual {
         : `--torn:url('/manual-assets/edges/${kind}-${tear}.svg');--torn-top:url('/manual-assets/edges/${kind}-top-${tear}.svg')`);
       if (sc.artFull) {
         // Full page: the art gets a page of its own, edge to edge (into the bleed), before the scene or after its text.
-        const pageArt = `<section class="art-page${sc.art ? "" : " placeholder"}" data-file="${esc(p.name)}"${sc.art ? ` data-art="${esc(sc.art)}"${sc.artY ? ` data-art-y="${esc(sc.artY)}"` : ""}` : ""}>${sc.art ? "" : "<span>Scene art goes here</span>"}</section>`;
+        // The theme's art edge runs down the side toward the spine, where the picture meets the facing page.
+        const edge = kind === "straight" ? "" : ` data-edge="${kind}-SIDE-${tear}"`;
+        const pageArt = `<section class="art-page${sc.art ? "" : " placeholder"}" data-file="${esc(p.name)}"${edge}${sc.art ? ` data-art="${esc(sc.art)}" data-art-pos="${sc.artX ?? "50%"} ${sc.artY ?? "50%"}"` : ""}>${sc.art ? "" : "<span>Scene art goes here</span>"}</section>`;
         if (sc.artAt === "bottom") afterScene = pageArt;
         else beforeScene = pageArt;
       } else {
       const art = sc.art
-        ? `<div class="${cls}" style="${tearCss};background-image:url('${esc(sc.art)}')${sc.artY ? `;background-position:50% ${sc.artY} !important` : ""}"></div>`
+        ? `<div class="${cls}" style="${tearCss};background-image:url('${esc(sc.art)}')${sc.artY || sc.artX ? `;background-position:${sc.artX ?? "50%"} ${sc.artY ?? "50%"} !important` : ""}"></div>`
         : `<div class="${cls} placeholder" style="${tearCss}"><span>Scene art goes here</span></div>`;
       if (sc.artAt === "bottom") closer = art;
       else body = body.replace(/<h1\b/, `${art}<h1`);
@@ -1073,7 +1076,17 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var fill = document.createElement("div");
     fill.className = "art-page-fill" + (el.classList.contains("placeholder") ? " placeholder" : "");
     var src = el.getAttribute("data-art");
-    if (src) { fill.style.backgroundImage = "url('" + src.replace(/'/g, "%27") + "')"; fill.style.backgroundPosition = "50% " + (el.getAttribute("data-art-y") || "50%"); }
+    if (src) { fill.style.backgroundImage = "url('" + src.replace(/'/g, "%27") + "')"; fill.style.backgroundPosition = el.getAttribute("data-art-pos") || "50% 50%"; }
+    var edge = el.getAttribute("data-edge");
+    if (edge) {
+      // Toward the spine: the right side on a left page, the left side on a right page.
+      var side = page.classList.contains("pagedjs_left_page") ? "right" : "left";
+      var m = "url('/manual-assets/edges/" + edge.replace("SIDE", side) + ".svg'), linear-gradient(#000, #000)";
+      fill.style.webkitMaskImage = fill.style.maskImage = m;
+      fill.style.webkitMaskSize = fill.style.maskSize = "13mm 100%, calc(100% - 13mm + 2px) 100%";
+      fill.style.webkitMaskPosition = fill.style.maskPosition = side === "right" ? "right, left" : "left, right";
+      fill.style.webkitMaskRepeat = fill.style.maskRepeat = "no-repeat";
+    }
     else fill.innerHTML = el.innerHTML;
     el.innerHTML = "";
     sheet.appendChild(fill);
