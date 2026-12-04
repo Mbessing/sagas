@@ -48,6 +48,7 @@ const PICK: { sel: string; field: string; label: string; edge?: number }[] = [
   { sel: ".title-page", field: "colors.dark", label: "Colour · Cover" },
   { sel: ".dropcap", field: "fonts.initial", label: "Type · Drop cap" },
   { sel: ".opener-art, .closer-art", field: "page.artEdge", label: "Scene art · Edge" },
+  { sel: ".read-aloud", field: "boxes.readAloud", label: "Boxes · Read-aloud" },
   { sel: ".sidebar, .tip, .secrets, .rewards", field: "boxes.rules", label: "Boxes · Rules", edge: 0.12 },
   { sel: BOXES, field: "boxes.style", label: "Boxes · Style" },
   { sel: "h1, h2, h3, h4, .toc-title", field: "fonts.display", label: "Type · Headings" },
@@ -90,6 +91,7 @@ const SPOT: Record<string, string> = {
   "boxes.style": BOXES,
   "boxes.corners": BOXES,
   "boxes.rules": ".sidebar, .tip, .secrets, .rewards",
+  "boxes.readAloud": ".read-aloud",
   "boxes.diagram": ".scene-flow",
   "boxes.arrows": ".scene-flow",
 };

@@ -2,6 +2,9 @@ import { ORNAMENT_GROUPS, kindOf, mixHex, palette, type Material, type Theme } f
 import { fontById, fontFaces, fontStack } from "./fonts";
 import { handRuleSvg, svgUrl, taper, type LineStyle, type OrnamentSlot } from "./ornaments";
 
+/** Lucide "speech" (a speaking head), the read-aloud icon. */
+const SPEECH = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M8.8 20v-4.1l1.9.2a2.3 2.3 0 0 0 2.164-2.1V8.3A5.37 5.37 0 0 0 2 8.25c0 2.8.656 3.054 1 4.55a5.77 5.77 0 0 1 .029 2.758L2 20'/><path d='M19.8 17.8a7.5 7.5 0 0 0 .003-10.603'/><path d='M17 15a3.5 3.5 0 0 0-.025-4.975'/></svg>`);
+
 export { mixHex, luminance, contrast } from "./themes";
 
 /**
@@ -132,9 +135,19 @@ tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--line-soft) 40
     out.push(`.read-aloud, .sidebar, .tip, .map-card, .handout, .item, .statblock, .cue, .secrets, .opener-art.placeholder { border-radius: 1.6mm; }`, `.scene-flow .sf-card { border-radius: 1.2mm; }`);
   }
 
+  // Read-aloud: a label in the box-label style, or a small speaking-head icon (never both), or an accent edge.
+  const raLabel = `content: "Read aloud"; display: block; font: normal 600 10.5pt/1.1 var(--ff-body); font-variant: small-caps; letter-spacing: .04em; color: var(--head); margin-bottom: 1.2mm;`;
+  if (t.boxes.readAloud === "label") out.push(`.read-aloud::before { ${raLabel} }`);
+  if (t.boxes.readAloud === "edge")
+    out.push(`.read-aloud { background: none !important; border-left: 0.9mm solid var(--accent) !important; padding: 0.4mm 0 0.6mm 3.6mm !important; border-radius: 0 !important; } .read-aloud::before { ${raLabel} }`);
+  if (t.boxes.readAloud === "icon")
+    out.push(`.read-aloud { position: relative; padding-left: 10.5mm !important; } .read-aloud::before { content: ""; position: absolute; left: 3.4mm; top: 2.8mm; width: 4.6mm; height: 4.6mm; background: var(--head); -webkit-mask: ${SPEECH} center / contain no-repeat; mask: ${SPEECH} center / contain no-repeat; }`);
+
   // Scene diagram: the cards, and the arrows between them.
-  if (t.boxes.diagram === "filled") out.push(`.scene-flow .sf-card { border-color: transparent; background: var(--box-2, var(--box)); }`);
-  if (t.boxes.diagram === "edge") out.push(`.scene-flow .sf-card { border-width: 0 0 0 0.9mm; border-color: var(--accent); background: var(--box-2, var(--box)); }`);
+  if (t.boxes.diagram === "filled") out.push(`.scene-flow .sf-card { border-color: transparent; background: var(--box); }`);
+  if (t.boxes.diagram === "ruled") out.push(`.scene-flow .sf-card { border-width: .6pt 0; border-color: var(--head-line); background: var(--paper, #fff); border-radius: 0 !important; }`);
+  if (t.boxes.diagram === "outlined") out.push(`.scene-flow .sf-card { border-color: var(--head-line); }`);
+  if (t.boxes.diagram === "edge") out.push(`.scene-flow .sf-card { border-width: 0 0 0 0.9mm; border-color: var(--accent); background: var(--box); }`);
   if (t.boxes.arrows === "square") out.push(`.scene-flow .sf-c { display: none; } .scene-flow .sf-s { display: inline; }`);
   return out.join("\n");
 }

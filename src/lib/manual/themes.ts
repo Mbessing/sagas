@@ -110,8 +110,10 @@ export type Theme = {
     /** The rules above and below tips, sidebars, secrets and rewards: arrow ends, a plain rule, the theme's line, or none. */
     rules: BoxRules;
     /** The scene diagram ([scene flow]): the scene cards, and how the arrows run between them. */
-    diagram: "outlined" | "filled" | "edge";
+    diagram: "filled" | "ruled" | "outlined" | "edge";
     arrows: "curved" | "square";
+    /** How a read-aloud box is marked: a "Read aloud" label, a small icon, an accent edge with the label, or plain. */
+    readAloud: "label" | "icon" | "edge" | "plain";
   };
 };
 
@@ -245,7 +247,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
   page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: true },
-  boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows", diagram: "outlined", arrows: "curved" },
+  boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows", diagram: "filled", arrows: "curved", readAloud: "label" },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -369,7 +371,8 @@ export function normalizeTheme(data: Obj): Theme {
       corners: pick(b.corners, ["square", "rounded"] as const, d.boxes.corners),
       headers: pick(b.headers, ["dark", "accent"] as const, d.boxes.headers),
       rules: pick(b.rules, BOX_RULES, d.boxes.rules),
-      diagram: pick(b.diagram, ["outlined", "filled", "edge"] as const, d.boxes.diagram),
+      diagram: pick(b.diagram, ["filled", "ruled", "outlined", "edge"] as const, d.boxes.diagram),
+      readAloud: pick(b.readAloud, ["label", "icon", "edge", "plain"] as const, d.boxes.readAloud),
       arrows: pick(b.arrows, ["curved", "square"] as const, d.boxes.arrows),
     },
   };

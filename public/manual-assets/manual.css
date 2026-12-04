@@ -772,12 +772,12 @@ table.evening td.ev-n { font: 700 9.4pt/1.3 var(--ff-body) !important; color: va
 .scene-flow { margin: 3mm 0 4mm; break-inside: avoid; }
 .scene-flow .sf-chart { position: relative; width: 100%; color: var(--ink); }
 .scene-flow .sf-s { display: none; }
-.scene-flow svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: .7; }
-.scene-flow .sf-card { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 0 1.6mm 0 6.2mm; border: .5pt solid var(--ink); border-radius: .6mm; background: var(--paper, #fff); color: var(--ink); text-decoration: none; font: 400 6.6pt/1.15 var(--ff-ui, var(--ff-body)); overflow: hidden; }
-.scene-flow .sf-card > b { position: absolute; left: 1.6mm; top: 50%; transform: translateY(-50%); font: 700 9pt/1 var(--ff-display, inherit); color: var(--red); }
-.scene-flow .sf-name { font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.scene-flow .sf-meta { color: var(--grey); font-size: 6pt; }
+.scene-flow svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: .55; stroke-linecap: round; }
+.scene-flow .sf-card { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 0 1.6mm 0 6.2mm; border: .6pt solid var(--ink); border-radius: 0; background: var(--paper, #fff); color: var(--ink); text-decoration: none; font: 400 6.8pt/1.15 var(--ff-body); overflow: hidden; }
+.scene-flow .sf-card > b { position: absolute; left: 1.6mm; top: 50%; transform: translateY(-50%); font: 400 11pt/1 var(--ff-display, inherit); color: var(--head, var(--red)); }
+.scene-flow .sf-name { font-weight: 600; font-variant: small-caps; letter-spacing: .02em; font-size: 7.2pt; line-height: 1.12; padding-bottom: .2mm; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.scene-flow .sf-meta { color: var(--grey); font-size: 6.2pt; font-style: italic; }
 .scene-flow .sf-meta .pref::after { content: "· p. " target-counter(attr(data-href), page); }
-.scene-flow .sf-choice { position: absolute; transform: translate(-50%, -50%); padding: 0 1mm; background: var(--paper, #fff); font: italic 400 6.4pt/1.3 var(--ff-body); color: var(--red); white-space: nowrap; }
+.scene-flow .sf-choice { position: absolute; transform: translate(-50%, -50%); padding: 0 1mm; background: var(--paper, #fff); font: italic 400 6.8pt/1.3 var(--ff-body); color: var(--head, var(--red)); white-space: nowrap; }
 .scene-flow .sf-any { margin-top: 2mm; font-size: 8pt; }
 .scene-flow figcaption { margin-top: 1.5mm; font-size: 7.4pt; font-style: italic; color: var(--grey); text-align: center; }

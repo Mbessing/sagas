@@ -517,7 +517,7 @@ function renderChapter(source: string, env: RenderEnv) {
 function sceneFlowChart(env: RenderEnv) {
   const flow = env.flow;
   if (!flow?.scenes.length) return `<div class="block-error">⚠ [scene flow] draws the scene chapters, but there are none yet.</div>`;
-  const W = 150, H = 44, GX = 14, GY = 34;
+  const W = 150, H = 48, GX = 14, GY = 34;
   const { placed, width, height } = layoutFlow(flow, W, H, GX, GY);
   const vw = Math.max(width + W, W) + 8;
   const vh = height + 8;

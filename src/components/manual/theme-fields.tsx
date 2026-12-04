@@ -17,7 +17,8 @@ export type SectionId = "colour" | "background" | "type" | "lines" | "boxes" | "
 type Section = { id: SectionId; part: "Foundations" | "Elements" | "Brand"; label: string; hint: string; icon: React.ReactNode; fields: string[]; summary: (t: Theme) => string };
 
 const EDGE_LABEL = { torn: "Torn", deckle: "Deckle", brush: "Brush", straight: "Straight" } as const;
-const DIAGRAM_LABEL = { outlined: "Outlined", filled: "Filled", edge: "Accent edge" } as const;
+const DIAGRAM_LABEL = { filled: "Panel", ruled: "Ruled", outlined: "Outlined", edge: "Accent edge" } as const;
+const READ_LABEL = { label: "Label", icon: "Icon", edge: "Edge", plain: "Plain" } as const;
 const RULE_LABEL = { arrows: "Arrows", plain: "Plain", line: "Drawn", none: "None" } as const;
 
 /**
@@ -71,7 +72,7 @@ export const SECTIONS: Section[] = [
     label: "Boxes",
     hint: "Read-aloud text, tips, sidebars and stat blocks",
     icon: <SquareDashed />,
-    fields: ["boxes.style", "boxes.corners", "boxes.rules", "colors.grain"],
+    fields: ["boxes.style", "boxes.corners", "boxes.readAloud", "boxes.rules", "colors.grain"],
     summary: (t) => `${t.boxes.style === "filled" ? "Filled" : "Outlined"} · ${RULE_LABEL[t.boxes.rules]}`,
   },
   {
@@ -360,7 +361,7 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
           value={t.boxes.diagram}
           onChange={(v) => set("boxes", { diagram: v })}
           paper={p.paper}
-          options={(["outlined", "filled", "edge"] as const).map((id) => ({ id, label: DIAGRAM_LABEL[id], sample: <FlowSample card={id} arrows={t.boxes.arrows} round={t.boxes.corners === "rounded"} p={p} /> }))}
+          options={(["filled", "ruled", "outlined", "edge"] as const).map((id) => ({ id, label: DIAGRAM_LABEL[id], sample: <FlowSample card={id} arrows={t.boxes.arrows} round={t.boxes.corners === "rounded"} p={p} /> }))}
         />
       </Item>
       <Item field="boxes.arrows" label="Arrows" hint="How the arrows run from one scene to the next">
@@ -438,6 +439,14 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
           ]}
         />
       </Item>
+      <Item field="boxes.readAloud" label="Read-aloud" hint="How the text you read out to the table is marked">
+        <Choices
+          value={t.boxes.readAloud}
+          onChange={(v) => set("boxes", { readAloud: v })}
+          paper={p.paper}
+          options={(["label", "icon", "edge", "plain"] as const).map((id) => ({ id, label: READ_LABEL[id], sample: <ReadSample kind={id} filled={t.boxes.style === "filled"} p={p} /> }))}
+        />
+      </Item>
       <Item field="boxes.rules" label="Rules" hint="The lines above and below tips, sidebars, secrets and rewards. Drawn uses the line from Lines">
         <Choices value={t.boxes.rules} onChange={(v) => set("boxes", { rules: v })} paper={p.paper} options={BOX_RULES.map((id) => ({ id, label: RULE_LABEL[id], sample: ruleSample(id) }))} />
       </Item>
@@ -446,13 +455,32 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
   );
 }
 
+/** A tiny read-aloud box: a label line, an icon, or an accent edge, over three italic text lines. */
+function ReadSample({ kind, filled, p }: { kind: Theme["boxes"]["readAloud"]; filled: boolean; p: { ink: string; accent: string; box: string } }) {
+  const edge = kind === "edge";
+  const x0 = kind === "icon" ? 17 : edge ? 13 : 11;
+  return (
+    <svg viewBox="0 0 80 34" className="absolute inset-0 size-full">
+      {!edge && filled && <rect x={6} y={4} width={68} height={26} fill={p.box} />}
+      {!edge && !filled && <rect x={6} y={4} width={68} height={26} fill="none" stroke={p.ink} strokeOpacity={0.35} strokeWidth={0.5} />}
+      {edge && <rect x={8} y={5} width={1.6} height={24} fill={p.accent} />}
+      {(kind === "label" || edge) && <rect x={x0} y={8} width={18} height={2.2} fill={p.accent} />}
+      {kind === "icon" && <circle cx={11.5} cy={10} r={2.6} fill="none" stroke={p.accent} strokeWidth={1.1} />}
+      {[kind === "label" || edge ? 14 : 9, kind === "label" || edge ? 19 : 14, kind === "label" || edge ? 24 : 19].map((y, i) => (
+        <rect key={y} x={x0} y={y} width={i === 2 ? 30 : 52 - (x0 - 11)} height={1.6} fill={p.ink} opacity={0.45} transform={`skewX(-12) translate(${y * 0.21} 0)`} />
+      ))}
+    </svg>
+  );
+}
+
 /** A tiny scene diagram: one card on top, two below, joined by arrows. */
 function FlowSample({ card, arrows, round, p }: { card: Theme["boxes"]["diagram"]; arrows: Theme["boxes"]["arrows"]; round: boolean; p: { ink: string; accent: string; box: string; card: string } }) {
   const box = (x: number, y: number) => {
-    const fill = card === "outlined" ? "none" : p.card;
+    const fill = card === "outlined" || card === "ruled" ? "none" : p.card;
     return (
       <g key={`${x}-${y}`}>
-        <rect x={x} y={y} width={22} height={9} rx={round ? 1.6 : 0.4} fill={fill} stroke={card === "outlined" ? p.ink : "none"} strokeWidth={0.6} />
+        <rect x={x} y={y} width={22} height={9} rx={round && card !== "ruled" ? 1.6 : 0} fill={fill} stroke={card === "outlined" ? p.accent : "none"} strokeOpacity={0.6} strokeWidth={0.6} />
+        {card === "ruled" && <path d={`M${x} ${y}h22M${x} ${y + 9}h22`} stroke={p.accent} strokeOpacity={0.6} strokeWidth={0.6} />}
         {card === "edge" && <rect x={x} y={y} width={1.6} height={9} fill={p.accent} />}
         <rect x={x + 4} y={y + 3.6} width={10} height={1.6} fill={p.ink} opacity={0.5} />
       </g>
