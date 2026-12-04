@@ -19,7 +19,7 @@ trackers:
     marks: [4, 7, 10]
 # World: the map picture (a placeholder sketch until the real A2 map exists), with places and regions on it.
 world:
-  map: /api/manual/day-zero/images/world-sketch.jpg
+  map: /api/manual/day-zero/images/world-map-mx9l9k7h.jpg
   regions:
     - id: norrebro
       name: Nørrebro
