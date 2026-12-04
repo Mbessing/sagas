@@ -56,6 +56,7 @@ const SPOT: Record<string, string> = {
   "fonts.body": ".chapter p, .tp-tagline",
   "fonts.ui": ".tip, .sidebar, table, .statblock, .npc",
   "fonts.logo": ".tp-brand, .colophon",
+  "fonts.initial": ".dropcap",
   "ornaments.set": ".tp-series, .tp-facts, h1, .toc-title, .read-aloud, .sidebar, .tip, .colophon, .pagedjs_margin-top",
   "ornaments.line": ".tp-series, .tp-facts, h1, .toc-title, .read-aloud, .sidebar, .tip, .colophon, .pagedjs_margin-top",
   "ornaments.ends": "h1, .toc-title, .read-aloud, .tip, .colophon, .tp-facts",

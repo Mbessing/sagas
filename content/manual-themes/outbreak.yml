@@ -12,6 +12,7 @@ fonts:
   body: crimson-pro
   ui: inter
   logo: cinzel-decorative
+  initial: barlow-condensed
 ornaments:
   set: plain
   'off': []

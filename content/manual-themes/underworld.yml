@@ -12,6 +12,7 @@ fonts:
   body: crimson-pro
   ui: inter
   logo: cinzel-decorative
+  initial: cinzel-decorative
 ornaments:
   set: norse
   'off': []

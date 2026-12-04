@@ -1,5 +1,5 @@
 import { ORNAMENT_GROUPS, mixHex, palette, type Theme } from "./themes";
-import { fontFaces, fontStack } from "./fonts";
+import { fontById, fontFaces, fontStack } from "./fonts";
 import { capSvg, handRuleSvg, lineSvg, svgUrl, taper, tileSvg, type LineStyle, type OrnamentSlot } from "./ornaments";
 
 export { mixHex, luminance, contrast } from "./themes";
@@ -27,7 +27,18 @@ export function themeCss(t: Theme, base: string) {
   --strip: ${strip}; --on-strip: ${onStrip};
   --grey: ${c.muted}; --line: ${c.line}; --line-soft: ${c.lineSoft};
   --ff-display: ${fontStack(t.fonts.display)}; --ff-body: ${fontStack(t.fonts.body)}; --ff-ui: ${fontStack(t.fonts.ui)}; --ff-logo: ${fontStack(t.fonts.logo)};
+  --ff-initial: ${fontStack(t.fonts.initial)};
 }`);
+
+  // Drop cap in the theme's initial font, sized per font so it spans exactly three lines (Safari keeps its raised initial).
+  {
+    const f = fontById(t.fonts.initial), m = f.initial ?? { size: 4.6, lh: 0.72, top: 1 };
+    const weight = Math.max(...f.faces.filter((x) => !x.endsWith("i")).map(Number));
+    out.push(
+      `.dropcap { font-family: var(--ff-initial); font-weight: ${weight}; }`,
+      `@supports not (-webkit-initial-letter: 3) { .dropcap { font-size: ${m.size}em; line-height: ${m.lh}; margin-top: ${m.top}mm; } }`,
+    );
+  }
 
   // Paper and grain.
   // Paper texture: four aged-paper spreads (mottle, worn edges, foxing, water stains), each made as one sheet and cut
