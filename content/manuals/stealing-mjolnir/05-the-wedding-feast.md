@@ -40,6 +40,8 @@ wants: Freyja, and the respect of the gods.
 voice: Loud, delighted with himself, quick to anger when laughed at.
 ```
 
+---
+
 ```npc
 id: thryms-sister
 name: Thrym's sister

@@ -3,6 +3,7 @@
 :::wide
 ```scene
 id: scene-the-frost-road
+art-at: bottom
 time: 35 min
 type: Combat
 map: Map 1 · The ice bridge

@@ -3,13 +3,14 @@
  * Files live in public/manual-assets/fonts/ (latin + latin-ext woff2, from Fontsource).
  */
 
-export type FontRole = "display" | "body" | "ui" | "logo";
+export type FontRole = "display" | "body" | "ui" | "logo" | "initial";
 
 export const FONT_ROLES: { id: FontRole; label: string; hint: string }[] = [
   { id: "display", label: "Headings", hint: "Titles, headings, labels" },
   { id: "body", label: "Text", hint: "Running text and read-aloud" },
   { id: "ui", label: "Boxes", hint: "Tips, sidebars, tables, stat blocks" },
   { id: "logo", label: "Brand", hint: "The brand name" },
+  { id: "initial", label: "Initial", hint: "The big first letter of a chapter" },
 ];
 
 export type Font = {
@@ -21,16 +22,19 @@ export type Font = {
   faces: string[];
   /** Which roles it suits; the builder lists it under these. */
   roles: FontRole[];
+  /** As a three-line drop cap: size (em of the text), line height and top offset (mm), so the letter's top sits
+   * level with the first line's capitals and its foot on the third line's baseline. Needed for the "initial" role. */
+  initial?: { size: number; lh: number; top: number };
 };
 
 export const FONTS: Font[] = [
   // Condensed and display faces for headings.
-  { id: "barlow-condensed", family: "Barlow Condensed", fallback: '"Arial Narrow", sans-serif', faces: ["500", "600", "700"], roles: ["display"] },
+  { id: "barlow-condensed", family: "Barlow Condensed", fallback: '"Arial Narrow", sans-serif', faces: ["500", "600", "700"], roles: ["display", "initial"], initial: { size: 4.5, lh: 0.74, top: 0.8 } },
   { id: "oswald", family: "Oswald", fallback: '"Arial Narrow", sans-serif', faces: ["400", "500", "600", "700"], roles: ["display"] },
   { id: "cinzel", family: "Cinzel", fallback: "Georgia, serif", faces: ["400", "500", "600", "700"], roles: ["display", "logo"] },
   { id: "fraunces", family: "Fraunces", fallback: "Georgia, serif", faces: ["400", "400i", "500", "600", "600i", "700"], roles: ["display", "body"] },
   // Book faces for running text.
-  { id: "crimson-pro", family: "Crimson Pro", fallback: "Georgia, serif", faces: ["400", "400i", "600", "600i", "700"], roles: ["body", "display"] },
+  { id: "crimson-pro", family: "Crimson Pro", fallback: "Georgia, serif", faces: ["400", "400i", "600", "600i", "700"], roles: ["body", "display", "initial"], initial: { size: 5.2, lh: 0.7, top: 0.6 } },
   { id: "eb-garamond", family: "EB Garamond", fallback: "Garamond, Georgia, serif", faces: ["400", "400i", "500", "600", "600i", "700"], roles: ["body", "display"] },
   { id: "source-serif-4", family: "Source Serif 4", fallback: "Georgia, serif", faces: ["400", "400i", "500", "600", "600i", "700"], roles: ["body"] },
   { id: "alegreya", family: "Alegreya", fallback: "Georgia, serif", faces: ["400", "400i", "500", "600", "600i", "700"], roles: ["body", "display"] },
@@ -38,8 +42,8 @@ export const FONTS: Font[] = [
   { id: "inter", family: "Inter", fallback: "system-ui, sans-serif", faces: ["400", "400i", "600", "700"], roles: ["ui", "body"] },
   { id: "source-sans-3", family: "Source Sans 3", fallback: "system-ui, sans-serif", faces: ["400", "400i", "500", "600", "600i", "700"], roles: ["ui", "body"] },
   // Lettering for the brand name.
-  { id: "cinzel-decorative", family: "Cinzel Decorative", fallback: "Georgia, serif", faces: ["700"], roles: ["logo"] },
-  { id: "uncial-antiqua", family: "Uncial Antiqua", fallback: "Georgia, serif", faces: ["400"], roles: ["logo", "display"] },
+  { id: "cinzel-decorative", family: "Cinzel Decorative", fallback: "Georgia, serif", faces: ["700"], roles: ["logo", "initial"], initial: { size: 4.6, lh: 0.72, top: 1.7 } },
+  { id: "uncial-antiqua", family: "Uncial Antiqua", fallback: "Georgia, serif", faces: ["400"], roles: ["logo", "display", "initial"], initial: { size: 4.6, lh: 0.72, top: 1.6 } },
 ];
 export const fontById = (id: string) => FONTS.find((f) => f.id === id) ?? FONTS[0];
 

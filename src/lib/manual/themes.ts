@@ -29,11 +29,10 @@ export type ThemeColors = {
 export type ThemeFonts = Record<FontRole, string>;
 
 /** Ornament switches: each one covers a few places in the book. */
-export type OrnamentGroup = "cover" | "pageHeads" | "headings" | "boxes" | "lastPage";
+export type OrnamentGroup = "cover" | "headings" | "boxes" | "lastPage";
 
 export const ORNAMENT_GROUPS: { id: OrnamentGroup; label: string; hint: string; slots: OrnamentSlot[] }[] = [
   { id: "cover", label: "Cover", hint: "Line after the series name, divider above the facts", slots: ["coverSeries", "coverRule"] },
-  { id: "pageHeads", label: "Page heads", hint: "Line under the running head", slots: ["pageHead"] },
   { id: "headings", label: "Headings", hint: "Rule under chapter titles", slots: ["chapterRule"] },
   { id: "boxes", label: "Boxes", hint: "Read-aloud frame, sidebar line, tip and stat block dividers", slots: ["readAloud", "boxBand", "tipDivider", "statRule"] },
   { id: "lastPage", label: "Last page", hint: "Divider above the brand", slots: ["colophon"] },
@@ -72,7 +71,6 @@ export type Theme = {
   };
   page: {
     /** Left running head: brand and title, title alone, or nothing. */
-    runningHead: "brand-title" | "title" | "none";
     footer: "timeline" | "page-number";
     tabs: boolean;
     dropcap: boolean;
@@ -165,10 +163,10 @@ export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0]
 
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   colors: DEFAULT_COLORS,
-  fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative" },
+  fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
   ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [] },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
-  page: { runningHead: "brand-title", footer: "page-number", tabs: true, dropcap: true, artPlaceholders: true },
+  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true },
   boxes: { style: "filled", corners: "square", headers: "dark" },
 };
 
@@ -273,7 +271,6 @@ export function normalizeTheme(data: Obj): Theme {
       badge: str(br.badge, d.brand.badge),
     },
     page: {
-      runningHead: pick(pg.runningHead, ["brand-title", "title", "none"] as const, d.page.runningHead),
       footer: pick(pg.footer, ["timeline", "page-number"] as const, d.page.footer),
       tabs: bool(pg.tabs, d.page.tabs),
       dropcap: bool(pg.dropcap, d.page.dropcap),

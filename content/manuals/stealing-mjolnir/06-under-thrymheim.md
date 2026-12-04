@@ -20,6 +20,7 @@ read: Twelve runes glow faintly blue across a door of black ice.
 facts:
   - It opens to a woman's voice speaking Thrym's name (clue 3), or a DC 15 Intelligence (Arcana) check.
   - A failed check sounds a low horn in the hall above. Suspicion +1.
+  - A [[knock]] spell opens it too, but the knock booms through the hall above. Suspicion +1.
 ```
 
 ```location

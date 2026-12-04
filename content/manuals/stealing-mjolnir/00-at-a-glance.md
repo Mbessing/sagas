@@ -38,7 +38,7 @@ Thor's hammer is under a giant's hall. The wedding is in three days. Someone has
 - **Cards:** 3 Loki's tools, iron gloves, belt of strength, Freyja's necklace
 - **DM screen:** suspicion track, quick stats, the bride's excuses
 - **Tokens:** 6 characters, wolves, troll, giants, guests, the cart
-- **Pocket Bard:** Tavern, Frozen wilds, Feast, Deep caves, Epic battle, Triumph
+- **Music:** Tavern, Frozen wilds, Feast, Deep caves, Epic battle, Triumph
 
 :::secrets
 1. Thrym's sister has not slept in the hall for three nights.

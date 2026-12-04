@@ -64,7 +64,7 @@ soundtrack: Storm at sea
 The tower is narrow and wet. Each landing has one door, and the stairs creak loud enough to warn whatever waits at the top.
 
 :::cue Storm at sea
-Start **Storm at sea** in Pocket Bard as the characters reach the door.
+Start **Storm at sea** as the characters reach the door.
 :::
 
 \`\`\`location

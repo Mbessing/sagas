@@ -4,7 +4,7 @@ export type Snippet = { id: string; label: string; hint: string; text: string };
 export const BLOCKS: Snippet[] = [
   { id: "read-aloud", label: "Read-aloud", hint: "Boxed text the DM reads to the table", text: ":::read-aloud\n¦Describe what the characters see, hear and smell.¦\n:::\n" },
   { id: "tip", label: "DM tip", hint: "Advice for running the scene", text: ":::tip ¦Title¦\nWhat to do if the players go off the map.\n:::\n" },
-  { id: "cue", label: "Soundtrack cue", hint: "Which Pocket Bard scene to start", text: ":::cue ¦Scene name¦\nStart this scene in Pocket Bard when…\n:::\n" },
+  { id: "cue", label: "Soundtrack cue", hint: "Which track to start", text: ":::cue ¦Track name¦\nStart this track when…\n:::\n" },
   { id: "scene", label: "Scene facts", hint: "Time, type, map and soundtrack under a scene title", text: ":::wide\n```scene\ntime: ¦30 min¦\ntype: Social\nmap: Map 1 · Name\nsoundtrack: Scene name\n```\n:::\n" },
   { id: "npc", label: "NPC", hint: "A character card for someone the crew meets", text: "```npc\nname: ¦Name¦\nrole: Who they are in one line\nlook: What the players notice first.\nwants: What they want right now.\nvoice: How to play them at the table.\nsecret: What they are hiding.\n```\n" },
   { id: "quickstats", label: "Quick stats", hint: "One line per creature: AC, HP and initiative filled in for you", text: "```quickstats\n- ¦Wolf ×3¦ | key: Pack Tactics, bite knocks prone\n```\n" },
@@ -19,6 +19,7 @@ export const BLOCKS: Snippet[] = [
   { id: "evening", label: "Scene list", hint: "All scenes with times and maps, made from the scene chapters", text: "[evening]\n" },
   { id: "sidebar", label: "Sidebar", hint: "Lore, background or a variant", text: ":::sidebar ¦Title¦\nText.\n:::\n" },
   { id: "rule", label: "Rule box", hint: "A rule explained in plain words", text: ":::rule ¦Rule name¦\nHow it works.\n:::\n" },
+  { id: "divider", label: "Divider", hint: "A thin line with a hook, between entries", text: "\n---\n\n" },
   { id: "table", label: "Table", hint: "A simple table", text: "| ¦Roll¦ | Result |\n|---|---|\n| 1 | … |\n| 2 | … |\n" },
   { id: "image", label: "Image", hint: "An image with a caption (put files in public/manual-images)", text: '![Description](/manual-images/¦file.jpg¦ "Caption")\n' },
   { id: "wide", label: "Full width", hint: "Make a block span both columns", text: ":::wide\n¦Block or text¦\n:::\n" },

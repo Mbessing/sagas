@@ -9,7 +9,7 @@ import { CREATURES } from "./snippets";
 import { SETTINGS_FILE, type ManualSource, type ManualSettings } from "./types";
 import { orderSource } from "./sections";
 
-export type EntityKind = "scene" | "npc" | "creature" | "location" | "item" | "handout" | "map" | "cue";
+export type EntityKind = "scene" | "npc" | "creature" | "location" | "item" | "spell" | "handout" | "map" | "cue";
 
 export type Entity = {
   /** Stable id, lower-case letters, digits and dashes. Written in the block (id: …) so renaming never breaks a link. */
@@ -177,7 +177,7 @@ export function buildModel(source: ManualSource): ManualModel {
     });
 
     for (const b of scanBlocks(c.source)) {
-      if (b.form === "fence" && ["npc", "statblock", "location", "item", "map"].includes(b.kind)) {
+      if (b.form === "fence" && ["npc", "statblock", "location", "item", "spell", "map"].includes(b.kind)) {
         let d: Record<string, unknown>;
         try {
           d = (yamlLoad(b.body) ?? {}) as Record<string, unknown>;
@@ -292,11 +292,11 @@ export function buildModel(source: ManualSource): ManualModel {
 
 /** Where an entity sits on the printed page, for links in the PDF. */
 export function anchorOf(e: Pick<Entity, "kind" | "id">) {
-  const prefix: Record<EntityKind, string> = { scene: "", npc: "npc-", creature: "sb-", location: "loc-", item: "item-", handout: "handout-", map: "map-", cue: "cue-" };
+  const prefix: Record<EntityKind, string> = { scene: "", npc: "npc-", creature: "sb-", location: "loc-", item: "item-", spell: "spell-", handout: "handout-", map: "map-", cue: "cue-" };
   return `${prefix[e.kind]}${e.id}`;
 }
 
-const ID_KINDS = ["npc", "statblock", "location", "item", "map", "scene"];
+const ID_KINDS = ["npc", "statblock", "location", "item", "spell", "map", "scene"];
 
 /**
  * Writes an id: line into every data block that has none, so links and exports stay stable when a name
