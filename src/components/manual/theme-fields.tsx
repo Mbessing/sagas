@@ -487,9 +487,9 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
           onClick={() => onSub(x.id)}
           onMouseEnter={() => spotRow(`block:${x.id}`)}
           onMouseLeave={() => spotRow(null)}
-          className="flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-muted-foreground"
+          className="flex items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted"
         >
-          {x.icon}
+          <BlockThumb t={t} p={p} id={x.id} />
           <span className="min-w-0 flex-1">
             <span className="block text-[13px] font-medium">{x.label}</span>
             <span className="block truncate text-[12px] text-muted-foreground">{x.summary(t)}</span>
@@ -946,5 +946,117 @@ function LogoPicker({ value, onChange }: { value: string; onChange: (v: string) 
       <input ref={file} type="file" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden onChange={(e) => (upload(e.target.files?.[0]), (e.target.value = ""))} />
       {error && <p className="mt-1 text-[12px] text-primary">{error}</p>}
     </div>
+  );
+}
+
+/** A small live picture of one block in the current theme, for the block lists (like the samples on Lines). */
+function BlockThumb({ t, p, id }: { t: Theme; p: ReturnType<typeof palette>; id: string }) {
+  const head = mixHex(p.accent, "#1c0b06", 0.42);
+  const display = fontStack(t.fonts.display);
+  const body = fontStack(t.fonts.body);
+  const isRole = (u: string): u is LineRole => (LINE_ROLES as readonly string[]).includes(u);
+  const line = (u: string, style: React.CSSProperties = {}) =>
+    isRole(u) ? <i className="block" style={{ height: Math.max(2, Math.round(9 * ROLE_WEIGHT[t.lines[u].weight])), background: roleBg(t, p, u), ...style }} /> : null;
+  const text = (w = "100%", o = 0.32, italic = false) => <i className="block h-[2px] rounded-full" style={{ width: w, background: p.ink, opacity: o, transform: italic ? "skewX(-12deg)" : undefined }} />;
+  const title = (s: string, size: number) => (
+    <span className="block truncate leading-none" style={{ font: `700 ${size}px/1 ${display}`, textTransform: "uppercase", color: head }}>
+      {s}
+    </span>
+  );
+  const name = (s: string) => (
+    <span className="block truncate leading-none" style={{ font: `600 8px/1 ${body}`, fontVariant: "small-caps", letterSpacing: ".04em", color: head }}>
+      {s}
+    </span>
+  );
+  const rows = (v: string, n = 4) => (
+    <span className="flex flex-col">
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} className="flex h-[5px] items-center gap-1 px-0.5" style={{ background: v === "stripes" && i % 2 === 0 ? p.box : undefined }}>
+          {text("20%")}
+          {text("60%")}
+        </span>
+      )).flatMap((r, i) => (i && isRole(v) ? [<React.Fragment key={`l${i}`}>{line(v, { height: 1.5 })}</React.Fragment>, r] : [r]))}
+    </span>
+  );
+  const box = (bid: BoxId, inner: React.ReactNode) => {
+    const own = t.parts.box[bid];
+    const fill = (own.fill === "same" ? t.boxes.style : own.fill) === "filled";
+    const ruled = (RULED_BOXES as readonly string[]).includes(bid);
+    const rule = own.line === "same" ? (ruled ? t.boxes.rules : "none") : own.line;
+    const edge = rule === "arrows" ? <span className="relative block h-[5px]">{lineSample(t, p, "arrows", "inset-x-0")}</span> : line(rule);
+    return (
+      <span className="flex flex-col gap-[3px]">
+        {edge}
+        <span
+          className={cn("flex flex-col gap-[3px] px-1.5 py-1.5", t.boxes.corners === "rounded" && "rounded-[3px]")}
+          style={{ background: fill ? p.box : undefined, boxShadow: fill ? undefined : `inset 0 0 0 1px ${p.line}`, borderStyle: bid === "handout" ? "dashed" : undefined }}
+        >
+          {inner}
+        </span>
+        {edge}
+      </span>
+    );
+  };
+  const card = (cid: CardId, label: string) => (
+    <span className="flex flex-col gap-[3px]">
+      {line(t.parts.card[cid])}
+      {name(label)}
+      {text("55%", 0.3, true)}
+      {text()}
+      {text("80%")}
+    </span>
+  );
+  const P = t.parts;
+  const pick = (): React.ReactNode => {
+    switch (id) {
+      case "chapterTitle":
+        return <span className="flex flex-col gap-1">{title("Chapter", 12)}{line(P.chapterTitle)}{text("90%")}</span>;
+      case "sectionTitle":
+        return <span className="flex flex-col gap-1">{title("Section", 9)}{line(P.sectionTitle)}{text()}{text("70%")}</span>;
+      case "smallHeading":
+        return <span className="flex flex-col gap-1">{name("Small heading")}{line(P.smallHeading)}{text()}{text("70%")}</span>;
+      case "divider":
+        return <span className="flex flex-col gap-1">{text()}{text("60%")}<span className="relative my-0.5 block h-[6px]">{lineSample(t, p, P.divider, "inset-x-3")}</span>{text()}</span>;
+      case "table":
+        return rows(P.tableRows);
+      case "quickstats":
+        return <span className="flex flex-col gap-1">{name("Quick stats")}{rows(P.quickRows === "same" ? P.tableRows : P.quickRows, 3)}</span>;
+      case "sceneList":
+        return rows(P.listRows === "same" ? P.tableRows : P.listRows);
+      case "image":
+        return <span className="flex flex-col gap-[3px]"><i className="block h-5 rounded-[2px]" style={{ background: mixHex(p.ink, p.paper, 0.75) }} />{text("60%", 0.3, true)}{line(P.image)}</span>;
+      case "readAloud":
+        return <span className="relative block h-9"><ReadSample kind={t.boxes.readAloud} filled={(t.parts.box.readAloud.fill === "same" ? t.boxes.style : t.parts.box.readAloud.fill) === "filled"} p={p} /></span>;
+      case "cue":
+        return <span className="flex items-center gap-1"><span style={{ font: `600 7px/1 ${body}`, fontVariant: "small-caps", color: p.accent }}>Music</span>{text("70%")}</span>;
+      case "tip": case "sidebar": case "ruleBox": case "secrets": case "scale": case "rewards": case "handout": {
+        const label = { tip: "Tip", sidebar: "Sidebar", ruleBox: "Rule", secrets: "Secrets", scale: "Party size", rewards: "Rewards", handout: "Handout" }[id];
+        return box(id as BoxId, <>{name(label)}{text()}{text("75%")}</>);
+      }
+      case "npc": case "location": case "item": case "spell": case "map":
+        return card(id as CardId, { npc: "Maren Holt", location: "A. The cellar", item: "Spyglass", spell: "Light", map: "Map 1" }[id]);
+      case "statblock":
+        return <span className="flex flex-col gap-[3px] px-1 py-1" style={{ background: P.statFill === "filled" ? p.box : undefined }}>{name("Wolf")}{text("50%", 0.3, true)}{line(P.statBars)}{text("70%")}{line(P.statBars)}{text("85%")}</span>;
+      case "sceneTitle":
+        return <span className="flex flex-col gap-1">{title("Scene 1", 11)}{line(P.sceneTitle)}{text("90%")}</span>;
+      case "sceneFacts":
+        return <span className="flex flex-col gap-[3px]">{P.sceneFacts === "rules" ? <i className="block h-px" style={{ background: p.ink }} /> : line(P.sceneFacts)}<span className="flex gap-1.5">{text("20%", 0.5)}{text("20%", 0.5)}{text("20%", 0.5)}</span>{P.sceneFacts === "rules" ? <i className="block h-px" style={{ background: p.ink }} /> : line(P.sceneFacts)}</span>;
+      case "art":
+        return <span className="flex flex-col gap-1"><i className="block h-6" style={{ background: mixHex(p.ink, p.paper, 0.7), WebkitMask: "linear-gradient(#000 80%, transparent)", mask: "linear-gradient(#000 80%, transparent)" }} />{title("Scene", 7)}</span>;
+      case "diagram":
+        return <span className="flex items-center justify-center gap-1"><i className="block h-4 w-6 rounded-[2px]" style={{ background: p.box, boxShadow: `inset 0 0 0 1px ${p.line}` }} /><i className="block h-px w-3" style={{ background: p.accent }} /><i className="block h-4 w-6 rounded-[2px]" style={{ background: p.box, boxShadow: `inset 0 0 0 1px ${p.line}` }} /></span>;
+      case "cover":
+        return <span className="-m-2 flex h-[calc(100%+16px)] flex-col items-center justify-center gap-1" style={{ background: p.dark }}><span style={{ font: `700 10px/1 ${display}`, textTransform: "uppercase", color: p.accent }}>Title</span>{line(P.cover, { width: "50%" })}</span>;
+      case "contents":
+        return <span className="flex flex-col gap-1">{title("Contents", 8)}{line(P.chapterTitle)}{[70, 55, 80].map((w) => <span key={w} className="flex items-center gap-1">{text(`${w}%`)}<i className="block h-[2px] w-1.5" style={{ background: p.ink, opacity: 0.4 }} /></span>)}</span>;
+      case "lastPage":
+        return <span className="flex h-full flex-col items-center justify-end gap-1 pb-1">{line(P.lastPage, { width: "60%" })}{name("The end")}</span>;
+    }
+    return null;
+  };
+  return (
+    <span className="relative block h-12 w-20 shrink-0 overflow-hidden rounded-md p-2 shadow-[inset_0_0_0_1px_var(--border)]" style={{ background: p.paper }}>
+      {pick()}
+    </span>
   );
 }

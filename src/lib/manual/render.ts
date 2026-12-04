@@ -273,9 +273,9 @@ type Item = { id?: string; icon?: string; name: string; type?: string; rarity?: 
 function renderItem(md: MD, src: string, env: RenderEnv) {
   const it = parseYaml<Item>(src, "item");
   if (!it.name) throw new BlockError("The item block needs a name.");
-  // The DMG's kind line ("Wondrous item, rare (requires attunement)"), then "Tool card" when the box holds a card for it.
+  // The DMG's kind line ("Wondrous item, rare (requires attunement)"). `card` only marks items that get a physical card.
   const kind = [it.type, it.rarity].filter(Boolean).join(", ") + (it.attunement ? ` (requires attunement${typeof it.attunement === "string" ? ` ${it.attunement}` : ""})` : "");
-  const meta = [kind, it.card ? "tool card" : ""].filter(Boolean).join(" · ");
+  const meta = kind;
   return `<aside class="item" id="item-${it.id ?? slugId(it.name)}">
 <p class="box-label">${gameIcon(env, "item", it.name, it.type, it.icon, "ico gi") || icon("star")} ${md.renderInline(it.name)}</p>${meta ? `<p class="item-meta">${esc(meta)}</p>` : ""}
 ${it.look ? `<p class="item-look">${md.renderInline(String(it.look))}</p>` : ""}${it.text ? md.render(String(it.text)) : ""}
