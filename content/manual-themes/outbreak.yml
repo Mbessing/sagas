@@ -2,10 +2,11 @@
 name: Outbreak
 colors:
   accent: '#41db30'
-  paper: '#f6f1e7'
+  paper: '#eadbc0'
   ink: '#000000'
   dark: '#000000'
-  texture: true
+  material: wood
+  texture: aged
   grain: true
 fonts:
   display: barlow-condensed
@@ -21,6 +22,7 @@ ornaments:
   hand: clean
   worn: false
   'off': []
+  sceneLine: false
 brand:
   name: Sagas
   logo: raven
@@ -32,6 +34,12 @@ page:
   dropcap: true
   artPlaceholders: true
   artEdge: brush
+  coverTitle: bottom
+  coverShade: strong
+  coverFacts: true
+  coverBrand: true
+  leaders: dots
+  signOff: true
 boxes:
   style: filled
   corners: square
