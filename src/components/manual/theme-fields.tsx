@@ -223,11 +223,11 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
         <Specimen>
           <div className="rounded-md border border-border px-4 pb-4 pt-3" style={{ background: p.paper }}>
             <p className="text-[20px] uppercase leading-none" style={{ fontFamily: fontStack(t.fonts.display), color: headOf(p.accent), fontWeight: 700 }}>Chapter title</p>
-            <span className="mt-1 block h-[14px]" style={{ background: sample(o.line, o.hand, 80) }} />
+            <span className="mt-1 block h-[14px] max-w-[300px]" style={{ background: sample(o.line, o.hand, 80) }} />
           </div>
         </Specimen>
         <Item field="ornaments.line" label="Line" hint="Drawn as vectors, so it prints sharp at any size">
-          <div role="radiogroup" className="grid grid-cols-2 gap-2">
+          <div role="radiogroup" className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
             {LINE_LOOKS.map((l) => {
               const on = look?.id === l.id;
               return (

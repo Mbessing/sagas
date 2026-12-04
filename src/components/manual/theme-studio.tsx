@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Copy, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
@@ -15,9 +15,13 @@ import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
 import { SavePill } from "./save-pill";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Select, TextInput, Tip } from "./ui";
+import { cn } from "@/lib/utils";
 
 type ManualRef = { slug: string; title: string; theme: string };
 const PAGES_KEY = "sagas-theme-pages";
+const PANEL_KEY = "sagas-theme-panel";
+const PANEL_DEFAULT = 360;
+const PANEL_MIN = 300;
 const BOXES = ".read-aloud, .sidebar, .tip, .location, .map-card, .npc, .item, .handout, .statblock, .secrets, .rewards, .scene-info, .evening, table";
 
 /**
@@ -108,6 +112,31 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
   const [nameDraft, setNameDraft] = React.useState("");
   const [hist, setHist] = React.useState<History>({ past: [], future: [], at: 0 });
   const preview = React.useRef<PreviewHandle>(null);
+  // The settings panel: drag its edge to resize, or hide it to see the pages at full width. Both are remembered.
+  const [panelW, setPanelW] = React.useState(PANEL_DEFAULT);
+  const [panelOpen, setPanelOpen] = React.useState(true);
+  const [dragging, setDragging] = React.useState(false);
+  React.useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(PANEL_KEY) ?? "{}") as { w?: number; open?: boolean };
+      if (typeof v.w === "number" && v.w >= PANEL_MIN) setPanelW(v.w); // eslint-disable-line react-hooks/set-state-in-effect
+      if (typeof v.open === "boolean") setPanelOpen(v.open);
+    } catch {}
+  }, []);
+  const rememberPanel = (v: { w?: number; open?: boolean }) => {
+    try {
+      localStorage.setItem(PANEL_KEY, JSON.stringify({ w: panelW, open: panelOpen, ...v }));
+    } catch {}
+  };
+  const togglePanel = React.useCallback(() => {
+    setPanelOpen((o) => {
+      try {
+        const v = JSON.parse(localStorage.getItem(PANEL_KEY) ?? "{}");
+        localStorage.setItem(PANEL_KEY, JSON.stringify({ ...v, open: !o }));
+      } catch {}
+      return !o;
+    });
+  }, []);
 
   const theme = themes.find((t) => t.id === selected);
   const dirty = themes.filter((t) => savedYaml[t.id] !== themeYaml(t));
@@ -212,7 +241,7 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
     setDialog(null);
   };
 
-  // ⌘S saves now, ⌘Z / ⇧⌘Z undo and redo, Escape goes back to the list of groups.
+  // ⌘S saves now, ⌘Z / ⇧⌘Z undo and redo, ⌘\ hides the settings, Escape goes back to the list of groups.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
@@ -224,6 +253,9 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();
+      } else if (mod && e.key === "\\") {
+        e.preventDefault();
+        togglePanel();
       } else if (e.key === "Escape" && category && !dialog && !typing && !(e.target as HTMLElement).closest("[aria-expanded=true]")) {
         setCategory(null);
       }
@@ -245,6 +277,7 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
 
   /** A click on the pages: open that group and point at the setting. */
   const onPick = React.useCallback((field: string) => {
+    setPanelOpen(true);
     setCategory(sectionOf(field));
     setFlash((f) => ({ field, n: (f?.n ?? 0) + 1 }));
   }, []);
@@ -344,7 +377,7 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
 
         <div className="flex min-h-0 flex-1">
           {/* Settings: the six groups, then one group at a time. */}
-          <aside ref={panel} aria-label="Theme settings" className="flex w-[340px] shrink-0 flex-col border-r border-border">
+          <aside ref={panel} aria-label="Theme settings" style={{ width: panelW }} className={cn("shrink-0 flex-col border-r border-border", panelOpen ? "flex" : "hidden")}>
             {!theme ? (
               <div className="grid flex-1 place-items-center p-6 text-center text-[13px] text-muted-foreground">
                 <div>
@@ -403,7 +436,41 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
             )}
           </aside>
 
-          <ThemePreview ref={preview} theme={theme} manuals={manuals} onPick={onPick} onHover={onHoverPage} />
+          {/* Drag to share the width between settings and pages; double-click puts it back. */}
+          {panelOpen && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize settings and pages"
+              title="Drag to resize · double-click to reset"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setDragging(true);
+              }}
+              onPointerMove={(e) => {
+                if (!dragging || !panel.current) return;
+                const left = panel.current.getBoundingClientRect().left;
+                const row = e.currentTarget.parentElement!.getBoundingClientRect();
+                // Keep at least 300 px of settings and 360 px of pages.
+                setPanelW(Math.round(Math.min(Math.max(e.clientX - left, PANEL_MIN), row.width - 360)));
+              }}
+              onPointerUp={(e) => {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+                setDragging(false);
+                rememberPanel({ w: panelW });
+              }}
+              onDoubleClick={() => {
+                setPanelW(PANEL_DEFAULT);
+                rememberPanel({ w: PANEL_DEFAULT });
+              }}
+              className="group relative z-20 -mx-[3px] w-[7px] shrink-0 cursor-col-resize touch-none"
+            >
+              <span className={cn("absolute inset-y-0 left-[3px] w-px bg-transparent transition-colors group-hover:bg-foreground/30", dragging && "bg-primary group-hover:bg-primary")} />
+            </div>
+          )}
+
+          <ThemePreview ref={preview} theme={theme} manuals={manuals} onPick={onPick} onHover={onHoverPage} panelOpen={panelOpen} onTogglePanel={togglePanel} dragging={dragging} mod={mod} />
         </div>
 
         <Dialog
@@ -451,8 +518,11 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
 }
 
 /** The pages, drawn with the theme being edited: the specimen manual, or a real one. */
-const ThemePreview = React.forwardRef<PreviewHandle, { theme?: Theme; manuals: ManualRef[]; onPick: (field: string) => void; onHover: (field: string | null) => void }>(function ThemePreview(
-  { theme, manuals, onPick, onHover },
+const ThemePreview = React.forwardRef<
+  PreviewHandle,
+  { theme?: Theme; manuals: ManualRef[]; onPick: (field: string) => void; onHover: (field: string | null) => void; panelOpen: boolean; onTogglePanel: () => void; dragging: boolean; mod: string }
+>(function ThemePreview(
+  { theme, manuals, onPick, onHover, panelOpen, onTogglePanel, dragging, mod },
   ref,
 ) {
   const [slug, setSlug] = React.useState(SPECIMEN.slug);
@@ -538,23 +608,26 @@ const ThemePreview = React.forwardRef<PreviewHandle, { theme?: Theme; manuals: M
   return (
     <section className="flex min-w-0 flex-1 flex-col">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
+        <IconButton label={panelOpen ? "Hide settings" : "Show settings"} shortcut={`${mod} \\`} onClick={onTogglePanel}>
+          {panelOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
+        </IconButton>
         <Select
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
           options={[{ value: SPECIMEN.slug, label: "Style guide (every part)" }, ...manuals.map((m) => ({ value: m.slug, label: m.title }))]}
           aria-label="Pages to preview"
-          className="w-56"
+          className="w-56 shrink-0"
         />
-        <span className="mx-1 h-5 w-px bg-border" />
-        <nav aria-label="Jump to" className="flex items-center gap-0.5">
+        <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+        <nav aria-label="Jump to" className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
           {JUMPS.map((j) => (
-            <button key={j.label} type="button" onClick={() => inner.current?.jump(j.sel)} className="h-8 rounded-lg px-2.5 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+            <button key={j.label} type="button" onClick={() => inner.current?.jump(j.sel)} className="h-8 shrink-0 rounded-lg px-2.5 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
               {j.label}
             </button>
           ))}
         </nav>
       </div>
-      <div ref={box} className="relative min-h-0 flex-1">
+      <div ref={box} className={cn("relative min-h-0 flex-1", dragging && "pointer-events-none select-none")}>
         {doc ? <PagePreview ref={inner} html={doc} zoom={zoom} spread={spread} onPages={onPages} onPick={onPick} onHover={onHover} /> : <p className="p-6 text-[13px] text-muted-foreground">Loading pages…</p>}
         <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={changeSpread} onFit={fit} />
       </div>
