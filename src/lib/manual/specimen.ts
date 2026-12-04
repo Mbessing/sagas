@@ -125,7 +125,7 @@ leads-to: scene-2-the-lamp-room
 \`\`\`
 :::
 
-The tower is narrow and wet. Each landing has one door, and the stairs creak loud enough to warn whatever waits at the top.
+The tower is narrow and wet. Each landing has one door, and the stairs creak loud enough to warn whatever waits at the top. Rain drums on the slates the whole way up.
 
 ${note("Scene art · Edge. The art above this title, and its torn edge")}
 
@@ -209,7 +209,7 @@ soundtrack: Calm before
 \`\`\`
 :::
 
-Maren waits in the lamp room with the lantern in both hands. She will talk, but only while the lamp stays dark.
+Maren waits in the lamp room with the lantern in both hands. She will talk, but only while the lamp stays dark. Light it, and she runs for the stairs.
 
 ${note("Scene art · Edge. Art can also close a scene, under the text")}
 

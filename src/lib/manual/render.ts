@@ -998,7 +998,8 @@ window.PagedConfig = { auto: true, after: function (flow) {
     if (head) head.style.paddingTop = (room / pxPerMm(sheet)) + "mm";
     page.classList.add("has-opener-art");
   });
-  // Art at the foot of a scene fills the space left under the scene's last text, down to the page edges.
+  // Art at the foot of a scene: a band the same height as the art above a scene title (80 mm), on the page's
+  // bottom edge. Less room than that under the last text: the band shrinks to fit.
   // Less than about 35 mm left: the art is left out on that page.
   document.querySelectorAll(".closer-art").forEach(function (el) {
     var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet"), area = el.closest(".pagedjs_page_content");
@@ -1009,7 +1010,7 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var mm = pxPerMm(sheet), top = body.getBoundingClientRect().bottom + 6 * mm, s = sheet.getBoundingClientRect();
     if (area.getBoundingClientRect().bottom - top < 35 * mm) { el.style.display = "none"; return; }
     // In mm, not screen pixels, so zooming the preview never moves it onto the text.
-    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + ((s.bottom - top) / mm) + "mm";
+    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + Math.min(80, (s.bottom - top) / mm) + "mm";
     sheet.appendChild(el);
     page.classList.add("has-closer-art");
   });

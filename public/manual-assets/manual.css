@@ -746,7 +746,7 @@ table.evening td.ev-n { font: 700 calc(9.4pt * var(--ts, 1))/1.3 var(--ff-body) 
 .imprint .srd-legal { margin-top: 3mm; }
 
 /* The sample pages on the Themes page read like a style guide: a note under each part names the setting that changes it. */
-.guide-note { font: italic 400 calc(8pt * var(--ts, 1))/1.3 var(--ff-body) !important; color: var(--grey) !important; margin: -1mm 0 2.5mm !important; text-indent: 0 !important; }
+.guide-note { clear: both; font: italic 400 calc(8pt * var(--ts, 1))/1.3 var(--ff-body) !important; color: var(--grey) !important; margin: -1mm 0 2.5mm !important; text-indent: 0 !important; }
 .guide-swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5mm; margin: 2mm 0 4mm; break-inside: avoid; }
 .guide-swatches > div { height: 16mm; padding: 1.6mm 2mm; display: flex; flex-direction: column; justify-content: flex-end; gap: .4mm; box-shadow: inset 0 0 0 .4pt var(--line); }
 .guide-swatches b { font: 700 calc(8pt * var(--ts, 1))/1.1 var(--ff-body); }
