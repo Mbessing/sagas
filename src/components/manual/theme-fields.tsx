@@ -68,7 +68,7 @@ function cardComponent(section: SectionId) {
     section,
     ...CARD_LABEL[id],
     fields: [`parts.surface.${id}`, `parts.card.${id}`],
-    summary: (t: Theme) => [SURFACE_LABEL[t.parts.surface[id]], t.parts.card[id] === "none" ? "" : `${USE_LABEL[t.parts.card[id]]} line above`].filter(Boolean).join(" · "),
+    summary: (t: Theme) => [SURFACE_LABEL[t.parts.surface[id]], t.parts.card[id] === "none" ? "" : `${USE_LABEL[t.parts.card[id]]} line ${id === "map" ? "above" : "between"}`].filter(Boolean).join(" · "),
   });
 }
 export const COMPONENTS: Component[] = [
@@ -421,7 +421,7 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
       return (
         <>
           {surfaceChoice(k)}
-          <LineChoice t={t} p={p} field={`parts.card.${k}`} label="Line above" hint="Sets each one apart from the text before it" value={P.card[k]} options={roles} onChange={(v) => setPart({ card: { ...P.card, [k]: v } })} />
+          <LineChoice t={t} p={p} field={`parts.card.${k}`} label={k === "map" ? "Line above" : "Line between"} hint={k === "map" ? "Sets each one apart from the text before it" : "Between two in a row, so each one starts clearly"} value={P.card[k]} options={roles} onChange={(v) => setPart({ card: { ...P.card, [k]: v } })} />
         </>
       );
     }

@@ -39,6 +39,28 @@ const esc = (s: unknown) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
+/** Mark an entry (person, place, item, spell) that follows one of the same kind, so the theme can draw a line
+ * between them. A class, not a `+` selector: Paged.js drops sibling selectors, and the first entry under a
+ * heading sits inside a .keep wrapper. */
+function markRuns(html: string): string {
+  const re = /<aside\b([^>]*?) class="(npc|location|item spell|item)"/g;
+  let prev: { kind: string; at: number } | null = null;
+  let out = "", last = 0, m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const kind = m[2];
+    if (prev && prev.kind === kind) {
+      const between = html.slice(prev.at, m.index);
+      const tail = between.slice(between.lastIndexOf("</aside>") + 8);
+      if (between.includes("</aside>") && /^(\s|<\/div>)*$/.test(tail)) {
+        out += html.slice(last, m.index) + `<aside${m[1]} class="${kind} after-same"`;
+        last = m.index + m[0].length;
+      }
+    }
+    prev = { kind, at: m.index };
+  }
+  return out + html.slice(last);
+}
+
 export function slugify(s: string) {
   return s
     .normalize("NFKD")
@@ -731,6 +753,7 @@ export function renderManual(source: ManualSource): RenderedManual {
     // inside columns, so wrap the pair in a block that may not break. The heading part may not run past another
     // heading, or a heading followed by a box would sweep everything up to the next paragraph into one block.
     body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside|table)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
+    body = markRuns(body);
     if (isGlance) {
       const facts = [
         settings.level && `Level ${settings.level}`,

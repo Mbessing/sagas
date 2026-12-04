@@ -341,7 +341,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     cover: "major",
     lastPage: "major",
     box: Object.fromEntries(BOX_IDS.map((b) => [b, { fill: "same", line: "same" }])) as Record<BoxId, BoxOwn>,
-    card: Object.fromEntries(CARD_IDS.map((c) => [c, "none"])) as Record<CardId, Use>,
+    card: { npc: "hairline", location: "hairline", item: "hairline", spell: "hairline", map: "none" },
     surface: { ...Object.fromEntries(BOX_IDS.map((b) => [b, "panel"])), handout: "frame", npc: "quiet", location: "quiet", item: "quiet", spell: "quiet", map: "panel", statblock: "panel" } as Record<SurfaceTarget, SurfaceUse>,
   },
   surfaces: {
@@ -495,7 +495,7 @@ export function normalizeTheme(data: Obj): Theme {
         return [id, { fill: "same", line: own }];
       }),
     ) as Record<BoxId, BoxOwn>,
-    card: Object.fromEntries(CARD_IDS.map((id) => [id, asUse(cd[id], "none")])) as Record<CardId, Use>,
+    card: Object.fromEntries(CARD_IDS.map((id) => [id, asUse(cd[id], d.parts.card[id])])) as Record<CardId, Use>,
     surface: Object.fromEntries(SURFACE_TARGETS.map((id) => [id, pick(ps[id], SURFACE_USES, oldSurface(id))])) as Record<SurfaceTarget, SurfaceUse>,
   };
   return {

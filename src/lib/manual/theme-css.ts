@@ -204,6 +204,13 @@ export function themeCss(t: Theme, base: string) {
     const u = P.card[id];
     if (!isRole(u)) continue;
     const l = line(u, 84, 41);
+    // Entries (people, places, items, spells): a line only between two of the same kind in a row, like the DMG.
+    // The first one after a heading or text stands on its own. Battle maps keep a line above each.
+    if (id !== "map") {
+      const s = CARD_SEL[id];
+      out.push(`${s}.after-same { background-image: ${l.url} !important; background-position: left top !important; background-size: 100% ${l.h}mm !important; background-repeat: no-repeat !important; padding-top: ${(l.h + 1.6).toFixed(2)}mm !important; margin-top: 2.4mm !important; }`);
+      continue;
+    }
     out.push(`${CARD_SEL[id]} { background-image: ${l.url} !important; background-position: left top !important; background-size: 100% ${l.h}mm !important; background-repeat: no-repeat !important; padding-top: ${(l.h + 0.8).toFixed(2)}mm !important; }`);
   }
 
