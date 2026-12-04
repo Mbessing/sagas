@@ -2,16 +2,16 @@
 
 import * as React from "react";
 import { HexColorPicker } from "react-colorful";
-import { AlertTriangle, BookOpen, Check, ChevronDown, Image as ImageIcon, ImageUp, Palette, PenTool, Signature, SquareDashed, Type } from "lucide-react";
+import { AlertTriangle, BookOpen, Layers, Check, ChevronDown, Image as ImageIcon, ImageUp, Palette, PenTool, Signature, SquareDashed, Type } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BOX_RULES, DEFAULT_THEME, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type BoxRules, type Theme, type ThemeGroup } from "@/lib/manual/themes";
+import { BOX_RULES, DEFAULT_THEME, TEXTURES, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type BoxRules, type Theme, type ThemeGroup } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
 import { LINE_LOOKS, handRuleSvg, lookOf, svgUrl, type Hand, type LineLook } from "@/lib/manual/ornaments";
 import { Popover, Segmented, Switch, TextInput, Tip } from "./ui";
 
 /** Where a section sits in the guide. */
-export type SectionId = "colour" | "type" | "lines" | "boxes" | "art" | "pages" | "brand";
+export type SectionId = "colour" | "background" | "type" | "lines" | "boxes" | "art" | "pages" | "brand";
 
 type Section = { id: SectionId; part: "Foundations" | "Elements" | "Brand"; label: string; hint: string; icon: React.ReactNode; fields: string[]; summary: (t: Theme) => string };
 
@@ -27,10 +27,19 @@ export const SECTIONS: Section[] = [
     id: "colour",
     part: "Foundations",
     label: "Colour",
-    hint: "Four colours. Everything else is mixed from them",
+    hint: "Accent, text and cover. Boxes and lines are mixed from them",
     icon: <Palette />,
-    fields: ["colors.accent", "colors.paper", "colors.texture", "colors.ink", "colors.dark"],
-    summary: (t) => `${ACCENTS.find((a) => a.hex === t.colors.accent)?.label ?? "Custom"} accent · ${PAPERS.find((p) => p.paper === t.colors.paper)?.label ?? "Custom"} paper`,
+    fields: ["colors.accent", "colors.ink", "colors.dark"],
+    summary: (t) => `${ACCENTS.find((a) => a.hex === t.colors.accent)?.label ?? "Custom"} accent`,
+  },
+  {
+    id: "background",
+    part: "Foundations",
+    label: "Background",
+    hint: "The paper every page is printed on",
+    icon: <Layers />,
+    fields: ["colors.paper", "colors.texture"],
+    summary: (t) => `${PAPERS.find((p) => p.paper === t.colors.paper)?.label ?? "Custom"} · ${TEXTURES.find((x) => x.id === t.colors.texture)?.label}`,
   },
   {
     id: "type",
@@ -93,7 +102,7 @@ export function sectionOf(field: string): SectionId {
   const hit = SECTIONS.find((s) => s.fields.includes(field));
   if (hit) return hit.id;
   const g = field.split(".")[0];
-  return g === "fonts" ? "type" : g === "ornaments" ? "lines" : g === "boxes" ? "boxes" : g === "brand" ? "brand" : g === "page" ? (/^page\.(cover|leaders|signOff)/.test(field) ? "pages" : "art") : "colour";
+  return field === "colors.paper" || field === "colors.texture" ? "background" : g === "fonts" ? "type" : g === "ornaments" ? "lines" : g === "boxes" ? "boxes" : g === "brand" ? "brand" : g === "page" ? (/^page\.(cover|leaders|signOff)/.test(field) ? "pages" : "art") : "colour";
 }
 
 const getPath = (t: Theme, path: string) => {
@@ -136,18 +145,6 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
         <Item field="colors.accent" label="Accent" hint="Drop caps, names and page numbers. Headings use a darker shade of it">
           <ColorField label="Accent" value={c.accent} presets={ACCENTS.map((a) => ({ label: a.label, hex: a.hex }))} onChange={(v) => set("colors", { accent: v })} />
         </Item>
-        <Item field="colors.paper" label="Paper" hint="The page. Boxes and table stripes are a shade of it">
-          <ColorField
-            label="Paper"
-            value={c.paper}
-            presets={[...PAPERS.map((x) => ({ label: x.label, hex: x.paper })), { label: "Parchment", hex: "#f1e6cf" }, { label: "Ash", hex: "#eeedea" }, { label: "Sage", hex: "#eef0e8" }]}
-            onChange={(v) => {
-              const preset = PAPERS.find((x) => x.paper === v);
-              set("colors", { paper: v, ...(preset ? { texture: preset.texture } : {}) });
-            }}
-          />
-        </Item>
-        <SwitchItem field="colors.texture" label="Paper texture" hint="Faint stains and worn edges, like old paper" checked={c.texture} onChange={(v) => set("colors", { texture: v })} />
         <Item field="colors.ink" label="Text" hint="All running text. Captions are a lighter shade of it">
           <ColorField label="Text" value={c.ink} presets={[{ label: "Black", hex: "#000000" }, { label: "Ink", hex: "#1d1a16" }, { label: "Sepia", hex: "#3b2a1a" }, { label: "Slate", hex: "#1f2933" }]} onChange={(v) => set("colors", { ink: v })} />
         </Item>
@@ -165,6 +162,34 @@ export function CategoryFields({ category, theme: t, onChange }: { category: Sec
             <span>{warnings.join(" ")}</span>
           </p>
         )}
+      </>
+    );
+  }
+
+  if (category === "background") {
+    const c = t.colors;
+    return (
+      <>
+        <Item field="colors.paper" label="Paper" hint="The page. Boxes and table stripes are a shade of it">
+          <ColorField
+            label="Paper"
+            value={c.paper}
+            presets={[...PAPERS.map((x) => ({ label: x.label, hex: x.paper })), { label: "Parchment", hex: "#f1e6cf" }, { label: "Ash", hex: "#eeedea" }, { label: "Sage", hex: "#eef0e8" }]}
+            onChange={(v) => {
+              const preset = PAPERS.find((x) => x.paper === v);
+              set("colors", { paper: v, ...(preset ? { texture: preset.texture } : {}) });
+            }}
+          />
+        </Item>
+        <Item field="colors.texture" label="Texture" hint="Over the paper colour on every page. Prints as part of the page">
+          <Choices
+            value={c.texture}
+            onChange={(v) => set("colors", { texture: v })}
+            paper={c.paper}
+            options={TEXTURES.map((x) => ({ id: x.id, label: x.label, tip: x.hint, sample: <TextureSample id={x.id} /> }))}
+            columns={3}
+          />
+        </Item>
       </>
     );
   }
@@ -429,30 +454,51 @@ const EdgeSample = ({ kind }: { kind: string }) => {
 };
 
 /** Pick one, each choice drawn as a small sample with its name under it. */
-function Choices<T extends string>({ value, onChange, options, paper, accent }: { value: T; onChange: (v: T) => void; options: { id: T; label: string; sample: React.ReactNode }[]; paper?: string; accent?: string }) {
+function Choices<T extends string>({ value, onChange, options, paper, accent, columns }: { value: T; onChange: (v: T) => void; options: { id: T; label: string; tip?: string; sample: React.ReactNode }[]; paper?: string; accent?: string; columns?: number }) {
   return (
-    <div role="radiogroup" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`, ["--sample-accent" as string]: accent }}>
+    <div role="radiogroup" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))`, ["--sample-accent" as string]: accent }}>
       {options.map((o) => {
         const on = value === o.id;
-        return (
+        const card = (
           <button
             key={o.id}
             type="button"
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.id)}
-            className={cn("overflow-hidden rounded-md border text-center transition-colors", on ? "border-foreground/70" : "border-border hover:border-foreground/30")}
+            className={cn("w-full overflow-hidden rounded-md border text-center transition-colors", on ? "border-foreground/70" : "border-border hover:border-foreground/30")}
           >
-            <span className="relative block h-10 bg-muted" style={paper ? { background: paper } : undefined}>
+            <span className={cn("relative block bg-muted", columns ? "h-14" : "h-10")} style={paper ? { background: paper } : undefined}>
               {o.sample}
             </span>
             <span className={cn("block px-1 pb-1 pt-0.5 text-[12px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>{o.label}</span>
           </button>
         );
+        return o.tip ? (
+          <Tip key={o.id} label={o.tip} side="top" className="block">
+            {card}
+          </Tip>
+        ) : (
+          card
+        );
       })}
     </div>
   );
 }
+
+/** A patch of a paper texture, multiplied over the paper colour like on the pages. */
+const TextureSample = ({ id }: { id: string }) =>
+  id === "none" ? null : (
+    <i
+      className="absolute inset-0 mix-blend-multiply"
+      style={{
+        background:
+          id === "aged"
+            ? "url(/manual-assets/textures/paper-2r.jpg) 70% 0 / 300% auto no-repeat"
+            : `url(/manual-assets/textures/${id}.svg) 0 0 / ${id === "mottled" ? "260% auto" : id === "speckled" ? "110px" : "48px"} ${id === "mottled" ? "no-repeat" : "repeat"}`,
+      }}
+    />
+  );
 
 /* ---------- controls ---------- */
 

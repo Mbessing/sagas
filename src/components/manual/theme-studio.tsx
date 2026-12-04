@@ -310,7 +310,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
         {/* One bar: leave and pick a theme on the left, the pages in the middle, history and saving on the right. */}
         {/* The bar follows the columns below: the theme over the settings, the preview picker over the pages. */}
         <header className="flex h-14 shrink-0 items-stretch border-b border-border">
-          <div className={cn("flex min-w-0 shrink-0 items-center gap-2 px-3", panelOpen && "border-r border-border")} style={panelOpen ? { width: 76 + panelW + 1 } : undefined}>
+          <div className={cn("flex min-w-0 shrink-0 items-center gap-2 px-3", panelOpen && "border-r border-border")} style={panelOpen ? { width: 84 + panelW + 1 } : undefined}>
             <Tip label={fromManual ? `Back to ${fromManual.title}` : "Back to manuals"}>
               <Link href={fromManual ? `/manual/${fromManual.slug}` : "/manual"} aria-label={fromManual ? `Back to ${fromManual.title}` : "Back to manuals"} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
                 <ArrowLeft className="size-[18px]" />
@@ -417,7 +417,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
 
         <div className="flex min-h-0 flex-1">
           {/* The groups, always in view. Clicking the open one again hides the settings. */}
-          <nav aria-label="Theme groups" className="flex w-[76px] shrink-0 flex-col items-center gap-0.5 border-r border-border py-2">
+          <nav aria-label="Theme groups" className="flex w-[84px] shrink-0 flex-col items-center gap-0.5 border-r border-border py-2">
             {(["Foundations", "Elements", "Brand"] as const).map((part, i) => (
               <React.Fragment key={part}>
                 {i > 0 && <span className="my-1.5 h-px w-8 bg-border" />}
@@ -430,7 +430,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                         aria-pressed={on}
                         onClick={() => (on ? togglePanel() : (setCategory(c.id), !panelOpen && togglePanel()))}
                         className={cn(
-                          "flex w-[64px] flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium leading-none transition-colors [&_svg]:size-[18px]",
+                          "flex w-[74px] flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium leading-none transition-colors [&_svg]:size-[18px]",
                           on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                         )}
                       >

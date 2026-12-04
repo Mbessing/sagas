@@ -20,8 +20,8 @@ export type ThemeColors = {
   ink: string;
   /** Dark strips and the cover. Text on dark is worked out from it. */
   dark: string;
-  /** Faint paper mottle on every page. */
-  texture: boolean;
+  /** The texture over the paper on every page. */
+  texture: Texture;
   /** Fine grain on box fills. */
   grain: boolean;
 };
@@ -129,9 +129,21 @@ export type Palette = {
 };
 
 /** Paper presets. Each has hand-tuned box, card and line colours; any other paper gets worked-out ones. */
-export const PAPERS: { id: string; label: string; paper: string; box: string; card: string; line: string; lineSoft: string; texture: boolean }[] = [
-  { id: "bone", label: "Bone", paper: "#f6f1e7", box: "#ebe4d6", card: "#fbf8f1", line: "#b9ad98", lineSoft: "#d9d0bf", texture: true },
-  { id: "white", label: "White", paper: "#ffffff", box: "#f1ece3", card: "#faf8f4", line: "#b9ad98", lineSoft: "#d9d0bf", texture: false },
+/** Textures over the page colour, multiplied in, so any paper colour shows through. */
+export type Texture = "none" | "aged" | "mottled" | "speckled" | "linen";
+export const TEXTURES: { id: Texture; label: string; hint: string }[] = [
+  { id: "none", label: "Smooth", hint: "Clean, flat paper" },
+  { id: "aged", label: "Aged", hint: "Stains, foxing and worn edges, like an old book" },
+  { id: "mottled", label: "Mottled", hint: "Soft cloudy patches, like hand-made paper" },
+  { id: "speckled", label: "Speckled", hint: "Small flecks in the sheet, like recycled paper" },
+  { id: "linen", label: "Linen", hint: "Fine crossing threads, like linen-finish paper" },
+];
+/** A texture from a theme file: its id, or the older on/off switch (on was the aged paper). */
+const textureOf = (v: unknown, d: Texture): Texture => (v === true ? "aged" : v === false ? "none" : TEXTURES.some((x) => x.id === v) ? (v as Texture) : d);
+
+export const PAPERS: { id: string; label: string; paper: string; box: string; card: string; line: string; lineSoft: string; texture: Texture }[] = [
+  { id: "bone", label: "Bone", paper: "#f6f1e7", box: "#ebe4d6", card: "#fbf8f1", line: "#b9ad98", lineSoft: "#d9d0bf", texture: "aged" },
+  { id: "white", label: "White", paper: "#ffffff", box: "#f1ece3", card: "#faf8f4", line: "#b9ad98", lineSoft: "#d9d0bf", texture: "none" },
 ];
 
 /** Mix two #rrggbb colours: t = 0 gives a, 1 gives b. */
@@ -182,7 +194,7 @@ export function palette(c: ThemeColors): Palette {
   };
 }
 
-export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0].paper, ink: "#000000", dark: "#000000", texture: true, grain: true };
+export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0].paper, ink: "#000000", dark: "#000000", texture: "aged", grain: true };
 
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   colors: DEFAULT_COLORS,
@@ -275,7 +287,7 @@ export function normalizeTheme(data: Obj): Theme {
       paper: hex(c.paper, d.colors.paper),
       ink: hex(c.ink, d.colors.ink),
       dark: hex(c.dark, d.colors.dark),
-      texture: bool(c.texture, d.colors.texture),
+      texture: textureOf(c.texture, d.colors.texture),
       grain: bool(c.grain, d.colors.grain),
     },
     fonts: Object.fromEntries(

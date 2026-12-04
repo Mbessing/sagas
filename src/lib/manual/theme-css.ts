@@ -44,7 +44,12 @@ export function themeCss(t: Theme, base: string) {
   // Paper texture: four aged-paper spreads (mottle, worn edges, foxing, water stains), each made as one sheet and cut
   // in half, so the left and right page of a printed spread match. The page script gives each spread one of them
   // (mirrored as a whole on later rounds). Multiplied over the paper colour.
-  if (t.colors.texture)
+  const tex = t.colors.texture;
+  if (tex === "mottled" || tex === "speckled" || tex === "linen")
+    out.push(
+      `.pagedjs_sheet::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: url(${base}/manual-assets/textures/${tex}.svg) 0 0 / ${tex === "mottled" ? "100% 100%" : tex === "speckled" ? "60mm 60mm" : "24mm 24mm"} ${tex === "mottled" ? "no-repeat" : "repeat"}; }`,
+    );
+  if (tex === "aged")
     out.push(
       `.pagedjs_sheet[data-paper]::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: center / 100% 100% no-repeat; }`,
       ...[1, 2, 3, 4].flatMap((n) => ["l", "r"].map((side) => `.pagedjs_sheet[data-paper="${n}${side}"]::before { background-image: url(${base}/manual-assets/textures/paper-${n}${side}.jpg); }`)),
