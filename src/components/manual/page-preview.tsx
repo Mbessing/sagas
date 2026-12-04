@@ -92,6 +92,13 @@ export const PagePreview = React.forwardRef<
       pending.current = null;
       setFront(idx);
       setBusy(false);
+      // Safari leaves a frame that was hidden unpainted (grey) until it scrolls, so nudge it once it is shown.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const w = next?.contentWindow;
+        if (!w) return;
+        w.scrollTo(0, ratioTop + 1);
+        w.scrollTo(0, ratioTop);
+      }));
       if (lastHl.current) next?.contentWindow?.postMessage({ type: "manual:highlight", ...lastHl.current }, "*");
       if (lastSpot.current) next?.contentWindow?.postMessage({ type: "manual:spot", selector: lastSpot.current }, "*");
       onPagesRef.current(pages || 0);
