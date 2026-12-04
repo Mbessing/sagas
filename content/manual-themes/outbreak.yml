@@ -7,6 +7,7 @@ colors:
   dark: '#000000'
   material: paper
   texture: aged
+  kind: ''
   grain: true
 fonts:
   display: barlow-condensed
@@ -15,11 +16,11 @@ fonts:
   logo: cinzel-decorative
   initial: barlow-condensed
 ornaments:
-  set: plain
-  line: none
+  set: custom
+  line: swell
   ends: none
   mark: none
-  hand: clean
+  hand: light
   worn: false
   'off': []
   sceneLine: false
