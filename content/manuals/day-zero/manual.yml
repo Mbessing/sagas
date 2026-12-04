@@ -56,9 +56,9 @@ world:
       region: kastellet
       at: [0.72, 0.243]
 sections:
-  - title: Before play
+  - title: Getting started
     chapters: [00-introduction.md, 01-at-a-glance.md, 01-before-you-play.md, 02-quick-start.md, 03-rules-of-the-night.md]
   - title: Scenes
     chapters: [04-the-last-train.md, 05-norreport.md, 06-the-choice.md, 07-dronning-louises-bridge.md, 08-panum.md, 09-the-checkpoint.md, 10-kastellet.md, 11-the-bastion.md]
-  - title: Back of the book
+  - title: Reference
     chapters: [90-creatures.md, 92-battle-maps.md, 99-credits.md]

@@ -11,9 +11,9 @@ length: 3 hours
 version: "0.1"
 theme: norse
 sections:
-  - title: Before play
+  - title: Getting started
     chapters: [01-text.md, 02-boxes.md]
   - title: Scenes
     chapters: [03-scene.md, 04-scene-art-bottom.md]
-  - title: Back of the book
+  - title: Reference
     chapters: [90-reference.md, 91-spells.md, 92-maps.md]
