@@ -852,11 +852,13 @@ window.PagedConfig = { auto: true, after: function (flow) {
   // Art above a scene title: drawn on the page sheet from the top edge; the block in the text only keeps the room.
   document.querySelectorAll(".opener-art").forEach(function (el) {
     var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet");
-    if (!sheet || el.classList.contains("in-flow")) return;
-    var band = el.cloneNode(true);
-    band.classList.add("opener-band");
-    el.classList.add("in-flow");
-    sheet.appendChild(band);
+    if (!sheet || el.classList.contains("opener-band")) return;
+    // The room the art took in the text becomes padding on the head (same height, so pages break the same way):
+    // Safari painted the title a second time next to a hidden block left in its place.
+    var head = el.parentElement, room = el.getBoundingClientRect().height + parseFloat(getComputedStyle(el).marginBottom || "0");
+    sheet.appendChild(el);
+    el.classList.add("opener-band");
+    if (head) head.style.paddingTop = room + "px";
     page.classList.add("has-opener-art");
   });
   // Art at the foot of a scene fills the space left under the scene's last text, down to the page edges.

@@ -624,7 +624,6 @@ tbody tr:nth-child(even) td { background: none !important; }
 /* The footer sits on the art in paper colour. */
 .has-closer-art .pagedjs_pagebox, .has-opener-art .pagedjs_pagebox { z-index: 2; }
 .has-closer-art .pagedjs_sheet, .has-opener-art .pagedjs_sheet { position: relative; }
-.opener-art.in-flow { visibility: hidden; }
 .pagedjs_sheet > .opener-art.opener-band { position: absolute !important; top: 0; left: 0; right: 0; height: 80mm !important; margin: 0 !important; z-index: 1; }
 .has-closer-art .pagedjs_margin-bottom .pagedjs_margin-content::after { color: var(--paper, #fff) !important; text-shadow: 0 0 2mm rgba(0,0,0,.6); }
 
