@@ -71,7 +71,8 @@ parts:
   lastPage: major
   box: {readAloud: {fill: same, line: none}, tip: {fill: same, line: minor}, sidebar: {fill: same, line: minor}, ruleBox: {fill: same, line: minor}, secrets: {fill: same, line: minor}, rewards: {fill: same, line: minor}, cue: {fill: same, line: none}, scale: {fill: same, line: none}, handout: {fill: same, line: none}}
   card: {npc: hairline, location: hairline, item: hairline, spell: hairline, map: none}
-  surface: {readAloud: frame, tip: frame, sidebar: frame, ruleBox: frame, secrets: frame, rewards: frame, cue: frame, scale: frame, handout: frame, npc: quiet, location: quiet, item: quiet, spell: quiet, map: panel, statblock: panel}
+  surface: {readAloud: frame, tip: frame, sidebar: frame, ruleBox: frame, secrets: frame, rewards: frame, cue: frame, scale: frame, handout: frame, npc: panel, location: quiet, item: quiet, spell: quiet, map: panel, statblock: panel}
+  icon: {statblock: true, item: false, spell: false, quickstats: false, scale: false, tip: false, cue: false, ruleBox: false, secrets: false, rewards: false, handout: false}
 surfaces:
   panel: {fill: light, border: none, corners: square, grain: true}
   frame: {fill: none, border: dashed, corners: square, grain: false}
