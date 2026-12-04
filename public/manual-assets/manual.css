@@ -554,7 +554,7 @@ p.has-dropcap::first-line { text-transform: uppercase; font-size: .9em; letter-s
 .opener-art, .opener-art.placeholder {
   /* In the text flow this only keeps the room under the top margin. The page script draws the art itself on the
      page sheet from the top edge (Safari would not let a block in the page area reach above the margin). */
-  height: calc(80mm - 19mm - var(--bleed)) !important;
+  height: calc(var(--art-h, 80mm) - 19mm - var(--bleed)) !important;
   margin-top: 0 !important;
   margin-bottom: 3mm !important;
   border: 0 !important; border-radius: 0 !important;
@@ -625,7 +625,7 @@ tbody tr:nth-child(even) td { background: none !important; }
 /* The footer sits on the art in paper colour. */
 .has-closer-art .pagedjs_pagebox, .has-opener-art .pagedjs_pagebox { z-index: 2; }
 .has-closer-art .pagedjs_sheet, .has-opener-art .pagedjs_sheet { position: relative; }
-.pagedjs_sheet > .opener-art.opener-band { position: absolute !important; top: 0; left: 0; right: 0; height: 80mm !important; margin: 0 !important; z-index: 1; }
+.pagedjs_sheet > .opener-art.opener-band { position: absolute !important; top: 0; left: 0; right: 0; height: var(--art-h, 80mm) !important; margin: 0 !important; z-index: 1; }
 .has-closer-art .pagedjs_margin-bottom .pagedjs_margin-content::after { color: var(--paper, #fff) !important; text-shadow: 0 0 2mm rgba(0,0,0,.6); }
 
 /* Divider (a Markdown --- line): a thin pen line with a small hook near its end, like the DMG puts between entries. */

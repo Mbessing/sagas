@@ -481,7 +481,7 @@ function artY(v: unknown): string | undefined {
   const n = /^(\d{1,3})%?$/.exec(t);
   return n ? `${Math.min(100, Number(n[1]))}%` : undefined;
 }
-type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string };
+type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string; artH?: number };
 type RenderEnv = {
   ids: Set<string>;
   toc: TocItem[];
@@ -643,6 +643,8 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
     art: extra.art ? String(extra.art) : undefined,
     artAt: /^bottom$/i.test(String((extra as Record<string, unknown>)["art-at"] ?? "")) ? "bottom" : "top",
     artY: artY((extra as Record<string, unknown>)["art-y"]),
+    // How tall the art band is: band (80 mm, the default), tall or big.
+    artH: ({ tall: 120, big: 170 } as Record<string, number>)[String((extra as Record<string, unknown>)["art-size"] ?? "").toLowerCase()] ?? 80,
   };
 }
 
@@ -798,9 +800,10 @@ export function renderManual(source: ManualSource): RenderedManual {
       // The theme picks the kind of edge (torn, deckle, brush or straight).
       const tear = ((Math.max(1, Number(sc.num) || 1) - 1) % 8) + 1;
       const kind = theme.page.artEdge;
-      const tearCss = kind === "straight"
+      const sizeCss = `--art-h:${sc.artH ?? 80}mm`;
+      const tearCss = sizeCss + ";" + (kind === "straight"
         ? "--torn:linear-gradient(#000,#000);--torn-top:linear-gradient(#000,#000)"
-        : `--torn:url('/manual-assets/edges/${kind}-${tear}.svg');--torn-top:url('/manual-assets/edges/${kind}-top-${tear}.svg')`;
+        : `--torn:url('/manual-assets/edges/${kind}-${tear}.svg');--torn-top:url('/manual-assets/edges/${kind}-top-${tear}.svg')`);
       const art = sc.art
         ? `<div class="${cls}" style="${tearCss};background-image:url('${esc(sc.art)}')${sc.artY ? `;background-position:50% ${sc.artY} !important` : ""}"></div>`
         : `<div class="${cls} placeholder" style="${tearCss}"><span>Scene art goes here</span></div>`;
@@ -998,7 +1001,7 @@ window.PagedConfig = { auto: true, after: function (flow) {
     if (head) head.style.paddingTop = (room / pxPerMm(sheet)) + "mm";
     page.classList.add("has-opener-art");
   });
-  // Art at the foot of a scene: a band the same height as the art above a scene title (80 mm), on the page's
+  // Art at the foot of a scene: a band as tall as the scene asks (80 mm unless Scene settings say otherwise), on the page's
   // bottom edge. Less room than that under the last text: the band shrinks to fit.
   // Less than about 35 mm left: the art is left out on that page.
   document.querySelectorAll(".closer-art").forEach(function (el) {
@@ -1010,7 +1013,7 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var mm = pxPerMm(sheet), top = body.getBoundingClientRect().bottom + 6 * mm, s = sheet.getBoundingClientRect();
     if (area.getBoundingClientRect().bottom - top < 35 * mm) { el.style.display = "none"; return; }
     // In mm, not screen pixels, so zooming the preview never moves it onto the text.
-    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + Math.min(80, (s.bottom - top) / mm) + "mm";
+    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + Math.min(parseFloat(getComputedStyle(el).getPropertyValue("--art-h")) || 80, (s.bottom - top) / mm) + "mm";
     sheet.appendChild(el);
     page.classList.add("has-closer-art");
   });
