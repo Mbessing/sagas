@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpenText, LocateFixed, Check, Eye, Palette, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, BookOpenText, LocateFixed, Check, Eye, Palette, ChevronDown, ChevronLeft, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
 import { FONTS, fontFaces } from "@/lib/manual/fonts";
@@ -396,6 +396,9 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
     const ts = [150, 700, 1600, 3000, 5000, 8000, 12000, 18000].map((d) => window.setTimeout(count, d));
     return () => ts.forEach(clearTimeout);
   }, [blockId, theme, slug]);
+  // The target button shows the block; clicked again, it steps on to the next place it is used.
+  const shownRef = React.useRef<string | null>(null);
+  React.useEffect(() => { shownRef.current = null; }, [blockId, slug]);
   const goUse = (d: number) => {
     const sel = blockId ? BLOCK_SEL[blockId] : null;
     if (!sel || !uses.n) return;
@@ -608,20 +611,10 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                   <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border pl-5 pr-2 text-[12px] text-muted-foreground">
                     {uses.n ? (
                       <>
-                        <span className="flex-1 tabular-nums">Used {uses.n}×{uses.n > 1 && <> · {uses.i + 1} of {uses.n}</>}</span>
-                        <IconButton label="Show on the page" onClick={() => goUse(0)}>
+                        <span className="flex-1 tabular-nums">Used {uses.n}×</span>
+                        <IconButton label="Show on the page" onClick={() => { goUse(shownRef.current === blockId ? 1 : 0); shownRef.current = blockId; }}>
                           <LocateFixed />
                         </IconButton>
-                        {uses.n > 1 && (
-                          <>
-                            <IconButton label="Previous" onClick={() => goUse(-1)}>
-                              <ChevronLeft />
-                            </IconButton>
-                            <IconButton label="Next" onClick={() => goUse(1)}>
-                              <ChevronRight />
-                            </IconButton>
-                          </>
-                        )}
                       </>
                     ) : (
                       <>

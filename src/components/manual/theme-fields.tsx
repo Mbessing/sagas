@@ -791,48 +791,43 @@ function IconLook({ t, p, k, setPart }: { t: Theme; p: ReturnType<typeof palette
 }
 
 /** Block id → the Insert item it comes from (same one-line description), or how to write it, plus one tip. */
-const BLOCK_DOCS: Record<string, { insert?: string; write?: string; tip: string }> = {
-  chapterTitle: { write: "# Title", tip: "One per chapter. Keep it to a few words." },
-  sectionTitle: { write: "## Heading", tip: "Name what happens or where, not \"Part 2\"." },
-  smallHeading: { write: "### Heading", tip: "For short runs inside a section. Rarely needed." },
-  divider: { insert: "divider", tip: "Only between entries of the same kind. People, places and items get their line by themselves." },
-  table: { insert: "table", tip: "Short cells. A roll table starts with the die in the first header." },
-  image: { insert: "image", tip: "Always write a caption that says what the players see." },
-  readAloud: { insert: "read-aloud", tip: "Four sentences at most. Describe, never decide what the characters do." },
-  tip: { insert: "tip", tip: "One piece of advice per tip, right where the DM needs it." },
-  sidebar: { insert: "sidebar", tip: "Nice to know, never needed to run the scene." },
-  ruleBox: { insert: "rule", tip: "One rule, in plain words, with an example." },
-  cue: { insert: "cue", tip: "Put it where the music should change, not at the end of the scene." },
-  secrets: { insert: "secrets", tip: "Facts, not places. Each one should work wherever the players find it." },
-  scale: { insert: "scale", tip: "Change numbers, not the story." },
-  rewards: { insert: "rewards", tip: "At the end of the scene, one line each." },
-  statblock: { insert: "blank", tip: "Put it in the back of the book and use Quick stats in the scene." },
-  quickstats: { insert: "quickstats", tip: "Every creature in the fight, so the DM never turns the page." },
-  npc: { insert: "npc", tip: "What they want and how they sound. Two lines beat a backstory." },
-  location: { insert: "location", tip: "One line to read out, two facts the players can use." },
-  item: { insert: "item", tip: "Put it in the scene where it is found." },
-  spell: { insert: "spell", tip: "Spells live in the back of the book. Link to them from the text." },
-  handout: { insert: "handout", tip: "Only what the players' characters would actually hold." },
-  sceneTitle: { write: "# Scene 1: Name", tip: "A scene is one place and one problem." },
-  sceneFacts: { insert: "scene", tip: "Fill in every field: the DM reads this row first." },
-  art: { write: "Scene settings → Art", tip: "Use the same art as the box when you can." },
-  diagram: { write: "Made from each scene's Leads to", tip: "Two or three ways out of a scene is plenty." },
-  sceneList: { insert: "evening", tip: "Put it in At a glance, so the DM sees the whole evening." },
-  map: { insert: "map", tip: "Add the map picture so the DM sees which one it is. Use the same letters in the scenes." },
+/** What each block is for, in one line: the Insert item's own one-liner, or ours for blocks that have none. */
+const BLOCK_DOCS: Record<string, { insert?: string; what?: string }> = {
+  chapterTitle: { what: "The big title that opens a chapter" },
+  sectionTitle: { what: "A heading inside a chapter" },
+  smallHeading: { what: "A small heading inside a section" },
+  divider: { insert: "divider" },
+  table: { insert: "table" },
+  image: { insert: "image" },
+  readAloud: { insert: "read-aloud" },
+  tip: { insert: "tip" },
+  sidebar: { insert: "sidebar" },
+  ruleBox: { insert: "rule" },
+  cue: { insert: "cue" },
+  secrets: { insert: "secrets" },
+  scale: { insert: "scale" },
+  rewards: { insert: "rewards" },
+  statblock: { insert: "blank" },
+  quickstats: { insert: "quickstats" },
+  npc: { insert: "npc" },
+  location: { insert: "location" },
+  item: { insert: "item" },
+  spell: { insert: "spell" },
+  handout: { insert: "handout" },
+  sceneTitle: { what: "The title that opens a scene" },
+  sceneFacts: { insert: "scene" },
+  art: { what: "The picture above or under a scene" },
+  diagram: { what: "How the scenes lead into each other" },
+  sceneList: { insert: "evening" },
+  map: { insert: "map" },
 };
 
-/** What a block is for and how to add it: the Insert item's own one-liner, where to find it, and one tip. */
+/** What a block is for, in one line. */
 function BlockDoc({ id }: { id: string }) {
   const d = BLOCK_DOCS[id];
-  if (!d) return null;
-  const sn = d.insert ? [...BLOCKS, ...CREATURES].find((b) => b.id === d.insert) : undefined;
-  return (
-    <div className="space-y-1 rounded-lg bg-muted/60 px-3 py-2.5 text-[12.5px] leading-snug">
-      {sn && <p>{sn.hint}.</p>}
-      <p className="text-muted-foreground">{sn ? <>Insert → {sn.label}</> : <code className="font-mono text-[11.5px]">{d.write}</code>}</p>
-      <p className="text-muted-foreground">{d.tip}</p>
-    </div>
-  );
+  const text = d?.what ?? (d?.insert ? [...BLOCKS, ...CREATURES].find((b) => b.id === d.insert)?.hint : undefined);
+  if (!text) return null;
+  return <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-[12.5px] leading-snug">{text}.</p>;
 }
 
 function SwitchItem({ field, label, hint, checked, onChange }: { field: string; label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
