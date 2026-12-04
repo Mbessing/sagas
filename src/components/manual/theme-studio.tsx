@@ -350,10 +350,9 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
     panel.current?.querySelectorAll(".theme-field.bg-muted").forEach((el) => el.classList.remove("bg-muted"));
     if (field) panel.current?.querySelector(`[data-field="${field}"]`)?.classList.add("bg-muted");
   }, []);
-  /** Keep the open block marked on the pages; a hovered row or setting marks its own part for a moment. */
-  const openSel = React.useRef<string | null>(null);
+  /** A hovered row or setting marks its part on the pages for a moment. */
   const spot = React.useCallback((field: string | null) => {
-    const sel = field?.startsWith("block:") ? (BLOCK_SEL[field.slice(6)] ?? null) : field ? (SPOT[field] ?? null) : openSel.current;
+    const sel = field?.startsWith("block:") ? (BLOCK_SEL[field.slice(6)] ?? null) : field ? (SPOT[field] ?? null) : null;
     preview.current?.spot(sel);
   }, []);
 
@@ -367,8 +366,6 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
   const scrolledTo = React.useRef<string | null>(null);
   React.useEffect(() => {
     const sel = blockId ? (BLOCK_SEL[blockId] ?? null) : null;
-    openSel.current = sel;
-    preview.current?.spot(sel);
     if (!sel) return void (scrolledTo.current = null);
     let first = scrolledTo.current !== blockId;
     scrolledTo.current = blockId;

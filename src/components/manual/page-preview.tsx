@@ -142,7 +142,6 @@ export const PagePreview = React.forwardRef<
         });
       }));
       if (lastHl.current) next?.contentWindow?.postMessage({ type: "manual:highlight", ...lastHl.current }, "*");
-      if (lastSpot.current) next?.contentWindow?.postMessage({ type: "manual:spot", selector: lastSpot.current }, "*");
       onPagesRef.current(pages || 0);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -216,6 +215,10 @@ export const PagePreview = React.forwardRef<
       }
       const el = index === undefined ? null : all[Math.max(0, Math.min(index, all.length - 1))];
       if (el) {
+        el.classList.remove("pick-spot");
+        void (el as HTMLElement).offsetWidth;
+        el.classList.add("pick-spot");
+        window.setTimeout(() => el.classList.remove("pick-spot"), 1700);
         const win = doc.defaultView!;
         const r = el.getBoundingClientRect();
         win.scrollTo({ top: r.top + win.scrollY - win.innerHeight / 2 + Math.min(r.height, win.innerHeight * 0.6) / 2, behavior: "smooth" });

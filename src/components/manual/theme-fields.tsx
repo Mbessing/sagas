@@ -432,7 +432,7 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
           <Item field="page.artEdge" label="Edge" hint="Where the picture meets the text. Each scene gets its own shape, so no two look the same">
             <Choices value={t.page.artEdge} onChange={(v) => set("page", { artEdge: v })} options={(["torn", "deckle", "brush", "straight"] as const).map((x) => ({ id: x, label: EDGE_LABEL[x], sample: <Mini><EdgeSample kind={x} /></Mini> }))} />
           </Item>
-          <SwitchItem field="page.artPlaceholders" label="Empty frames" hint="Show where art goes before a scene has any" checked={t.page.artPlaceholders} onChange={(v) => set("page", { artPlaceholders: v })} />
+          <SwitchItem field="page.artPlaceholders" label="Frame where art is missing" hint="Draws an empty frame for scenes that have no art yet, so you can see where it will go" checked={t.page.artPlaceholders} onChange={(v) => set("page", { artPlaceholders: v })} />
         </>
       );
     if (id === "diagram")

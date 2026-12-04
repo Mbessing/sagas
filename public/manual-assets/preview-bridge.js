@@ -41,6 +41,7 @@
       spotted = [];
       if (!d.selector) return;
       try { spotted = Array.prototype.slice.call(document.querySelectorAll(d.selector), 0, 200); } catch (err) { return; }
+      void document.body.offsetWidth; // restart the fade on parts that were already marked
       spotted.forEach(function (el) { el.classList.add("pick-spot"); });
     });
     tag = document.createElement("div");
