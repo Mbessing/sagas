@@ -292,6 +292,17 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
         <Divider />
         <SwitchItem field="page.dropcap" label="Drop caps" hint="A big first letter at the start of each chapter" checked={t.page.dropcap} onChange={(v) => set("page", { dropcap: v })} />
         <SwitchItem field="page.artPlaceholders" label="Art frames" hint="Marks where scene art will go until it exists" checked={t.page.artPlaceholders} onChange={(v) => set("page", { artPlaceholders: v })} />
+        <Item field="page.artEdge" label="Art edge" hint="Where scene art meets the text. Each scene gets its own shape">
+          <Choices
+            value={t.page.artEdge}
+            onChange={(v) => set("page", { artEdge: v })}
+            options={(["torn", "deckle", "brush", "straight"] as const).map((id) => ({
+              id,
+              label: { torn: "Torn", deckle: "Deckle", brush: "Brush", straight: "Straight" }[id],
+              sample: <Mini><EdgeSample kind={id} /></Mini>,
+            }))}
+          />
+        </Item>
       </>
     );
   }
@@ -391,6 +402,17 @@ const Lines = () => (
     <i className="h-px w-2/3 bg-current opacity-25" />
   </i>
 );
+
+/** A strip of art cut off by the edge kind, for the Art edge choices. */
+const EdgeSample = ({ kind }: { kind: string }) => {
+  const mask = kind === "straight" ? undefined : `url(/manual-assets/edges/${kind}-1.svg)`;
+  return (
+    <i
+      className="absolute inset-x-0 top-0 h-[85%] rounded-t-[2px] bg-current opacity-60"
+      style={{ maskImage: mask, WebkitMaskImage: mask, maskSize: "100% 100%", WebkitMaskSize: "100% 100%", height: kind === "straight" ? "55%" : undefined }}
+    />
+  );
+};
 
 /** Pick one, each choice drawn as a small sample with its name under it. */
 function Choices<T extends string>({ value, onChange, options, paper, accent }: { value: T; onChange: (v: T) => void; options: { id: T; label: string; sample: React.ReactNode }[]; paper?: string; accent?: string }) {

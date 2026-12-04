@@ -5,13 +5,16 @@
   body { margin: 0; }
   .pagedjs_pages {
     display: flex; flex-direction: column; align-items: center; gap: 8mm;
-    padding: 10mm 0 20mm; zoom: var(--preview-zoom, 1);
+    padding: 10mm 16px 20mm; transform-origin: 0 0; box-sizing: content-box;
   }
   .pagedjs_page { background: var(--paper, #fff); box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 10px 30px -12px rgb(0 0 0 / .35); margin: 0 !important; }
   html[data-spread="1"] .pagedjs_pages {
     flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 8mm 0;
     width: calc(var(--pagedjs-width) * 2); margin: 0 auto;
   }
+  /* Editor preview: holds the pages at their zoomed size (the zoom is a transform, see page-preview.tsx). */
+  .zoom-holder { overflow: hidden; margin: 0 auto; }
+  .zoom-holder > .pagedjs_pages { margin: 0 !important; }
   /* The cover sits alone, centred above the spreads (it is a right-hand page in print). */
   html[data-spread="1"] .pagedjs_first_page { margin: 0 calc(var(--pagedjs-width) / 2) !important; }
   html[data-spread="1"] .pagedjs_page { box-shadow: 0 10px 30px -12px rgb(0 0 0 / .35); }

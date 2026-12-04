@@ -26,6 +26,9 @@ export type ThemeColors = {
   grain: boolean;
 };
 
+export type ArtEdge = "torn" | "deckle" | "brush" | "straight";
+export const ART_EDGES: ArtEdge[] = ["torn", "deckle", "brush", "straight"];
+
 export type ThemeFonts = Record<FontRole, string>;
 
 /** Ornament switches: each one covers a few places in the book. */
@@ -75,6 +78,8 @@ export type Theme = {
     tabs: boolean;
     dropcap: boolean;
     artPlaceholders: boolean;
+    /** The edge where scene art meets the text. Every scene gets its own shape of it. */
+    artEdge: ArtEdge;
   };
   boxes: {
     /** Filled boxes on the paper, or outlines only. */
@@ -166,7 +171,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
   ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [] },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
-  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true },
+  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn" },
   boxes: { style: "filled", corners: "square", headers: "dark" },
 };
 
@@ -275,6 +280,7 @@ export function normalizeTheme(data: Obj): Theme {
       tabs: bool(pg.tabs, d.page.tabs),
       dropcap: bool(pg.dropcap, d.page.dropcap),
       artPlaceholders: bool(pg.artPlaceholders, d.page.artPlaceholders),
+      artEdge: pick(pg.artEdge, ART_EDGES, d.page.artEdge),
     },
     boxes: {
       style: pick(b.style, ["filled", "outlined"] as const, d.boxes.style),

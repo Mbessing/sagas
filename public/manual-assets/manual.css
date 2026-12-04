@@ -551,7 +551,7 @@ a.pref { color: var(--grey) !important; font-weight: 400 !important; font-size: 
    not font-variant: small-caps, which most web fonts fake (thin, widely spaced letters). */
 p.has-dropcap::first-line { text-transform: uppercase; font-size: .9em; letter-spacing: .015em; }
 
-/* Scene art: to the top and side edges of the page, torn edge at the bottom. Same shape for every image. */
+/* Scene art: to the top and side edges of the page, torn edge at the bottom. Each scene gets its own tear (--torn, set per scene). */
 .opener-art, .opener-art.placeholder {
   /* In the text flow this only keeps the room under the top margin. The page script draws the art itself on the
      page sheet from the top edge (Safari would not let a block in the page area reach above the margin). */
@@ -560,12 +560,12 @@ p.has-dropcap::first-line { text-transform: uppercase; font-size: .9em; letter-s
   margin-bottom: 3mm !important;
   border: 0 !important; border-radius: 0 !important;
   background-size: cover !important; background-position: center !important;
-  -webkit-mask-image: linear-gradient(#000, #000), url(/manual-assets/edges/torn.svg);
-  -webkit-mask-size: 100% calc(100% - 13mm), 100% 13mm;
+  -webkit-mask-image: linear-gradient(#000, #000), var(--torn, url(/manual-assets/edges/torn-1.svg));
+  -webkit-mask-size: 100% calc(100% - 13mm + 2px), 100% 13mm;
   -webkit-mask-position: top, bottom;
   -webkit-mask-repeat: no-repeat;
-  mask-image: linear-gradient(#000, #000), url(/manual-assets/edges/torn.svg);
-  mask-size: 100% calc(100% - 13mm), 100% 13mm;
+  mask-image: linear-gradient(#000, #000), var(--torn, url(/manual-assets/edges/torn-1.svg));
+  mask-size: 100% calc(100% - 13mm + 2px), 100% 13mm;
   mask-position: top, bottom;
   mask-repeat: no-repeat;
 }
@@ -612,12 +612,12 @@ tbody tr:nth-child(even) td { background: none !important; }
 .closer-art {
   height: 0; margin: 0; break-inside: avoid;
   background-size: cover; background-position: center;
-  -webkit-mask-image: url(/manual-assets/edges/torn-top.svg), linear-gradient(#000, #000);
-  -webkit-mask-size: 100% 13mm, 100% calc(100% - 13mm);
+  -webkit-mask-image: var(--torn-top, url(/manual-assets/edges/torn-top-1.svg)), linear-gradient(#000, #000);
+  -webkit-mask-size: 100% 13mm, 100% calc(100% - 13mm + 2px);
   -webkit-mask-position: top, bottom;
   -webkit-mask-repeat: no-repeat;
-  mask-image: url(/manual-assets/edges/torn-top.svg), linear-gradient(#000, #000);
-  mask-size: 100% 13mm, 100% calc(100% - 13mm);
+  mask-image: var(--torn-top, url(/manual-assets/edges/torn-top-1.svg)), linear-gradient(#000, #000);
+  mask-size: 100% 13mm, 100% calc(100% - 13mm + 2px);
   mask-position: top, bottom;
   mask-repeat: no-repeat;
 }

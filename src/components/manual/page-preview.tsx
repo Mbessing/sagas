@@ -52,15 +52,42 @@ export const PagePreview = React.forwardRef<
   const zoomRef = React.useRef({ zoom, spread });
   zoomRef.current = { zoom, spread };
 
-  const applyView = React.useCallback((f: HTMLIFrameElement | null) => {
+  /**
+   * Zoom with a transform, never with CSS zoom: Safari re-wraps text under CSS zoom, so the columns came out
+   * different at every zoom level. A transform only scales the pages that were laid out at 100%.
+   * The pages sit in a holder sized to their scaled size, so the scroll area matches what you see.
+   */
+  const applyView = React.useCallback((f: HTMLIFrameElement | null, z = zoomRef.current.zoom) => {
     const doc = f?.contentDocument;
     if (!doc?.documentElement) return;
-    doc.documentElement.style.setProperty("--preview-zoom", String(zoomRef.current.zoom));
     doc.documentElement.dataset.spread = zoomRef.current.spread ? "1" : "0";
+    const pages = doc.querySelector<HTMLElement>(".pagedjs_pages");
+    const first = doc.querySelector<HTMLElement>(".pagedjs_page");
+    if (!pages || !first) return;
+    let holder = pages.parentElement as HTMLElement;
+    if (!holder.classList.contains("zoom-holder")) {
+      holder = doc.createElement("div");
+      holder.className = "zoom-holder";
+      pages.before(holder);
+      holder.appendChild(pages);
+      // The iframe resizes when the divider is dragged: size the holder again.
+      doc.defaultView?.addEventListener("resize", () => applyView(f));
+    }
+    const pw = first.offsetWidth;
+    pages.style.width = (zoomRef.current.spread ? pw * 2 : pw) + "px";
+    pages.style.transform = `scale(${z})`;
+    const w = pages.offsetWidth, h = pages.offsetHeight;
+    holder.style.width = w * z + "px";
+    holder.style.height = h * z + "px";
   }, []);
 
   React.useEffect(() => {
-    applyView(frames[frontRef.current].current);
+    const f = frames[frontRef.current].current;
+    const w = f?.contentWindow;
+    const root = f?.contentDocument?.documentElement;
+    const ratio = w && root && root.scrollHeight > 0 ? (w.scrollY + w.innerHeight / 2) / root.scrollHeight : null;
+    applyView(f);
+    if (w && root && ratio !== null) w.scrollTo(w.scrollX, ratio * root.scrollHeight - w.innerHeight / 2);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoom, spread, applyView]);
 
@@ -98,7 +125,7 @@ export const PagePreview = React.forwardRef<
         const w = next?.contentWindow;
         const root = next?.contentDocument?.documentElement;
         if (!w || !root) return;
-        root.style.setProperty("--preview-zoom", String(zoomRef.current.zoom * 1.0001));
+        applyView(next, zoomRef.current.zoom * 1.0001);
         requestAnimationFrame(() => {
           applyView(next);
           w.scrollTo(0, ratioTop + 1);

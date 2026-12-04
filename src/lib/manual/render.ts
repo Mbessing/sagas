@@ -685,9 +685,16 @@ export function renderManual(source: ManualSource): RenderedManual {
     let closer = "";
     if (sc && sc.art !== "none" && (sc.art || theme.page.artPlaceholders)) {
       const cls = sc.artAt === "bottom" ? "closer-art" : "opener-art";
+      // A different torn edge per scene, so the art doesn't end in the same shape on every scene.
+      // The theme picks the kind of edge (torn, deckle, brush or straight).
+      const tear = ((Math.max(1, Number(sc.num) || 1) - 1) % 8) + 1;
+      const kind = theme.page.artEdge;
+      const tearCss = kind === "straight"
+        ? "--torn:linear-gradient(#000,#000);--torn-top:linear-gradient(#000,#000)"
+        : `--torn:url('/manual-assets/edges/${kind}-${tear}.svg');--torn-top:url('/manual-assets/edges/${kind}-top-${tear}.svg')`;
       const art = sc.art
-        ? `<div class="${cls}" style="background-image:url('${esc(sc.art)}')${sc.artY ? `;background-position:50% ${sc.artY} !important` : ""}"></div>`
-        : `<div class="${cls} placeholder"><span>Scene art goes here</span></div>`;
+        ? `<div class="${cls}" style="${tearCss};background-image:url('${esc(sc.art)}')${sc.artY ? `;background-position:50% ${sc.artY} !important` : ""}"></div>`
+        : `<div class="${cls} placeholder" style="${tearCss}"><span>Scene art goes here</span></div>`;
       if (sc.artAt === "bottom") closer = art;
       else body = body.replace(/<h1\b/, `${art}<h1`);
     }
