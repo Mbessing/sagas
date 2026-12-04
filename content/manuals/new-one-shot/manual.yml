@@ -2,3 +2,5 @@ title: "New One-Shot"
 subtitle: DM manual
 series: A Sagas one-shot
 coverText: false
+world:
+  map: /api/manual/new-one-shot/images/world-map-mx98v8c5.jpg
