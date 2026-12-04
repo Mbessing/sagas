@@ -22,8 +22,10 @@ import type { ManualSettings, ManualSource, Variant } from "./types";
 import { CREATURES } from "./snippets";
 import { anchorOf, buildModel, slugId, splitIdArg, type Entity } from "./model";
 import { orderSource } from "./sections";
-import { resolveTheme, type Theme } from "./themes";
+import { palette, resolveTheme, type Theme } from "./themes";
 import { themeCss } from "./theme-css";
+import { isIconMark } from "./ornaments";
+import { GAME_ICONS_CREDIT } from "./marks";
 
 /* ---------- helpers ---------- */
 
@@ -615,8 +617,8 @@ export function renderManual(source: ManualSource): RenderedManual {
   ].filter(Boolean) as [string, string][];
 
   const title = `<section class="title-page">
-  <div class="tp-top">${logo("tp-raven")}${brand ? `<span class="tp-brand">${esc(brand)}</span>` : ""}</div>
-  <div class="tp-main">
+  <div class="tp-top"${settings.coverText === false ? ' style="visibility:hidden"' : ""}>${logo("tp-raven")}${brand ? `<span class="tp-brand">${esc(brand)}</span>` : ""}</div>
+  <div class="tp-main"${settings.coverText === false ? ' style="visibility:hidden"' : ""}>
     ${settings.series ? `<p class="tp-series">${esc(settings.series)}</p>` : ""}
     <h1 class="tp-title">${esc(settings.title)}</h1>
     ${settings.subtitle ? `<p class="tp-subtitle">${esc(settings.subtitle)}</p>` : ""}
@@ -642,7 +644,8 @@ export function renderManual(source: ManualSource): RenderedManual {
     .join("");
   if (legal && chapters.length) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `${legal}</section>`);
   // The one place inside the book the brand appears again: a small colophon at the very end.
-  const colophon = [logo("colophon-raven"), brand && `<span>${esc(brand)}</span>`, theme.brand.colophon && `<small>${esc(theme.brand.colophon)}</small>`].filter(Boolean).join("");
+  const colophon = [logo("colophon-raven"), brand && `<span>${esc(brand)}</span>`, theme.brand.colophon && `<small>${esc(theme.brand.colophon)}</small>`,
+    theme.ornaments.line !== "none" && isIconMark(theme.ornaments.mark) && `<small class="colophon-credit">${esc(GAME_ICONS_CREDIT)}</small>`].filter(Boolean).join("");
   if (chapters.length && colophon) chapters[chapters.length - 1] = chapters[chapters.length - 1].replace(/<\/section>$/, `<div class="colophon">${colophon}</div></section>`);
 
   // Order: title page, the at-a-glance spread (pages 2–3, so it opens flat), contents, chapters.
@@ -684,9 +687,15 @@ export function manualDocument(
   const body = rendered.html.replace(/(src|href)="\/(?!\/)/g, `$1="${b}/`);
   const draft = v === "playtest" ? `Playtest draft${settings.version ? ` ${settings.version}` : ""}${settings.date ? ` · ${settings.date}` : ""}` : "";
   // The theme's CSS and the variant's page rules sit after manual.css so they win.
+  const cover = typeof settings.cover === "string" && /^(\/(?!\/)|https:\/\/)[^"'()\s]+$/.test(settings.cover.trim()) ? settings.cover.trim() : "";
+  const dk = palette(rendered.theme.colors).dark;
+  const coverCss = cover
+    ? `@page cover { background-image: ${settings.coverText === false ? `linear-gradient(to top, ${dk}e6 0%, ${dk}00 22%)` : `linear-gradient(to top, ${dk}f5 0%, ${dk}d9 30%, ${dk}00 62%)`}, linear-gradient(to bottom, ${dk}99, ${dk}00 24%), url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
+    : "";
   const pageCss =
     themeCss(rendered.theme, b) +
     "\n" +
+    coverCss +
     (v === "print"
       ? `@page { size: 210mm 297mm; bleed: 3mm; marks: crop; }`
       : v === "playtest"

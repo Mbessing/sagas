@@ -4,10 +4,10 @@ import * as React from "react";
 import { HexColorPicker } from "react-colorful";
 import { AlertTriangle, Check, ChevronDown, ImageUp, LayoutTemplate, Palette, PenTool, Signature, SquareDashed, Type } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { DEFAULT_THEME, ORNAMENT_GROUPS, PAPERS, contrast, mixHex, palette, type Theme, type ThemeGroup } from "@/lib/manual/themes";
+import { DEFAULT_THEME, ORNAMENT_GROUPS, PAPERS, contrast, palette, type Theme, type ThemeGroup } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, FONT_ROLES, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
-import { ORNAMENT_SETS, svgUrl } from "@/lib/manual/ornaments";
+import { LINE_ENDS, LINE_PATTERNS, MARKS, ORNAMENT_SETS, lineSvg, markSvg, svgUrl, type LineStyle } from "@/lib/manual/ornaments";
 import { Popover, Segmented, Switch, TextInput, Tip } from "./ui";
 
 /** The six groups of a theme, as the Themes page lists them. Each one is a group of the theme file. */
@@ -23,12 +23,14 @@ export const CATEGORIES: { id: ThemeGroup; label: string; hint: string; icon: Re
   {
     id: "ornaments",
     label: "Ornaments",
-    hint: "The drawings on rules, frames and the cover",
+    hint: "The lines, marks and frames on every page",
     icon: <PenTool />,
     summary: (t) => {
-      const set = ORNAMENT_SETS.find((s) => s.id === t.ornaments.set);
-      const n = groupsOf(t.ornaments.set).filter((g) => t.ornaments.off.includes(g.id)).length;
-      return `${set?.name ?? "Plain rules"}${n ? ` · ${n} off` : ""}`;
+      const o = t.ornaments;
+      const set = presetOf(t);
+      const n = t.ornaments.line === "none" ? 0 : ORNAMENT_GROUPS.filter((g) => o.off.includes(g.id)).length;
+      const look = o.line === "none" ? "Plain rules" : set ? set.name : `${LINE_PATTERNS.find((l) => l.id === o.line)?.label} · ${MARKS.find((m) => m.id === o.mark)?.label}`;
+      return `${look}${n ? ` · ${n} off` : ""}`;
     },
   },
   {
@@ -56,10 +58,10 @@ export const CATEGORIES: { id: ThemeGroup; label: string; hint: string; icon: Re
 
 export const isDefaultGroup = (t: Theme, g: ThemeGroup) => JSON.stringify(t[g]) === JSON.stringify(DEFAULT_THEME[g]);
 
-const groupsOf = (setId: string) => {
-  const set = ORNAMENT_SETS.find((s) => s.id === setId) ?? ORNAMENT_SETS[0];
-  return ORNAMENT_GROUPS.filter((g) => g.slots.some((s) => set.slots[s]));
-};
+/** The starting point a theme's line, ends and mark match exactly, if any. */
+const presetOf = (t: Theme) => ORNAMENT_SETS.find((s) => s.style.line === t.ornaments.line && s.style.ends === t.ornaments.ends && s.style.mark === t.ornaments.mark);
+/** A line style drawn as a CSS background, w mm long (the sample keeps its shape: size it by width only). */
+const lineBg = (st: LineStyle, color: string, w: number) => `${svgUrl(lineSvg(st, color, w))} center / 100% auto no-repeat`;
 
 /** Hovering a setting tells the page preview which parts to mark (null when the pointer leaves). */
 export const SpotContext = React.createContext<(field: string | null) => void>(() => {});
@@ -128,30 +130,35 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
     );
 
   if (category === "ornaments") {
-    const groups = groupsOf(t.ornaments.set);
+    const o = t.ornaments;
+    const st: LineStyle = { line: o.line, ends: o.ends, mark: o.mark };
+    const preset = presetOf(t);
+    const change = (patch: Partial<LineStyle>) => {
+      const next = { ...st, ...patch };
+      const match = ORNAMENT_SETS.find((s) => s.style.line === next.line && s.style.ends === next.ends && s.style.mark === next.mark);
+      set("ornaments", { ...patch, set: match?.id ?? "custom" });
+    };
+    const plain = o.line === "none";
     return (
       <>
-        <Item field="ornaments.set" label="Set" hint="One family of drawings for every rule, frame and the cover">
+        <Item field="ornaments.set" label="Style" hint="A starting point. Change the line, ends or mark below to make it your own">
           <div role="radiogroup" className="grid grid-cols-2 gap-2">
             {ORNAMENT_SETS.map((s) => {
-              const on = t.ornaments.set === s.id;
+              const on = preset?.id === s.id;
               return (
                 <button
                   key={s.id}
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  onClick={() => set("ornaments", { set: s.id, off: [] })}
+                  onClick={() => set("ornaments", { set: s.id, ...s.style })}
                   className={cn("overflow-hidden rounded-lg border text-left transition-colors", on ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/40")}
                 >
-                  <span className="relative block h-12" style={{ background: p.paper }}>
-                    {s.draw ? (
-                      <>
-                        <span className="absolute inset-x-2 top-2 h-[5px]" style={{ background: `${svgUrl(s.draw.band(mixHex(p.line, p.ink, 0.3), p.paper, 0.6))} center / 100% 100% no-repeat` }} />
-                        <span className="absolute inset-x-2 top-[22px] h-[14px]" style={{ background: `${svgUrl(s.draw.divider(p.accent))} center / contain no-repeat` }} />
-                      </>
+                  <span className="relative block h-10" style={{ background: p.paper }}>
+                    {s.style.line === "none" ? (
+                      <span className="absolute inset-x-4 top-1/2 h-px" style={{ background: p.accent }} />
                     ) : (
-                      <span className="absolute inset-x-6 top-[28px] h-px" style={{ background: p.accent }} />
+                      <span className="absolute inset-x-3 top-1/2 h-4 -translate-y-1/2" style={{ background: lineBg(s.style, p.accent, 34) }} />
                     )}
                   </span>
                   <span className="block border-t border-border px-2.5 py-1.5">
@@ -163,18 +170,74 @@ export function CategoryFields({ category, theme: t, onChange }: { category: The
             })}
           </div>
         </Item>
-        {groups.length > 1 && (
+        <Divider />
+        <Item field="ornaments.line" label="Line" hint="The rule used under titles, on boxes and in dividers">
+          <div role="radiogroup" className="grid grid-cols-2 gap-1.5">
+            {LINE_PATTERNS.map((l) => {
+              const on = o.line === l.id;
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => change({ line: l.id })}
+                  className={cn("flex h-9 items-center gap-2 rounded-md border px-2 text-left transition-colors", on ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/40")}
+                >
+                  <span className="h-3 w-12 shrink-0" style={l.id === "none" ? { background: `linear-gradient(${p.ink}, ${p.ink}) center / 100% 1px no-repeat` } : { background: lineBg({ line: l.id, ends: "none", mark: "none" }, p.ink, 16) }} />
+                  <span className={cn("truncate text-[12px]", on ? "font-medium" : "text-muted-foreground")}>{l.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Item>
+        {!plain && (
           <>
+            <Item field="ornaments.ends" label="Ends" hint="Caps at both ends of a line and on the corners of frames">
+              <Choices
+                value={o.ends}
+                onChange={(v) => change({ ends: v })}
+                paper={p.paper}
+                options={LINE_ENDS.map((e) => ({ id: e.id, label: e.label, sample: <i className="absolute inset-x-2 top-1/2 h-3 -translate-y-1/2" style={{ background: lineBg({ line: o.line, ends: e.id, mark: "none" }, p.accent, 14) }} /> }))}
+              />
+            </Item>
+            <Item field="ornaments.mark" label="Mark" hint="In the middle of dividers and at the start of chapter rules">
+              <div role="radiogroup" className="grid grid-cols-7 gap-1.5">
+                {MARKS.map((m) => {
+                  const on = o.mark === m.id;
+                  return (
+                    <Tip key={m.id} label={m.label}>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        aria-label={m.label}
+                        onClick={() => change({ mark: m.id })}
+                        className={cn("grid aspect-square w-full place-items-center rounded-md border transition-colors", on ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/40")}
+                        style={{ background: p.paper }}
+                      >
+                        {m.id === "none" ? (
+                          <span className="h-px w-4" style={{ background: p.accent }} />
+                        ) : (
+                          <svg viewBox="0 0 10 10" className="size-6" dangerouslySetInnerHTML={{ __html: markSvg(m.id, 5, 5, 8, p.accent) }} />
+                        )}
+                      </button>
+                    </Tip>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[11.5px] text-muted-foreground">Icon marks are from game-icons.net. The last page credits them when one is used.</p>
+            </Item>
             <Divider />
             <p className="-mb-2 text-[12px] text-muted-foreground">Where to use them. Anything switched off gets a plain rule.</p>
-            {groups.map((g) => (
+            {ORNAMENT_GROUPS.map((g) => (
               <SwitchItem
                 key={g.id}
                 field={`ornaments.${g.id}`}
                 label={g.label}
                 hint={g.hint}
-                checked={!t.ornaments.off.includes(g.id)}
-                onChange={(on) => set("ornaments", { off: on ? t.ornaments.off.filter((x) => x !== g.id) : [...t.ornaments.off, g.id] })}
+                checked={!o.off.includes(g.id)}
+                onChange={(on) => set("ornaments", { off: on ? o.off.filter((x) => x !== g.id) : [...o.off, g.id] })}
               />
             ))}
           </>

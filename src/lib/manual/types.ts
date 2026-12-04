@@ -18,6 +18,10 @@ export type ManualSettings = {
   subtitle?: string;
   series?: string;
   tagline?: string;
+  /** Cover image: the box art, full bleed behind the title (a path on the site like /images/x.jpg, or an https link). */
+  cover?: string;
+  /** false: the cover image already carries the title, so the title, subtitle and tagline are not set on top. */
+  coverText?: boolean;
   players?: string;
   level?: string;
   length?: string;

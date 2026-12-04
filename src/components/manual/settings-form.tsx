@@ -5,7 +5,7 @@ import { dump, load } from "js-yaml";
 import { Check, Code2, ExternalLink } from "lucide-react";
 import type { ManualSettings } from "@/lib/manual/types";
 import { LOOK_KEYS, themeSummary, type Theme } from "@/lib/manual/themes";
-import { Button, Field, TextArea, TextInput } from "./ui";
+import { Button, Field, Switch, TextArea, TextInput } from "./ui";
 
 /**
  * The title page as a form (StyleSettings below holds the manual-wide look). Each change rewrites only its own line of manual.yml,
@@ -33,6 +33,9 @@ function read(text: string): Partial<ManualSettings> {
     return {};
   }
 }
+
+/** Box art already on the site, offered as cover images. */
+const COVER_IMAGES = ["/images/poster-stealing-mjolnir.jpg", "/images/poster-day-zero-v2.jpg", "/images/poster-nine-days-dead.jpg"];
 
 export function SettingsForm({ value, onChange, onShowText, error }: { value: string; onChange: (v: string) => void; onShowText: () => void; error?: string }) {
   const s = read(value);
@@ -67,6 +70,23 @@ export function SettingsForm({ value, onChange, onShowText, error }: { value: st
           <Field label="Tagline">
             <TextArea rows={2} value={str("tagline")} onChange={(e) => set("tagline", e.target.value)} />
           </Field>
+          <Field label="Cover image" hint="The box art, behind the title. A path on this site or an https link">
+            <TextInput list="cover-images" value={str("cover")} placeholder="/images/poster-stealing-mjolnir.jpg" onChange={(e) => set("cover", e.target.value)} />
+            <datalist id="cover-images">
+              {COVER_IMAGES.map((u) => (
+                <option key={u} value={u} />
+              ))}
+            </datalist>
+          </Field>
+          {str("cover") && (
+            <label className="flex cursor-pointer items-center justify-between gap-3 text-[13px]">
+              <span>
+                <span className="block font-medium">Title on top of the image</span>
+                <span className="block text-[12px] text-muted-foreground">Switch off when the box art already shows the title</span>
+              </span>
+              <Switch checked={s.coverText !== false} onChange={(on) => set("coverText", on ? "" : false)} label="Title on top of the image" />
+            </label>
+          )}
         </div>
 
         <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">At the table</p>
@@ -162,4 +182,4 @@ export function Row({ label, hint, children }: { label: string; hint?: string; c
   );
 }
 
-export { Switch } from "./ui";
+export { Switch };

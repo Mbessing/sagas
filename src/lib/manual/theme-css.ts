@@ -1,6 +1,6 @@
 import { ORNAMENT_GROUPS, mixHex, palette, type Theme } from "./themes";
 import { fontFaces, fontStack } from "./fonts";
-import { ORNAMENT_SETS, svgUrl, taper, type OrnamentSlot } from "./ornaments";
+import { capSvg, frameSvg, lineSvg, svgUrl, taper, tileSvg, type LineStyle, type OrnamentSlot } from "./ornaments";
 
 export { mixHex, luminance, contrast } from "./themes";
 
@@ -13,10 +13,9 @@ const cssString = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"
  */
 export function themeCss(t: Theme, base: string) {
   const c = palette(t.colors);
-  const set = ORNAMENT_SETS.find((s) => s.id === t.ornaments.set) ?? ORNAMENT_SETS[0];
+  const st: LineStyle = { line: t.ornaments.line, ends: t.ornaments.ends, mark: t.ornaments.mark };
   const off = new Set(ORNAMENT_GROUPS.filter((g) => t.ornaments.off.includes(g.id)).flatMap((g) => g.slots));
-  const has = (slot: OrnamentSlot) => !!set.slots[slot] && !off.has(slot);
-  const d = set.draw;
+  const has = (slot: OrnamentSlot) => (slot === "statRule" || st.line !== "none") && !off.has(slot);
   const strip = t.boxes.headers === "accent" ? c.accent : c.dark;
   const onStrip = t.boxes.headers === "accent" ? c.onAccent : c.onDark;
   const grain = t.colors.grain ? `url(${base}/manual-assets/textures/grain.svg)` : "";
@@ -43,29 +42,37 @@ export function themeCss(t: Theme, base: string) {
 
   // Ornaments, slot by slot.
   if (has("pageHead")) {
-    const u = svgUrl(d!.band(mixHex(c.line, c.ink, 0.17), c.paper, 0.4));
+    const u = svgUrl(lineSvg({ ...st, mark: "none" }, mixHex(c.line, c.ink, 0.17), 173, { h: 1.7 }));
     for (const [side, left] of [["left", 17], ["right", 20]] as const)
       out.push(`@page :${side} { background-image: ${u}; background-repeat: no-repeat; background-size: 173mm 1.7mm; background-position: calc(${left}mm + var(--bleed)) calc(14.8mm + var(--bleed)); }`);
   }
-  if (has("coverArt"))
-    out.push(`@page cover { background-image: ${svgUrl(d!.cover(mixHex(c.dark, c.paper, 0.125), c.dark))}; background-repeat: no-repeat; background-size: 190mm 190mm; background-position: calc(60mm + var(--bleed)) calc(-30mm + var(--bleed)); }`);
-  if (has("coverSeries")) out.push(`.tp-series::after { height: 2.4mm; background: ${svgUrl(d!.band(c.accent, c.dark, 0.55))} 0 0 / auto 2.4mm repeat-x; }`);
-  if (has("coverRule")) out.push(`.tp-facts::before { content: ""; position: absolute; left: 0; right: 0; top: -5mm; height: 3mm; background: ${svgUrl(d!.divider(c.accent))} center / 100% 3mm no-repeat; }`);
+  if (has("coverSeries")) out.push(`.tp-series::after { height: 2.4mm; background: ${svgUrl(tileSvg(st.line, c.accent))} 0 0 / auto 2.4mm repeat-x; }`);
+  if (has("coverRule")) out.push(`.tp-facts::before { content: ""; position: absolute; left: 0; top: -6mm; width: 100mm; height: 3mm; background: ${svgUrl(lineSvg(st, c.accent, 100, { mark: "start" }))} left center / 100mm 3mm no-repeat; }`);
   if (has("chapterRule")) {
+    // A repeating line under the title, the mark at its start and an end cap at its end (each on a patch of paper).
+    // The mark is drawn half as tall again as the line, centred on it.
+    const layers = (h: number) =>
+      [
+        st.mark !== "none" || st.ends !== "none"
+          ? `${svgUrl(capSvg(st, c.accent, c.paper, "start", st.mark !== "none" ? 4.5 : 3))} left 0 bottom ${st.mark !== "none" ? -((h * 1.5 - h) / 2).toFixed(2) : 0}mm / auto ${st.mark !== "none" ? (h * 1.5).toFixed(2) : h}mm no-repeat`
+          : "",
+        st.ends !== "none" ? `${svgUrl(capSvg(st, c.accent, c.paper, "end"))} right bottom / auto ${h}mm no-repeat` : "",
+        `${svgUrl(tileSvg(st.line, c.accent))} left bottom / auto ${h}mm repeat-x`,
+      ].filter(Boolean).join(", ");
     out.push(`:root { --chapter-rule: 0 solid transparent; }`);
-    out.push(`h1, h2.toc-title { background: ${svgUrl(d!.rule(c.accent))} left bottom / 100% 3mm no-repeat; }`);
-    out.push(`.chapter > h1:first-of-type, .toc-title { background-size: 100% 3.2mm; }`);
+    out.push(`h1, h2.toc-title { background: ${layers(3)}; }`);
+    out.push(`.chapter > h1:first-of-type, .toc-title { background: ${layers(3.2)}; }`);
   }
-  if (has("readAloud")) out.push(`.read-aloud { border: 2.6mm solid transparent; border-image: ${svgUrl(d!.frame(c.accent))} 12 stretch; }`);
+  if (has("readAloud")) out.push(`.read-aloud { border: 2.6mm solid transparent; border-image: ${svgUrl(frameSvg(st, c.accent))} 12 round; }`);
   if (has("boxBand")) {
-    const band = (color: string, w: number) => svgUrl(d!.band(color, c.box, w));
-    const bg = (u: string) => `background-image: ${u}${grain ? `, ${grain}` : ""}; background-repeat: no-repeat${grain ? ", repeat" : ""}; background-size: 100% 2.4mm${grain ? ", 40mm 40mm" : ""}; background-position: left 1.6mm${grain ? ", 0 0" : ""};`;
-    out.push(`.sidebar { border-top: 0; padding-top: 5.4mm; ${bg(band(mixHex(c.ink, c.box, 0.1), 0.5))} }`);
-    out.push(`.sidebar.rule-box { ${bg(band(c.accent, 0.55))} }`);
+    const band = (color: string) => svgUrl(tileSvg(st.line, color));
+    const bg = (u: string) => `background-image: ${u}${grain ? `, ${grain}` : ""}; background-repeat: repeat-x${grain ? ", repeat" : ""}; background-size: auto 2.4mm${grain ? ", 40mm 40mm" : ""}; background-position: left 1.6mm${grain ? ", 0 0" : ""};`;
+    out.push(`.sidebar { border-top: 0; padding-top: 5.4mm; ${bg(band(mixHex(c.ink, c.box, 0.25)))} }`);
+    out.push(`.sidebar.rule-box { ${bg(band(c.accent))} }`);
   }
-  if (has("tipDivider")) out.push(`.tip { border-top: 0; padding-top: 4.6mm; background: ${svgUrl(d!.tip(c.accent))} center top / 100% 3mm no-repeat; }`);
+  if (has("tipDivider")) out.push(`.tip { border-top: 0; padding-top: 4.6mm; background: ${svgUrl(lineSvg(st, c.accent, 60))} center top / 60mm 3mm no-repeat; }`);
   if (has("statRule")) out.push(`.statblock .sb-rule { border-top: 0; height: 0.9mm; background: ${svgUrl(taper(c.accent))} left center / 100% 100% no-repeat; }`);
-  if (has("colophon")) out.push(`.colophon { background: ${svgUrl(d!.tip(mixHex(c.ink, c.box, 0.1)))} center top / 70mm 3mm no-repeat; }`);
+  if (has("colophon")) out.push(`.colophon { background: ${svgUrl(lineSvg(st, mixHex(c.ink, c.box, 0.35), 70))} center top / 70mm 3mm no-repeat; }`);
 
   // Boxes.
   if (t.boxes.style === "outlined") {

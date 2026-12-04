@@ -1,6 +1,6 @@
 import { dump, load } from "js-yaml";
 import { ACCENTS, type ManualSettings } from "./types";
-import { ORNAMENT_SETS, type OrnamentSlot } from "./ornaments";
+import { LINE_ENDS, LINE_PATTERNS, MARKS, ORNAMENT_SETS, type LineEnds, type LinePattern, type OrnamentSlot } from "./ornaments";
 import { FONTS, type FontRole } from "./fonts";
 
 /**
@@ -32,11 +32,11 @@ export type ThemeFonts = Record<FontRole, string>;
 export type OrnamentGroup = "cover" | "pageHeads" | "headings" | "boxes" | "lastPage";
 
 export const ORNAMENT_GROUPS: { id: OrnamentGroup; label: string; hint: string; slots: OrnamentSlot[] }[] = [
-  { id: "cover", label: "Cover", hint: "Drawing, series band, divider", slots: ["coverArt", "coverSeries", "coverRule"] },
-  { id: "pageHeads", label: "Page heads", hint: "Band under the running head", slots: ["pageHead"] },
+  { id: "cover", label: "Cover", hint: "Line after the series name, divider above the facts", slots: ["coverSeries", "coverRule"] },
+  { id: "pageHeads", label: "Page heads", hint: "Line under the running head", slots: ["pageHead"] },
   { id: "headings", label: "Headings", hint: "Rule under chapter titles", slots: ["chapterRule"] },
-  { id: "boxes", label: "Boxes", hint: "Read-aloud frame, sidebar band, tip and stat block dividers", slots: ["readAloud", "boxBand", "tipDivider", "statRule"] },
-  { id: "lastPage", label: "Last page", hint: "Mark above the brand", slots: ["colophon"] },
+  { id: "boxes", label: "Boxes", hint: "Read-aloud frame, sidebar line, tip and stat block dividers", slots: ["readAloud", "boxBand", "tipDivider", "statRule"] },
+  { id: "lastPage", label: "Last page", hint: "Divider above the brand", slots: ["colophon"] },
 ];
 
 export type Theme = {
@@ -45,8 +45,14 @@ export type Theme = {
   colors: ThemeColors;
   fonts: ThemeFonts;
   ornaments: {
-    /** An ORNAMENT_SETS id. */
+    /** The ORNAMENT_SETS id it started from (a label; line, ends and mark below are what count). */
     set: string;
+    /** The printer's rule every line uses ("none": plain rules everywhere). */
+    line: LinePattern;
+    /** Caps at the ends of lines and on frame corners. */
+    ends: LineEnds;
+    /** A MARKS id in the middle of dividers and at the start of chapter rules, or "none". */
+    mark: string;
     /** Groups switched to the plain rule. */
     off: OrnamentGroup[];
   };
@@ -156,7 +162,7 @@ export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0]
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   colors: DEFAULT_COLORS,
   fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative" },
-  ornaments: { set: "norse", off: [] },
+  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, off: [] },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
   page: { runningHead: "brand-title", footer: "page-number", tabs: true, dropcap: true, artPlaceholders: true },
   boxes: { style: "filled", corners: "square", headers: "dark" },
@@ -179,6 +185,18 @@ const str = (v: unknown, d: string) => (typeof v === "string" ? v : d);
 const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
 const pick = <T extends string>(v: unknown, opts: readonly T[], d: T): T => (opts.includes(v as T) ? (v as T) : d);
 const hex = (v: unknown, d: string) => (typeof v === "string" && HEX.test(v) ? v.toLowerCase() : d);
+
+/** Line, ends and mark from a theme file: its own values, else its set's, else the fallback's. */
+function ornamentsFrom(o: Obj, fb: Theme["ornaments"]) {
+  const preset = ORNAMENT_SETS.find((x) => x.id === o.set);
+  const base = preset?.style ?? (o.set === undefined ? fb : ORNAMENT_SETS[0].style);
+  return {
+    set: preset ? preset.id : o.set === undefined ? fb.set : "custom",
+    line: pick(o.line, LINE_PATTERNS.map((x) => x.id), base.line),
+    ends: pick(o.ends, LINE_ENDS.map((x) => x.id), base.ends),
+    mark: MARKS.some((m) => m.id === o.mark) ? String(o.mark) : base.mark,
+  };
+}
 
 /** Old themes (one flat list: accent, ornaments, paper, footer, tabs, artPlaceholders) in the current shape. */
 function fromV1(data: Obj): Obj {
@@ -239,7 +257,7 @@ export function normalizeTheme(data: Obj): Theme {
       (Object.keys(d.fonts) as FontRole[]).map((r) => [r, FONTS.some((f) => f.id === fo[r]) ? String(fo[r]) : d.fonts[r]]),
     ) as ThemeFonts,
     ornaments: {
-      set: ORNAMENT_SETS.some((s) => s.id === o.set) ? String(o.set) : d.ornaments.set,
+      ...ornamentsFrom(o, d.ornaments),
       off: Array.isArray(o.off) ? (o.off.filter((s) => ORNAMENT_GROUPS.some((g) => g.id === s)) as OrnamentGroup[]) : [],
     },
     brand: {
@@ -279,7 +297,7 @@ export function resolveTheme(theme: Theme | undefined, s: ManualSettings): Theme
       ...(s.accent ? { accent: accentHex(s.accent) } : {}),
       ...(paper ? { paper: paper.paper, texture: paper.texture } : {}),
     },
-    ornaments: s.ornaments === undefined ? t.ornaments : { set: s.ornaments ? "norse" : "plain", off: [] },
+    ornaments: s.ornaments === undefined ? t.ornaments : { ...ornamentsFrom({ set: s.ornaments ? "norse" : "plain" }, t.ornaments), off: [] },
     page: {
       ...t.page,
       footer: s.footer ?? t.page.footer,
@@ -303,7 +321,9 @@ export const slugifyTheme = (s: string) =>
 
 /** One line that tells themes apart in a list: ornaments and paper. */
 export function themeSummary(t: Theme) {
-  const set = ORNAMENT_SETS.find((s) => s.id === t.ornaments.set)?.name ?? "Plain";
+  const o = t.ornaments;
+  const set = ORNAMENT_SETS.find((s) => s.style.line === o.line && s.style.ends === o.ends && s.style.mark === o.mark);
   const paper = PAPERS.find((p) => p.paper === t.colors.paper)?.label.toLowerCase() ?? "custom";
-  return `${set === "Plain rules" ? "Plain rules" : `${set} ornaments`} · ${paper} paper`;
+  const look = o.line === "none" ? "Plain rules" : set ? `${set.name} ornaments` : `${LINE_PATTERNS.find((l) => l.id === o.line)?.label} rules`;
+  return `${look} · ${paper} paper`;
 }
