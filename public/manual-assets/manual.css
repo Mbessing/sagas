@@ -19,23 +19,21 @@ html[data-variant="print"] { --bleed: 3mm; }
   /* No running head (Magnus, 2026-12-04): the top of the page stays empty. */
   @top-left { content: none; }
   @top-right { content: none; }
-  @bottom-left { content: counter(page); font: 600 9pt/1 var(--ff-display); letter-spacing: .08em; color: var(--ink); }
 }
 @page :left {
   margin-left: 17mm;
   margin-right: 20mm;
-  @bottom-left { content: counter(page); }
+  /* Footer like a book: page number at the outer edge, then the chapter name in quiet caps. */
+  @bottom-left { content: counter(page) "\2003\2003" string(chapter); font: 400 7.6pt/1 var(--ff-body); text-transform: uppercase; letter-spacing: .14em; color: var(--grey); white-space: nowrap; }
   @bottom-right { content: none; }
 }
 @page :right {
   margin-left: 20mm;
   margin-right: 17mm;
   @bottom-left { content: none; }
-  @bottom-right { content: counter(page); font: 600 9pt/1 var(--ff-display); letter-spacing: .08em; color: var(--ink); }
-}
-/* The scene timeline runs in the bottom centre. */
-@page {
-  @bottom-center { content: element(timeline); width: 150mm; }
+  /* Chapter name and page number in two boxes: Paged.js drops the closing quote of string(), so nothing may follow it. */
+  @bottom-center { content: string(chapter); font: 400 7.6pt/1 var(--ff-body); text-transform: uppercase; letter-spacing: .14em; color: var(--grey); white-space: nowrap; text-align: right; }
+  @bottom-right { content: counter(page); font: 400 7.6pt/1 var(--ff-body); text-transform: uppercase; letter-spacing: .14em; color: var(--grey); white-space: nowrap; text-align: right; }
 }
 /* Scene tabs on the outer edge */
 @page :left { @left-middle { content: element(tab); } }
@@ -452,3 +450,90 @@ p.has-dropcap { text-indent: 0 !important; }
 .spell-facts { margin: 0 0 1.4mm; }
 .spell-facts p { margin: 0; text-align: left; }
 .srd-legal { column-span: all; font: 400 7pt/1.35 var(--ff-ui); color: var(--grey); margin-top: 6mm; text-align: left; }
+
+/* ==========================================================================
+   House style (agreed with Magnus, 2026-12-04). One calm system:
+   - Two fonts: the body serif for everything you read (boxes, tables, scene row);
+     the display face only for chapter titles and section headings.
+   - One heading colour (--head, a deep red from the theme's red) for every heading,
+     from chapter title to box label. Body text is ink. Page refs are quiet grey.
+   - Smaller headings (names, h3, box labels) in small caps of the body serif.
+   - Label OR icon, never both: labels win, so blocks carry no icons.
+   - One panel (tint, no border) for every DM box; read-aloud is the same panel in italics.
+   - A thin line marks where a section starts (under h2, and under titles that have no
+     scene row), like a book. People, places and tool cards have no lines or boxes.
+   These rules sit last and use !important so a theme's older box styles can't bring
+   frames, bands or icons back.
+   ========================================================================== */
+:root {
+  --head: color-mix(in srgb, var(--red) 58%, #1c0b06);
+  --head-line: color-mix(in srgb, var(--head) 55%, transparent);
+}
+
+/* Fonts */
+.tip, .sidebar, .secrets, .rewards, .cue, .scale, .quickstats, .quickstats table, table, .scene-info > div, .item, .map-card { font-family: var(--ff-body) !important; }
+table, .scale, .quickstats table { font-size: 9pt !important; font-variant-numeric: lining-nums tabular-nums; }
+thead th { font: 700 7.6pt/1.15 var(--ff-display) !important; text-transform: uppercase !important; letter-spacing: .1em !important; color: var(--grey) !important; }
+.scene-info > div { font-size: 9.4pt !important; grid-template-columns: auto 1fr !important; }
+
+/* No icons in blocks, labels or the scene row */
+.ch-body .ico, .scene-info .ico { display: none !important; }
+
+/* Headings: one colour, title and sections in the display face, the rest in small caps */
+.ch-head > h1.ch-title, .toc-title { background: none !important; color: var(--head) !important; }
+h2 { color: var(--head) !important; }
+.ch-body h2 { margin: 6mm 0 2mm !important; padding-bottom: 1.1mm; border-bottom: 0.6pt solid var(--head-line); }
+.chapter:not(.scene) .ch-head > h1.ch-title { border-bottom: 0.9pt solid var(--head-line); padding-bottom: 2.2mm; }
+h3, .npc h4, .location h4, .box-label, .item > p.box-label {
+  font-family: var(--ff-body) !important; font-weight: 600 !important; font-variant: small-caps !important;
+  text-transform: none !important; letter-spacing: .04em !important; color: var(--head) !important;
+}
+h3 { font-size: 13pt !important; }
+.npc h4, .location h4 { font-size: 12.5pt !important; line-height: 1.1 !important; }
+.box-label { font-size: 10.5pt !important; line-height: 1.1 !important; }
+.dropcap { color: var(--head) !important; }
+.timeline-run .tl-item.now, .timeline-run b { color: var(--head) !important; }
+
+/* One panel for every DM box */
+.read-aloud, .tip, .sidebar, .secrets, .rewards {
+  background: var(--box) !important; color: var(--ink) !important; border: 0 !important; border-image: none !important; box-shadow: none !important;
+  padding: 2.6mm 3.2mm 2.8mm !important; margin: 4mm 0 !important; border-radius: 0 !important;
+  font-size: 9.4pt !important; line-height: 1.38 !important; display: block !important;
+}
+.read-aloud { font-size: 10pt !important; }
+.secrets ol { padding-left: 4.6mm !important; }
+.secrets li::marker { font: 700 9pt/1 var(--ff-body) !important; color: var(--ink) !important; }
+
+/* Music cue: one run-in line, no panel ("Music · Tavern. Start Tavern before…") */
+.cue { background: none !important; color: var(--ink) !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 2.5mm 0 !important; font-size: 9.6pt !important; line-height: 1.38 !important; display: block !important; }
+.cue .box-body > p { display: inline; margin: 0 !important; }
+.cue .box-body > p.box-label { margin-right: 1.4mm !important; }
+.cue .box-body > p.box-label::after { content: "."; }
+
+/* Tables: label, then striped rows. No panel. */
+.quickstats, .scale { margin: 4mm 0 !important; }
+.scale .sc-n { font: 700 9.4pt/1.3 var(--ff-body) !important; color: var(--ink) !important; }
+
+/* People and places: name, grey italic subtitle, run-in facts. No lines. */
+.npc, .location { border-top: 0 !important; padding-top: 0 !important; margin-top: 5mm !important; }
+.npc-head, .location .loc-head { border-bottom: 0 !important; padding-bottom: 0 !important; margin-bottom: .6mm !important; }
+
+/* Tool cards: run-in paragraphs inside the text ("Sleeping mead Tool card. One cask…") */
+.item { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 0 2.4mm !important; font-size: inherit !important; line-height: inherit !important; }
+.item > p { display: inline; margin: 0 !important; }
+.item > p.box-label { font-size: 10pt !important; letter-spacing: .02em !important; }
+.item > p.box-label::after { content: " "; }
+.item > p.item-meta { font-style: italic; color: var(--grey); font-size: inherit !important; }
+.item > p.item-meta::after { content: ". "; font-style: normal; }
+.item > p:not(.item-secret):not(.box-label):not(.item-meta)::after { content: " "; }
+.item > p.item-secret { display: block; margin-top: .8mm !important; border-top: 0 !important; padding-top: 0 !important; text-align: left !important; }
+
+/* Page references are quiet: the bold name says "look it up" */
+a.pref { color: var(--grey) !important; font-weight: 400 !important; font-size: .9em; }
+.quickstats .qs-where, .quickstats a { color: var(--grey) !important; }
+
+
+/* Footer boxes: Paged.js lays the bottom boxes out as a grid. Left pages give the whole row
+   to the outer box; right pages put the chapter name (centre box, right-aligned) beside the number. */
+.pagedjs_left_page .pagedjs_margin-bottom { grid-template-columns: 1fr 0 0 !important; }
+.pagedjs_right_page .pagedjs_margin-bottom { grid-template-columns: 0 1fr auto !important; column-gap: 6mm; }

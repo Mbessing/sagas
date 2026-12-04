@@ -5,7 +5,7 @@
 id: scene-the-job
 time: 20 min
 type: Social
-map: No map, use the item cards
+map: None
 soundtrack: Tavern
 ```
 :::
