@@ -4,7 +4,7 @@
 ```scene
 id: scene-panum
 time: 45 min
-type: Social · Combat
+type: Social
 map: Map 3
 soundtrack: Tension
 art: /api/manual/day-zero/images/art-panum.jpg
