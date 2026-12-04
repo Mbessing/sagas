@@ -7,6 +7,6 @@ sections:
   - title: Before play
     chapters: [01-introduction.md]
   - title: Scenes
-    chapters: [02-scene-1.md]
+    chapters: [02-scene-1.md, 03-scene-2.md]
   - title: Back of the book
     chapters: []
