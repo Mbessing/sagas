@@ -537,3 +537,51 @@ a.pref { color: var(--grey) !important; font-weight: 400 !important; font-size: 
    to the outer box; right pages put the chapter name (centre box, right-aligned) beside the number. */
 .pagedjs_left_page .pagedjs_margin-bottom { grid-template-columns: 1fr 0 0 !important; }
 .pagedjs_right_page .pagedjs_margin-bottom { grid-template-columns: 0 1fr auto !important; column-gap: 6mm; }
+
+/* ===== Book-style openers and inserts (Magnus, 2026-12-04) ===== */
+/* Lead-in: the first line after a drop cap in small caps, like a book's chapter opener */
+p.has-dropcap::first-line { font-variant: small-caps; letter-spacing: .05em; }
+
+/* Scene art: to the top and side edges of the page, torn edge at the bottom. Same shape for every image. */
+.opener-art, .opener-art.placeholder {
+  height: 80mm !important;
+  margin-top: calc(-19mm - var(--bleed)) !important;
+  margin-bottom: 3mm !important;
+  border: 0 !important; border-radius: 0 !important;
+  background-size: cover !important; background-position: center !important;
+  -webkit-mask-image: linear-gradient(#000, #000), url(/manual-assets/edges/torn.svg);
+  -webkit-mask-size: 100% calc(100% - 13mm), 100% 13mm;
+  -webkit-mask-position: top, bottom;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: linear-gradient(#000, #000), url(/manual-assets/edges/torn.svg);
+  mask-size: 100% calc(100% - 13mm), 100% 13mm;
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+}
+.pagedjs_right_page .opener-art { margin-left: calc(-20mm - var(--bleed)) !important; margin-right: calc(-17mm - var(--bleed)) !important; }
+.pagedjs_left_page .opener-art { margin-left: calc(-17mm - var(--bleed)) !important; margin-right: calc(-20mm - var(--bleed)) !important; }
+/* Until the scene has art: the same torn band in a quiet tint, so pages break as they will with art. */
+.opener-art.placeholder { background: color-mix(in srgb, var(--box) 80%, var(--line)) !important; display: flex !important; align-items: center; justify-content: center; }
+.opener-art.placeholder span { padding-bottom: 10mm; }
+
+/* Inserts like the book: sidebars and tips are a tinted panel between two ink rules with small arrow ends. */
+.sidebar, .tip, .secrets, .rewards { position: relative; padding-top: 3.4mm !important; padding-bottom: 3.4mm !important; margin: 5mm 0 !important; }
+.sidebar::before, .sidebar::after, .tip::before, .tip::after, .secrets::before, .secrets::after, .rewards::before, .rewards::after {
+  content: ""; position: absolute; left: -1.2mm; right: -1.2mm; height: 1.6mm; background: var(--ink);
+  clip-path: polygon(0 50%, 1.8mm 0, 1.8mm calc(50% - .35pt), calc(100% - 1.8mm) calc(50% - .35pt), calc(100% - 1.8mm) 0, 100% 50%, calc(100% - 1.8mm) 100%, calc(100% - 1.8mm) calc(50% + .35pt), 1.8mm calc(50% + .35pt), 1.8mm 100%);
+}
+.sidebar::before, .tip::before, .secrets::before, .rewards::before { top: -.8mm; }
+.sidebar::after, .tip::after, .secrets::after, .rewards::after { bottom: -.8mm; }
+.sidebar .box-label, .tip .box-label, .secrets .box-label, .rewards .box-label { color: var(--ink) !important; font-weight: 700 !important; font-size: 11pt !important; }
+
+/* Tables like the book: small-caps title in ink, bold header row, warm stripes, no rules */
+.quickstats .box-label, .scale .box-label { color: var(--ink) !important; font-weight: 700 !important; font-size: 11pt !important; }
+table { border-collapse: collapse !important; }
+thead th { font: 700 8.6pt/1.2 var(--ff-body) !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--ink) !important; border: 0 !important; background: none !important; padding: 1mm 1.6mm !important; text-align: left; }
+tbody td { border: 0 !important; padding: 1mm 1.6mm !important; }
+tbody tr:nth-child(odd) td { background: color-mix(in srgb, var(--box) 70%, #e9d9a8) !important; }
+tbody tr:nth-child(even) td { background: none !important; }
+.scale > div:nth-child(even) { background: color-mix(in srgb, var(--box) 70%, #e9d9a8) !important; }
+.scale > div:nth-child(odd):not(.box-label) { background: none !important; }
+/* When Paged.js splits a box over two columns, draw the top rule only on the first piece and the bottom rule only on the last. */
+[data-split-to]::after, [data-split-from]::before { display: none !important; }

@@ -605,6 +605,9 @@ export function renderManual(source: ManualSource): RenderedManual {
 
   const glance: string[] = [];
   const chapters: string[] = [];
+  // Drop caps open a part, like a book's chapter openers: the manual's first chapter and every scene.
+  // Reference chapters (rules primer, creatures, maps, credits) start plainly.
+  let firstChapterSeen = false;
   for (const p of parts) {
     env.file = p.name;
     env.errors = [];
@@ -626,7 +629,9 @@ export function renderManual(source: ManualSource): RenderedManual {
     const run =
       (useTimeline ? timeline(scenes, sc?.num) : "") +
       (useTabs ? `<div class="tab-run${sc ? "" : " tab-empty"}">${sc ? `<span>Scene</span><b>${sc.num}</b>` : isGlance ? "<span>At a glance</span>" : ""}</div>` : "");
-    if (!isGlance && !oneCol && theme.page.dropcap) body = dropCap(body);
+    const opensPart = !isGlance && (!!sc || !firstChapterSeen);
+    if (!isGlance) firstChapterSeen = true;
+    if (opensPart && !oneCol && theme.page.dropcap) body = dropCap(body);
     if (sc && (sc.art || theme.page.artPlaceholders)) {
       // Scene openers get a full-bleed art band above the title: the scene's art, or a placeholder until it exists.
       const art = sc.art
