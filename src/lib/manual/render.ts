@@ -510,7 +510,7 @@ function gameIcon(env: RenderEnv, kind: IconKind, name: string, type = "", own?:
   const d = iconPath(id);
   if (!d) return "";
   env.usedIcons = true;
-  return `<svg class="${cls}" viewBox="0 0 512 512" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
+  return `<svg class="${cls}" width="1em" height="1em" viewBox="0 0 512 512" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
 }
 
 /** ":::name" blocks that never get their closing ":::" line (they would swallow the rest of the chapter). */

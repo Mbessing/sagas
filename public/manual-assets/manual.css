@@ -481,7 +481,7 @@ thead th { font: 700 calc(7.6pt * var(--ts, 1))/1.15 var(--ff-display) !importan
 .scene-info > div { font-size: calc(9.4pt * var(--ts, 1)) !important; grid-template-columns: auto 1fr !important; }
 
 /* No icons in blocks, labels or the scene row */
-.ch-body .ico, .scene-info .ico { display: none !important; }
+.ch-body .ico:not(.gi), .scene-info .ico { display: none !important; }
 
 /* Headings: one colour, title and sections in the display face, the rest in small caps */
 .ch-head > h1.ch-title, .toc-title { color: var(--head) !important; }
@@ -664,7 +664,6 @@ a.xref-spell { font-style: italic !important; font-weight: 400 !important; }
 .item.spell > p, .item.spell > div { display: block !important; }
 .item.spell > p::after, .item.spell > p.item-meta::after, .item.spell > p.box-label::after { content: none !important; }
 .item.spell > p.box-label { font: 600 calc(13pt * var(--ts, 1))/1.1 var(--ff-body) !important; font-variant: small-caps !important; letter-spacing: .04em !important; color: var(--head) !important; margin: 0 !important; }
-.item.spell > p.box-label .ico { display: none !important; }
 .item.spell > p.item-meta { font-style: italic; color: var(--grey); margin: .3mm 0 1.4mm !important; }
 .item.spell .spell-facts p { margin: 0 !important; text-align: left; }
 .item.spell .spell-facts { margin-bottom: 1.4mm; }
@@ -678,7 +677,6 @@ a.xref-spell { font-style: italic !important; font-weight: 400 !important; }
 .item:not(.spell) > p { display: block !important; }
 .item:not(.spell) > p::after, .item:not(.spell) > p.item-meta::after, .item:not(.spell) > p.box-label::after { content: none !important; }
 .item:not(.spell) > p.box-label { font: 600 calc(12.5pt * var(--ts, 1))/1.1 var(--ff-body) !important; font-variant: small-caps !important; letter-spacing: .04em !important; color: var(--head) !important; margin: 0 !important; }
-.item:not(.spell) > p.box-label .ico { display: none !important; }
 .item:not(.spell) > p.item-meta { font-style: italic; color: var(--grey); margin: .2mm 0 .8mm !important; text-indent: 0 !important; }
 .item:not(.spell) > p.item-look { font-style: italic; margin: 0 0 .4mm !important; }
 /* Like the DMG, later paragraphs inside a sidebar or tip are indented too. */
