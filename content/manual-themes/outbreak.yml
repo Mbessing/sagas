@@ -46,5 +46,5 @@ boxes:
   corners: square
   headers: dark
   rules: line
-  diagram: edge
+  diagram: outlined
   arrows: curved
