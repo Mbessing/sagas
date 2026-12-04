@@ -56,7 +56,7 @@ lines:
   minor: {look: plain, weight: regular, colour: faded}
   hairline: {look: plain, weight: thin, colour: faded}
 parts:
-  chapterTitle: major
+  chapterTitle: none
   sectionTitle: hairline
   smallHeading: none
   divider: hook
