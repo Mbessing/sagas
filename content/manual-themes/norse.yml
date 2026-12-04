@@ -1,8 +1,32 @@
 # A Sagas manual theme. Edit it on the Themes page (/manual/themes).
 name: Norse
-accent: '#c8102e'
-ornaments: norse
-paper: tinted
-footer: timeline
-tabs: true
-artPlaceholders: true
+colors:
+  accent: '#c8102e'
+  paper: '#f6f1e7'
+  ink: '#000000'
+  dark: '#000000'
+  texture: true
+  grain: true
+fonts:
+  display: barlow-condensed
+  body: crimson-pro
+  ui: inter
+  logo: cinzel-decorative
+ornaments:
+  set: deco
+  'off': []
+brand:
+  name: Sagas
+  logo: raven
+  colophon: Designed in Denmark
+  badge: 5E-compatible
+page:
+  runningHead: brand-title
+  footer: timeline
+  tabs: true
+  dropcap: true
+  artPlaceholders: true
+boxes:
+  style: filled
+  corners: square
+  headers: dark
