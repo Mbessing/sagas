@@ -54,6 +54,15 @@ export function themeCss(t: Theme, base: string) {
 
   if (!t.brand.badge) out.push(`.tp-badge { display: none; }`);
 
+  // Front and back of the book.
+  const pg = t.page;
+  if (pg.coverTitle === "top") out.push(`.tp-main { margin-top: 14mm; margin-bottom: auto; }`);
+  if (!pg.coverFacts) out.push(`.tp-facts { display: none; }`);
+  if (!pg.coverBrand) out.push(`.tp-top { visibility: hidden; }`);
+  if (pg.leaders === "line") out.push(`.toc a::before { border-bottom: 0.5pt solid color-mix(in srgb, var(--ink) 30%, transparent) !important; }`);
+  if (pg.leaders === "none") out.push(`.toc a::before { border-bottom: 0 !important; }`);
+  if (!pg.signOff) out.push(`.colophon { display: none; }`);
+
   // Lines, place by place. Every one is drawn whole at its real width, so shaped and hand-drawn rules keep their look.
   const rule = (w: number, seed: number) => svgUrl(handRuleSvg(st, c.accent, c.paper, w, { hand: t.ornaments.hand, worn: t.ornaments.worn, seed }));
   if (has("coverSeries")) out.push(`.tp-series::after { height: 4.6mm; background: ${rule(120, 7)} left center / 100% 100% no-repeat; }`);

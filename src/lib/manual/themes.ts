@@ -84,6 +84,18 @@ export type Theme = {
     artPlaceholders: boolean;
     /** The edge where scene art meets the text. Every scene gets its own shape of it. */
     artEdge: ArtEdge;
+    /** Cover: the title block at the foot of the cover art, or at its head. */
+    coverTitle: "bottom" | "top";
+    /** Cover: how dark the shade over the art behind the title is. */
+    coverShade: "none" | "soft" | "strong";
+    /** Cover: the players, level and length row. */
+    coverFacts: boolean;
+    /** Cover: logo and name at the top. */
+    coverBrand: boolean;
+    /** Contents: what joins each chapter to its page number. */
+    leaders: "dots" | "line" | "none";
+    /** Last page: the logo, name and last-page line at the end of the book. */
+    signOff: boolean;
   };
   boxes: {
     /** Filled boxes on the paper, or outlines only. */
@@ -177,7 +189,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
   ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
-  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn" },
+  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: true },
   boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows" },
 };
 
@@ -288,6 +300,12 @@ export function normalizeTheme(data: Obj): Theme {
       dropcap: bool(pg.dropcap, d.page.dropcap),
       artPlaceholders: bool(pg.artPlaceholders, d.page.artPlaceholders),
       artEdge: pick(pg.artEdge, ART_EDGES, d.page.artEdge),
+      coverTitle: pick(pg.coverTitle, ["bottom", "top"] as const, d.page.coverTitle),
+      coverShade: pick(pg.coverShade, ["none", "soft", "strong"] as const, d.page.coverShade),
+      coverFacts: bool(pg.coverFacts, d.page.coverFacts),
+      coverBrand: bool(pg.coverBrand, d.page.coverBrand),
+      leaders: pick(pg.leaders, ["dots", "line", "none"] as const, d.page.leaders),
+      signOff: bool(pg.signOff, d.page.signOff),
     },
     boxes: {
       style: pick(b.style, ["filled", "outlined"] as const, d.boxes.style),
