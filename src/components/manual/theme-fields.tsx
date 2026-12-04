@@ -768,7 +768,9 @@ function Item({ field, label, hint, children }: { field: string; label: string; 
 function IconLook({ t, p, k, setPart }: { t: Theme; p: ReturnType<typeof palette>; k: IconTarget; setPart: (patch: Partial<Theme["parts"]>) => void }) {
   const colourOf = { accent: p.accent, head: mixHex(p.accent, "#1c0b06", 0.42), ink: p.ink, faded: p.muted } as const;
   const col = colourOf[t.parts.iconColour[k]];
-  const glyph = (c: string, size = 14) => <Gem style={{ color: c, width: size, height: size }} strokeWidth={2.4} className="shrink-0" />;
+  // The tiles preview the block's own icon (a music note for the cue, a bulb for a tip, ...).
+  const Glyph = ({ statblock: Skull, item: Gem, spell: WandSparkles, quickstats: Swords, scale: Users, tip: Lightbulb, cue: Music, ruleBox: BookMarked, secrets: KeyRound, rewards: Star, handout: ScrollText } as const)[k];
+  const glyph = (c: string, size = 14) => <Glyph style={{ color: c, width: size, height: size }} strokeWidth={2.4} className="shrink-0" />;
   const name = <i className="block h-[3px] w-10 rounded-full" style={{ background: p.accent, opacity: 0.8 }} />;
   return (
     <>
