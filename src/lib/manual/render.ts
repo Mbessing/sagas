@@ -768,10 +768,16 @@ window.PagedConfig = { auto: true, after: function (flow) {
   var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "${b}/manual-assets/preview.css"; css.media = "screen";
   document.head.appendChild(css);
   document.documentElement.dataset.pages = flow.total;
-  // Paper texture: one of four sheets per page, mirrored on every other turn, in a fixed order (same PDF every time).
-  document.querySelectorAll(".pagedjs_page:not(.pagedjs_cover_page) .pagedjs_sheet").forEach(function (sh, i) {
-    sh.dataset.paper = String(((i * 3 + (i >> 2)) % 4) + 1);
-    if ((i * 7 + 3) % 5 < 2) sh.dataset.flip = "";
+  // Paper texture: page n (from 1, the cover is a right page) sits in spread floor(n / 2), left page when n is even.
+  // Each spread gets one of four two-page sheets; after the first four the whole sheet is mirrored, which swaps its
+  // halves, so facing pages still join up. Fixed order, so the PDF is the same every time.
+  document.querySelectorAll(".pagedjs_page").forEach(function (pg, i) {
+    var sh = pg.querySelector(".pagedjs_sheet");
+    if (!sh || pg.classList.contains("pagedjs_cover_page")) return;
+    var n = i + 1, spread = Math.floor(n / 2), sheet = ((spread + 3) % 4) + 1, flip = Math.floor((spread + 3) / 4) % 2 === 0;
+    var left = n % 2 === 0;
+    sh.dataset.paper = sheet + (left !== flip ? "l" : "r");
+    if (flip) sh.dataset.flip = "";
   });
   // Art at the foot of a scene fills the space left under the scene's last text, down to the page edges.
   // Less than about 35 mm left: the art is left out on that page.
