@@ -567,10 +567,13 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
     );
   }
   const data = d;
-  const set = (k: string, v: unknown) => {
+  const set = (k: string | Data, v?: unknown) => {
     const next: Data = { ...data };
-    if (v === "" || v === undefined || (Array.isArray(v) && !v.length)) delete next[k];
-    else next[k] = v;
+    // One field, or several at once ({ art: "none", "art-at": "" }).
+    for (const [key, val] of Object.entries(typeof k === "string" ? { [k]: v } : k)) {
+      if (val === "" || val === undefined || (Array.isArray(val) && !val.length)) delete next[key];
+      else next[key] = val;
+    }
     // The fold state is keyed by name: carry it over when the name changes, so the card stays open while typing.
     if (k === "name") {
       const was = openState.get(openKey);
@@ -648,7 +651,7 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
       {kind === "npc" ? (
         <NpcForm d={data} set={set} creatures={creatures} slug={slug} />
       ) : kind === "scene" ? (
-        <SceneForm d={data} set={set} maps={maps} />
+        <SceneForm d={data} set={set} maps={maps} slug={slug} />
       ) : kind === "location" ? (
         <LocationForm d={data} set={set} maps={maps} />
       ) : kind === "scale" ? (
@@ -660,7 +663,7 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
       ) : kind === "spell" ? (
         <SpellForm d={data} set={set} />
       ) : kind === "map" ? (
-        <MapForm d={data} set={set} />
+        <MapForm d={data} set={set} slug={slug} />
       ) : null}
       </div>
       )}

@@ -15,7 +15,8 @@ import { cn } from "@/lib/utils";
  */
 
 export type Data = Record<string, unknown>;
-export type Set = (k: string, v: unknown) => void;
+/** Set one field, or several at once by passing an object. */
+export type Set = (k: string | Data, v?: unknown) => void;
 
 export const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 
@@ -229,6 +230,44 @@ export function PortraitButton({ value, onChange, name, slug }: { value: string;
   );
 }
 
+/** An image field: an upload button, or a thumbnail with Change and Remove once there is an image. */
+export function ImageField({ value, onChange, slug, name, max = 1600 }: { value: string; onChange: (v: string) => void; slug: string; name: string; max?: number }) {
+  const file = React.useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const choose = async (f?: File) => {
+    if (!f) return;
+    setBusy(true);
+    setError("");
+    try {
+      onChange(await uploadImage(slug, f, name || "image", max));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div>
+      <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => (choose(e.target.files?.[0]), (e.target.value = ""))} />
+      {value ? (
+        <div className="flex h-8 items-center gap-2 rounded-md border border-border pl-1 pr-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={value} alt="" className="h-6 w-9 shrink-0 rounded-sm object-cover" />
+          <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted-foreground">{value.split("/").pop()}</span>
+          <IconButton label="Change image" onClick={() => file.current?.click()}>{busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}</IconButton>
+          <IconButton label="Remove image" onClick={() => onChange("")}><X /></IconButton>
+        </div>
+      ) : (
+        <Button className="w-full justify-start" onClick={() => file.current?.click()} disabled={busy}>
+          {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />} {busy ? "Uploading…" : "Upload image"}
+        </Button>
+      )}
+      {error && <p className="mt-1 text-[11.5px] text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 /* ---------- NPC ---------- */
 
 export function NpcForm({ d, set, creatures, slug }: { d: Data; set: Set; creatures: string[]; slug: string }) {
@@ -260,10 +299,17 @@ export function NpcForm({ d, set, creatures, slug }: { d: Data; set: Set; creatu
 
 /* ---------- scene facts ---------- */
 
-export function SceneForm({ d, set, maps }: { d: Data; set: Set; maps: string[] }) {
+export function SceneForm({ d, set, maps, slug }: { d: Data; set: Set; maps: string[]; slug: string }) {
   const times = useListId("times");
   const mapList = useListId("maps");
   const sound = useListId("sound");
+  // Scene art: none, or a band at the top or bottom of the scene ("art: none" turns it off, also the empty frame).
+  const noArt = str(d.art) === "none";
+  const place = noArt ? "none" : str(d["art-at"]) === "bottom" ? "bottom" : "top";
+  const setPlace = (v: string) => {
+    if (v === "none") set({ art: "none", "art-at": "" });
+    else set({ ...(noArt ? { art: "" } : {}), "art-at": v === "bottom" ? "bottom" : "" });
+  };
   return (
     <>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] gap-3">
@@ -273,12 +319,16 @@ export function SceneForm({ d, set, maps }: { d: Data; set: Set; maps: string[] 
         </Field>
         <Field label="Map"><TextInput value={str(d.map)} onChange={(e) => set("map", e.target.value)} list={mapList} placeholder="Map 1 · Name" /></Field>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-3">
-        <Field label="Pocket Bard scene"><TextInput value={str(d.soundtrack)} onChange={(e) => set("soundtrack", e.target.value)} list={sound} /></Field>
-        <Field label="Scene art"><TextInput value={str(d.art)} onChange={(e) => set("art", e.target.value)} placeholder="/manual-assets/art/scene.jpg" /></Field>
-        <Field label="Place">
-          <Select value={str(d["art-at"]) || "top"} onChange={(e) => set("art-at", e.target.value === "top" ? "" : e.target.value)} options={[{ value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }]} />
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] gap-3">
+        <Field label="Music"><TextInput value={str(d.soundtrack)} onChange={(e) => set("soundtrack", e.target.value)} list={sound} placeholder="None" /></Field>
+        <Field label="Scene art">
+          <Select value={place} onChange={(e) => setPlace(e.target.value)} options={[{ value: "none", label: "None" }, { value: "top", label: "At the top" }, { value: "bottom", label: "At the bottom" }]} />
         </Field>
+        {!noArt && (
+          <Field label="Image">
+            <ImageField value={str(d.art)} onChange={(v) => set("art", v)} slug={slug} name="scene-art" />
+          </Field>
+        )}
       </div>
       <datalist id={times}>{TIMES.map((t) => <option key={t} value={t} />)}</datalist>
       <datalist id={mapList}>{maps.map((m) => <option key={m} value={m} />)}</datalist>
@@ -366,7 +416,7 @@ export function SpellForm({ d, set }: { d: Data; set: Set }) {
   );
 }
 
-export function MapForm({ d, set }: { d: Data; set: Set }) {
+export function MapForm({ d, set, slug }: { d: Data; set: Set; slug: string }) {
   const areas = d.areas && typeof d.areas === "object" && !Array.isArray(d.areas) ? (d.areas as Record<string, unknown>) : {};
   return (
     <>
@@ -376,7 +426,7 @@ export function MapForm({ d, set }: { d: Data; set: Set }) {
         <Field label="Size"><TextInput value={str(d.size)} placeholder="A2" onChange={(e) => set("size", e.target.value)} /></Field>
         <Field label="Squares"><TextInput value={str(d.squares)} placeholder="24 × 16" onChange={(e) => set("squares", e.target.value)} /></Field>
       </div>
-      <Field label="Image"><TextInput value={str(d.file)} placeholder="/manual-images/map-1.jpg" onChange={(e) => set("file", e.target.value)} /></Field>
+      <Field label="Image"><ImageField value={str(d.file)} onChange={(v) => set("file", v)} slug={slug} name={str(d.name) || "map"} max={3000} /></Field>
       <ListEditor
         label="Areas"
         items={Object.values(areas).map(str)}
