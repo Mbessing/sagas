@@ -1,6 +1,8 @@
 ---
-template: at-a-glance
-keywords: [Survival horror, Escape, Copenhagen]
+keywords:
+  - Survival horror
+  - Escape
+  - Copenhagen
 ---
 # Day Zero at a glance
 
