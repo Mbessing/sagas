@@ -13,6 +13,7 @@ soundtrack: Dark city
 place: norreport
 leads-to: scene-norreport
 art: /api/manual/day-zero/images/metro.jpg
+art-size: full
 ```
 :::
 
