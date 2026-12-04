@@ -12,6 +12,7 @@ leads-to: end
 art: /api/manual/day-zero/images/colossus.jpg
 art-y: top
 art-at: bottom
+art-size: big
 ```
 :::
 
