@@ -205,8 +205,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       for (const m of files[n].matchAll(/```statblock\n(?:[\s\S]*?\n)?name:\s*(.+)\n/g)) creatures.add(m[1].trim());
       for (const m of files[n].matchAll(/^map:\s*(.+)$/gm)) maps.add(m[1].trim().replace(/^["']|["']$/g, ""));
     }
-    return { creatures: [...creatures].sort(), maps: [...maps].sort() };
-  }, [files, chapters]);
+    return { creatures: [...creatures].sort(), maps: [...maps].sort(), slug };
+  }, [files, chapters, slug]);
 
   React.useEffect(() => setCardEnv(pickers), [pickers]);
 

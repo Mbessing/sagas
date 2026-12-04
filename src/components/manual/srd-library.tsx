@@ -517,6 +517,9 @@ export function SrdLibrary({ open, onClose, onInsert }: { open: boolean; onClose
   );
 }
 
+/** SRD entries of one category, in the rules version the author last picked. */
+export const loadSrd = (c: Category) => load(readVersion(), c);
+
 const readVersion = (): Version => {
   try {
     return localStorage.getItem(VERSION_KEY) === "2024" ? "2024" : "2014";

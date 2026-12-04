@@ -27,12 +27,12 @@ import { cn } from "@/lib/utils";
 
 /* ---------- what the cards need from the editor around them ---------- */
 
-type Env = { creatures: string[]; maps: string[] };
-let env: Env = { creatures: [], maps: [] };
+type Env = { creatures: string[]; maps: string[]; slug: string };
+let env: Env = { creatures: [], maps: [], slug: "" };
 const listeners = new Set<() => void>();
 /** The manual editor passes the creature and map names the pickers offer. */
 export function setCardEnv(next: Env) {
-  if (next.creatures.join("\n") === env.creatures.join("\n") && next.maps.join("\n") === env.maps.join("\n")) return;
+  if (next.slug === env.slug && next.creatures.join("\n") === env.creatures.join("\n") && next.maps.join("\n") === env.maps.join("\n")) return;
   env = next;
   listeners.forEach((l) => l());
 }
@@ -531,7 +531,7 @@ const SEARCH_LABEL: Record<string, string> = { statblock: "Search SRD monsters",
 const openState = new Map<string, boolean>();
 
 function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; body: string; setBody: (b: string) => void; wide: boolean; onWide: () => void; host: Host }) {
-  const { creatures, maps } = useEnv();
+  const { creatures, maps, slug } = useEnv();
   const [srd, setSrd] = React.useState(false);
   const [started, setStarted] = React.useState(false);
   const [, rerender] = React.useState(0);
@@ -646,7 +646,7 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
         </div>
       )}
       {kind === "npc" ? (
-        <NpcForm d={data} set={set} creatures={creatures} />
+        <NpcForm d={data} set={set} creatures={creatures} slug={slug} />
       ) : kind === "scene" ? (
         <SceneForm d={data} set={set} maps={maps} />
       ) : kind === "location" ? (

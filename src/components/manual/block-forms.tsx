@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, Search, Trash2, X } from "lucide-react";
+import { loadSrd } from "./srd-library";
 import { Button, Field, IconButton, MenuItem, Popover, Select, TextArea, TextInput } from "./ui";
 import { ICON_PATHS } from "@/lib/manual/srd-icons";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
@@ -32,39 +33,225 @@ function useListId(name: string) {
   return `${name}-${React.useId().replace(/:/g, "")}`;
 }
 
+/* ---------- shared bits ---------- */
+
+/** A text field that starts one line tall and grows with what's typed (works in every browser). */
+export function AutoText({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
+  const ref = React.useRef<HTMLTextAreaElement>(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [value]);
+  return (
+    <TextArea
+      ref={ref}
+      rows={1}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      className={cn("min-h-8 overflow-hidden", className)}
+    />
+  );
+}
+
+/** Pick a stat block: the ones in this manual first, then every SRD monster. Free text works too. */
+export function StatsPicker({ value, onChange, creatures }: { value: string; onChange: (v: string) => void; creatures: string[] }) {
+  const [open, setOpen] = React.useState(false);
+  const [q, setQ] = React.useState("");
+  const [srd, setSrd] = React.useState<{ name: string; meta: string }[] | null>(null);
+  const [sel, setSel] = React.useState(0);
+  const box = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", off);
+    return () => document.removeEventListener("mousedown", off);
+  }, [open]);
+  const start = () => {
+    setOpen(true);
+    setQ("");
+    setSel(0);
+    if (!srd) loadSrd("monsters").then((rows) => setSrd(rows.map((r) => ({ name: r.name, meta: r.meta }))));
+  };
+  const t = q.trim().toLowerCase();
+  const match = (n: string) => !t || n.toLowerCase().includes(t);
+  const rank = (a: string, b: string) => Number(!a.toLowerCase().startsWith(t)) - Number(!b.toLowerCase().startsWith(t)) || a.localeCompare(b);
+  const here = creatures.filter(match).sort(rank);
+  const fromSrd = (srd ?? []).filter((e) => match(e.name) && !creatures.includes(e.name)).sort((a, b) => rank(a.name, b.name)).slice(0, t ? 30 : 12);
+  const options: { value: string; label: string; meta?: string; group?: string }[] = [
+    ...(!t || "none".includes(t) || "no fighting".includes(t) ? [{ value: "none", label: "None", meta: "They don't fight" }] : []),
+    ...here.map((c, i) => ({ value: c, label: c, group: i === 0 ? "In this manual" : undefined })),
+    ...fromSrd.map((e, i) => ({ value: e.name, label: e.name, meta: e.meta, group: i === 0 ? "SRD monsters" : undefined })),
+  ];
+  const pick = (v: string) => {
+    onChange(v);
+    setOpen(false);
+  };
+  const shown = value === "none" ? "None" : value;
+  return (
+    <div ref={box} className="relative">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <TextInput
+          value={open ? q : shown}
+          placeholder={open ? shown || "Search creatures" : "Not shown"}
+          onFocus={start}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setSel(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setSel((i) => Math.min(i + 1, options.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setSel((i) => Math.max(i - 1, 0));
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              const o = options[sel];
+              pick(o ? o.value : q.trim());
+              (e.target as HTMLInputElement).blur();
+            } else if (e.key === "Escape") {
+              setOpen(false);
+              (e.target as HTMLInputElement).blur();
+            }
+          }}
+          className="pl-8 pr-8"
+        />
+        {value && !open && (
+          <button type="button" aria-label="Clear" onClick={() => onChange("")} className="absolute right-1.5 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+            <X className="size-3.5" />
+          </button>
+        )}
+      </div>
+      {open && (
+        <ul className="absolute inset-x-0 top-9 z-20 max-h-72 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-lg">
+          {options.map((o, i) => (
+            <li key={`${o.group ?? ""}${o.value}`}>
+              {o.group && <p className="px-2 pb-0.5 pt-1.5 text-[11px] font-medium uppercase tracking-[.06em] text-muted-foreground">{o.group}</p>}
+              <button
+                type="button"
+                onMouseEnter={() => setSel(i)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pick(o.value)}
+                className={cn("flex w-full items-baseline justify-between gap-3 rounded px-2 py-1 text-left", i === sel && "bg-muted", o.value === value && "font-medium")}
+              >
+                <span className="truncate text-[13px]">{o.label}</span>
+                {o.meta && <span className="shrink-0 truncate text-[11.5px] text-muted-foreground">{o.meta}</span>}
+              </button>
+            </li>
+          ))}
+          {srd === null && <li className="px-2 py-1.5 text-[12.5px] text-muted-foreground">Loading SRD monsters…</li>}
+          {t && !options.length && srd !== null && (
+            <li>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(q.trim())} className="w-full rounded bg-muted px-2 py-1 text-left text-[13px]">
+                Use “{q.trim()}”
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Make an image small enough for the manual (longest side `max` px) and save it with the manual. */
+async function uploadImage(slug: string, file: File, base: string, max = 800): Promise<string> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't read that image."))), "image/jpeg", 0.86));
+  const name = `${(base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "image").slice(0, 40)}-${Date.now().toString(36)}.jpg`;
+  const form = new FormData();
+  form.append("file", blob, name);
+  form.append("name", name);
+  const res = await fetch(`/api/manual/${slug}/images`, { method: "POST", body: form });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error ?? "The image couldn't be saved.");
+  return d.url as string;
+}
+
+/** A round image button: shows the picture (or the first letter), click to choose a new one. */
+export function PortraitButton({ value, onChange, name, slug }: { value: string; onChange: (v: string) => void; name: string; slug: string }) {
+  const file = React.useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const initial = name.replace(/^the\s+/i, "").charAt(0).toUpperCase() || "?";
+  const choose = async (f?: File) => {
+    if (!f) return;
+    setBusy(true);
+    setError("");
+    try {
+      onChange(await uploadImage(slug, f, name || "portrait", 600));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const button = (onClick: () => void) => (
+    <button
+      type="button"
+      aria-label={value ? "Portrait" : "Add a portrait"}
+      onClick={onClick}
+      className="group relative grid size-[52px] shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-muted text-[18px] font-semibold text-muted-foreground hover:border-foreground/40"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {value ? <img src={value} alt="" className="size-full object-cover" /> : initial}
+      <span className={cn("absolute inset-0 grid place-items-center bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100", busy && "opacity-100")}>
+        {busy ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
+      </span>
+    </button>
+  );
+  return (
+    <div className="flex flex-col items-center gap-1 pt-[22px]">
+      <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => (choose(e.target.files?.[0]), (e.target.value = ""))} />
+      {value ? (
+        <Popover trigger={({ toggle }) => button(toggle)} align="start" width={180}>
+          {(close) => (
+            <>
+              <MenuItem icon={<ImagePlus />} label="Change image" onClick={() => (close(), file.current?.click())} />
+              <MenuItem icon={<Trash2 />} label="Remove" onClick={() => (close(), onChange(""))} />
+            </>
+          )}
+        </Popover>
+      ) : (
+        button(() => file.current?.click())
+      )}
+      {error && <p className="max-w-24 text-center text-[11px] leading-tight text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 /* ---------- NPC ---------- */
 
-export function NpcForm({ d, set, creatures }: { d: Data; set: Set; creatures: string[] }) {
-  const stats = str(d.stats);
-  const known = stats === "" || stats === "none" || creatures.includes(stats);
+export function NpcForm({ d, set, creatures, slug }: { d: Data; set: Set; creatures: string[]; slug: string }) {
   const extra = Object.keys(d).filter((k) => !["id", "name", "role", "look", "stats", "portrait", "wants", "voice", "secret", "icon"].includes(k));
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Name"><TextInput value={str(d.name)} onChange={(e) => set("name", e.target.value)} /></Field>
-        <Field label="Role"><TextInput value={str(d.role)} onChange={(e) => set("role", e.target.value)} placeholder="Who they are in one line" /></Field>
+      <Group>Players see</Group>
+      <div className="flex gap-3">
+        <PortraitButton value={str(d.portrait)} onChange={(v) => set("portrait", v)} name={str(d.name)} slug={slug} />
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
+          <Field label="Name"><TextInput value={str(d.name)} onChange={(e) => set("name", e.target.value)} /></Field>
+          <Field label="Role"><TextInput value={str(d.role)} onChange={(e) => set("role", e.target.value)} placeholder="Who they are in one line" /></Field>
+        </div>
       </div>
-      <Field label="Look"><TextArea value={str(d.look)} onChange={(e) => set("look", e.target.value)} placeholder="What the players notice first" /></Field>
+      <Field label="Look"><AutoText value={str(d.look)} onChange={(v) => set("look", v)} placeholder="What the players notice first" /></Field>
       <Group>DM only</Group>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Wants"><TextArea value={str(d.wants)} onChange={(e) => set("wants", e.target.value)} /></Field>
-        <Field label="Secret"><TextArea value={str(d.secret)} onChange={(e) => set("secret", e.target.value)} /></Field>
-      </div>
-      <Field label="Voice"><TextInput value={str(d.voice)} onChange={(e) => set("voice", e.target.value)} placeholder="How to play them" /></Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Stats">
-          <Select
-            value={known ? stats : "__custom"}
-            onChange={(e) => set("stats", e.target.value === "__custom" ? stats || "Custom" : e.target.value)}
-            options={[{ value: "", label: "None shown" }, { value: "none", label: "None (no fighting)" }, ...creatures.map((c) => ({ value: c, label: c })), { value: "__custom", label: "Other…" }]}
-          />
-          {!known && <TextInput className="mt-1.5" value={stats} onChange={(e) => set("stats", e.target.value)} />}
-        </Field>
-        <Field label="Portrait"><TextInput value={str(d.portrait)} onChange={(e) => set("portrait", e.target.value)} placeholder="/manual-images/…" /></Field>
-      </div>
+      <Field label="Stats"><StatsPicker value={str(d.stats)} onChange={(v) => set("stats", v)} creatures={creatures} /></Field>
+      <Field label="Wants"><AutoText value={str(d.wants)} onChange={(v) => set("wants", v)} placeholder="What drives them" /></Field>
+      <Field label="Voice"><AutoText value={str(d.voice)} onChange={(v) => set("voice", v)} placeholder="How to play them" /></Field>
+      <Field label="Secret"><AutoText value={str(d.secret)} onChange={(v) => set("secret", v)} placeholder="What only the DM knows" /></Field>
       {extra.map((k) => (
         <Field key={k} label={k.charAt(0).toUpperCase() + k.slice(1)}>
-          <TextArea value={str(d[k])} onChange={(e) => set(k, e.target.value)} />
+          <AutoText value={str(d[k])} onChange={(v) => set(k, v)} />
         </Field>
       ))}
     </>
