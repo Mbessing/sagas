@@ -56,7 +56,7 @@ Thor's hammer is under a giant's hall. The wedding is in three days. Someone has
 ```
 
 :::rewards
-- Loki's favour, which he swears to repay "once, and at a time of your choosing".
+- Loki's favour, which he swears to repay "******once******, and at a time of your choosing".
 - Whoever wore the iron gloves keeps the memory of lifting Mjölnir: the saga line in the epilogue.
 - Inspiration for every saga moment.
 :::
