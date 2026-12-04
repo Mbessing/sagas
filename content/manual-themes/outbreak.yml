@@ -46,6 +46,6 @@ boxes:
   corners: square
   headers: dark
   rules: line
-  diagram: edge
+  diagram: ruled
   readAloud: label
   arrows: square
