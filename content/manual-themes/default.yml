@@ -10,7 +10,7 @@ colors:
   kind: ''
   grain: true
 fonts:
-  display: cinzel-decorative
+  display: fraunces
   body: crimson-pro
   ui: inter
   logo: cinzel-decorative
