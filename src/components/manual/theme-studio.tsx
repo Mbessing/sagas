@@ -382,17 +382,20 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
   React.useEffect(() => {
     const sel = blockId ? (BLOCK_SEL[blockId] ?? null) : null;
     if (!sel) return void (scrolledTo.current = null);
-    let first = scrolledTo.current !== blockId;
-    scrolledTo.current = blockId;
+    // Scroll to the first use when a block opens, or when the pages change to another manual.
+    const key = `${blockId}@${slug}`;
+    let first = scrolledTo.current !== key;
+    scrolledTo.current = key;
     const count = () => {
       const n = preview.current?.find?.(sel, first ? 0 : undefined) ?? 0;
       if (n) first = false;
       setUses((u) => ({ n, i: first ? 0 : Math.min(u.i, Math.max(0, n - 1)) }));
     };
     if (first) setUses({ n: 0, i: 0 });
-    const ts = [150, 700, 1600].map((d) => window.setTimeout(count, d));
+    // The pages can take several seconds to lay out (a whole manual, or a slow browser), so keep counting for a while.
+    const ts = [150, 700, 1600, 3000, 5000, 8000, 12000, 18000].map((d) => window.setTimeout(count, d));
     return () => ts.forEach(clearTimeout);
-  }, [blockId, theme]);
+  }, [blockId, theme, slug]);
   const goUse = (d: number) => {
     const sel = blockId ? BLOCK_SEL[blockId] : null;
     if (!sel || !uses.n) return;
@@ -808,7 +811,7 @@ const ThemePreview = React.forwardRef<
   return (
     <section className="flex min-w-0 flex-1 flex-col">
       <div ref={box} className={cn("relative min-h-0 flex-1", dragging && "pointer-events-none select-none")}>
-        {doc ? <PagePreview ref={inner} html={doc} zoom={zoom} spread={spread} onPages={onPages} onPick={onPick} onHover={onHover} /> : <p className="p-6 text-[13px] text-muted-foreground">Loading pages…</p>}
+        {doc ? <PagePreview ref={inner} html={doc} zoom={zoom} spread={spread} onPages={onPages} onPick={onPick} onHover={onHover} onZoom={setZoom} /> : <p className="p-6 text-[13px] text-muted-foreground">Loading pages…</p>}
         <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={changeSpread} onFit={fit} preview={inner} />
       </div>
     </section>

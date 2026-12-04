@@ -1074,7 +1074,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
           style={showEditor ? { width: `${split}%` } : undefined}
         >
           <div ref={previewBox} className="relative min-h-0 flex-1">
-            {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} />}
+            {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} onZoom={setZoom} />}
               <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={setSpread} onFit={fit} preview={preview}>
                 {!autoUpdate && (
                   <>

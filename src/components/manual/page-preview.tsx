@@ -42,8 +42,10 @@ export const PagePreview = React.forwardRef<
     onPick?: (field: string) => void;
     /** Themes page: the pointer is over a part of the pages styled by this field (null: over none). */
     onHover?: (field: string | null) => void;
+    /** A pinch (or ctrl/cmd + scroll) on the pages zooms them, like the + and − buttons, not the whole browser page. */
+    onZoom?: (zoom: number) => void;
   }
->(function PagePreview({ html, zoom, spread, onPages, onSourceClick, onPick, onHover }, ref) {
+>(function PagePreview({ html, zoom, spread, onPages, onSourceClick, onPick, onHover, onZoom }, ref) {
   const frames = [React.useRef<HTMLIFrameElement>(null), React.useRef<HTMLIFrameElement>(null)];
   const [front, setFront] = React.useState(0);
   const frontRef = React.useRef(0);
@@ -60,6 +62,8 @@ export const PagePreview = React.forwardRef<
   const lastSpot = React.useRef<string | null>(null);
   const zoomRef = React.useRef({ zoom, spread });
   zoomRef.current = { zoom, spread };
+  const onZoomRef = React.useRef(onZoom);
+  onZoomRef.current = onZoom;
 
   /**
    * Zoom with a transform, never with CSS zoom: Safari re-wraps text under CSS zoom, so the columns came out
@@ -81,6 +85,7 @@ export const PagePreview = React.forwardRef<
       holder.appendChild(pages);
       // The iframe resizes when the divider is dragged: size the holder again.
       doc.defaultView?.addEventListener("resize", () => applyView(f));
+      if (f) pinchZoom(f);
     }
     const pw = first.offsetWidth;
     pages.style.width = (zoomRef.current.spread ? pw * 2 : pw) + "px";
@@ -88,6 +93,46 @@ export const PagePreview = React.forwardRef<
     const w = pages.offsetWidth, h = pages.offsetHeight;
     holder.style.width = w * z + "px";
     holder.style.height = h * z + "px";
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /**
+   * Pinch to zoom the pages, around the pointer. Chrome and Firefox send a trackpad pinch (and ctrl/cmd + scroll)
+   * as a wheel event with ctrlKey; Safari sends gesture events. Both are stopped from zooming the browser page.
+   * A plain two-finger scroll still scrolls.
+   */
+  const pinchZoom = React.useCallback((f: HTMLIFrameElement) => {
+    const doc = f.contentDocument, w = f.contentWindow;
+    if (!doc || !w || !onZoomRef.current) return;
+    const to = (nz: number, x: number, y: number) => {
+      const z = zoomRef.current.zoom;
+      nz = Math.min(1.5, Math.max(0.2, nz));
+      if (Math.abs(nz - z) < 0.001) return;
+      // The point under the pointer stays under the pointer.
+      const px = (w.scrollX + x) / z, py = (w.scrollY + y) / z;
+      zoomRef.current = { ...zoomRef.current, zoom: nz };
+      applyView(f, nz);
+      w.scrollTo(px * nz - x, py * nz - y);
+      onZoomRef.current?.(+nz.toFixed(3));
+    };
+    let gesture: { z: number } | null = null;
+    doc.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      if (gesture) return;
+      // A trackpad pinch sends many small steps; a mouse wheel notch one big one, capped to about a quarter.
+      const d = Math.max(-25, Math.min(25, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY));
+      to(zoomRef.current.zoom * Math.exp(-d * 0.01), e.clientX, e.clientY);
+    }, { passive: false });
+    type Gesture = Event & { scale: number; clientX: number; clientY: number };
+    doc.addEventListener("gesturestart", (e) => { e.preventDefault(); gesture = { z: zoomRef.current.zoom }; });
+    doc.addEventListener("gesturechange", (e) => {
+      e.preventDefault();
+      const g = e as Gesture;
+      if (gesture) to(gesture.z * g.scale, g.clientX ?? w.innerWidth / 2, g.clientY ?? w.innerHeight / 2);
+    });
+    doc.addEventListener("gestureend", (e) => { e.preventDefault(); gesture = null; });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   React.useEffect(() => {
