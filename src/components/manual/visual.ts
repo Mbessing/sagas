@@ -1,7 +1,7 @@
 /**
  * Visual mode for the chapter editor (like Overleaf's "Visual"): the text stays plain Markdown, but
  * blocks become cards (block-cards.tsx), heading and bold/italic marks are hidden, and [[links]] show
- * only their text. The line the cursor is on always shows its raw text, so nothing is hard to edit.
+ * only their text, also on the line being edited (Magnus: Visual never shows markup). Code mode shows it all.
  */
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { RangeSetBuilder } from "@codemirror/state";
@@ -40,7 +40,6 @@ type Frame = { kind: string; fence: "colon" | "tick" | "meta" };
 function build(view: EditorView): DecorationSet {
   const { state } = view;
   const doc = state.doc;
-  const cursorLines = new Set(state.selection.ranges.flatMap((r) => [doc.lineAt(r.from).number, doc.lineAt(r.to).number]));
   // Line decorations and inline replacements, collected per position and sorted at the end.
   const deco: { from: number; to: number; d: Decoration }[] = [];
   const stack: Frame[] = [];
@@ -48,7 +47,7 @@ function build(view: EditorView): DecorationSet {
   for (let n = 1; n <= doc.lines; n++) {
     const line = doc.line(n);
     const text = line.text;
-    const raw = cursorLines.has(n);
+    const raw = false;
     const top = stack[stack.length - 1];
     const inData = top?.fence === "tick" || top?.fence === "meta";
     let m: RegExpMatchArray | null;
@@ -117,12 +116,10 @@ function build(view: EditorView): DecorationSet {
     }
   }
 
-  // Heading and emphasis marks from the Markdown parser, outside the cursor line and data blocks.
+  // Heading and emphasis marks from the Markdown parser are always hidden in Visual.
   syntaxTree(state).iterate({
     enter(node) {
       if (node.name !== "HeaderMark" && node.name !== "EmphasisMark" && node.name !== "ListMark") return;
-      const ln = doc.lineAt(node.from);
-      if (cursorLines.has(ln.number)) return;
       if (node.name === "ListMark") {
         if (/^[-*+]$/.test(doc.sliceString(node.from, node.to))) deco.push({ from: node.from, to: node.to, d: Decoration.replace({ widget: new Bullet() }) });
         return;
@@ -160,6 +157,7 @@ export const visualPlugin = ViewPlugin.fromClass(
 
 const red = "var(--primary)";
 export const visualTheme = EditorView.theme({
+  "&.cm-visual .cm-activeLine": { backgroundColor: "transparent" },
   "&.cm-visual .cm-content": { fontFamily: "var(--font-inter), system-ui, sans-serif", flexShrink: "1", minWidth: "0" },
   "&.cm-visual .cm-v-in, &.cm-visual .cm-v-open, &.cm-visual .cm-v-close": { backgroundColor: "color-mix(in oklab, var(--muted) 70%, transparent)", margin: "0 20px", padding: "0 18px" },
   "&.cm-visual .cm-v-open": { paddingTop: "10px", borderTopLeftRadius: "4px", borderTopRightRadius: "4px" },
