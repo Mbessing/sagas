@@ -43,10 +43,31 @@ page:
   leaders: dots
   signOff: true
 boxes:
-  style: filled
+  style: outlined
   corners: square
   headers: dark
-  rules: line
+  rules: minor
   diagram: outlined
   readAloud: label
   arrows: square
+lines:
+  major: {look: plain, weight: regular, colour: accent}
+  minor: {look: plain, weight: regular, colour: faded}
+  hairline: {look: plain, weight: thin, colour: faded}
+parts:
+  chapterTitle: major
+  sectionTitle: hairline
+  smallHeading: none
+  divider: hook
+  tableRows: stripes
+  quickRows: same
+  listRows: same
+  image: none
+  sceneTitle: none
+  sceneFacts: rules
+  statBars: hairline
+  statFill: filled
+  cover: none
+  lastPage: major
+  box: {readAloud: {fill: same, line: same}, tip: {fill: same, line: same}, sidebar: {fill: same, line: same}, ruleBox: {fill: same, line: same}, secrets: {fill: same, line: same}, rewards: {fill: same, line: same}, cue: {fill: same, line: same}, scale: {fill: same, line: same}, handout: {fill: same, line: same}}
+  card: {npc: none, location: none, item: none, spell: none, map: none}
