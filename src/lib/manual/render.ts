@@ -622,9 +622,10 @@ export function renderManual(source: ManualSource): RenderedManual {
     const isGlance = p.meta.template === "at-a-glance";
     const oneCol = /^[ \t]*\[one column\][ \t]*$/im.test(p.body);
     let body = renderChapter(p.body.replace(/^[ \t]*\[one column\][ \t]*$/gim, ""), env);
-    // Keep a heading with the first thing under it: Chromium ignores break-after: avoid inside columns,
-    // so wrap the pair in a block that may not break.
-    body = body.replace(/(<h[23]\b[^>]*>[\s\S]*?<\/h[23]>)\s*(<(p|ul|ol)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
+    // Keep a heading with the first thing under it (a paragraph, list or box): Chromium ignores break-after: avoid
+    // inside columns, so wrap the pair in a block that may not break. The heading part may not run past another
+    // heading, or a heading followed by a box would sweep everything up to the next paragraph into one block.
+    body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
     if (isGlance) {
       const facts = [
         settings.level && `Level ${settings.level}`,

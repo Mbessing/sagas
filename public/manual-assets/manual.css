@@ -627,7 +627,9 @@ tbody tr:nth-child(even) td { background: none !important; }
 }
 /* The divider belongs to the entry below it: air above, close to the name under it
    (the negative bottom margin takes back most of the entry's own top margin). */
-.ch-body hr { margin: 5mm 0 -3.4mm !important; }
+/* Divider: even space above and below; an entry right after it drops its own top margin. */
+.ch-body hr { margin: 5mm 0 !important; }
+.ch-body hr + aside, .ch-body hr + .keep { margin-top: 0 !important; }
 /* Colour rule: red marks where to find things (titles, section heads, names of people and places);
    everything inside a block (box and table labels, tool-card names, bold terms) is ink. */
 .item > p.box-label { color: var(--ink) !important; font-weight: 700 !important; }
@@ -672,3 +674,14 @@ a.xref-spell { font-style: italic !important; font-weight: 400 !important; }
 /* Like the DMG, later paragraphs inside a sidebar or tip are indented too. */
 .sidebar p + p, .tip p + p, .secrets p + p { text-indent: 1.1em !important; }
 .sidebar .box-label + p, .tip .box-label + p, .secrets .box-label + p, .rewards .box-label + p { text-indent: 0 !important; }
+
+/* Battle map key: an entry like a location (red name, grey facts line, keyed list), not a filled box. */
+.map-card { background: none !important; padding: 0 !important; margin: 0 0 6mm !important; font: 400 9.4pt/1.38 var(--ff-body) !important; }
+.map-card h4 { font-family: var(--ff-body) !important; font-weight: 600 !important; font-variant: small-caps; text-transform: none !important; letter-spacing: .04em !important; font-size: 12.5pt !important; line-height: 1.1 !important; color: var(--head) !important; }
+.map-card .loc-map { display: block; font: italic 400 9.4pt/1.3 var(--ff-body); color: var(--grey); margin-top: .6mm; }
+.map-card dl { margin-top: 1.4mm !important; }
+
+/* Every entry you look up (people, places, items, spells, map keys) uses the same text size. */
+.item { font-size: 9.4pt !important; line-height: 1.38 !important; }
+/* Captions in the text serif like everything else, small and grey. */
+figure.fig figcaption { font: italic 400 8.6pt/1.3 var(--ff-body) !important; }
