@@ -3,13 +3,14 @@
 You run the game as the DM. You do not need to prepare much: read this chapter and the rules of the night, then skim each scene. Every scene opens with a short summary, what is on the table, and the music to start.
 
 ## The story so far
-
 It is a Friday night in October. Around six in the evening the first patients came into Rigshospitalet: high fever, bloodshot eyes, coughing blood. The doctors called it the Red Fever. By eight the hospital was closed, and videos of patients attacking staff were everywhere. By ten there were sirens in every direction and half the city had lost power. At 22:47 the prime minister declared a state of emergency.
 
 Just before midnight every phone in the country buzzed at once. Give the players the emergency alert.
 
 :::handout Emergency alert {#emergency-alert}
 **BEREDSKABET · OFFICIAL ALERT**
+
+/emer
 
 Denmark is in a state of emergency. The capital region is being evacuated. Go at once to the evacuation point at Kastellet. For safety reasons the evacuation point closes at 06:00. There will be no evacuation after this time.
 
