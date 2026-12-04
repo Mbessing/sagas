@@ -14,7 +14,7 @@ fonts:
   logo: cinzel-decorative
 ornaments:
   set: norse
-  'off': []
+  'off': [cover]
 brand:
   name: Sagas
   logo: raven
