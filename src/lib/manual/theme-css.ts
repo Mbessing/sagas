@@ -50,14 +50,21 @@ export function themeCss(t: Theme, base: string) {
   --ff-initial: ${fontStack(t.fonts.initial)};
 }`);
 
-  // Drop cap in the theme's initial font, sized per font so it spans exactly three lines (Safari keeps its raised initial).
+  // Drop cap: its capital's top level with the first line's capitals (set in caps at .9em) and its foot on the
+  // baseline of line 2 or 3, worked out from both fonts' metrics. The float's box ends just under that baseline,
+  // so exactly those lines are indented. All in em, so it follows the text size.
   {
-    const f = fontById(t.fonts.initial), m = f.initial ?? { size: 4.6, lh: 0.72, top: 1 };
+    const f = fontById(t.fonts.initial), b = fontById(t.fonts.body);
+    const im = f.metrics ?? { asc: 0.95, desc: 0.3, cap: 0.7 }, bm = b.metrics ?? { asc: 0.95, desc: 0.25, cap: 0.66 };
+    const L = 1.36, n = t.page.dropcapLines, gap = 0.2;
+    const base1 = (L - bm.asc - bm.desc) / 2 + bm.asc, baseN = base1 + (n - 1) * L, capTop = base1 - 0.9 * bm.cap;
+    const size = (baseN - capTop) / im.cap;
+    const lh = (2 * gap) / size + im.asc - im.desc;
+    const inBox = (size * lh - (im.asc + im.desc) * size) / 2 + im.asc * size;
+    const top = (baseN - inBox) / size;
+    const r = (x: number) => +x.toFixed(3);
     const weight = Math.max(...f.faces.filter((x) => !x.endsWith("i")).map(Number));
-    out.push(
-      `.dropcap { font-family: var(--ff-initial); font-weight: ${weight}; }`,
-      `@supports not (-webkit-initial-letter: 3) { .dropcap { font-size: ${m.size}em; line-height: ${m.lh}; margin-top: ${m.top}mm; } }`,
-    );
+    out.push(`.dropcap { font-family: var(--ff-initial); font-weight: ${weight}; font-size: ${r(size)}em; line-height: ${r(lh)}; margin-top: ${r(top)}em; }`);
   }
 
   // Paper and grain.

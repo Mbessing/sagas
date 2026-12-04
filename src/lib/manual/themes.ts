@@ -173,6 +173,8 @@ export type Theme = {
     footer: "timeline" | "page-number";
     tabs: boolean;
     dropcap: boolean;
+    /** How many lines of text the drop cap spans. */
+    dropcapLines: 2 | 3;
     artPlaceholders: boolean;
     /** The edge where scene art meets the text. Every scene gets its own shape of it. */
     artEdge: ArtEdge;
@@ -336,7 +338,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   fonts: { display: "crimson-pro", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
   ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false, divider: "hook" },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
-  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: false },
+  page: { footer: "page-number", tabs: false, dropcap: true, dropcapLines: 3, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: false },
   boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows", diagram: "filled", arrows: "curved", readAloud: "label", cue: "aside" },
   lines: {
     major: { look: "plain", weight: "regular", colour: "accent" },
@@ -556,6 +558,7 @@ export function normalizeTheme(data: Obj): Theme {
       footer: pick(pg.footer, ["timeline", "page-number"] as const, d.page.footer),
       tabs: bool(pg.tabs, d.page.tabs),
       dropcap: bool(pg.dropcap, d.page.dropcap),
+      dropcapLines: pg.dropcapLines === 2 || pg.dropcapLines === "2" ? 2 : pg.dropcapLines === 3 || pg.dropcapLines === "3" ? 3 : d.page.dropcapLines,
       artPlaceholders: bool(pg.artPlaceholders, d.page.artPlaceholders),
       artEdge: pick(pg.artEdge, ART_EDGES, d.page.artEdge),
       coverTitle: pick(pg.coverTitle, ["bottom", "top"] as const, d.page.coverTitle),

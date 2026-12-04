@@ -131,7 +131,7 @@ export const SECTIONS: Section[] = [
     label: "Type",
     hint: "One font for each job",
     icon: <Type />,
-    fields: ["fonts.display", "fonts.body", "sizes.text", "sizes.headings", "page.dropcap", "fonts.initial", "fonts.logo"],
+    fields: ["fonts.display", "fonts.body", "sizes.text", "sizes.headings", "page.dropcap", "fonts.initial", "page.dropcapLines", "fonts.logo"],
     summary: (t) => [...new Set([t.fonts.display, t.fonts.body])].map((f) => fontById(f).family).join(" · "),
   },
   {
@@ -353,6 +353,11 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
           {t.page.dropcap && (
             <div data-field="fonts.initial" className="mt-1.5">
               <FontPicker role="initial" value={f.initial} onChange={(v) => set("fonts", { initial: v })} />
+            </div>
+          )}
+          {t.page.dropcap && (
+            <div data-field="page.dropcapLines" className="mt-3">
+              <FieldContext.Provider value="page.dropcapLines"><Choices paper={p.paper} value={String(t.page.dropcapLines)} onChange={(v) => set("page", { dropcapLines: Number(v) as 2 | 3 })} options={(["2", "3"] as const).map((id) => ({ id, label: `${id} lines`, sample: <DropCapSample lines={Number(id)} ink={p.ink} accent={p.accent} font={fontStack(t.fonts.initial)} /> }))} /></FieldContext.Provider>
             </div>
           )}
         </div>
@@ -885,7 +890,7 @@ function Choices<T extends string>({ value, onChange, options, paper, accent, co
           >
             <span className={cn("relative block bg-muted", columns ? "h-14" : "h-10")} style={paper ? { background: paper } : undefined}>
               {o.sample}
-              {def === o.id && <span className="absolute right-1 top-0.5 text-[9px] leading-none text-muted-foreground">Default</span>}
+              {def !== undefined && String(def) === o.id && <span className="absolute right-1 top-0.5 text-[9px] leading-none text-muted-foreground">Default</span>}
             </span>
             <span className={cn("block px-1 pb-1 pt-0.5 text-[12px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>{o.label}</span>
           </button>
@@ -1154,5 +1159,21 @@ function SurfacesPanel({ t, p, onSurface }: { t: Theme; p: ReturnType<typeof pal
         })}
       </div>
     </>
+  );
+}
+
+/** Tile picture: the initial beside 2 or 3 lines of text, then a full-width line under it. */
+function DropCapSample({ lines, ink, accent, font }: { lines: number; ink: string; accent: string; font: string }) {
+  const bar = (w: string) => <span className="block h-[2px] rounded-full opacity-40" style={{ width: w, background: ink }} />;
+  return (
+    <span className="absolute inset-0 flex items-center justify-center">
+      <span className="flex w-16 flex-col gap-[5px]">
+        <span className="flex gap-1">
+          <span className="leading-none" style={{ fontFamily: font, color: accent, fontSize: lines === 3 ? 25 : 16, marginTop: -1 }}>T</span>
+          <span className="flex flex-1 flex-col justify-start gap-[5px] pt-[2px]">{Array.from({ length: lines }, (_, i) => <span key={i}>{bar("100%")}</span>)}</span>
+        </span>
+        {bar("100%")}
+      </span>
+    </span>
   );
 }
