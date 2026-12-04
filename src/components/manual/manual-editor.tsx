@@ -43,6 +43,9 @@ const draftKey = (slug: string) => `sagas-manual-draft:${slug}`;
 const VIEW_KEY = "sagas-manual-view";
 const MODE_KEY = "sagas-manual-mode";
 const PAGES_KEY = "sagas-manual-pages";
+const SPLIT_KEY = "sagas-manual-split";
+/** The pages pane's share of the writing + pages area, in percent. */
+const SPLIT_DEFAULT = 42;
 const VARIANT_ICONS: Partial<Record<Variant, React.ReactNode>> = { playtest: <Printer />, print: <Crop /> };
 const prefixOf = (n: string) => n.match(/^(\d+)-/)?.[1];
 
@@ -94,6 +97,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [visual, setVisual] = React.useState(true);
   const [srdOpen, setSrdOpen] = React.useState(false);
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
+  const [split, setSplit] = React.useState(SPLIT_DEFAULT);
+  const [dragging, setDragging] = React.useState(false);
+  const writing = React.useRef<HTMLElement>(null);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [zoom, setZoom] = React.useState(0.62);
@@ -123,6 +129,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       if (typeof pv.spread === "boolean") setSpread(pv.spread);
       if (typeof pv.follow === "boolean") setFollow(pv.follow);
       if (typeof pv.auto === "boolean") setAutoUpdate(pv.auto);
+      const sp = Number(localStorage.getItem(SPLIT_KEY));
+      if (sp >= 15 && sp <= 85) setSplit(sp);
       const raw = localStorage.getItem(draftKey(slug));
       if (!raw) return;
       const draft = JSON.parse(raw) as { v?: number; files: Files };
@@ -752,7 +760,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         </div>
 
         {/* Writing */}
-        <section className={cn("min-w-0 flex-1 flex-col", showEditor ? "flex" : "hidden", showPages && "border-r border-border")}>
+        <section ref={writing} className={cn("min-w-0 flex-1 flex-col", showEditor ? "flex" : "hidden", dragging && "select-none")}>
           <div className="flex min-h-0 flex-1">
             <div className="relative min-h-0 min-w-0 flex-1">
               {settingsForm && (
@@ -782,8 +790,51 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
           </div>
         </section>
 
+        {/* Drag to share the width between writing and pages; double-click puts it back. */}
+        {showEditor && showPages && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize writing and pages"
+            title="Drag to resize · double-click to reset"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setDragging(true);
+            }}
+            onPointerMove={(e) => {
+              if (!dragging || !writing.current) return;
+              const left = writing.current.getBoundingClientRect().left;
+              const row = e.currentTarget.parentElement!.getBoundingClientRect();
+              const right = (e.currentTarget.nextElementSibling as HTMLElement).getBoundingClientRect().right;
+              // Keep at least 360 px to write in and 280 px of pages.
+              const pages = Math.min(Math.max(right - e.clientX, 280), right - left - 360);
+              setSplit(Math.round((pages / row.width) * 1000) / 10);
+            }}
+            onPointerUp={(e) => {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+              setDragging(false);
+              try {
+                localStorage.setItem(SPLIT_KEY, String(split));
+              } catch {}
+            }}
+            onDoubleClick={() => {
+              setSplit(SPLIT_DEFAULT);
+              try {
+                localStorage.removeItem(SPLIT_KEY);
+              } catch {}
+            }}
+            className="group relative z-20 -mx-[3px] w-[7px] shrink-0 cursor-col-resize touch-none"
+          >
+            <span className={cn("absolute inset-y-0 left-[3px] w-px bg-border transition-colors group-hover:bg-foreground/30", dragging && "bg-primary group-hover:bg-primary")} />
+          </div>
+        )}
+
         {/* Pages */}
-        <section className={cn("min-w-0 flex-col", showPages ? "flex" : "hidden", showEditor ? "w-[42%] shrink-0" : "flex-1")}>
+        <section
+          className={cn("min-w-0 flex-col", showPages ? "flex" : "hidden", showEditor ? "shrink-0" : "flex-1", dragging && "pointer-events-none select-none")}
+          style={showEditor ? { width: `${split}%` } : undefined}
+        >
           <div ref={previewBox} className="relative min-h-0 flex-1">
             {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} />}
               <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={setSpread} onFit={fit}>
