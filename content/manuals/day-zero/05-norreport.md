@@ -8,6 +8,8 @@ type: Combat
 map: Map 1 · B
 soundtrack: Horror
 art: /api/manual/day-zero/images/norreport-platform.jpg
+art-y: 9%
+art-at: bottom
 ```
 :::
 
