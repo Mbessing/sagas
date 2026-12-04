@@ -63,7 +63,6 @@ const SPOT: Record<string, string> = {
   "ornaments.ends": "h1, .toc-title, .read-aloud, .tip, .colophon, .tp-facts",
   "ornaments.mark": "h1, .toc-title, .tip, .colophon, .tp-facts",
   "ornaments.cover": ".title-page",
-  "ornaments.pageHeads": ".pagedjs_margin-top",
   "ornaments.headings": "h1, .toc-title",
   "ornaments.boxes": ".read-aloud, .sidebar, .tip, .statblock",
   "ornaments.lastPage": ".colophon",

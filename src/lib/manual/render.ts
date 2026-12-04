@@ -598,6 +598,7 @@ export function renderManual(source: ManualSource): RenderedManual {
       (useTimeline ? timeline(scenes, sc?.num) : "") +
       (useTabs ? `<div class="tab-run${sc ? "" : " tab-empty"}">${sc ? `<span>Scene</span><b>${sc.num}</b>` : isGlance ? "<span>At a glance</span>" : ""}</div>` : "");
     if (!isGlance && !oneCol && theme.page.dropcap) body = dropCap(body);
+    body = keepHeads(body);
     if (sc && (sc.art || theme.page.artPlaceholders)) {
       // Scene openers get a full-bleed art band above the title: the scene's art, or a placeholder until it exists.
       const art = sc.art
@@ -650,6 +651,14 @@ export function renderManual(source: ManualSource): RenderedManual {
 
   // Order: title page, the at-a-glance spread (pages 2–3, so it opens flat), contents, chapters.
   return { html: title + glance.join("\n") + toc + chapters.join("\n"), settings, theme, issues, toc: env.toc };
+}
+
+/**
+ * Keeps a section heading with the paragraph after it, so a heading never ends a column on its own
+ * (Chromium ignores break-after: avoid inside columns).
+ */
+function keepHeads(html: string) {
+  return html.replace(/(<h[23]\b[^>]*>[\s\S]*?<\/h[23]>)\s*(<p\b[^>]*>[\s\S]*?<\/p>)/g, '<div class="keep">$1$2</div>');
 }
 
 /** A drop cap on the chapter's first paragraph of running text (not one inside a box or a table). */

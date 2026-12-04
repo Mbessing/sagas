@@ -1,6 +1,6 @@
 import { ORNAMENT_GROUPS, mixHex, palette, type Theme } from "./themes";
 import { fontFaces, fontStack } from "./fonts";
-import { capSvg, frameSvg, handRuleSvg, lineSvg, svgUrl, taper, tileSvg, type LineStyle, type OrnamentSlot } from "./ornaments";
+import { capSvg, handRuleSvg, lineSvg, svgUrl, taper, tileSvg, type LineStyle, type OrnamentSlot } from "./ornaments";
 
 export { mixHex, luminance, contrast } from "./themes";
 
@@ -41,11 +41,6 @@ export function themeCss(t: Theme, base: string) {
   if (!t.brand.badge) out.push(`.tp-badge { display: none; }`);
 
   // Ornaments, slot by slot.
-  if (has("pageHead")) {
-    const u = svgUrl(lineSvg({ ...st, mark: "none" }, mixHex(c.line, c.ink, 0.17), 173, { h: 1.7 }));
-    for (const [side, left] of [["left", 17], ["right", 20]] as const)
-      out.push(`@page :${side} { background-image: ${u}; background-repeat: no-repeat; background-size: 173mm 1.7mm; background-position: calc(${left}mm + var(--bleed)) calc(14.8mm + var(--bleed)); }`);
-  }
   if (has("coverSeries")) out.push(`.tp-series::after { height: 2.4mm; background: ${svgUrl(tileSvg(st.line, c.accent))} 0 0 / auto 2.4mm repeat-x; }`);
   if (has("coverRule")) out.push(`.tp-facts::before { content: ""; position: absolute; left: 0; top: -6mm; width: 100mm; height: 3mm; background: ${svgUrl(lineSvg(st, c.accent, 100, { mark: "start" }))} left center / 100mm 3mm no-repeat; }`);
   if (has("chapterRule")) {
@@ -69,13 +64,6 @@ export function themeCss(t: Theme, base: string) {
       out.push(`h1, h2.toc-title { background: ${layers(3)}; }`);
       out.push(`.chapter > h1, .toc-title { background: ${layers(3.2)}; }`);
     }
-  }
-  if (has("readAloud")) out.push(`.read-aloud { border: 2.6mm solid transparent; border-image: ${svgUrl(frameSvg(st, c.accent))} 12 round; }`);
-  if (has("boxBand")) {
-    const band = (color: string) => svgUrl(tileSvg(st.line, color));
-    const bg = (u: string) => `background-image: ${u}${grain ? `, ${grain}` : ""}; background-repeat: repeat-x${grain ? ", repeat" : ""}; background-size: auto 2.4mm${grain ? ", 40mm 40mm" : ""}; background-position: left 1.6mm${grain ? ", 0 0" : ""};`;
-    out.push(`.sidebar { border-top: 0; padding-top: 5.4mm; ${bg(band(mixHex(c.ink, c.box, 0.25)))} }`);
-    out.push(`.sidebar.rule-box { ${bg(band(c.accent))} }`);
   }
   if (has("tipDivider")) out.push(`.tip { border-top: 0; padding-top: 4.6mm; background: ${svgUrl(lineSvg(st, c.accent, 60))} center top / 60mm 3mm no-repeat; }`);
   if (has("statRule")) out.push(`.statblock .sb-rule { border-top: 0; height: 0.9mm; background: ${svgUrl(taper(c.accent))} left center / 100% 100% no-repeat; }`);

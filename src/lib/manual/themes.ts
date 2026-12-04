@@ -29,13 +29,12 @@ export type ThemeColors = {
 export type ThemeFonts = Record<FontRole, string>;
 
 /** Ornament switches: each one covers a few places in the book. */
-export type OrnamentGroup = "cover" | "pageHeads" | "headings" | "boxes" | "lastPage";
+export type OrnamentGroup = "cover" | "headings" | "boxes" | "lastPage";
 
 export const ORNAMENT_GROUPS: { id: OrnamentGroup; label: string; hint: string; slots: OrnamentSlot[] }[] = [
   { id: "cover", label: "Cover", hint: "Line after the series name, divider above the facts", slots: ["coverSeries", "coverRule"] },
-  { id: "pageHeads", label: "Page heads", hint: "Line under the running head", slots: ["pageHead"] },
   { id: "headings", label: "Headings", hint: "Rule under chapter titles", slots: ["chapterRule"] },
-  { id: "boxes", label: "Boxes", hint: "Read-aloud frame, sidebar line, tip and stat block dividers", slots: ["readAloud", "boxBand", "tipDivider", "statRule"] },
+  { id: "boxes", label: "Boxes", hint: "Tip and stat block dividers", slots: ["tipDivider", "statRule"] },
   { id: "lastPage", label: "Last page", hint: "Divider above the brand", slots: ["colophon"] },
 ];
 
