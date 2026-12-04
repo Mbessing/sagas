@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { HexColorPicker } from "react-colorful";
-import { AlertTriangle, BookCheck, BookImage, BookOpen, Layers, Check, ChevronDown, ChevronRight, Clapperboard, Gem, Heading, Heading1, Heading2, Heading3, IdCard, Image as ImageIcon, ImageUp, KeyRound, Lightbulb, List, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Music, Palette, PanelRight, PenTool, Rows2, Rows3, Scale, ScrollText, SeparatorHorizontal, Signature, Skull, Sparkles, SquareDashed, Table2, Type, UserRound, Users, Workflow } from "lucide-react";
+import { AlertTriangle, BookCheck, BookImage, BookOpen, Layers, Check, ChevronDown, ChevronRight, Clapperboard, Gem, Heading, Heading1, Heading2, Heading3, IdCard, Image as ImageIcon, ImageUp, KeyRound, Lightbulb, List, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Music, Palette, PanelLeft, PenTool, ScrollText, Star, Swords, Table, WandSparkles, SeparatorHorizontal, Signature, BookMarked, Skull, SquareDashed, Type, UserRound, Users, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BOX_IDS, BOX_RULES, CARD_IDS, RULED_BOXES, DEFAULT_THEME, KINDS, LINE_ROLES, MATERIALS, TEXTURES, kindOf, type Material, PAPERS, contrast, mixHex, palette, type BoxId, type CardId, type LineRole, type RoleLine, type Theme, type ThemeGroup, type Use } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
@@ -14,7 +14,7 @@ import { Popover, Segmented, Switch, TextInput, Tip } from "./ui";
 /** Where a section sits in the guide. */
 export type SectionId = "colour" | "background" | "type" | "lines" | "text" | "boxes" | "cards" | "scenes" | "pages" | "brand";
 
-type Section = { id: SectionId; part: "Foundations" | "Components" | "Brand"; label: string; hint: string; icon: React.ReactNode; fields: string[]; summary: (t: Theme) => string };
+type Section = { id: SectionId; part: "Foundations" | "Blocks" | "Brand"; label: string; hint: string; icon: React.ReactNode; fields: string[]; summary: (t: Theme) => string };
 
 const EDGE_LABEL = { torn: "Torn", deckle: "Deckle", brush: "Brush", straight: "Straight" } as const;
 const DIAGRAM_LABEL = { filled: "Panel", ruled: "Ruled", outlined: "Outlined", edge: "Accent edge" } as const;
@@ -22,32 +22,31 @@ const READ_LABEL = { label: "Label", icon: "Icon", edge: "Edge", plain: "Plain" 
 export const USE_LABEL: Record<Use | "arrows" | "hook" | "stripes" | "rules" | "same", string> = {
   major: "Major", minor: "Minor", hairline: "Hairline", none: "None", arrows: "Arrows", hook: "Hook", stripes: "Stripes", rules: "Thin rules", same: "Same",
 };
-const ROLE_HINT: Record<LineRole, string> = { major: "Big moments", minor: "Sections and boxes", hairline: "Small and dense" };
 const FILL_LABEL = { same: "Same", filled: "Filled", outlined: "Outlined" } as const;
 const lineText = (u: string) => (u === "none" ? "No line" : `${USE_LABEL[u as keyof typeof USE_LABEL]} line`);
 
 /**
- * The parts of the book a theme styles, one per kind of block in Insert, grouped in the Components sections.
+ * The parts of the book a theme styles: one per block in Insert (same names and icons), plus titles and pages.
  * Each lists the settings it owns ("<group>.<setting>" paths into the theme, deeper for parts).
  */
-type Component = { id: string; section: SectionId; label: string; hint: string; icon: React.ReactNode; fields: string[]; summary: (t: Theme) => string; own?: (t: Theme) => boolean };
+type Component = { id: string; section: SectionId; sel?: string; label: string; hint: string; icon: React.ReactNode; fields: string[]; summary: (t: Theme) => string; own?: (t: Theme) => boolean };
 const BOX_LABEL: Record<BoxId, { label: string; hint: string; icon: React.ReactNode }> = {
   readAloud: { label: "Read-aloud", hint: "Text the DM reads to the table", icon: <MessageSquareQuote /> },
   tip: { label: "DM tip", hint: "Advice for running the scene", icon: <Lightbulb /> },
-  sidebar: { label: "Sidebar", hint: "Lore, background or a variant", icon: <PanelRight /> },
-  ruleBox: { label: "Rule box", hint: "A rule explained in plain words", icon: <Scale /> },
+  sidebar: { label: "Sidebar", hint: "Lore, background or a variant", icon: <PanelLeft /> },
+  ruleBox: { label: "Rule box", hint: "A rule explained in plain words", icon: <BookMarked /> },
   secrets: { label: "Secrets and clues", hint: "Facts the DM hands out", icon: <KeyRound /> },
-  rewards: { label: "Rewards", hint: "What the characters get", icon: <Gem /> },
+  rewards: { label: "Rewards", hint: "What the characters get", icon: <Star /> },
   cue: { label: "Soundtrack cue", hint: "Which track to start", icon: <Music /> },
   scale: { label: "Scaling", hint: "What to change for 3, 4 and 5–6 players", icon: <Users /> },
-  handout: { label: "Handouts", hint: "Text the players get to read", icon: <ScrollText /> },
+  handout: { label: "Handout", hint: "Text the players get to read", icon: <ScrollText /> },
 };
 const CARD_LABEL: Record<CardId, { label: string; hint: string; icon: React.ReactNode }> = {
-  npc: { label: "NPCs", hint: "A person the characters meet", icon: <UserRound /> },
-  location: { label: "Locations", hint: "A place, with what to read out", icon: <MapPin /> },
-  item: { label: "Items", hint: "Treasure and magic items", icon: <Gem /> },
-  spell: { label: "Spells", hint: "Spell cards", icon: <Sparkles /> },
-  map: { label: "Battle maps", hint: "A map in the box, with its lettered areas", icon: <MapIcon /> },
+  npc: { label: "NPC", hint: "A person the characters meet", icon: <UserRound /> },
+  location: { label: "Location", hint: "A place, with what to read out", icon: <MapPin /> },
+  item: { label: "Item", hint: "Treasure and magic items", icon: <Gem /> },
+  spell: { label: "Spell", hint: "Spell cards", icon: <WandSparkles /> },
+  map: { label: "Battle map", hint: "A map in the box, with its lettered areas", icon: <MapIcon /> },
 };
 const boxSummary = (t: Theme, id: BoxId, quiet = false) => {
   const o = t.parts.box[id];
@@ -73,16 +72,16 @@ export const COMPONENTS: Component[] = [
   { id: "chapterTitle", section: "text", label: "Chapter titles", hint: "The title of each chapter, and Contents", icon: <Heading1 />, fields: ["parts.chapterTitle"], summary: (t) => lineText(t.parts.chapterTitle) },
   { id: "sectionTitle", section: "text", label: "Section titles", hint: "Headings inside a chapter", icon: <Heading2 />, fields: ["parts.sectionTitle"], summary: (t) => lineText(t.parts.sectionTitle) },
   { id: "smallHeading", section: "text", label: "Small headings", hint: "The smallest headings", icon: <Heading3 />, fields: ["parts.smallHeading"], summary: (t) => lineText(t.parts.smallHeading) },
-  { id: "divider", section: "text", label: "Dividers", hint: "Between entries, where the text has ---", icon: <SeparatorHorizontal />, fields: ["parts.divider"], summary: (t) => USE_LABEL[t.parts.divider] },
-  { id: "table", section: "text", label: "Tables", hint: "Rows in every table", icon: <Table2 />, fields: ["parts.tableRows"], summary: (t) => rowsText(t.parts.tableRows) },
-  { id: "image", section: "text", label: "Images", hint: "A picture with a caption", icon: <ImageIcon />, fields: ["parts.image"], summary: (t) => (t.parts.image === "none" ? "No line" : `${USE_LABEL[t.parts.image]} line under the caption`) },
+  { id: "divider", section: "text", label: "Divider", hint: "Between entries, where the text has ---", icon: <SeparatorHorizontal />, fields: ["parts.divider"], summary: (t) => USE_LABEL[t.parts.divider] },
+  { id: "table", section: "text", label: "Table", hint: "Rows in every table", icon: <Table />, fields: ["parts.tableRows"], summary: (t) => rowsText(t.parts.tableRows) },
+  { id: "image", section: "text", label: "Image", hint: "A picture with a caption", icon: <ImageIcon />, fields: ["parts.image"], summary: (t) => (t.parts.image === "none" ? "No line" : `${USE_LABEL[t.parts.image]} line under the caption`) },
   ...(["readAloud", "tip", "sidebar", "ruleBox", "cue", "secrets", "scale", "rewards"] as BoxId[]).map(boxComponent("boxes")),
-  { id: "statblock", section: "cards", label: "Stat blocks", hint: "A creature's full stats", icon: <Skull />, fields: ["parts.statBars", "parts.statFill"], summary: (t) => `${USE_LABEL[t.parts.statBars]} bars · ${t.parts.statFill === "filled" ? "Filled" : "No panel"}` },
-  { id: "quickstats", section: "cards", label: "Quick stats", hint: "One line per creature in a scene", icon: <Rows3 />, fields: ["parts.quickRows"], summary: (t) => (t.parts.quickRows === "same" ? "Same as tables" : rowsText(t.parts.quickRows)) },
+  { id: "statblock", section: "cards", label: "Stat block", hint: "A creature's full stats", icon: <Skull />, fields: ["parts.statBars", "parts.statFill"], summary: (t) => `${USE_LABEL[t.parts.statBars]} bars · ${t.parts.statFill === "filled" ? "Filled" : "No panel"}` },
+  { id: "quickstats", section: "cards", label: "Quick stats", hint: "One line per creature in a scene", icon: <Swords />, fields: ["parts.quickRows"], summary: (t) => (t.parts.quickRows === "same" ? "Same as tables" : rowsText(t.parts.quickRows)) },
   ...(["npc", "location", "item", "spell"] as CardId[]).map(cardComponent("cards")),
   boxComponent("cards")("handout"),
-  { id: "sceneTitle", section: "scenes", label: "Scene titles", hint: "The title of each scene", icon: <Clapperboard />, fields: ["parts.sceneTitle"], summary: (t) => lineText(t.parts.sceneTitle) },
-  { id: "sceneFacts", section: "scenes", label: "Scene facts", hint: "Time, type, map and music under the title", icon: <Rows2 />, fields: ["parts.sceneFacts"], summary: (t) => USE_LABEL[t.parts.sceneFacts] },
+  { id: "sceneTitle", section: "scenes", label: "Scene titles", hint: "The title of each scene", icon: <Heading1 />, fields: ["parts.sceneTitle"], summary: (t) => lineText(t.parts.sceneTitle) },
+  { id: "sceneFacts", section: "scenes", label: "Scene settings", hint: "Time, type, map and music under the title", icon: <Clapperboard />, fields: ["parts.sceneFacts"], summary: (t) => USE_LABEL[t.parts.sceneFacts] },
   { id: "art", section: "scenes", label: "Scene art", hint: "The picture at the top of each scene", icon: <ImageIcon />, fields: ["page.artEdge", "page.artPlaceholders"], summary: (t) => `${EDGE_LABEL[t.page.artEdge]} edge` },
   { id: "diagram", section: "scenes", label: "Scene diagram", hint: "How the scenes connect", icon: <Workflow />, fields: ["boxes.diagram", "boxes.arrows"], summary: (t) => `${DIAGRAM_LABEL[t.boxes.diagram]} · ${t.boxes.arrows === "curved" ? "Curved" : "Square"} arrows` },
   { id: "sceneList", section: "scenes", label: "Scene list", hint: "All scenes with times and maps", icon: <ListOrdered />, fields: ["parts.listRows"], summary: (t) => (t.parts.listRows === "same" ? "Same as tables" : rowsText(t.parts.listRows)) },
@@ -139,19 +138,19 @@ export const SECTIONS: Section[] = [
     fields: [...LINE_ROLES.flatMap((r) => [`lines.${r}.look`, `lines.${r}.weight`, `lines.${r}.colour`]), "ornaments.worn"],
     summary: (t) => LINE_ROLES.map((r) => LINE_LOOKS.find((l) => l.id === t.lines[r].look)?.label ?? "Custom").join(" · "),
   },
-  { id: "text", part: "Components", label: "Text", hint: "Titles, headings, dividers and tables", icon: <Heading />, fields: fieldsIn("text", []), summary: (t) => `${USE_LABEL[t.parts.chapterTitle]} chapter line` },
+  { id: "text", part: "Blocks", label: "Text", hint: "Titles, headings, dividers and tables", icon: <Heading />, fields: fieldsIn("text", []), summary: (t) => `${USE_LABEL[t.parts.chapterTitle]} chapter line` },
   {
     id: "boxes",
-    part: "Components",
+    part: "Blocks",
     label: "Boxes",
     hint: "Read-aloud text, tips, sidebars, secrets and rewards",
     icon: <SquareDashed />,
     fields: fieldsIn("boxes", ["boxes.style", "boxes.corners", "boxes.rules", "colors.grain"]),
     summary: (t) => `${t.boxes.style === "filled" ? "Filled" : "Outlined"} · ${USE_LABEL[t.boxes.rules]}`,
   },
-  { id: "cards", part: "Components", label: "Cards", hint: "Stat blocks, NPCs, locations, items and spells", icon: <IdCard />, fields: fieldsIn("cards", []), summary: (t) => `${USE_LABEL[t.parts.statBars]} stat block bars` },
-  { id: "scenes", part: "Components", label: "Scenes", hint: "Scene titles, facts, art and the diagram", icon: <Clapperboard />, fields: fieldsIn("scenes", []), summary: (t) => `${EDGE_LABEL[t.page.artEdge]} art edge` },
-  { id: "pages", part: "Components", label: "Pages", hint: "Cover, contents and the last page", icon: <BookOpen />, fields: fieldsIn("pages", []), summary: (t) => `Title at the ${t.page.coverTitle}` },
+  { id: "cards", part: "Blocks", label: "Cards", hint: "Stat blocks, NPCs, locations, items and spells", icon: <IdCard />, fields: fieldsIn("cards", []), summary: (t) => `${USE_LABEL[t.parts.statBars]} stat block bars` },
+  { id: "scenes", part: "Blocks", label: "Scenes", hint: "Scene titles, facts, art and the diagram", icon: <Clapperboard />, fields: fieldsIn("scenes", []), summary: (t) => `${EDGE_LABEL[t.page.artEdge]} art edge` },
+  { id: "pages", part: "Blocks", label: "Pages", hint: "Cover, contents and the last page", icon: <BookOpen />, fields: fieldsIn("pages", []), summary: (t) => `Title at the ${t.page.coverTitle}` },
   {
     id: "brand",
     part: "Brand",
@@ -166,6 +165,40 @@ export const SECTIONS: Section[] = [
 /** The component a setting belongs to, if any. */
 export const componentOf = (field: string) => COMPONENTS.find((c) => c.fields.includes(field) || c.fields.some((f) => f.startsWith(field + ".")));
 export const componentById = (id: string | null) => COMPONENTS.find((c) => c.id === id);
+
+/** Where each block is on the pages, to find and mark it. */
+export const BLOCK_SEL: Record<string, string> = {
+  chapterTitle: ".chapter:not(.scene) .ch-head > h1.ch-title, h2.toc-title",
+  sectionTitle: ".ch-body h2",
+  smallHeading: ".ch-body h3",
+  divider: ".ch-body hr",
+  table: "table:not(.evening)",
+  image: "figure.fig",
+  readAloud: ".read-aloud",
+  tip: ".tip",
+  sidebar: ".sidebar:not(.rule-box)",
+  ruleBox: ".sidebar.rule-box",
+  cue: ".cue",
+  secrets: ".secrets",
+  scale: ".scale",
+  rewards: ".rewards",
+  statblock: ".statblock",
+  quickstats: ".quickstats",
+  npc: ".npc",
+  location: ".location",
+  item: ".item:not(.spell)",
+  spell: ".item.spell",
+  handout: ".handout",
+  sceneTitle: ".scene .ch-head > h1.ch-title",
+  sceneFacts: ".scene-info",
+  art: ".opener-art, .closer-art",
+  diagram: ".scene-flow",
+  sceneList: "table.evening",
+  map: ".map-card",
+  cover: ".title-page",
+  contents: ".toc",
+  lastPage: ".colophon",
+};
 
 /** The section a setting belongs to. */
 export function sectionOf(field: string): SectionId {
@@ -202,6 +235,7 @@ export const SpotContext = React.createContext<(field: string | null) => void>((
 export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { category: SectionId; sub: string | null; onSub: (id: string) => void; theme: Theme; onChange: (patch: Partial<Theme>) => void }) {
   const set = <G extends ThemeGroup>(g: G, patch: Partial<Theme[G]>) => onChange({ [g]: { ...t[g], ...patch } } as Partial<Theme>);
   const p = palette(t.colors);
+  const spotCtx = React.useContext(SpotContext);
 
   if (category === "colour") {
     const c = t.colors;
@@ -336,42 +370,8 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
     />
   );
 
-  if (category === "lines") {
-    const used = (r: LineRole) => {
-      const names = COMPONENTS.filter((c) => c.fields.some((f) => f.startsWith("parts.") && getIn(t, f) === r)).map((c) => c.label.toLowerCase());
-      if (t.boxes.rules === r) names.push("boxes");
-      return names.length ? `Used by ${names.join(", ")}` : "Not used yet";
-    };
-    const setRole = (r: LineRole, patch: Partial<RoleLine>) => set("lines", { [r]: { ...t.lines[r], ...patch } } as Partial<Theme["lines"]>);
-    return (
-      <>
-        {LINE_ROLES.map((r) => (
-          <React.Fragment key={r}>
-            <GroupLabel hint={ROLE_HINT[r]}>{USE_LABEL[r]}</GroupLabel>
-            <Item field={`lines.${r}.look`} label="Look" hint="Drawn as vectors, so it prints sharp at any size">
-              <Choices
-                value={t.lines[r].look}
-                onChange={(v) => setRole(r, { look: v })}
-                paper={p.paper}
-                columns={4}
-                options={LINE_LOOKS.map((l) => ({ id: l.id, label: l.label, tip: l.hint, sample: <i className="absolute inset-x-2 top-1/2 -translate-y-1/2" style={{ height: Math.round(14 * ROLE_WEIGHT[t.lines[r].weight]), background: roleBg(t, p, r, l.id) }} /> }))}
-              />
-            </Item>
-            <Item field={`lines.${r}.weight`} label="Weight" hint="How heavy the line prints">
-              <Segmented full value={t.lines[r].weight} onChange={(v) => setRole(r, { weight: v })} options={[{ id: "thin", label: "Thin" }, { id: "regular", label: "Regular" }, { id: "bold", label: "Bold" }]} />
-            </Item>
-            <Item field={`lines.${r}.colour`} label="Colour" hint="Faded is a soft shade of the heading colour">
-              <Segmented full value={t.lines[r].colour} onChange={(v) => setRole(r, { colour: v })} options={[{ id: "accent", label: "Accent" }, { id: "head", label: "Heading" }, { id: "ink", label: "Text" }, { id: "faded", label: "Faded" }]} />
-            </Item>
-            <p className="-mt-2 text-[12px] text-muted-foreground">{used(r)}</p>
-          </React.Fragment>
-        ))}
-        <div className="border-t border-border pt-3">
-          <SwitchItem field="ornaments.worn" label="Worn ink" hint="Small gaps in the ink, like an old printed page" checked={t.ornaments.worn} onChange={(v) => set("ornaments", { worn: v })} />
-        </div>
-      </>
-    );
-  }
+  if (category === "lines")
+    return <LinesPanel t={t} p={p} onRole={(r, patch) => set("lines", { [r]: { ...t.lines[r], ...patch } } as Partial<Theme["lines"]>)} onWorn={(v) => set("ornaments", { worn: v })} />;
 
   // A component's own settings.
   const c = componentById(sub);
@@ -476,7 +476,8 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
       );
   }
 
-  // A Components section: its shared settings (Boxes), then its components.
+  // A Blocks section: its shared settings (Boxes), then its blocks.
+  const spotRow = spotCtx;
   const list = (
     <div className="-mx-2 flex flex-col">
       {comps(category).map((x) => (
@@ -484,6 +485,8 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
           key={x.id}
           type="button"
           onClick={() => onSub(x.id)}
+          onMouseEnter={() => spotRow(`block:${x.id}`)}
+          onMouseLeave={() => spotRow(null)}
           className="flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-muted-foreground"
         >
           {x.icon}
@@ -539,6 +542,97 @@ function LineChoice<T extends string>({ t, p, field, label, hint, value, options
     <Item field={field} label={label} hint={hint}>
       <Choices value={value} onChange={onChange} paper={p.paper} options={options.map((id) => ({ id, label: labels?.[id] ?? USE_LABEL[id as keyof typeof USE_LABEL] ?? id, sample: lineSample(t, p, id) }))} />
     </Item>
+  );
+}
+
+const WEIGHT_LABEL = { thin: "Thin", regular: "Regular", bold: "Bold" } as const;
+const COLOUR_LABEL = { accent: "Accent", head: "Heading", ink: "Text", faded: "Faded" } as const;
+
+/** Lines: the three lines as short rows, each drawn under a sample of where it goes. Click one to change it. */
+function LinesPanel({ t, p, onRole, onWorn }: { t: Theme; p: ReturnType<typeof palette>; onRole: (r: LineRole, patch: Partial<RoleLine>) => void; onWorn: (v: boolean) => void }) {
+  const [open, setOpen] = React.useState<LineRole | null>(null);
+  const spot = React.useContext(SpotContext);
+  const used = (r: LineRole) => {
+    const names = COMPONENTS.filter((c) => c.fields.some((f) => f.startsWith("parts.") && getIn(t, f) === r)).map((c) => c.label);
+    if (t.boxes.rules === r) names.push("Boxes");
+    return names.length ? names.join(", ") : "Not used yet";
+  };
+  const head = mixHex(p.accent, "#1c0b06", 0.42);
+  const sample = (r: LineRole) => {
+    const h = Math.round(12 * ROLE_WEIGHT[t.lines[r].weight]);
+    const text = r === "major" ? "Chapter" : r === "minor" ? "Section" : "Walker · 13 HP";
+    return (
+      <span className="absolute inset-x-3 top-1/2 -translate-y-1/2">
+        <span
+          className="block truncate leading-none"
+          style={r === "hairline" ? { font: `400 11px/1 ${fontStack(t.fonts.body)}`, color: p.ink } : { font: `700 ${r === "major" ? 17 : 13}px/1 ${fontStack(t.fonts.display)}`, textTransform: "uppercase", color: head }}
+        >
+          {text}
+        </span>
+        <span className="mt-0.5 block" style={{ height: h, background: roleBg(t, p, r) }} />
+      </span>
+    );
+  };
+  return (
+    <>
+      <p className="text-[12.5px] leading-snug text-muted-foreground">Three lines, from bold to quiet. Each block picks one of them, or none.</p>
+      <div className="flex flex-col gap-2">
+        {LINE_ROLES.map((r) => {
+          const L = t.lines[r];
+          const on = open === r;
+          return (
+            <div key={r} data-field={`lines.${r}.look`} onMouseEnter={() => spot(`lines.${r}.look`)} onMouseLeave={() => spot(null)} className={cn("theme-field overflow-hidden rounded-lg border transition-colors", on ? "border-foreground/30" : "border-border")}>
+              <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : r)} className="flex w-full items-center gap-3 p-2 text-left hover:bg-muted/50">
+                <span className="relative h-12 w-28 shrink-0 overflow-hidden rounded-md shadow-[inset_0_0_0_1px_var(--border)]" style={{ background: p.paper }}>
+                  {sample(r)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-medium">{USE_LABEL[r]}</span>
+                  <span className="block truncate text-[12px] text-muted-foreground">
+                    {[LINE_LOOKS.find((l) => l.id === L.look)?.label ?? "Custom", WEIGHT_LABEL[L.weight], COLOUR_LABEL[L.colour]].join(" · ")}
+                  </span>
+                  <span className="block truncate text-[12px] text-muted-foreground/80">{used(r)}</span>
+                </span>
+                <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", on && "rotate-180")} />
+              </button>
+              {on && (
+                <div className="space-y-3 border-t border-border px-3 pb-3 pt-3">
+                  <div>
+                    <p className="mb-1.5 text-[12.5px]">Look</p>
+                    <div role="radiogroup" className="grid grid-cols-7 gap-1">
+                      {LINE_LOOKS.map((l) => (
+                        <Tip key={l.id} label={l.label} side="top" className="block">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={L.look === l.id}
+                            aria-label={l.label}
+                            onClick={() => onRole(r, { look: l.id })}
+                            className={cn("relative block h-8 w-full rounded-md border transition-colors", L.look === l.id ? "border-foreground/70" : "border-border hover:border-foreground/30")}
+                            style={{ background: p.paper }}
+                          >
+                            <i className="absolute inset-x-1.5 top-1/2 -translate-y-1/2" style={{ height: Math.round(10 * ROLE_WEIGHT[L.weight]), background: roleBg(t, p, r, l.id) }} />
+                          </button>
+                        </Tip>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="mb-1.5 text-[12.5px]">Weight</p>
+                    <Segmented full value={L.weight} onChange={(v) => onRole(r, { weight: v })} options={(["thin", "regular", "bold"] as const).map((id) => ({ id, label: WEIGHT_LABEL[id] }))} />
+                  </div>
+                  <div>
+                    <p className="mb-1.5 text-[12.5px]">Colour</p>
+                    <Segmented full value={L.colour} onChange={(v) => onRole(r, { colour: v })} options={(["accent", "head", "ink", "faded"] as const).map((id) => ({ id, label: COLOUR_LABEL[id] }))} />
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <SwitchItem field="ornaments.worn" label="Worn ink" hint="Small gaps in the ink, like an old printed page" checked={t.ornaments.worn} onChange={onWorn} />
+    </>
   );
 }
 

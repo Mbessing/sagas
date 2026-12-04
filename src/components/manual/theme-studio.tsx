@@ -2,14 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpenText, Check, Eye, Palette, ChevronDown, ChevronLeft, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, BookOpenText, Check, Eye, Palette, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
 import { FONTS, fontFaces } from "@/lib/manual/fonts";
 import { SPECIMEN } from "@/lib/manual/specimen";
 import type { ManualSource } from "@/lib/manual/types";
 import type { StoreKind } from "@/lib/manual/store";
-import { CategoryFields, SECTIONS, SpotContext, componentById, componentOf, isDefaultSection, resetSection, sectionOf, type SectionId } from "./theme-fields";
+import { BLOCK_SEL, CategoryFields, SECTIONS, SpotContext, componentById, componentOf, isDefaultSection, resetSection, sectionOf, type SectionId } from "./theme-fields";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, TextInput, Tip } from "./ui";
@@ -160,7 +160,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
   const [savedYaml, setSavedYaml] = React.useState<Record<string, string>>(() => Object.fromEntries(initial.map((t) => [t.id, themeYaml(t)])));
   const [selected, setSelected] = React.useState(initial.find((t) => t.id === openId)?.id ?? initial[0]?.id ?? "");
   const [category, setCategory] = React.useState<SectionId>("colour");
-  /** The component open inside a Components section (null: the section's list). */
+  /** The component open inside a Blocks section (null: the section's list). */
   const [sub, setSub] = React.useState<string | null>(null);
   const [slug, setSlug] = React.useState(fromManual?.slug ?? SPECIMEN.slug);
   const [flash, setFlash] = React.useState<{ field: string; n: number } | null>(null);
@@ -350,12 +350,44 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
     panel.current?.querySelectorAll(".theme-field.bg-muted").forEach((el) => el.classList.remove("bg-muted"));
     if (field) panel.current?.querySelector(`[data-field="${field}"]`)?.classList.add("bg-muted");
   }, []);
-  const spot = React.useCallback((field: string | null) => preview.current?.spot(field ? (SPOT[field] ?? null) : null), []);
+  /** Keep the open block marked on the pages; a hovered row or setting marks its own part for a moment. */
+  const openSel = React.useRef<string | null>(null);
+  const spot = React.useCallback((field: string | null) => {
+    const sel = field?.startsWith("block:") ? (BLOCK_SEL[field.slice(6)] ?? null) : field ? (SPOT[field] ?? null) : openSel.current;
+    preview.current?.spot(sel);
+  }, []);
 
   const mod = typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘" : "Ctrl";
   const section = SECTIONS.find((c) => c.id === category) ?? SECTIONS[0];
   const open = componentById(sub);
   const h = hist;
+  const blockId = open?.id ?? null;
+  /** Where the open block is used on the pages: how many, and which one is showing. */
+  const [uses, setUses] = React.useState<{ n: number; i: number }>({ n: 0, i: 0 });
+  const scrolledTo = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const sel = blockId ? (BLOCK_SEL[blockId] ?? null) : null;
+    openSel.current = sel;
+    preview.current?.spot(sel);
+    if (!sel) return void (scrolledTo.current = null);
+    let first = scrolledTo.current !== blockId;
+    scrolledTo.current = blockId;
+    const count = () => {
+      const n = preview.current?.find?.(sel, first ? 0 : undefined) ?? 0;
+      if (n) first = false;
+      setUses((u) => ({ n, i: first ? 0 : Math.min(u.i, Math.max(0, n - 1)) }));
+    };
+    if (first) setUses({ n: 0, i: 0 });
+    const ts = [150, 700, 1600].map((d) => window.setTimeout(count, d));
+    return () => ts.forEach(clearTimeout);
+  }, [blockId, theme]);
+  const goUse = (d: number) => {
+    const sel = blockId ? BLOCK_SEL[blockId] : null;
+    if (!sel || !uses.n) return;
+    const i = (uses.i + d + uses.n) % uses.n;
+    preview.current?.find?.(sel, i);
+    setUses({ n: uses.n, i });
+  };
 
   return (
     <SpotContext.Provider value={spot}>
@@ -474,7 +506,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
         <div className="flex min-h-0 flex-1">
           {/* The groups, always in view. Clicking the open one again hides the settings. */}
           <nav aria-label="Theme groups" className="flex w-[84px] shrink-0 flex-col items-center gap-0.5 border-r border-border py-2">
-            {(["Foundations", "Components", "Brand"] as const).map((part, i) => (
+            {(["Foundations", "Blocks", "Brand"] as const).map((part, i) => (
               <React.Fragment key={part}>
                 {i > 0 && <span className="my-1.5 h-px w-8 bg-border" />}
                 {part !== "Brand" && <span className="w-full px-1 pb-0.5 pt-1 text-center text-[10px] text-muted-foreground/70">{part}</span>}
@@ -513,7 +545,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                   <div className="space-y-2 p-2 text-[13px] leading-relaxed">
                     <p className="font-semibold">How themes work</p>
                     <p className="text-muted-foreground">A theme is the look of a manual: the same colours, fonts and lines on every page and the cover. The text and layout stay the same.</p>
-                    <p className="text-muted-foreground">Foundations (colour, background, type and the three lines) change every page. Components are the blocks you insert: each has its own look, and picks which line it draws.</p>
+                    <p className="text-muted-foreground">Foundations (colour, background, type and the three lines) change every page. Blocks are the parts you insert, with the same names as in Insert: each has its own look, and picks which line it draws.</p>
                     <p className="text-muted-foreground">Point at a setting to see what it changes. Click anything on the pages to jump to its setting.</p>
                     <p className="text-muted-foreground">Changes save on their own.</p>
                   </div>
@@ -559,6 +591,34 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                     <PanelLeftClose />
                   </IconButton>
                 </div>
+                {open && BLOCK_SEL[open.id] && (
+                  <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border pl-5 pr-2 text-[12px] text-muted-foreground">
+                    {uses.n ? (
+                      <>
+                        <span className="flex-1 tabular-nums">Used {uses.n}×{uses.n > 1 && <> · {uses.i + 1} of {uses.n}</>}</span>
+                        {uses.n > 1 && (
+                          <>
+                            <IconButton label="Previous" onClick={() => goUse(-1)}>
+                              <ChevronLeft />
+                            </IconButton>
+                            <IconButton label="Next" onClick={() => goUse(1)}>
+                              <ChevronRight />
+                            </IconButton>
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <span className="flex-1">Not used here</span>
+                        {slug !== SPECIMEN.slug && (
+                          <button type="button" className="rounded px-1.5 py-1 font-medium text-foreground hover:bg-muted" onClick={() => setSlug(SPECIMEN.slug)}>
+                            Show in Style guide
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
                 <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden px-5 pb-8 pt-4">
                   <CategoryFields category={section.id} sub={open?.id ?? null} onSub={setSub} theme={theme} onChange={edit} />
                 </div>
@@ -664,6 +724,7 @@ const ThemePreview = React.forwardRef<
   React.useImperativeHandle(ref, () => ({
     spot: (s) => inner.current?.spot(s),
     jump: (s) => inner.current?.jump(s),
+    find: (s, i) => inner.current?.find?.(s, i) ?? 0,
     highlight: () => {},
     scrollToFile: () => {},
   }));

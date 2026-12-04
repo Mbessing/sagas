@@ -11,6 +11,8 @@ export type PreviewHandle = {
   spot: (selector: string | null) => void;
   /** Scroll so the page holding the first match of this selector is at the top. */
   jump: (selector: string) => void;
+  /** How many elements match the selector; with an index, also scrolls that one to the middle of the view. */
+  find?: (selector: string, index?: number) => number;
   /** The cover, contents, each chapter and the back page, with the page each starts on (from 1). */
   outline?: () => { label: string; page: number }[];
   /** The page at the middle of the view (from 1), and how many there are. */
@@ -201,6 +203,24 @@ export const PagePreview = React.forwardRef<
     spot(selector) {
       lastSpot.current = selector;
       frames[frontRef.current].current?.contentWindow?.postMessage({ type: "manual:spot", selector }, "*");
+    },
+    find(selector, index) {
+      const doc = frames[frontRef.current].current?.contentDocument;
+      if (!doc) return 0;
+      let all: Element[] = [];
+      try {
+        // A block split over two pages counts once.
+        all = [...doc.querySelectorAll(selector)].filter((el) => !el.hasAttribute("data-split-from"));
+      } catch {
+        return 0;
+      }
+      const el = index === undefined ? null : all[Math.max(0, Math.min(index, all.length - 1))];
+      if (el) {
+        const win = doc.defaultView!;
+        const r = el.getBoundingClientRect();
+        win.scrollTo({ top: r.top + win.scrollY - win.innerHeight / 2 + Math.min(r.height, win.innerHeight * 0.6) / 2, behavior: "smooth" });
+      }
+      return all.length;
     },
     jump(selector) {
       const doc = frames[frontRef.current].current?.contentDocument;
