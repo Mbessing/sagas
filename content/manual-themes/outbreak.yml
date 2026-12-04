@@ -14,10 +14,10 @@ fonts:
   logo: cinzel-decorative
   initial: barlow-condensed
 ornaments:
-  set: arcane
-  line: beaded
-  ends: diamond
-  mark: seven-pointed-star
+  set: field-notes
+  line: dashed
+  ends: ring
+  mark: compass
   hand: clean
   worn: false
   'off': []
