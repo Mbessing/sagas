@@ -36,4 +36,4 @@ boxes:
   style: filled
   corners: square
   headers: dark
-  rules: plain
+  rules: line
