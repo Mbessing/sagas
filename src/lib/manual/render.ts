@@ -481,7 +481,7 @@ function artY(v: unknown): string | undefined {
   const n = /^(\d{1,3})%?$/.exec(t);
   return n ? `${Math.min(100, Number(n[1]))}%` : undefined;
 }
-type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string; artH?: number };
+type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string; artH?: number; artFull?: boolean };
 type RenderEnv = {
   ids: Set<string>;
   toc: TocItem[];
@@ -644,6 +644,7 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
     artAt: /^bottom$/i.test(String((extra as Record<string, unknown>)["art-at"] ?? "")) ? "bottom" : "top",
     artY: artY((extra as Record<string, unknown>)["art-y"]),
     // How tall the art band is: band (80 mm, the default), tall or big.
+    artFull: /^full$/i.test(String((extra as Record<string, unknown>)["art-size"] ?? "")),
     artH: ({ tall: 120, big: 170 } as Record<string, number>)[String((extra as Record<string, unknown>)["art-size"] ?? "").toLowerCase()] ?? 80,
   };
 }
@@ -789,7 +790,7 @@ export function renderManual(source: ManualSource): RenderedManual {
     if (sceneMap) body = body.replace(new RegExp(`<span class="loc-map">${sceneMap}</span>`, "g"), "");
     // Scene art: a full-bleed band, either above the title (torn bottom edge) or at the foot of the scene's
     // last page (torn top edge). The scene's art, or a placeholder until it exists.
-    let closer = "";
+    let closer = "", beforeScene = "", afterScene = "";
     if (sc && sc.art !== "none" && (sc.art || theme.page.artPlaceholders)) {
       const cls = sc.artAt === "bottom" ? "closer-art" : "opener-art";
       // A different torn edge per scene, so the art doesn't end in the same shape on every scene.
@@ -800,11 +801,18 @@ export function renderManual(source: ManualSource): RenderedManual {
       const tearCss = sizeCss + ";" + (kind === "straight"
         ? "--torn:linear-gradient(#000,#000);--torn-top:linear-gradient(#000,#000)"
         : `--torn:url('/manual-assets/edges/${kind}-${tear}.svg');--torn-top:url('/manual-assets/edges/${kind}-top-${tear}.svg')`);
+      if (sc.artFull) {
+        // Full page: the art gets a page of its own, edge to edge (into the bleed), before the scene or after its text.
+        const pageArt = `<section class="art-page${sc.art ? "" : " placeholder"}" data-file="${esc(p.name)}"${sc.art ? ` data-art="${esc(sc.art)}"${sc.artY ? ` data-art-y="${esc(sc.artY)}"` : ""}` : ""}>${sc.art ? "" : "<span>Scene art goes here</span>"}</section>`;
+        if (sc.artAt === "bottom") afterScene = pageArt;
+        else beforeScene = pageArt;
+      } else {
       const art = sc.art
         ? `<div class="${cls}" style="${tearCss};background-image:url('${esc(sc.art)}')${sc.artY ? `;background-position:50% ${sc.artY} !important` : ""}"></div>`
         : `<div class="${cls} placeholder" style="${tearCss}"><span>Scene art goes here</span></div>`;
       if (sc.artAt === "bottom") closer = art;
       else body = body.replace(/<h1\b/, `${art}<h1`);
+      }
     }
     // Mark the chapter title (Paged.js turns :first-of-type into a check that also hits the first div, so use a class).
     body = body.replace(/<h1\b([^>]*)>/, (m, attrs: string) =>
@@ -817,7 +825,7 @@ export function renderManual(source: ManualSource): RenderedManual {
       continue;
     }
     const cls = ["chapter", oneCol && "one-column", isGlance && "glance", sc && "scene"].filter(Boolean).join(" ");
-    chapters.push(`<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>`);
+    chapters.push(`${beforeScene}<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>${afterScene}`);
   }
 
   const facts = [
@@ -1055,6 +1063,19 @@ window.PagedConfig = { auto: true, after: function (flow) {
     el.classList.add("opener-band");
     if (head) head.style.paddingTop = (room / pxPerMm(sheet)) + "mm";
     page.classList.add("has-opener-art");
+  });
+  // Full-page scene art: drawn on the whole sheet, bleed included.
+  document.querySelectorAll(".art-page").forEach(function (el) {
+    var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet");
+    if (!sheet) return;
+    var fill = document.createElement("div");
+    fill.className = "art-page-fill" + (el.classList.contains("placeholder") ? " placeholder" : "");
+    var src = el.getAttribute("data-art");
+    if (src) { fill.style.backgroundImage = "url('" + src.replace(/'/g, "%27") + "')"; fill.style.backgroundPosition = "50% " + (el.getAttribute("data-art-y") || "50%"); }
+    else fill.innerHTML = el.innerHTML;
+    el.innerHTML = "";
+    sheet.appendChild(fill);
+    page.classList.add("has-art-page");
   });
   // Art at the foot of a scene: a band as tall as the scene asks (80 mm unless Scene settings say otherwise), on the page's
   // bottom edge. Less room than that under the last text: the band shrinks to fit.

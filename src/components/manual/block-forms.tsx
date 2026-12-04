@@ -495,9 +495,9 @@ export function SceneForm({ d, set, maps, slug, scenes = [] }: { d: Data; set: S
           <Field label="Size">
             <Segmented
               size="xs"
-              value={(["tall", "big"].includes(str(d["art-size"])) ? str(d["art-size"]) : "band") as "band" | "tall" | "big"}
+              value={(["tall", "big", "full"].includes(str(d["art-size"])) ? str(d["art-size"]) : "band") as "band" | "tall" | "big" | "full"}
               onChange={(v) => set("art-size", v === "band" ? "" : v)}
-              options={[{ id: "band", label: "Band" }, { id: "tall", label: "Tall" }, { id: "big", label: "Big" }]}
+              options={[{ id: "band", label: "Band" }, { id: "tall", label: "Tall" }, { id: "big", label: "Big" }, { id: "full", label: "Full page" }]}
             />
           </Field>
         )}

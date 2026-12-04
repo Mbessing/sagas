@@ -44,7 +44,7 @@ export const FENCES: Record<string, { hint: string; open?: boolean; fields: Fiel
       { key: "soundtrack", hint: "Music for the scene" },
       { key: "art", hint: "Image file, or none", values: ["none"] },
       { key: "art-at", hint: "Art above the title or under the text", values: ["top", "bottom"] },
-      { key: "art-size", hint: "How tall the art is", values: ["band", "tall", "big"] },
+      { key: "art-size", hint: "How tall the art is", values: ["band", "tall", "big", "full"] },
       { key: "art-y", hint: "Which part of the image shows, 0–100%" },
       { key: "leads-to", hint: "Scene id that comes next, or end" },
       { key: "floating", hint: "Can happen at any time", values: ["true", "false"] },
