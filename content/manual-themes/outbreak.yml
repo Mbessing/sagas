@@ -6,7 +6,7 @@ colors:
   ink: '#000000'
   dark: '#000000'
   material: paper
-  texture: speckled
+  texture: aged
   kind: ''
   grain: true
 fonts:
