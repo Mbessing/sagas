@@ -15,10 +15,10 @@ fonts:
   initial: cinzel-decorative
 ornaments:
   set: custom
-  line: hairline
+  line: single
   ends: none
   mark: none
-  hand: light
+  hand: strong
   worn: false
   'off': [cover]
 brand:
