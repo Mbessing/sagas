@@ -100,7 +100,7 @@ card: true
 look: A small vial of clear liquid, cold to the touch.
 text: 'Action: inject yourself or a creature you can touch. Its infection drops to 0. Only works on the living.'
 ```
-
+---
 ```item
 id: panum-samples
 name: The Panum samples
@@ -109,7 +109,7 @@ card: true
 look: A sealed cooler with samples from patient zero. Heavier than it looks.
 text: Show it at the gate at Kastellet. Whoever delivers it gets priority boarding.
 ```
-
+---
 ```item
 id: adrenaline-shot
 name: Adrenaline shot
@@ -118,7 +118,7 @@ card: true
 look: An auto-injector from the Panum supply room.
 text: 'Bonus action, on yourself or a creature next to you: regain 2d4 + 2 hit points and end the frightened condition.'
 ```
-
+---
 ```item
 id: medicine-kit
 name: Medicine kit
@@ -127,7 +127,7 @@ card: true
 look: Proper hospital gear from the supply room.
 text: 'The Nurse can use a charge to restore 5 hit points or lower infection by 1 (DC 15, never below 1). Anyone can use a charge to let a creature spend Hit Dice on a short rest. Three charges.'
 ```
-
+---
 ```item
 id: van-keys
 name: Van keys
