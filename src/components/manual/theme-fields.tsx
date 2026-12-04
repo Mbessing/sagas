@@ -712,6 +712,9 @@ function FlowSample({ card, arrows, round, p }: { card: Theme["boxes"]["diagram"
 /* ---------- layout ---------- */
 
 /** A setting: label and hint above a full-width control. Hovering it marks what it changes on the pages. */
+/** The setting a control sits in, so picture tiles can mark the default choice. */
+const FieldContext = React.createContext<string | null>(null);
+
 function Item({ field, label, hint, children }: { field: string; label: string; hint: string; children: React.ReactNode }) {
   const spot = React.useContext(SpotContext);
   return (
@@ -719,7 +722,9 @@ function Item({ field, label, hint, children }: { field: string; label: string; 
       <Tip label={hint} side="top">
         <span className="text-[13px]">{label}</span>
       </Tip>
-      <div className="mt-1.5">{children}</div>
+      <div className="mt-1.5">
+        <FieldContext.Provider value={field}>{children}</FieldContext.Provider>
+      </div>
     </div>
   );
 }
@@ -832,6 +837,8 @@ const EdgeSample = ({ kind }: { kind: string }) => {
 
 /** Pick one, each choice drawn as a small sample with its name under it. */
 function Choices<T extends string>({ value, onChange, options, paper, accent, columns }: { value: T; onChange: (v: T) => void; options: { id: T; label: string; tip?: string; sample: React.ReactNode }[]; paper?: string; accent?: string; columns?: number }) {
+  const field = React.useContext(FieldContext);
+  const def = field ? getIn(DEFAULT_THEME as Theme, field) : undefined;
   return (
     <div role="radiogroup" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))`, ["--sample-accent" as string]: accent }}>
       {options.map((o) => {
@@ -847,6 +854,7 @@ function Choices<T extends string>({ value, onChange, options, paper, accent, co
           >
             <span className={cn("relative block bg-muted", columns ? "h-14" : "h-10")} style={paper ? { background: paper } : undefined}>
               {o.sample}
+              {def === o.id && <span className="absolute right-1 top-0.5 text-[9px] leading-none text-muted-foreground">Default</span>}
             </span>
             <span className={cn("block px-1 pb-1 pt-0.5 text-[12px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>{o.label}</span>
           </button>

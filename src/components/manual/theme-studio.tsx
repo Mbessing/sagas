@@ -594,11 +594,9 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                       <h2 className="truncate text-[14px] font-semibold">{section.label}</h2>
                     </Tip>
                   )}
-                  {!isDefaultSection(theme, section.id, open?.id) && (
-                    <IconButton label="Reset to default" onClick={() => edit(resetSection(theme, section.id, open?.id))}>
-                      <RotateCcw />
-                    </IconButton>
-                  )}
+                  <IconButton label="Reset to default" disabled={isDefaultSection(theme, section.id, open?.id)} onClick={() => edit(resetSection(theme, section.id, open?.id))}>
+                    <RotateCcw />
+                  </IconButton>
                   <IconButton label="Hide settings" shortcut={`${mod} \\`} onClick={togglePanel}>
                     <PanelLeftClose />
                   </IconButton>
