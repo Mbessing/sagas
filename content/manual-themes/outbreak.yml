@@ -49,7 +49,7 @@ boxes:
   rules: minor
   diagram: outlined
   readAloud: label
-  cue: aside
+  cue: runin
   arrows: square
 lines:
   major: {look: plain, weight: regular, colour: accent}
