@@ -14,11 +14,11 @@ fonts:
   logo: cinzel-decorative
   initial: cinzel-decorative
 ornaments:
-  set: plain
-  line: none
+  set: custom
+  line: taper
   ends: none
   mark: none
-  hand: strong
+  hand: light
   worn: false
   'off': [cover]
 brand:
