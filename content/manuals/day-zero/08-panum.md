@@ -7,7 +7,7 @@ time: 45 min
 type: Social
 map: Map 3
 soundtrack: Tension
-art: /api/manual/day-zero/images/art-panum.jpg
+art: /api/manual/day-zero/images/panum.jpg
 ```
 :::
 

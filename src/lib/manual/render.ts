@@ -436,7 +436,15 @@ let currentEnv: RenderEnv | null = null;
 const getMd = () => (mdSingleton ??= buildMd());
 
 type TocItem = { level: 1 | 2; text: string; id: string; file: string };
-type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom" };
+/** Which part of the scene art shows in the band: top, upper, center, lower, bottom or a percentage. */
+const ART_Y: Record<string, string> = { top: "0%", upper: "25%", center: "50%", lower: "75%", bottom: "100%" };
+function artY(v: unknown): string | undefined {
+  const t = String(v ?? "").trim().toLowerCase();
+  if (ART_Y[t]) return ART_Y[t];
+  const n = /^(\d{1,3})%?$/.exec(t);
+  return n ? `${Math.min(100, Number(n[1]))}%` : undefined;
+}
+type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string };
 type RenderEnv = {
   ids: Set<string>;
   toc: TocItem[];
@@ -549,6 +557,7 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
     type: extra.type ? String(extra.type) : undefined,
     art: extra.art ? String(extra.art) : undefined,
     artAt: /^bottom$/i.test(String((extra as Record<string, unknown>)["art-at"] ?? "")) ? "bottom" : "top",
+    artY: artY((extra as Record<string, unknown>)["art-y"]),
   };
 }
 
@@ -676,7 +685,7 @@ export function renderManual(source: ManualSource): RenderedManual {
     if (sc && (sc.art || theme.page.artPlaceholders)) {
       const cls = sc.artAt === "bottom" ? "closer-art" : "opener-art";
       const art = sc.art
-        ? `<div class="${cls}" style="background-image:url('${esc(sc.art)}')"></div>`
+        ? `<div class="${cls}" style="background-image:url('${esc(sc.art)}')${sc.artY ? `;background-position:50% ${sc.artY} !important` : ""}"></div>`
         : `<div class="${cls} placeholder"><span>Scene art goes here</span></div>`;
       if (sc.artAt === "bottom") closer = art;
       else body = body.replace(/<h1\b/, `${art}<h1`);

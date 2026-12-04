@@ -10,7 +10,7 @@ time: 25 min
 type: Social, Combat
 map: Map 1 · A
 soundtrack: Dark city
-art: /api/manual/day-zero/images/art-metro.jpg
+art: /api/manual/day-zero/images/metro.jpg
 ```
 :::
 

@@ -273,11 +273,14 @@ export function SceneForm({ d, set, maps }: { d: Data; set: Set; maps: string[] 
         </Field>
         <Field label="Map"><TextInput value={str(d.map)} onChange={(e) => set("map", e.target.value)} list={mapList} placeholder="Map 1 · Name" /></Field>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] gap-3">
         <Field label="Pocket Bard scene"><TextInput value={str(d.soundtrack)} onChange={(e) => set("soundtrack", e.target.value)} list={sound} /></Field>
         <Field label="Scene art"><TextInput value={str(d.art)} onChange={(e) => set("art", e.target.value)} placeholder="/manual-assets/art/scene.jpg" /></Field>
         <Field label="Place">
           <Select value={str(d["art-at"]) || "top"} onChange={(e) => set("art-at", e.target.value === "top" ? "" : e.target.value)} options={[{ value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }]} />
+        </Field>
+        <Field label="Show">
+          <Select value={str(d["art-y"]) || "center"} onChange={(e) => set("art-y", e.target.value === "center" ? "" : e.target.value)} options={[{ value: "top", label: "Top of image" }, { value: "upper", label: "Upper part" }, { value: "center", label: "Middle" }, { value: "lower", label: "Lower part" }, { value: "bottom", label: "Bottom of image" }]} />
         </Field>
       </div>
       <datalist id={times}>{TIMES.map((t) => <option key={t} value={t} />)}</datalist>

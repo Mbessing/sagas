@@ -10,7 +10,7 @@ time: 25 min
 type: Chase
 map: Map 2
 soundtrack: Chase
-art: /api/manual/day-zero/images/art-bridge.jpg
+art: /api/manual/day-zero/images/bridge.jpg
 ```
 :::
 

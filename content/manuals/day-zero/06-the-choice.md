@@ -7,7 +7,7 @@ time: 15 min
 type: Choice
 map: None
 soundtrack: Rain
-art: /api/manual/day-zero/images/art-norreport-street.jpg
+art: /api/manual/day-zero/images/norreport-street.jpg
 ```
 :::
 

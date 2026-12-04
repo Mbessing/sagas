@@ -7,7 +7,7 @@ time: 15 min
 type: Social
 map: Map 4 · A
 soundtrack: Rain
-art: /api/manual/day-zero/images/art-kastellet.jpg
+art: /api/manual/day-zero/images/kastellet.jpg
 ```
 :::
 
