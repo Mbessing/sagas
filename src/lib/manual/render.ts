@@ -525,6 +525,33 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
 }
 
 /** The running footer: every scene in order, the current one highlighted. */
+/**
+ * The chapter head (art band, title, glance bar and a :::wide right after the title) sits outside the two-column
+ * body. Safari draws text above a column-spanning title, so nothing in the head spans columns any more.
+ */
+function splitHead(body: string): { head: string; rest: string } {
+  const end = body.indexOf("</h1>");
+  if (end < 0) return { head: "", rest: body };
+  let i = end + 5;
+  // Pull up the glance bar and a :::wide block (balanced divs) that follow the title directly.
+  for (;;) {
+    const m = /^\s*<div class="(glance-bar|wide)"/.exec(body.slice(i));
+    if (!m) break;
+    let depth = 0;
+    let j = i + m[0].length - m[0].trimStart().length;
+    const re = /<div\b|<\/div>/g;
+    re.lastIndex = j;
+    let t: RegExpExecArray | null;
+    while ((t = re.exec(body))) {
+      depth += t[0] === "</div>" ? -1 : 1;
+      if (depth === 0) { j = t.index + 6; break; }
+    }
+    if (depth !== 0) break;
+    i = j;
+  }
+  return { head: body.slice(0, i), rest: body.slice(i) };
+}
+
 function timeline(scenes: SceneMeta[], current?: number) {
   if (!scenes.length) return "";
   const items = scenes
@@ -573,7 +600,8 @@ export function renderManual(source: ManualSource): RenderedManual {
   );
   const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes, entities, sceneAnchors };
   const useTimeline = theme.page.footer === "timeline";
-  const useTabs = theme.page.tabs;
+  // Scene tabs on the page edge were dropped (Magnus, 2026-12-04): the footer and running head already say where you are.
+  const useTabs = false;
 
   const glance: string[] = [];
   const chapters: string[] = [];
@@ -610,6 +638,8 @@ export function renderManual(source: ManualSource): RenderedManual {
     body = body.replace(/<h1\b([^>]*)>/, (m, attrs: string) =>
       /class="/.test(attrs) ? `<h1${attrs.replace(/class="/, 'class="ch-title ')}>` : `<h1 class="ch-title"${attrs}>`,
     );
+    const { head, rest } = splitHead(body);
+    body = `${head ? `<div class="ch-head">${head}</div>` : ""}<div class="ch-body">${rest}</div>`;
     const cls = ["chapter", oneCol && "one-column", isGlance && "glance", sc && "scene"].filter(Boolean).join(" ");
     const html = `<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>`;
     (isGlance ? glance : chapters).push(html);
