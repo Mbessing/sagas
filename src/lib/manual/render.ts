@@ -227,7 +227,7 @@ function renderScale(md: MD, src: string) {
   const rows = Object.entries(data).map(
     ([k, v]) => `<div class="sc-row"><span class="sc-n">${esc(k.replace(/-/g, "\u2013"))}</span><span>${md.renderInline(String(v))}</span></div>`,
   );
-  return `<aside class="scale"><p class="box-label">${icon("users")} Players</p>${rows.join("")}</aside>`;
+  return `<aside class="scale"><p class="box-label">${icon("users")} Party size</p>${rows.join("")}</aside>`;
 }
 
 /** YAML turns "Crossing in a hurry: DC 12" into an object; put it back together as text. */
@@ -238,8 +238,12 @@ type Location = { id?: string; name: string; map?: string; read?: string; facts?
 function renderLocation(md: MD, src: string) {
   const l = parseYaml<Location>(src, "location");
   if (!l.name) throw new BlockError("The location block needs a name.");
+  // "Map 3 · A": the key (A) goes in front of the name, as adventures key their areas; the map stays under it.
+  const mm = String(l.map ?? "").match(/^(.*?)\s*[·\-–]\s*([A-Z]\d{0,2})$/);
+  const key = mm ? mm[2] : "";
+  const mapName = mm ? mm[1] : String(l.map ?? "");
   return `<aside class="location" id="loc-${l.id ?? slugId(l.name)}">
-<div class="loc-head"><h4>${md.renderInline(l.name)}</h4>${l.map ? `<span class="loc-map">${md.renderInline(String(l.map))}</span>` : ""}</div>
+<div class="loc-head"><h4>${key ? `<span class="loc-key">${esc(key)}.</span> ` : ""}${md.renderInline(l.name)}</h4>${mapName ? `<span class="loc-map">${md.renderInline(mapName)}</span>` : ""}</div>
 ${l.read ? `<p class="loc-read">${md.renderInline(String(l.read))}</p>` : ""}
 ${l.facts?.length ? `<ul>${l.facts.map((f) => `<li>${md.renderInline(asText(f))}</li>`).join("")}</ul>` : ""}
 </aside>`;
@@ -270,7 +274,7 @@ function renderItem(md: MD, src: string) {
   return `<aside class="item" id="item-${it.id ?? slugId(it.name)}">
 <p class="box-label">${icon("star")} ${md.renderInline(it.name)}</p>${meta ? `<p class="item-meta">${esc(meta)}</p>` : ""}
 ${it.look ? `<p class="item-look">${md.renderInline(String(it.look))}</p>` : ""}${it.text ? md.render(String(it.text)) : ""}
-${it.secret ? `<p class="item-secret"><b>DM only.</b> ${md.renderInline(String(it.secret))}</p>` : ""}${it.value ? `<p class="item-meta">Value: ${esc(it.value)}</p>` : ""}
+${it.secret ? `<p class="item-secret"><b>Secret.</b> ${md.renderInline(String(it.secret))}</p>` : ""}${it.value ? `<p class="item-meta">Value: ${esc(it.value)}</p>` : ""}
 </aside>`;
 }
 
@@ -638,6 +642,9 @@ export function renderManual(source: ManualSource): RenderedManual {
     const opensPart = !isGlance && (!!sc || !firstChapterSeen);
     if (!isGlance) firstChapterSeen = true;
     if (opensPart && !oneCol && theme.page.dropcap) body = dropCap(body);
+    // A place on the scene's own map needs no "Map 3" line: the key letter in front of its name is enough.
+    const sceneMap = sc?.map?.match(/^Map\s+\d+/)?.[0];
+    if (sceneMap) body = body.replace(new RegExp(`<span class="loc-map">${sceneMap}</span>`, "g"), "");
     // Scene art: a full-bleed band, either above the title (torn bottom edge) or at the foot of the scene's
     // last page (torn top edge). The scene's art, or a placeholder until it exists.
     let closer = "";
