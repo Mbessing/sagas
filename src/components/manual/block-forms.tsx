@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, MoveVertical, Plus, Search, Trash2, X } from "lucide-react";
 import { loadSrd } from "./srd-library";
-import { Button, Field, IconButton, MenuItem, MultiSelect, Popover, Segmented, Select, TextArea, TextInput } from "./ui";
+import { Button, Field, IconButton, MenuItem, MultiSelect, Popover, Select, TextArea, TextInput } from "./ui";
 import { ICON_PATHS } from "@/lib/manual/srd-icons";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 import { iconPath, loadIconIndex, loadIcons } from "@/lib/manual/game-icons";
@@ -297,22 +297,32 @@ export function NpcForm({ d, set, creatures, slug }: { d: Data; set: Set; creatu
   );
 }
 
-/** The scene art itself: a preview cut to the band's shape, so you see exactly what prints, with the part of
- *  the image to show underneath. */
-const ART_Y_OPTIONS: { id: string; label: string; pos: string }[] = [
-  { id: "top", label: "Top", pos: "0%" },
-  { id: "upper", label: "Upper", pos: "25%" },
-  { id: "center", label: "Middle", pos: "50%" },
-  { id: "lower", label: "Lower", pos: "75%" },
-  { id: "bottom", label: "Bottom", pos: "100%" },
-];
+/** Named art-y values (older files) as percentages. */
+const ART_Y_NAMED: Record<string, number> = { top: 0, upper: 25, center: 50, middle: 50, lower: 75, bottom: 100 };
+const artYPercent = (v: string) => (v in ART_Y_NAMED ? ART_Y_NAMED[v] : /^\d{1,3}%?$/.test(v) ? Math.min(100, parseInt(v)) : 50);
+
+/** The scene art: a preview in the band's proportions. Drag the image up or down to choose the part that shows
+ *  (like a cover image in Notion), and drop or pick a file to replace it. */
 function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
   const file = React.useRef<HTMLInputElement>(null);
+  const box = React.useRef<HTMLDivElement>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [over, setOver] = React.useState(false);
   const src = str(d.art);
-  const y = str(d["art-y"]) || "center";
-  const pos = ART_Y_OPTIONS.find((o) => o.id === y)?.pos ?? (/^\d+%?$/.test(y) ? `${parseInt(y)}%` : "50%");
+  const saved = artYPercent(str(d["art-y"]).toLowerCase() || "center");
+  const [live, setLive] = React.useState<number | null>(null);
+  const pos = live ?? saved;
+  // The image's own proportions, to turn a drag in pixels into a percentage.
+  const [ratio, setRatio] = React.useState(0);
+  React.useEffect(() => {
+    if (!src) return;
+    const img = new Image();
+    img.onload = () => setRatio(img.naturalHeight / img.naturalWidth);
+    img.src = src;
+  }, [src]);
+  const commit = (p: number) => set("art-y", Math.round(p) === 50 ? "" : `${Math.round(p)}%`);
+
   const choose = async (f?: File) => {
     if (!f) return;
     setBusy(true);
@@ -325,37 +335,105 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
       setBusy(false);
     }
   };
+  const drop = {
+    onDragOver: (e: React.DragEvent) => {
+      if (!e.dataTransfer.types.includes("Files")) return;
+      e.preventDefault();
+      setOver(true);
+    },
+    onDragLeave: () => setOver(false),
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      setOver(false);
+      choose(e.dataTransfer.files?.[0]);
+    },
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+    const el = box.current;
+    if (!el || !ratio) return;
+    const r = el.getBoundingClientRect();
+    const spare = r.width * ratio - r.height; // how far the image reaches past the frame
+    if (spare <= 0) return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    const y0 = e.clientY, p0 = pos;
+    let p = p0;
+    const move = (ev: PointerEvent) => {
+      p = Math.max(0, Math.min(100, p0 - ((ev.clientY - y0) / spare) * 100));
+      setLive(p);
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      setLive(null);
+      if (Math.round(p) !== Math.round(p0)) commit(p);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    commit(Math.max(0, Math.min(100, saved + (e.key === "ArrowUp" ? -5 : 5))));
+  };
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => (choose(e.target.files?.[0]), (e.target.value = ""))} />
       {src ? (
         <div
-          className="group relative aspect-[216/80] w-full overflow-hidden rounded-md border border-border bg-muted bg-cover"
-          style={{ backgroundImage: `url('${src}')`, backgroundPosition: `50% ${pos}` }}
+          ref={box}
+          role="slider"
+          tabIndex={0}
+          aria-label="Part of the image that shows"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(pos)}
+          onPointerDown={onPointerDown}
+          onKeyDown={onKeyDown}
+          {...drop}
+          className={cn(
+            "group relative aspect-[216/80] w-full touch-none select-none overflow-hidden rounded-lg bg-muted bg-cover outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-foreground/30",
+            ratio ? (live !== null ? "cursor-grabbing" : "cursor-grab") : "",
+            over && "ring-2 ring-foreground/40",
+          )}
+          style={{ backgroundImage: `url('${src}')`, backgroundPosition: `50% ${pos}%` }}
         >
-          <div className="absolute right-1.5 top-1.5 flex gap-1 rounded-md bg-background/90 p-0.5 shadow-sm">
-            <IconButton label="Change image" onClick={() => file.current?.click()}>{busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}</IconButton>
-            <IconButton label="Remove image" onClick={() => set("art", "")}><X /></IconButton>
+          <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+            <button type="button" onClick={() => file.current?.click()} className="flex h-7 items-center gap-1.5 rounded-md bg-black/55 px-2 text-[12px] font-medium text-white backdrop-blur-sm hover:bg-black/70">
+              {busy ? <Loader2 className="size-3.5 animate-spin" /> : <ImagePlus className="size-3.5" />} Replace
+            </button>
+            <button type="button" aria-label="Remove image" title="Remove image" onClick={() => set("art", "")} className="flex size-7 items-center justify-center rounded-md bg-black/55 text-white backdrop-blur-sm hover:bg-black/70">
+              <Trash2 className="size-3.5" />
+            </button>
           </div>
+          {ratio > 0 && (
+            <span className={cn("pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-md bg-black/55 px-2 py-1 text-[12px] font-medium text-white backdrop-blur-sm transition-opacity", live !== null ? "opacity-0" : "opacity-0 group-hover:opacity-100")}>
+              <MoveVertical className="size-3.5" /> Drag to reposition
+            </span>
+          )}
         </div>
       ) : (
         <button
           type="button"
           onClick={() => file.current?.click()}
           disabled={busy}
-          className="flex aspect-[216/80] w-full flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-border text-[13px] text-muted-foreground hover:bg-muted"
+          {...drop}
+          className={cn(
+            "flex aspect-[216/80] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-[12.5px] text-muted-foreground transition-colors hover:bg-muted/60",
+            over ? "border-foreground/50 bg-muted/60" : "border-border",
+          )}
         >
           {busy ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
-          {busy ? "Uploading…" : "Upload image"}
+          <span className="font-medium text-foreground">{busy ? "Uploading…" : "Upload image"}</span>
+          {!busy && <span>or drop a file here · wide images work best</span>}
         </button>
       )}
-      {src && (
-        <div className="flex items-center gap-3">
-          <span className="shrink-0 text-[12.5px] text-muted-foreground">Show</span>
-          <Segmented full size="xs" value={y} onChange={(v) => set("art-y", v === "center" ? "" : v)} options={ART_Y_OPTIONS.map(({ id, label }) => ({ id, label }))} />
-        </div>
-      )}
-      {error && <p className="text-[11.5px] text-destructive">{error}</p>}
+      {error && <p className="text-[12px] text-destructive">{error}</p>}
     </div>
   );
 }
@@ -383,14 +461,19 @@ export function SceneForm({ d, set, maps, slug }: { d: Data; set: Set; maps: str
         <Field label="Map"><TextInput value={str(d.map)} onChange={(e) => set("map", e.target.value)} list={mapList} placeholder="Map 1 · Name" /></Field>
         <Field label="Music"><TextInput value={str(d.soundtrack)} onChange={(e) => set("soundtrack", e.target.value)} list={sound} placeholder="None" /></Field>
       </div>
-      <Group>Scene art</Group>
-      <Segmented<"none" | "top" | "bottom">
-        full
-        value={place as "none" | "top" | "bottom"}
-        onChange={setPlace}
-        options={[{ id: "none", label: "No art" }, { id: "top", label: "Above the title" }, { id: "bottom", label: "Under the text" }]}
-      />
-      {!noArt && <SceneArt d={d} set={set} slug={slug} />}
+      <div className="space-y-1.5 border-t border-border pt-3">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[12.5px] font-medium text-foreground">Scene art</span>
+          <Select
+            aria-label="Where the scene art goes"
+            value={place}
+            onChange={(e) => setPlace(e.target.value)}
+            className="h-7 w-auto"
+            options={[{ value: "top", label: "Above the title" }, { value: "bottom", label: "Under the text" }, { value: "none", label: "No art" }]}
+          />
+        </div>
+        {!noArt && <SceneArt d={d} set={set} slug={slug} />}
+      </div>
       <datalist id={times}>{TIMES.map((t) => <option key={t} value={t} />)}</datalist>
       <datalist id={mapList}>{maps.map((m) => <option key={m} value={m} />)}</datalist>
       <datalist id={sound}>{SOUNDTRACKS.map((m) => <option key={m} value={m} />)}</datalist>

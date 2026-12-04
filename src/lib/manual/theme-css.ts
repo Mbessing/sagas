@@ -68,7 +68,7 @@ export function themeCss(t: Theme, base: string) {
         st.ends !== "none" ? `${svgUrl(capSvg(st, c.accent, c.paper, "end"))} right bottom / auto ${h}mm no-repeat` : "",
         `${svgUrl(tileSvg(st.line, c.accent))} left bottom / auto ${h}mm repeat-x`,
       ].filter(Boolean).join(", ");
-    out.push(`:root { --chapter-rule: 0 solid transparent; }`);
+    out.push(`:root { --chapter-rule: 0 solid transparent; --plain-rule: 0; }`);
     if (t.ornaments.hand !== "clean" || t.ornaments.worn) {
       // Drawn by hand at the real widths: full measure for chapter titles and Contents, one column otherwise.
       const hand = (w: number, seed: number) => `${svgUrl(handRuleSvg(st, c.accent, c.paper, w, { hand: t.ornaments.hand, worn: t.ornaments.worn, seed }))} left 0 bottom -0.8mm / ${w}mm 4.6mm no-repeat`;

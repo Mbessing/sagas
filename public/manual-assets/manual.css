@@ -488,10 +488,11 @@ thead th { font: 700 7.6pt/1.15 var(--ff-display) !important; text-transform: up
 .ch-body .ico, .scene-info .ico { display: none !important; }
 
 /* Headings: one colour, title and sections in the display face, the rest in small caps */
-.ch-head > h1.ch-title, .toc-title { background: none !important; color: var(--head) !important; }
+.ch-head > h1.ch-title, .toc-title { color: var(--head) !important; }
 h2 { color: var(--head) !important; }
+/* Plain rules under sections, and under titles unless the theme draws its own line (--plain-rule: 0, see theme-css.ts). */
 .ch-body h2 { margin: 6mm 0 2mm !important; padding-bottom: 1.1mm; border-bottom: 0.6pt solid var(--head-line); }
-.chapter:not(.scene) .ch-head > h1.ch-title { border-bottom: 0.9pt solid var(--head-line); padding-bottom: 2.2mm; }
+.chapter:not(.scene) .ch-head > h1.ch-title { border-bottom: calc(0.9pt * var(--plain-rule, 1)) solid var(--head-line); padding-bottom: 2.2mm; }
 h3, .npc h4, .location h4, .box-label, .item > p.box-label {
   font-family: var(--ff-body) !important; font-weight: 600 !important; font-variant: small-caps !important;
   text-transform: none !important; letter-spacing: .04em !important; color: var(--head) !important;
