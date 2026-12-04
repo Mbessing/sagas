@@ -55,7 +55,7 @@ id: ella-holm
 name: Ella Holm
 role: Signe's daughter, 7
 look: A yellow raincoat, a small yellow keyring, and very big eyes.
-stats: none
+stats: Wolf
 wants: Her mum. To go home.
 voice: Asks questions nobody wants to answer. Goes quiet when the fever rises.
 noise: Scared and feverish, she adds Noise +1 each scene unless someone calms her (DC 12 Wisdom (Medicine) or Charisma (Persuasion)).
