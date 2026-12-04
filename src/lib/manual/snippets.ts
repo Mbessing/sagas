@@ -5,7 +5,7 @@ export const BLOCKS: Snippet[] = [
   { id: "read-aloud", label: "Read-aloud", hint: "Boxed text the DM reads to the table", text: ":::read-aloud\n¦Describe what the characters see, hear and smell.¦\n:::\n" },
   { id: "tip", label: "DM tip", hint: "Advice for running the scene", text: ":::tip ¦Title¦\nWhat to do if the players go off the map.\n:::\n" },
   { id: "cue", label: "Soundtrack cue", hint: "Which track to start", text: ":::cue ¦Track name¦\nStart this track when…\n:::\n" },
-  { id: "scene", label: "Scene facts", hint: "Time, type, map and soundtrack under a scene title", text: ":::wide\n```scene\ntime: ¦30 min¦\ntype: Social\nmap: Map 1 · Name\nsoundtrack: Scene name\n```\n:::\n" },
+  { id: "scene", label: "Scene settings", hint: "Time, type, map, music and where the scene leads", text: ":::wide\n```scene\ntime: ¦30 min¦\ntype: Social\nmap: Map 1 · Name\nsoundtrack: Scene name\n```\n:::\n" },
   { id: "npc", label: "NPC", hint: "A character card for someone the crew meets", text: "```npc\nname: ¦Name¦\nrole: Who they are in one line\nlook: What the players notice first.\nwants: What they want right now.\nvoice: How to play them at the table.\nsecret: What they are hiding.\n```\n" },
   { id: "quickstats", label: "Quick stats", hint: "One line per creature: AC, HP and initiative filled in for you", text: "```quickstats\n- ¦Wolf ×3¦ | key: Pack Tactics, bite knocks prone\n```\n" },
   { id: "secrets", label: "Secrets and clues", hint: "Numbered facts the DM hands out for good questions", text: ":::secrets\n1. ¦A fact the players can discover.¦\n2. Another one.\n:::\n" },

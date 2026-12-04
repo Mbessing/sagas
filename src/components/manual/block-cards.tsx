@@ -170,7 +170,12 @@ function build(state: EditorState): CardState {
   for (const u of units) {
     const selected = !sel.empty && sel.from <= u.from && sel.to >= u.to;
     if (u.type === "fence" && u.kind === "scene") {
-      out.push(hiddenScene.range(u.from, u.to));
+      // Also swallow the blank line under it, so the title and the text keep one normal gap.
+      const doc = state.doc;
+      let end = u.to;
+      const ln = doc.lineAt(u.to).number;
+      if (ln < doc.lines && !doc.line(ln + 1).text.trim()) end = doc.line(ln + 1).to;
+      out.push(hiddenScene.range(u.from, end));
     } else if (u.type === "fence" || u.type === "front" || u.type === "table") {
       const text = state.doc.sliceString(u.from, u.to);
       out.push(Decoration.replace({ widget: new CardWidget(u.type, u.kind, text, selected), block: true }).range(u.from, u.to));
@@ -970,10 +975,10 @@ export function SceneSettingsDialog({ open, onClose, text, onChange }: { open: b
     onChange(text.slice(0, b.from) + yamlOut(next) + "\n" + text.slice(b.to));
   };
   return (
-    <Dialog open={open} title="Scene settings" onClose={onClose} width={640} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
+    <Dialog open={open} title="Scene settings" subtitle={text.match(/^#\s+(.+)$/m)?.[1].trim()} onClose={onClose} width={640} footer={<Button onClick={onClose}>Done</Button>}>
       {d ? (
         <div className="grid gap-4">
-          <SceneForm d={d} set={set} maps={maps} slug={slug} scenes={scenes.filter((s) => s.id !== str(d!.id))} />
+          <SceneForm d={d} set={set} maps={maps} slug={slug} scenes={scenes} />
         </div>
       ) : (
         <p className="text-[13px] text-muted-foreground">{b ? "The scene settings have a typo. Fix them in Code." : "This chapter has no scene settings."}</p>

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Loader2, MoveVertical, Plus, Search, Trash2, X } from "lucide-react";
 import { loadSrd } from "./srd-library";
-import { Button, Field, IconButton, MenuItem, MultiSelect, Popover, Select, TextArea, TextInput } from "./ui";
+import { Button, Combo, Field, IconButton, MenuItem, MultiSelect, Popover, Segmented, Select, TextArea, TextInput } from "./ui";
 import { ICON_PATHS } from "@/lib/manual/srd-icons";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 import { iconPath, loadIconIndex, loadIcons } from "@/lib/manual/game-icons";
@@ -404,19 +404,6 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
           )}
           style={{ backgroundImage: `url('${src}')`, backgroundPosition: `50% ${pos}%` }}
         >
-          <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-            <button type="button" onClick={() => file.current?.click()} className="flex h-7 items-center gap-1.5 rounded-md bg-black/55 px-2 text-[12px] font-medium text-white backdrop-blur-sm hover:bg-black/70">
-              {busy ? <Loader2 className="size-3.5 animate-spin" /> : <ImagePlus className="size-3.5" />} Replace
-            </button>
-            <button type="button" aria-label="Remove image" title="Remove image" onClick={() => set("art", "")} className="flex size-7 items-center justify-center rounded-md bg-black/55 text-white backdrop-blur-sm hover:bg-black/70">
-              <Trash2 className="size-3.5" />
-            </button>
-          </div>
-          {ratio > 0 && (
-            <span className={cn("pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-md bg-black/55 px-2 py-1 text-[12px] font-medium text-white backdrop-blur-sm transition-opacity", live !== null ? "opacity-0" : "opacity-0 group-hover:opacity-100")}>
-              <MoveVertical className="size-3.5" /> Drag to reposition
-            </span>
-          )}
         </div>
       ) : (
         <button
@@ -434,6 +421,26 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
           {!busy && <span>or drop a file here · wide images work best</span>}
         </button>
       )}
+      {src && (
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+            {ratio > 0 && (
+              <>
+                <MoveVertical className="size-3.5" /> Drag the picture to choose what shows
+              </>
+            )}
+          </span>
+          <span className="flex gap-1">
+            <Button variant="ghost" className="h-7 px-2 text-[12.5px]" disabled={busy} onClick={() => file.current?.click()}>
+              {busy ? <Loader2 className="animate-spin" /> : null}
+              {busy ? "Uploading…" : "Replace"}
+            </Button>
+            <Button variant="ghost" className="h-7 px-2 text-[12.5px]" onClick={() => set("art", "")}>
+              Remove
+            </Button>
+          </span>
+        </div>
+      )}
       {error && <p className="text-[12px] text-destructive">{error}</p>}
     </div>
   );
@@ -441,10 +448,20 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
 
 /* ---------- scene facts ---------- */
 
+/** A titled group in a form: a small heading, and a control on the right (optional). */
+function FormGroup({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2.5 [&+&]:border-t [&+&]:border-border [&+&]:pt-4">
+      <div className="flex min-h-7 items-center justify-between gap-3">
+        <h3 className="text-[13px] font-semibold text-foreground">{title}</h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function SceneForm({ d, set, maps, slug, scenes = [] }: { d: Data; set: Set; maps: string[]; slug: string; scenes?: { id: string; label: string }[] }) {
-  const times = useListId("times");
-  const mapList = useListId("maps");
-  const sound = useListId("sound");
   // Scene art: none, or a band at the top or bottom of the scene ("art: none" turns it off, also the empty frame).
   const noArt = str(d.art) === "none";
   const place = noArt ? "none" : str(d["art-at"]) === "bottom" ? "bottom" : "top";
@@ -454,31 +471,28 @@ export function SceneForm({ d, set, maps, slug, scenes = [] }: { d: Data; set: S
   };
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,.8fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] gap-3">
-        <Field label="Time"><TextInput value={str(d.time)} onChange={(e) => set("time", e.target.value)} placeholder="30 min" list={times} /></Field>
-        <Field label="Type">
-          <MultiSelect value={str(d.type)} onChange={(v) => set("type", v)} options={SCENE_TYPES} />
-        </Field>
-        <Field label="Map"><TextInput value={str(d.map)} onChange={(e) => set("map", e.target.value)} list={mapList} placeholder="Map 1 · Name" /></Field>
-        <Field label="Music"><TextInput value={str(d.soundtrack)} onChange={(e) => set("soundtrack", e.target.value)} list={sound} placeholder="None" /></Field>
-      </div>
-      <LeadsTo d={d} set={set} scenes={scenes} />
-      <div className="space-y-1.5 border-t border-border pt-3">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[12.5px] font-medium text-foreground">Scene art</span>
-          <Select
-            aria-label="Where the scene art goes"
-            value={place}
-            onChange={(e) => setPlace(e.target.value)}
-            className="h-7 w-auto"
-            options={[{ value: "top", label: "Above the title" }, { value: "bottom", label: "Under the text" }, { value: "none", label: "No art" }]}
-          />
+      <FormGroup title="At the table">
+        <div className="grid grid-cols-[minmax(0,.8fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)] gap-3">
+          <Field label="Time"><Combo label="Time" value={str(d.time)} onChange={(v) => set("time", v)} options={TIMES} placeholder="30 min" /></Field>
+          <Field label="Type"><MultiSelect value={str(d.type)} onChange={(v) => set("type", v)} options={SCENE_TYPES} placeholder="Choose" /></Field>
+          <Field label="Map"><Combo label="Map" value={str(d.map)} onChange={(v) => set("map", v)} options={maps} placeholder="Map 1 · A" /></Field>
+          <Field label="Music"><Combo label="Music" value={str(d.soundtrack)} onChange={(v) => set("soundtrack", v)} options={SOUNDTRACKS} placeholder="None" /></Field>
         </div>
+      </FormGroup>
+      <LeadsTo d={d} set={set} scenes={scenes} />
+      <FormGroup
+        title="Scene art"
+        action={
+          <Segmented
+            size="xs"
+            value={place as "top" | "bottom" | "none"}
+            onChange={setPlace}
+            options={[{ id: "top", label: "Above the title" }, { id: "bottom", label: "Under the text" }, { id: "none", label: "None" }]}
+          />
+        }
+      >
         {!noArt && <SceneArt d={d} set={set} slug={slug} />}
-      </div>
-      <datalist id={times}>{TIMES.map((t) => <option key={t} value={t} />)}</datalist>
-      <datalist id={mapList}>{maps.map((m) => <option key={m} value={m} />)}</datalist>
-      <datalist id={sound}>{SOUNDTRACKS.map((m) => <option key={m} value={m} />)}</datalist>
+      </FormGroup>
     </>
   );
 }
@@ -487,75 +501,77 @@ export function SceneForm({ d, set, maps, slug, scenes = [] }: { d: Data; set: S
 function LeadsTo({ d, set, scenes }: { d: Data; set: Set; scenes: { id: string; label: string }[] }) {
   const parsed = parseLeadsTo(d["leads-to"]);
   const rows = Array.isArray(parsed) ? parsed : [];
-  const mode = parsed === "end" ? "end" : rows.length ? "pick" : "next";
   const self = str(d.id);
   const others = scenes.filter((s) => s.id !== self);
+  const here = scenes.findIndex((s) => s.id === self);
+  const following = here >= 0 ? scenes[here + 1] : undefined;
+  // One plain link to the scene right after this one reads as "Next scene".
+  const plainNext = rows.length === 1 && !rows[0].label && rows[0].to === following?.id;
+  const [picking, setPicking] = React.useState(false);
+  const mode = parsed === "end" ? "end" : rows.length && (!plainNext || picking) ? "pick" : "next";
   const write = (r: { to: string; label?: string }[]) => {
     const clean = r.filter((x) => x.to);
     if (!clean.length) return set("leads-to", undefined);
     set("leads-to", clean.length === 1 && !clean[0].label ? clean[0].to : clean.map((x) => (x.label ? { [x.to]: x.label } : x.to)));
   };
   const setMode = (m: string) => {
+    setPicking(m === "pick");
     if (m === "end") set("leads-to", "end");
     else if (m === "next") set("leads-to", undefined);
-    else {
-      const i = scenes.findIndex((s) => s.id === self);
-      set("leads-to", scenes[i + 1]?.id ?? others[0]?.id ?? undefined);
-    }
+    else set("leads-to", following?.id ?? others[0]?.id ?? undefined);
   };
-  const here = scenes.findIndex((s) => s.id === self);
-  const following = here >= 0 ? scenes[here + 1] : undefined;
+  const used = new Set(rows.map((r) => r.to));
+  // A new row offers the first free scene after this one, then the ones before it.
+  const ahead = here >= 0 ? [...scenes.slice(here + 1), ...scenes.slice(0, here)].filter((s) => s.id !== self) : others;
+  const spare = ahead.find((s) => !used.has(s.id));
+  const many = rows.length > 1;
   return (
-    <div className="space-y-2 border-t border-border pt-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[12.5px] font-medium text-foreground">Leads to</span>
-        <Select
-          aria-label="Where play goes next"
-          value={mode}
-          onChange={(e) => setMode(e.target.value)}
-          className="h-7 w-auto"
-          options={[
-            { value: "next", label: following ? `Next scene (${following.label})` : "Next scene" },
-            { value: "pick", label: "Chosen scenes" },
-            { value: "end", label: "Ending" },
-          ]}
+    <FormGroup
+      title="Leads to"
+      action={
+        <Segmented
+          size="xs"
+          value={mode as "next" | "pick" | "end"}
+          onChange={setMode}
+          options={[{ id: "next", label: "Next scene" }, { id: "pick", label: "Chosen scenes" }, { id: "end", label: "Ending" }]}
         />
-      </div>
+      }
+    >
+      {mode === "next" && <p className="text-[12.5px] text-muted-foreground">{following ? `Play goes on to ${following.label}.` : "Play goes on to the next scene in the book."}</p>}
+      {mode === "end" && <p className="text-[12.5px] text-muted-foreground">The adventure ends with this scene.</p>}
       {mode === "pick" && (
         <div className="space-y-1.5">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] gap-2 text-[12px] text-muted-foreground">
+            <span>Scene</span>
+            <span>{many ? "The players' choice" : "The players' choice (if any)"}</span>
+          </div>
           {rows.map((r, i) => (
-            <div key={i} className="flex items-center gap-1.5">
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-2">
               <Select
                 aria-label="Scene"
                 value={r.to}
                 onChange={(e) => write(rows.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))}
-                className="h-8 min-w-0 flex-1"
-                options={[...(others.some((s) => s.id === r.to) ? [] : [{ value: r.to, label: r.to }]), ...others.map((s) => ({ value: s.id, label: s.label }))]}
+                options={[...(others.some((s) => s.id === r.to) ? [] : [{ value: r.to, label: r.to }]), ...others.filter((s) => s.id === r.to || !used.has(s.id)).map((s) => ({ value: s.id, label: s.label }))]}
               />
               <TextInput
-                aria-label="Choice"
+                aria-label="The players' choice"
                 value={r.label ?? ""}
-                placeholder={rows.length > 1 ? "Choice, e.g. Help Signe" : "Choice (optional)"}
+                placeholder={i === 0 ? "e.g. Help Signe" : "e.g. Leave her"}
                 onChange={(e) => write(rows.map((x, j) => (j === i ? { ...x, label: e.target.value || undefined } : x)))}
-                className="min-w-0 flex-1"
               />
               <IconButton label="Remove" onClick={() => write(rows.filter((_, j) => j !== i))}>
                 <Trash2 />
               </IconButton>
             </div>
           ))}
-          <Button
-            onClick={() => {
-              const used = new Set(rows.map((r) => r.to));
-              const next = others.find((s) => !used.has(s.id));
-              if (next) write([...rows, { to: next.id }]);
-            }}
-          >
-            <Plus /> Add scene
-          </Button>
+          {spare && (
+            <Button variant="ghost" className="-ml-2 text-muted-foreground hover:text-foreground" onClick={() => write([...rows, { to: spare.id }])}>
+              <Plus /> Add scene
+            </Button>
+          )}
         </div>
       )}
-    </div>
+    </FormGroup>
   );
 }
 

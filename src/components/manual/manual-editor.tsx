@@ -61,7 +61,7 @@ const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> =
   rule: BookMarked, table: Table, image: ImageIcon, wide: RectangleHorizontal, "column-break": Columns2, "page-break": SeparatorHorizontal,
   evening: ListOrdered,
 };
-const TOOLBAR_BLOCKS = ["read-aloud", "tip", "cue", "scene", "npc", "location", "quickstats", "secrets", "scale", "rewards"];
+const TOOLBAR_BLOCKS = ["read-aloud", "tip", "cue", "npc", "location", "quickstats", "secrets", "scale", "rewards"];
 const MORE_BLOCKS = ["item", "spell", "handout", "map", "sidebar", "rule"];
 const LAYOUT_BLOCKS = ["column-break", "page-break", "table", "image", "evening"];
 
@@ -253,6 +253,21 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   React.useEffect(() => setCardEnv(pickers), [pickers]);
 
   /* ---------- actions ---------- */
+  /** Inserts a block where the cursor is. Scene settings are the exception: they live in their own pop-up,
+   *  so this adds an empty set under the scene title (if there is none yet) and opens it. */
+  const isScene = !!sceneBlock(files[active] ?? "") || /^#\s+Scene\s+\d+/im.test(files[active] ?? "");
+  const insertBlock = (sn: Snippet) => {
+    if (sn.id !== "scene") return editor.current?.insert(sn.text);
+    const text = files[active] ?? "";
+    if (!sceneBlock(text)) {
+      const h = text.match(/^#\s.*$/m);
+      const at = h ? (h.index ?? 0) + h[0].length : 0;
+      const block = "\n\n:::wide\n```scene\n```\n:::";
+      setFiles((f) => ({ ...f, [active]: text.slice(0, at) + block + text.slice(at) }));
+    }
+    setSceneOpen(true);
+  };
+
 
   const save = React.useCallback(async () => {
     if (!changes || store === "read-only") return;
@@ -715,7 +730,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             )}
           </AppMenu>
           <AppMenu label="Insert" width={300}>
-            {(close) => <InsertItems close={close} onInsert={(sn) => editor.current?.insert(sn.text)} onSrd={() => setSrdOpen(true)} />}
+            {(close) => <InsertItems close={close} onInsert={insertBlock} onSrd={() => setSrdOpen(true)} />}
           </AppMenu>
           <AppMenu label="Format" width={260}>
             {(close) => {
@@ -888,11 +903,11 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             mod={mod}
             visual={visual}
             onVisual={setMode}
-            onInsert={(sn) => editor.current?.insert(sn.text)}
+            onInsert={insertBlock}
             onWrap={(x, y) => editor.current?.wrap(x, y)}
           />
-          {sceneBlock(files[active] ?? "") && (
-            <Button variant="ghost" className="shrink-0" onClick={() => setSceneOpen(true)}>
+          {isScene && (
+            <Button variant="ghost" className="shrink-0" onClick={() => insertBlock(BLOCKS.find((b) => b.id === "scene")!)}>
               Scene settings
             </Button>
           )}
@@ -1168,7 +1183,7 @@ function Toolbar({
         return (
           <IconButton key={b.id} label={b.label} onClick={() => onInsert(b)} className={cn(
               // As the bar narrows, the less used blocks drop out first (all of them stay in Insert and "/").
-              ["read-aloud", "tip", "npc"].includes(b.id) ? "hidden @[34rem]:inline-flex" : ["cue", "scene", "location"].includes(b.id) ? "hidden @[44rem]:inline-flex" : "hidden @[54rem]:inline-flex",
+              ["read-aloud", "tip", "npc"].includes(b.id) ? "hidden @[34rem]:inline-flex" : ["cue", "location"].includes(b.id) ? "hidden @[44rem]:inline-flex" : "hidden @[54rem]:inline-flex",
             )}>
             <I />
           </IconButton>

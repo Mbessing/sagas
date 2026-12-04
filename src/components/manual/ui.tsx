@@ -7,7 +7,7 @@
  */
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Check, X } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Short tooltip on hover or keyboard focus, in the same style as the tier table's. */
@@ -216,6 +216,7 @@ export function Popover({
         (() => {
           const menu = (
             <div
+              data-popover=""
               className="z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]"
               style={{ ...pos, portal: undefined, width } as React.CSSProperties}
               onMouseDown={(e) => e.nativeEvent.stopImmediatePropagation()}
@@ -369,6 +370,54 @@ export function MultiSelect({ value, options, onChange, placeholder = "—" }: {
   );
 }
 
+/** Type freely, or pick one of the usual values from the chevron (a text field with suggestions). */
+export function Combo({ value, options, onChange, placeholder, label }: { value: string; options: string[]; onChange: (v: string) => void; placeholder?: string; label: string }) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <Popover
+      className="w-full"
+      width={200}
+      open={open}
+      onOpenChange={setOpen}
+      trigger={() => (
+        <div className="relative w-full">
+          <input
+            aria-label={label}
+            value={value}
+            placeholder={placeholder}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowDown" || !options.length) return;
+              e.preventDefault();
+              setOpen(true);
+            }}
+            className={cn(fieldCls, "h-8", options.length && "pr-8")}
+          />
+          {options.length > 0 && (
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label={`Choose ${label.toLowerCase()}`}
+              onClick={() => setOpen(!open)}
+              className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-[#888] hover:text-foreground"
+            >
+              <ChevronDown className="size-3.5" strokeWidth={2} />
+            </button>
+          )}
+        </div>
+      )}
+    >
+      {(close) => (
+        <div className="max-h-64 overflow-y-auto">
+          {options.map((o) => (
+            <MenuItem key={o} label={o} check={o === value} onClick={() => (onChange(o), close())} />
+          ))}
+        </div>
+      )}
+    </Popover>
+  );
+}
+
 /** On/off switch (the one switch used everywhere in the builder). */
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
@@ -408,26 +457,43 @@ export function Button({ variant = "outline", className, ...props }: ButtonProps
   );
 }
 
-/** A centred modal dialog with a title, a body and a footer row (usually Cancel / Apply). */
-export function Dialog({ open, title, onClose, footer, children, width = 520 }: { open: boolean; title: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode; width?: number }) {
+/** A centred modal dialog with a title, a body and a footer row (usually Cancel / Apply).
+ *  Takes the focus while open and gives it back on close; Escape closes it, unless a menu inside is open. */
+export function Dialog({ open, title, subtitle, onClose, footer, children, width = 520 }: { open: boolean; title: string; subtitle?: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode; width?: number }) {
+  const panel = React.useRef<HTMLDivElement>(null);
+  const close = React.useRef(onClose);
+  React.useEffect(() => {
+    close.current = onClose;
+  });
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const before = document.activeElement as HTMLElement | null;
+    panel.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector("[data-popover]")) return;
+      close.current();
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      before?.focus?.();
+    };
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 p-4 pt-[8vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="w-full rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)]" style={{ maxWidth: width }}>
-        <div className="flex items-center justify-between border-b border-border py-2.5 pl-5 pr-2.5">
-          <h2 className="text-[15px] font-semibold">{title}</h2>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="w-full rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)] outline-none" style={{ maxWidth: width }}>
+        <div className="flex items-center justify-between gap-3 border-b border-border py-2.5 pl-5 pr-2.5">
+          <h2 className="flex min-w-0 items-baseline gap-2 text-[15px] font-semibold">
+            {title}
+            {subtitle && <span className="truncate text-[13px] font-normal text-muted-foreground">{subtitle}</span>}
+          </h2>
           <IconButton label="Close" onClick={onClose}>
             <X />
           </IconButton>
         </div>
         <div className="px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>}
+        {footer && <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>}
       </div>
     </div>
   );
