@@ -33,6 +33,7 @@ page:
   artPlaceholders: true
   artEdge: brush
 boxes:
-  style: outlined
+  style: filled
   corners: square
   headers: dark
+  rules: plain
