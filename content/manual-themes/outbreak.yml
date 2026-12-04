@@ -5,7 +5,7 @@ colors:
   paper: '#ffffff'
   ink: '#000000'
   dark: '#000000'
-  texture: false
+  texture: true
   grain: true
 fonts:
   display: barlow-condensed
