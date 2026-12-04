@@ -61,6 +61,6 @@ sections:
   - title: Scenes
     chapters: [04-the-last-train.md, 05-norreport.md, 06-the-choice.md, 07-dronning-louises-bridge.md, 08-panum.md, 09-the-checkpoint.md, 10-kastellet.md, 11-the-bastion.md]
   - title: Back of the book
-    chapters: [92-battle-maps.md, 90-creatures.md, 99-credits.md]
+    chapters: [90-creatures.md, 92-battle-maps.md, 99-credits.md]
   - title: New section
     chapters: []
