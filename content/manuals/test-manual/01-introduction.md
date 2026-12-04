@@ -28,6 +28,10 @@ voice: How to play them at the table.
 secret: What they are hiding.
 ```
 
+:::cue Scene name
+Start this scene in Pocket Bard when…
+:::
+
 
 
 ```quickstats
