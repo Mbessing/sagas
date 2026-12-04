@@ -35,7 +35,7 @@ page:
   tabs: false
   dropcap: false
   artPlaceholders: true
-  artEdge: brush
+  artEdge: torn
   coverTitle: bottom
   coverShade: strong
   coverFacts: true
@@ -64,7 +64,7 @@ parts:
   listRows: same
   image: none
   sceneTitle: none
-  sceneFacts: rules
+  sceneFacts: hairline
   statBars: hairline
   statFill: filled
   cover: none
