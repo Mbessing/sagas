@@ -21,7 +21,7 @@ import { hyphenateSync } from "hyphen/en-us";
 import type { ManualSettings, ManualSource, Variant } from "./types";
 import { CREATURES } from "./snippets";
 import { anchorOf, buildModel, slugId, splitIdArg, type Entity } from "./model";
-import { orderSource } from "./sections";
+import { orderSource, readSections } from "./sections";
 import { palette, resolveTheme, type Theme } from "./themes";
 import { themeCss } from "./theme-css";
 import { isIconMark } from "./ornaments";
@@ -687,11 +687,29 @@ export function renderManual(source: ManualSource): RenderedManual {
 </section>`;
 
   const glanceFiles = new Set(parts.filter((p) => p.meta.template === "at-a-glance").map((p) => p.name));
-  const tocItems = env.toc
-    .filter((t) => !glanceFiles.has(t.file) || t.level === 1)
-    .map((t) => `<li class="toc-l${t.level}"><a href="#${t.id}">${esc(getMd().utils.unescapeAll(t.text))}</a></li>`)
+  // Contents like a printed rulebook: two columns, the manual's sections as parts (name and page over a rule),
+  // chapters under them with dot leaders, and each chapter's sections below in plain text.
+  const items = env.toc.filter((t) => !glanceFiles.has(t.file) || t.level === 1);
+  const item = (t: TocItem) => `<li class="toc-l${t.level}"><a href="#${t.id}">${esc(getMd().utils.unescapeAll(t.text))}</a></li>`;
+  // Each chapter with its sections in one group, so a column never splits them.
+  const list = (ts: TocItem[]) => {
+    const chunks: TocItem[][] = [];
+    ts.forEach((t) => (t.level === 1 || !chunks.length ? chunks.push([t]) : chunks[chunks.length - 1].push(t)));
+    return chunks.map((c) => `<ol class="toc-ch">${c.map(item).join("")}</ol>`).join("");
+  };
+  const sections = readSections(src.settings, src.chapters.map((c) => c.name), (n) => src.chapters.find((c) => c.name === n)?.source ?? "");
+  const placed = new Set<TocItem>();
+  const groups = sections
+    .map((sec) => {
+      const own = items.filter((t) => sec.chapters.includes(t.file));
+      own.forEach((t) => placed.add(t));
+      const first = own.find((t) => t.level === 1);
+      if (!first) return "";
+      return `<div class="toc-part"><a class="toc-part-title" href="#${first.id}">${esc(sec.title)}</a>${list(own)}</div>`;
+    })
     .join("");
-  const toc = `<section class="toc">${useTabs ? '<div class="tab-run tab-empty"></div>' : ""}<h2 class="toc-title">Contents</h2><ol>${tocItems}</ol></section>`;
+  const rest = items.filter((t) => !placed.has(t));
+  const toc = `<section class="toc">${useTabs ? '<div class="tab-run tab-empty"></div>' : ""}<h2 class="toc-title">Contents</h2><div class="toc-cols">${groups}${rest.length ? `<div class="toc-part">${list(rest)}</div>` : ""}</div></section>`;
 
   issues.push(...model.issues);
   // SRD content needs its CC-BY attribution: add it at the end if the manual uses an SRD and doesn't credit it yet.
