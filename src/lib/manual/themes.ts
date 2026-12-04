@@ -1,6 +1,6 @@
 import { dump, load } from "js-yaml";
 import { ACCENTS, type ManualSettings } from "./types";
-import { LINE_ENDS, LINE_PATTERNS, MARKS, ORNAMENT_SETS, type LineEnds, type LinePattern, type OrnamentSlot } from "./ornaments";
+import { HANDS, LINE_ENDS, LINE_PATTERNS, MARKS, ORNAMENT_SETS, type Hand, type LineEnds, type LinePattern, type OrnamentSlot } from "./ornaments";
 import { FONTS, type FontRole } from "./fonts";
 
 /**
@@ -53,6 +53,10 @@ export type Theme = {
     ends: LineEnds;
     /** A MARKS id in the middle of dividers and at the start of chapter rules, or "none". */
     mark: string;
+    /** How steady the hand that draws the lines is ("clean": perfect vector lines). */
+    hand: Hand;
+    /** Small nicks in the ink, like an old letterpress page. */
+    worn: boolean;
     /** Groups switched to the plain rule. */
     off: OrnamentGroup[];
   };
@@ -162,7 +166,7 @@ export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0]
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   colors: DEFAULT_COLORS,
   fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative" },
-  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, off: [] },
+  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [] },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
   page: { runningHead: "brand-title", footer: "page-number", tabs: true, dropcap: true, artPlaceholders: true },
   boxes: { style: "filled", corners: "square", headers: "dark" },
@@ -258,6 +262,8 @@ export function normalizeTheme(data: Obj): Theme {
     ) as ThemeFonts,
     ornaments: {
       ...ornamentsFrom(o, d.ornaments),
+      hand: pick(o.hand, HANDS.map((x) => x.id), d.ornaments.hand),
+      worn: bool(o.worn, d.ornaments.worn),
       off: Array.isArray(o.off) ? (o.off.filter((s) => ORNAMENT_GROUPS.some((g) => g.id === s)) as OrnamentGroup[]) : [],
     },
     brand: {
@@ -297,7 +303,7 @@ export function resolveTheme(theme: Theme | undefined, s: ManualSettings): Theme
       ...(s.accent ? { accent: accentHex(s.accent) } : {}),
       ...(paper ? { paper: paper.paper, texture: paper.texture } : {}),
     },
-    ornaments: s.ornaments === undefined ? t.ornaments : { ...ornamentsFrom({ set: s.ornaments ? "norse" : "plain" }, t.ornaments), off: [] },
+    ornaments: s.ornaments === undefined ? t.ornaments : { ...t.ornaments, ...ornamentsFrom({ set: s.ornaments ? "norse" : "plain" }, t.ornaments), off: [] },
     page: {
       ...t.page,
       footer: s.footer ?? t.page.footer,

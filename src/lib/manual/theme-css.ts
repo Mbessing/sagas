@@ -1,6 +1,6 @@
 import { ORNAMENT_GROUPS, mixHex, palette, type Theme } from "./themes";
 import { fontFaces, fontStack } from "./fonts";
-import { capSvg, frameSvg, lineSvg, svgUrl, taper, tileSvg, type LineStyle, type OrnamentSlot } from "./ornaments";
+import { capSvg, frameSvg, handRuleSvg, lineSvg, svgUrl, taper, tileSvg, type LineStyle, type OrnamentSlot } from "./ornaments";
 
 export { mixHex, luminance, contrast } from "./themes";
 
@@ -60,8 +60,15 @@ export function themeCss(t: Theme, base: string) {
         `${svgUrl(tileSvg(st.line, c.accent))} left bottom / auto ${h}mm repeat-x`,
       ].filter(Boolean).join(", ");
     out.push(`:root { --chapter-rule: 0 solid transparent; }`);
-    out.push(`h1, h2.toc-title { background: ${layers(3)}; }`);
-    out.push(`.chapter > h1:first-of-type, .toc-title { background: ${layers(3.2)}; }`);
+    if (t.ornaments.hand !== "clean" || t.ornaments.worn) {
+      // Drawn by hand at the real widths: full measure for chapter titles and Contents, one column otherwise.
+      const hand = (w: number, seed: number) => `${svgUrl(handRuleSvg(st, c.accent, c.paper, w, { hand: t.ornaments.hand, worn: t.ornaments.worn, seed }))} left 0 bottom -0.8mm / ${w}mm 4.6mm no-repeat`;
+      out.push(`h1, h2.toc-title { background: ${hand(84, 5)}; }`);
+      out.push(`.chapter > h1:first-of-type, .toc-title { background: ${hand(173, 3)}; }`);
+    } else {
+      out.push(`h1, h2.toc-title { background: ${layers(3)}; }`);
+      out.push(`.chapter > h1:first-of-type, .toc-title { background: ${layers(3.2)}; }`);
+    }
   }
   if (has("readAloud")) out.push(`.read-aloud { border: 2.6mm solid transparent; border-image: ${svgUrl(frameSvg(st, c.accent))} 12 round; }`);
   if (has("boxBand")) {

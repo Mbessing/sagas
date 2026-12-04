@@ -4,6 +4,7 @@
  * in millimetres so it keeps its shape at any width. An illustrator's set can later replace the marks and corners
  * without changing where anything goes.
  */
+import { getStroke } from "perfect-freehand";
 import { GAME_ICONS } from "./marks";
 
 export type OrnamentSlot =
@@ -93,20 +94,22 @@ const period = (p: Exclude<LinePattern, "none">) => STRANDS[p].reduce((m, s) => 
 /** The pattern from x0 to x1, centred so a broken line looks the same at both ends. */
 function strands(p: LinePattern, x0: number, x1: number, c: string, cy = CY) {
   if (p === "none" || x1 <= x0) return "";
+  return STRANDS[p].map((st) => strand(st, x0, x1, c, cy)).join("");
+}
+/** One strand of a pattern. */
+function strand(st: Strand, x0: number, x1: number, c: string, cy = CY) {
+  const y = cy + st.dy;
   let s = "";
-  for (const st of STRANDS[p]) {
-    const y = cy + st.dy;
-    if (st.kind === "solid") s += `<rect x="${f(x0)}" y="${f(y - st.w / 2)}" width="${f(x1 - x0)}" height="${st.w}" fill="${c}"/>`;
-    else if (st.kind === "dot") {
-      const n = Math.max(1, Math.floor((x1 - x0) / st.off!));
-      const start = x0 + (x1 - x0 - (n - 1) * st.off!) / 2;
-      for (let i = 0; i < n; i++) s += `<circle cx="${f(start + i * st.off!)}" cy="${f(y)}" r="${f(st.w / 2)}" fill="${c}"/>`;
-    } else {
-      const step = st.on! + st.off!;
-      const n = Math.max(1, Math.floor((x1 - x0 + st.off!) / step));
-      const start = x0 + (x1 - x0 - (n * step - st.off!)) / 2;
-      for (let i = 0; i < n; i++) s += `<rect x="${f(start + i * step)}" y="${f(y - st.w / 2)}" width="${st.on}" height="${st.w}" fill="${c}"/>`;
-    }
+  if (st.kind === "solid") s += `<rect x="${f(x0)}" y="${f(y - st.w / 2)}" width="${f(x1 - x0)}" height="${st.w}" fill="${c}"/>`;
+  else if (st.kind === "dot") {
+    const n = Math.max(1, Math.floor((x1 - x0) / st.off!));
+    const start = x0 + (x1 - x0 - (n - 1) * st.off!) / 2;
+    for (let i = 0; i < n; i++) s += `<circle cx="${f(start + i * st.off!)}" cy="${f(y)}" r="${f(st.w / 2)}" fill="${c}"/>`;
+  } else {
+    const step = st.on! + st.off!;
+    const n = Math.max(1, Math.floor((x1 - x0 + st.off!) / step));
+    const start = x0 + (x1 - x0 - (n * step - st.off!)) / 2;
+    for (let i = 0; i < n; i++) s += `<rect x="${f(start + i * step)}" y="${f(y - st.w / 2)}" width="${st.on}" height="${st.w}" fill="${c}"/>`;
   }
   return s;
 }
@@ -228,3 +231,74 @@ export const taper = (c: string) =>
 /** An SVG as a CSS url(), percent-encoded only where needed so it stays short. */
 export const svgUrl = (svg: string) =>
   `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/%/g, "%25").replace(/#/g, "%23").replace(/</g, "%3C").replace(/>/g, "%3E").replace(/\s+/g, " ")}")`;
+
+/* ---------- the hand-made look (still vector: filled outlines, no filters) ---------- */
+
+/** How steady the hand is: clean vector, a light pen, a loose pen, or one brush stroke. */
+export type Hand = "clean" | "light" | "strong" | "brush";
+export const HANDS: { id: Hand; label: string }[] = [
+  { id: "clean", label: "Clean" },
+  { id: "light", label: "Light pen" },
+  { id: "strong", label: "Loose pen" },
+  { id: "brush", label: "Brush" },
+];
+
+/** Seeded random, so a theme always draws the same hand. */
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+/** Smooth noise along x (mm): a few slow sines. */
+function drift(r: () => number, amp: number) {
+  const w = [0, 1, 2].map(() => ({ f: 0.04 + r() * 0.2, p: r() * 6.28, a: (0.4 + r() * 0.6) * amp }));
+  return (x: number) => w.reduce((s, k) => s + k.a * Math.sin(x * k.f + k.p), 0);
+}
+const outline = (pts: number[][]) => (pts.length ? "M" + pts.map(([x, y]) => `${f(x)} ${f(y)}`).join("L") + "Z" : "");
+
+/** One inked stroke from x0 to x1 (mm) at y. */
+function inkStroke(x0: number, x1: number, y: number, width: number, o: { seed: number; wobble: number; swell: number; taper: number }) {
+  const r = rng(o.seed);
+  const n = drift(r, o.wobble);
+  const pn = drift(r, 0.5);
+  const pts: number[][] = [];
+  for (let x = x0; x <= x1; x += 0.6) pts.push([x, y + n(x), Math.max(0.15, 0.5 + pn(x * 0.6) * o.swell)]);
+  const out = getStroke(pts, { size: width, thinning: o.swell ? 0.6 : 0, smoothing: 0.6, streamline: 0.3, simulatePressure: false, start: { taper: o.taper, cap: !o.taper }, end: { taper: o.taper, cap: !o.taper }, last: true });
+  return `<path d="${outline(out)}"/>`;
+}
+/** Worn print: small specks and nicks in the paper colour over the ink. */
+function wornSpecks(x0: number, x1: number, y0: number, y1: number, perMm: number, paper: string, seed: number) {
+  const r = rng(seed);
+  let s = "";
+  const n = Math.round((x1 - x0) * perMm);
+  for (let i = 0; i < n; i++) {
+    const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), rr = 0.035 + r() * r() * 0.18;
+    s += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rr * (1 + r()))}" ry="${f(rr)}" transform="rotate(${f(r() * 180)} ${f(x)} ${f(y)})" fill="${paper}"/>`;
+  }
+  return s;
+}
+
+/**
+ * A chapter rule drawn by hand: the mark at the start, the theme's line (solid strands inked, others as they are),
+ * an end cap. w × 4.6 mm; the line runs 1.5 mm above the bottom edge minus 0.8 (place it "left bottom -0.8mm").
+ */
+export function handRuleSvg(st: LineStyle, c: string, paper: string, w: number, o: { hand: Hand; worn: boolean; seed?: number }) {
+  const h = 4.6;
+  const cy = h / 2;
+  const seed = o.seed ?? 3;
+  const ms = 4.2;
+  const x0 = st.mark === "none" ? capRoom(st.ends) : markRoom(st.mark, ms);
+  const x1 = w - capRoom(st.ends);
+  const k = { clean: { wobble: 0, swell: 0, taper: 0 }, light: { wobble: 0.06, swell: 0.6, taper: 6 }, strong: { wobble: 0.14, swell: 1, taper: 14 }, brush: { wobble: 0.12, swell: 1, taper: 40 } }[o.hand];
+  let s = `<g fill="${c}">`;
+  if (st.mark !== "none") s += markSvg(st.mark, ms / 2, cy, ms, c);
+  if (o.hand === "brush") s += inkStroke(x0, x1, cy, 0.8, { seed, ...k });
+  else if (st.line !== "none") {
+    STRANDS[st.line].forEach((sd, i) => {
+      if (sd.kind !== "solid" || o.hand === "clean") s += strand(sd, x0, x1, c, cy);
+      else s += inkStroke(x0, x1, cy + sd.dy, sd.w * 1.4, { seed: seed + i * 6, ...k });
+    });
+  }
+  s += endCap(st.ends, w - capRoom(st.ends) / 2 - (st.ends === "bar" ? 0 : 0.35), c, cy) + "</g>";
+  if (o.worn) s += wornSpecks(0, w, cy - 2.1, cy + 2.1, o.hand === "clean" ? 4 : 2.5, paper, seed + 8);
+  return svgDoc(w, h, s);
+}
