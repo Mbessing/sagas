@@ -104,6 +104,11 @@ export const ORNAMENT_GROUPS: { id: OrnamentGroup; label: string; hint: string; 
   { id: "lastPage", label: "Last page", hint: "Above your name at the end", slots: ["colophon"] },
 ];
 
+export type TextSize = "small" | "regular" | "large";
+export type HeadingScale = "compact" | "regular" | "large";
+export const TEXT_SCALE: Record<TextSize, number> = { small: 0.94, regular: 1, large: 1.07 };
+export const HEADING_SCALE: Record<HeadingScale, number> = { compact: 0.88, regular: 1, large: 1.14 };
+
 export type Theme = {
   id: string;
   name: string;
@@ -115,6 +120,8 @@ export type Theme = {
   parts: ThemeParts;
   /** The three surfaces (Foundations → Surfaces). */
   surfaces: Record<SurfaceId, Surface>;
+  /** Text size and heading scale (Foundations → Type). */
+  sizes: { text: TextSize; headings: HeadingScale };
   ornaments: {
     /** The ORNAMENT_SETS id it started from (a label; line, ends and mark below are what count). */
     set: string;
@@ -342,6 +349,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     frame: { fill: "none", border: "dashed", corners: "square", grain: false },
     quiet: { fill: "none", border: "none", corners: "square", grain: false },
   },
+  sizes: { text: "regular", headings: "regular" },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -549,6 +557,10 @@ export function normalizeTheme(data: Obj): Theme {
     },
     parts,
     surfaces: { panel: surf("panel"), frame: surf("frame"), quiet: surf("quiet") },
+    sizes: {
+      text: pick(obj(data.sizes).text, ["small", "regular", "large"] as const, d.sizes.text),
+      headings: pick(obj(data.sizes).headings, ["compact", "regular", "large"] as const, d.sizes.headings),
+    },
   };
 }
 

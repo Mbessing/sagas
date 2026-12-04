@@ -85,6 +85,8 @@ const SPOT: Record<string, string> = {
   "colors.texture": ".pagedjs_sheet",
   "fonts.display": "h1, h2, h3, .tp-title, .toc-title",
   "fonts.body": ".chapter p, .tp-tagline",
+  "sizes.text": ".chapter p",
+  "sizes.headings": "h1.ch-title, h2, h3",
   "fonts.logo": ".tp-brand, .colophon",
   "fonts.initial": ".dropcap",
   "ornaments.worn": ".ch-title, .toc-title",

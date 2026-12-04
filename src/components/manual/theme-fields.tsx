@@ -129,7 +129,7 @@ export const SECTIONS: Section[] = [
     label: "Type",
     hint: "One font for each job",
     icon: <Type />,
-    fields: ["fonts.display", "fonts.body", "page.dropcap", "fonts.initial", "fonts.logo"],
+    fields: ["fonts.display", "fonts.body", "sizes.text", "sizes.headings", "page.dropcap", "fonts.initial", "fonts.logo"],
     summary: (t) => [...new Set([t.fonts.display, t.fonts.body])].map((f) => fontById(f).family).join(" · "),
   },
   {
@@ -219,7 +219,7 @@ export function sectionOf(field: string): SectionId {
   const hit = SECTIONS.find((s) => s.fields.includes(field) || s.fields.some((f) => f.startsWith(field + ".")));
   if (hit) return hit.id;
   const g = field.split(".")[0];
-  return g === "fonts" ? "type" : g === "lines" || g === "ornaments" ? "lines" : g === "surfaces" ? "surfaces" : g === "boxes" ? "boxes" : g === "brand" ? "brand" : g === "page" ? "pages" : "colour";
+  return g === "fonts" || g === "sizes" ? "type" : g === "lines" || g === "ornaments" ? "lines" : g === "surfaces" ? "surfaces" : g === "boxes" ? "boxes" : g === "brand" ? "brand" : g === "page" ? "pages" : "colour";
 }
 
 const getIn = (t: Theme, path: string): unknown => path.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), t);
@@ -339,6 +339,12 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
         </Item>
         <Item field="fonts.body" label="Text" hint="Everything you read: paragraphs, boxes and tables">
           <FontPicker role="body" value={f.body} onChange={(v) => set("fonts", { body: v })} />
+        </Item>
+        <Item field="sizes.text" label="Text size" hint="Paragraphs, boxes, cards and tables">
+          <Segmented full value={t.sizes.text} onChange={(v) => set("sizes", { text: v })} options={[{ id: "small", label: "Small" }, { id: "regular", label: "Regular" }, { id: "large", label: "Large" }]} />
+        </Item>
+        <Item field="sizes.headings" label="Heading scale" hint="Chapter titles and section headings">
+          <Segmented full value={t.sizes.headings} onChange={(v) => set("sizes", { headings: v })} options={[{ id: "compact", label: "Compact" }, { id: "regular", label: "Regular" }, { id: "large", label: "Large" }]} />
         </Item>
         <div>
           <SwitchItem field="page.dropcap" label="Drop cap" hint="A big first letter at the start of each chapter, in its own font" checked={t.page.dropcap} onChange={(v) => set("page", { dropcap: v })} />

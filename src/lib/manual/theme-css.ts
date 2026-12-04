@@ -1,4 +1,4 @@
-import { BOX_IDS, CARD_IDS, RULED_BOXES, kindOf, mixHex, palette, type BoxId, type CardId, type LineRole, type Material, type RoleLine, type SurfaceTarget, type Theme, type Use, SURFACE_TARGETS } from "./themes";
+import { BOX_IDS, CARD_IDS, RULED_BOXES, kindOf, mixHex, palette, type BoxId, type CardId, type LineRole, type Material, type RoleLine, type SurfaceTarget, type Theme, type Use, SURFACE_TARGETS, TEXT_SCALE, HEADING_SCALE } from "./themes";
 import { fontById, fontFaces, fontStack } from "./fonts";
 import { LINE_LOOKS, handRuleSvg, svgUrl } from "./ornaments";
 
@@ -46,7 +46,7 @@ export function themeCss(t: Theme, base: string) {
   --dark: ${c.dark}; --on-dark: ${c.onDark}; --on-dark-soft: ${c.onDarkSoft}; --on-dark-muted: ${c.onDarkMuted}; --dark-line: ${c.darkLine};
   --strip: ${strip}; --on-strip: ${onStrip};
   --grey: ${c.muted}; --line: ${c.line}; --line-soft: ${c.lineSoft};
-  --ff-display: ${fontStack(t.fonts.display)}; --ff-body: ${fontStack(t.fonts.body)}; --ff-ui: ${fontStack(t.fonts.body)}; --ff-logo: ${fontStack(t.fonts.logo)};
+  --ff-display: ${fontStack(t.fonts.display)}; --ff-body: ${fontStack(t.fonts.body)}; --ff-ui: ${fontStack(t.fonts.body)}; --ff-logo: ${fontStack(t.fonts.logo)}; --ts: ${TEXT_SCALE[t.sizes.text]}; --hs: ${HEADING_SCALE[t.sizes.headings]};
   --ff-initial: ${fontStack(t.fonts.initial)};
 }`);
 
@@ -236,7 +236,7 @@ ${sel}::before { top: ${(-l.h / 2 + 0.3).toFixed(2)}mm !important; } ${sel}::aft
   }
 
   // Read-aloud: a label in the box-label style, or a small speaking-head icon (never both), or an accent edge.
-  const raLabel = `content: "Read aloud"; display: block; font: normal 600 10.5pt/1.1 var(--ff-body); font-variant: small-caps; letter-spacing: .04em; color: var(--head); margin-bottom: 1.2mm;`;
+  const raLabel = `content: "Read aloud"; display: block; font: normal 600 calc(10.5pt * var(--ts, 1))/1.1 var(--ff-body); font-variant: small-caps; letter-spacing: .04em; color: var(--head); margin-bottom: 1.2mm;`;
   if (t.boxes.readAloud === "label") out.push(`.read-aloud::before { ${raLabel} }`);
   if (t.boxes.readAloud === "edge")
     out.push(`.read-aloud { background: none !important; border-left: 0.9mm solid var(--accent) !important; padding: 0.4mm 0 0.6mm 3.6mm !important; border-radius: 0 !important; } .read-aloud::before { ${raLabel} }`);
