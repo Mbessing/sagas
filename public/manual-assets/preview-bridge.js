@@ -125,6 +125,16 @@
       }
     });
     if (!best) return;
+    // Inside a box (a list in Rewards, a paragraph in a tip) mark the box itself, once: a bar on the list
+    // and on each item showed up as stray little squares.
+    best = best.map(function (el) {
+      var top = el, p = el.parentElement;
+      while (p && !p.hasAttribute("data-file")) {
+        if (p.hasAttribute("data-line")) top = p;
+        p = p.parentElement;
+      }
+      return top;
+    }).filter(function (el, i, a) { return a.indexOf(el) === i; });
     // A block split across pages appears more than once; mark each piece.
     best.forEach(function (el) { el.classList.add("src-hl"); });
     current = best;
