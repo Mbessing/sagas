@@ -194,7 +194,7 @@ export function themeCss(t: Theme, base: string) {
       continue;
     }
     const S = t.surfaces[u];
-    const fill = S.fill === "none" ? "transparent" : S.fill === "light" ? c.box : mixHex(c.box, c.ink, 0.1);
+    const fill = S.fill === "none" ? "transparent" : S.fill === "faint" ? mixHex(c.box, c.paper, 0.55) : S.fill === "light" ? c.box : mixHex(c.box, c.ink, 0.1);
     const border = S.border === "thin" ? `inset 0 0 0 0.5pt ${c.line}` : S.border === "regular" ? `inset 0 0 0 1pt ${c.line}` : "none";
     const grainImg = S.grain && S.fill !== "none" ? `background-image: url(${base}/manual-assets/textures/grain.svg) !important; background-size: 40mm 40mm !important; background-repeat: repeat !important;` : "background-image: none !important;";
     const boxed = S.fill !== "none" || S.border !== "none";

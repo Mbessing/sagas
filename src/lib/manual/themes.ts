@@ -58,7 +58,7 @@ export type SurfaceId = "panel" | "frame" | "quiet";
 export const SURFACE_IDS: SurfaceId[] = ["panel", "frame", "quiet"];
 export type SurfaceUse = SurfaceId | "none";
 export const SURFACE_USES: SurfaceUse[] = ["panel", "frame", "quiet", "none"];
-export type Surface = { fill: "none" | "light" | "strong"; border: "none" | "thin" | "regular" | "dashed"; corners: "square" | "rounded"; grain: boolean };
+export type Surface = { fill: "none" | "faint" | "light" | "strong"; border: "none" | "thin" | "regular" | "dashed"; corners: "square" | "rounded"; grain: boolean };
 /** Everything that sits on a surface: the boxes, the cards and the stat block. */
 export type SurfaceTarget = BoxId | CardId | "statblock";
 export const SURFACE_TARGETS: SurfaceTarget[] = [...BOX_IDS, ...CARD_IDS, "statblock"];
@@ -363,12 +363,12 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     icon: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, false])), statblock: true } as Record<IconTarget, boolean>,
     iconPlace: Object.fromEntries(ICON_TARGETS.map((k) => [k, "before"])) as Record<IconTarget, IconPlace>,
     iconColour: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, "accent"])), statblock: "ink", item: "head", spell: "head" } as Record<IconTarget, IconColour>,
-    surface: { ...Object.fromEntries(BOX_IDS.map((b) => [b, "panel"])), handout: "frame", npc: "quiet", location: "quiet", item: "quiet", spell: "quiet", map: "panel", statblock: "none" } as Record<SurfaceTarget, SurfaceUse>,
+    surface: { ...Object.fromEntries(BOX_IDS.map((b) => [b, "panel"])), tip: "quiet", handout: "frame", npc: "none", location: "none", item: "none", spell: "none", map: "panel", statblock: "none" } as Record<SurfaceTarget, SurfaceUse>,
   },
   surfaces: {
     panel: { fill: "light", border: "none", corners: "square", grain: true },
     frame: { fill: "none", border: "dashed", corners: "square", grain: false },
-    quiet: { fill: "none", border: "none", corners: "square", grain: false },
+    quiet: { fill: "faint", border: "none", corners: "square", grain: false },
   },
   sizes: { text: "regular", headings: "regular" },
 };
@@ -476,7 +476,7 @@ export function normalizeTheme(data: Obj): Theme {
     const fb = d.surfaces[id];
     const base = fromOld ? { ...fb, corners: oldRound, ...(id === "panel" ? { grain: bool(c.grain, fb.grain) } : {}), ...(id === "frame" && oldStyle === "outlined" ? { border: "thin" as const } : {}) } : fb;
     return {
-      fill: pick(x.fill, ["none", "light", "strong"] as const, base.fill),
+      fill: pick(x.fill, ["none", "faint", "light", "strong"] as const, base.fill),
       border: pick(x.border, ["none", "thin", "regular", "dashed"] as const, base.border),
       corners: pick(x.corners, ["square", "rounded"] as const, base.corners),
       grain: bool(x.grain, base.grain),

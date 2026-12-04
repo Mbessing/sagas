@@ -1076,16 +1076,16 @@ function LogoPicker({ value, onChange }: { value: string; onChange: (v: string) 
 /** How a surface looks, as inline styles for samples. */
 function surfaceStyle(t: Theme, p: ReturnType<typeof palette>, S: Surface, radius = 4): React.CSSProperties {
   return {
-    background: S.fill === "none" ? "transparent" : S.fill === "light" ? p.box : mixHex(p.box, p.ink, 0.1),
+    background: S.fill === "none" ? "transparent" : S.fill === "faint" ? mixHex(p.box, p.paper, 0.55) : S.fill === "light" ? p.box : mixHex(p.box, p.ink, 0.1),
     boxShadow: S.border === "thin" ? `inset 0 0 0 1px ${p.line}` : S.border === "regular" ? `inset 0 0 0 2px ${p.line}` : undefined,
     border: S.border === "dashed" ? `1px dashed ${p.line}` : undefined,
     borderRadius: S.corners === "rounded" ? radius : 0,
   };
 }
 
-const FILL_NAME = { none: "None", light: "Tint", strong: "Shade" } as const;
+const FILL_NAME = { none: "None", faint: "Faint", light: "Tint", strong: "Shade" } as const;
 const BORDER_NAME = { none: "None", thin: "Thin", regular: "Thick", dashed: "Dashed" } as const;
-const FILL_TEXT = { none: "No fill", light: "Tint", strong: "Shade" } as const;
+const FILL_TEXT = { none: "No fill", faint: "Faint", light: "Tint", strong: "Shade" } as const;
 const BORDER_TEXT = { none: "No border", thin: "Thin border", regular: "Thick border", dashed: "Dashed border" } as const;
 const SURFACE_HINT: Record<SurfaceId, string> = { panel: "A tinted box", frame: "A box drawn round the text", quiet: "Set apart by space only" };
 
@@ -1134,7 +1134,7 @@ function SurfacesPanel({ t, p, onSurface }: { t: Theme; p: ReturnType<typeof pal
                   <p className="text-[12px] text-muted-foreground">{SURFACE_HINT[x]}</p>
                   <div>
                     <p className="mb-1.5 text-[12.5px]">Fill</p>
-                    <Choices paper={p.paper} value={S.fill} onChange={(v) => onSurface(x, { fill: v })} options={(["none", "light", "strong"] as const).map((id) => ({ id, label: FILL_NAME[id], sample: mini({ ...S, fill: id }) }))} />
+                    <Choices paper={p.paper} value={S.fill} onChange={(v) => onSurface(x, { fill: v })} options={(["none", "faint", "light", "strong"] as const).map((id) => ({ id, label: FILL_NAME[id], sample: mini({ ...S, fill: id }) }))} />
                   </div>
                   <div>
                     <p className="mb-1.5 text-[12.5px]">Border</p>
