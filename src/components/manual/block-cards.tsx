@@ -182,9 +182,9 @@ function build(state: EditorState): CardState {
       const scene = /^#\s+Scene\s+\d+/im.test(doc.toString());
       let end = u.to;
       const ln = doc.lineAt(u.to).number;
-      if (scene && ln < doc.lines && !doc.line(ln + 1).text.trim()) end = doc.line(ln + 1).to;
+      if ((scene || !CHAPTER_SETTINGS) && ln < doc.lines && !doc.line(ln + 1).text.trim()) end = doc.line(ln + 1).to;
       const text = doc.sliceString(u.from, u.to);
-      out.push(Decoration.replace({ widget: scene ? new HiddenWidget() : new FrontStripWidget(text), block: true }).range(u.from, end));
+      out.push(Decoration.replace({ widget: scene ? new HiddenWidget() : CHAPTER_SETTINGS ? new FrontStripWidget(text) : new HiddenWidget(), block: true }).range(u.from, end));
     } else if (u.type === "fence" || u.type === "table") {
       const text = state.doc.sliceString(u.from, u.to);
       out.push(Decoration.replace({ widget: new CardWidget(u.type, u.kind, text, selected), block: true }).range(u.from, u.to));
@@ -850,6 +850,13 @@ export function ChapterSettingsDialog({ open, onClose, text, onChange }: { open:
   );
 }
 
+/**
+ * Chapter settings (page layout, short name, keywords) are switched off for now: the top of a normal chapter
+ * stays hidden in Visual mode and can still be edited in Code. Set to true to bring the strip, the pop-up and
+ * the outline menu item back.
+ */
+export const CHAPTER_SETTINGS = false;
+
 /** Asks the editor to open Chapter settings. */
 export const CHAPTER_SETTINGS_EVENT = "manual:chapter-settings";
 
@@ -1141,7 +1148,7 @@ export function SceneSettingsDialog({ open, onClose, text, onChange }: { open: b
       {d ? (
         <div className="grid gap-4">
           <SceneForm d={d} set={set} maps={maps} slug={slug} scenes={scenes} />
-          {front && (
+          {CHAPTER_SETTINGS && front && (
             <FormGroup title="Chapter">
               <FrontFields d={front} set={(k, v) => onChange(setFrontKey(text, k, v))} scene />
             </FormGroup>

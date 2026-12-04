@@ -1,5 +1,6 @@
 "use client";
 
+import { CHAPTER_SETTINGS } from "./block-cards";
 import * as React from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, LayoutGrid, EllipsisVertical, Copy, PanelLeftClose, Pencil, Trash2, Clapperboard, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -232,7 +233,7 @@ export function Outline({
                         onClick={() => onOpen(name)}
                         menu={(close) => (
                           <>
-                            {onSettings && <MenuItem icon={<Settings2 />} label={scene ? "Scene settings" : "Chapter settings"} onClick={() => (close(), onSettings(name))} />}
+                            {onSettings && (scene || CHAPTER_SETTINGS) && <MenuItem icon={<Settings2 />} label={scene ? "Scene settings" : "Chapter settings"} onClick={() => (close(), onSettings(name))} />}
                             <MenuItem icon={<Pencil />} label="Rename" onClick={() => (close(), setRenaming(name))} />
                             <MenuItem icon={<Copy />} label="Duplicate" onClick={() => (close(), onDuplicate(name))} />
                             <MenuItem icon={<ArrowUp />} label="Move up" disabled={idx === 0} onClick={() => (close(), onMove(name, -1))} />
