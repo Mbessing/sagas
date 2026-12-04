@@ -34,6 +34,7 @@ page:
   footer: page-number
   tabs: false
   dropcap: true
+  dropcapLines: 2
   artPlaceholders: true
   artEdge: torn
   coverTitle: top
