@@ -115,7 +115,7 @@ function NewManual({ taken, canSave }: { taken: string[]; canSave: boolean }) {
     setBusy(true);
     setError(null);
     const files: [string, string][] = [
-      ["manual.yml", `title: ${JSON.stringify(title.trim())}\nsubtitle: DM manual\nseries: A Sagas one-shot\nplayers: 3–6\nversion: "0.1"\n`],
+      ["manual.yml", `title: ${JSON.stringify(title.trim())}\nsubtitle: DM manual\nplayers: 3–6\nversion: "0.1"\n`],
       ["01-introduction.md", "# Introduction\n\nWhat this Saga is about, in two or three sentences.\n"],
       ["99-credits.md", CREDITS_STARTER],
     ];

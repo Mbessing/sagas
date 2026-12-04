@@ -728,7 +728,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   <MenuItem icon={<History />} label="Version history" onClick={go(() => setHistoryOpen(true))} />
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuItem icon={<Settings />} label="Settings" hint="Light or dark, Visual or Code" kbd={`${mod} ,`} onClick={go(() => setSettingsOpen(true))} />
-                  <MenuItem icon={<BookMarked />} label="Cover & title page" onClick={go(() => open(SETTINGS_FILE))} />
+                  <MenuItem icon={<BookMarked />} label="Covers & title page" onClick={go(() => open(SETTINGS_FILE))} />
                   <MenuItem icon={<Eye />} label="Print preview" onClick={go(() => setView("pages"))} />
                 </>
               );
@@ -941,7 +941,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             value={visual ? "visual" : "code"}
             onChange={(v) => setMode(v === "visual")}
             options={[
-              { id: "visual", label: "Visual", tip: "The cover and title page as a form" },
+              { id: "visual", label: "Visual", tip: "The covers and title page as a form" },
               { id: "code", label: "Code", tip: "The plain text (manual.yml)" },
             ]}
           />
@@ -1045,6 +1045,11 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                     value={files[SETTINGS_FILE] ?? ""}
                     onChange={(v) => setFiles((f) => ({ ...f, [SETTINGS_FILE]: v }))}
                     error={rendered.issues.find((i) => i.file === SETTINGS_FILE)?.message}
+                    slug={slug}
+                    onSpot={(sel) => {
+                      if (sel) preview.current?.jump(sel.split(",")[0]);
+                      preview.current?.spot(sel);
+                    }}
                   />
                 </div>
               )}

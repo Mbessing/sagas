@@ -12,7 +12,7 @@ import type { Section } from "@/lib/manual/sections";
 export const SCENE_H1 = /^#\s+Scene\s+(\d+)\s*[:.–-]\s*(.+)$/im;
 
 export function chapterTitle(name: string, source: string) {
-  if (name === SETTINGS_FILE) return "Cover & title page";
+  if (name === SETTINGS_FILE) return "Covers & title page";
   const h = source.match(/^#\s+(.+)$/m);
   return h ? h[1].trim() : name.replace(/^\d+-/, "").replace(/\.md$/, "").replace(/-/g, " ");
 }
@@ -112,7 +112,7 @@ export function Outline({
           dirty={dirty(SETTINGS_FILE)}
           issues={issueCount(SETTINGS_FILE)}
           icon={<BookMarked />}
-          title="Cover & title page"
+          title="Covers & title page"
           onClick={() => onOpen(SETTINGS_FILE)}
         />
         {/* Credits & licence is a fixed part, like the cover: it prints on the back of the title page,

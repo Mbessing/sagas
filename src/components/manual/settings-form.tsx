@@ -2,10 +2,13 @@
 
 import * as React from "react";
 import { dump, load } from "js-yaml";
-import { Check, ExternalLink, Image as ImageIcon } from "lucide-react";
+import { Check, ExternalLink, ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { adventureLine } from "@/lib/manual/render";
+import { uploadImage } from "./block-forms";
 import type { ManualSettings } from "@/lib/manual/types";
 import { LOOK_KEYS, themeSummary, type Theme } from "@/lib/manual/themes";
-import { Button, Field, Switch, TextArea, TextInput } from "./ui";
+import { Button, Field, IconButton, Switch, TextArea, TextInput } from "./ui";
 
 /**
  * The title page as a form (StyleSettings below holds the manual-wide look). Each change rewrites only its own line of manual.yml,
@@ -34,72 +37,201 @@ function read(text: string): Partial<ManualSettings> {
   }
 }
 
-/** Box art already on the site, offered as cover images. */
-const COVER_IMAGES = ["/images/poster-stealing-mjolnir.jpg", "/images/poster-day-zero-v2.jpg", "/images/poster-nine-days-dead.jpg"];
+/** Where each field prints, so focusing it can point the preview there. */
+const SPOT: Record<string, string> = {
+  title: ".tp-title, .ht-title",
+  subtitle: ".tp-subtitle, .ht-subtitle",
+  series: ".tp-series, .ht-series",
+  tagline: ".tp-tagline",
+  cover: ".title-page",
+  players: ".ht-facts, .tp-facts, .bc-facts",
+  level: ".ht-facts, .tp-facts, .bc-facts",
+  length: ".tp-facts, .bc-facts, .glance-bar",
+  back: ".bc-main",
+  backImage: ".back-cover",
+  barcode: ".bc-barcode",
+  version: ".imprint-edition",
+  date: ".imprint-edition",
+};
 
-export function SettingsForm({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
+/** A heading over a group of fields, like the other forms. */
+const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <section className="mt-8 first:mt-6">
+    <h3 className="border-b border-border pb-2 text-[13px] font-medium">{title}</h3>
+    <div className="mt-4 grid gap-4">{children}</div>
+  </section>
+);
+
+/** A switch with its label on the left, one line. */
+const SwitchRow = ({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) => (
+  <div className="flex items-center justify-between gap-3 text-[13px]">
+    <span>
+      <span className="block font-medium">{label}</span>
+      {hint && <span className="block text-[12px] text-muted-foreground">{hint}</span>}
+    </span>
+    <Switch checked={checked} onChange={onChange} label={label} />
+  </div>
+);
+
+/** A page-shaped image well: drop or click to upload, then Replace or Remove. The path itself lives in Code. */
+function ArtPicker({ value, onChange, slug, name, label }: { value: string; onChange: (v: string) => void; slug: string; name: string; label: string }) {
+  const file = React.useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [over, setOver] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const shown = /^(\/|https:\/\/)/.test(value) ? value : "";
+  const choose = async (f?: File) => {
+    if (!f) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return setError("Use a JPG, PNG or WebP image.");
+    setBusy(true);
+    setError("");
+    try {
+      onChange(await uploadImage(slug, f, name, 2600));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="grid content-start gap-2">
+      <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => (choose(e.target.files?.[0]), (e.target.value = ""))} />
+      <button
+        type="button"
+        aria-label={shown ? `Replace ${label}` : `Add ${label}`}
+        onClick={() => file.current?.click()}
+        onDragOver={(e) => (e.preventDefault(), setOver(true))}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => (e.preventDefault(), setOver(false), choose(e.dataTransfer.files?.[0]))}
+        className={cn(
+          "group relative grid aspect-[210/297] w-full place-items-center overflow-hidden rounded-lg border text-muted-foreground transition-colors",
+          shown ? "border-border" : "border-dashed border-foreground/25 bg-muted/60 hover:border-foreground/45 hover:text-foreground",
+          over && "border-solid border-foreground/60 bg-muted",
+        )}
+      >
+        {shown ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={shown} alt="" className="absolute inset-0 size-full object-cover" />
+        ) : (
+          <span className="grid justify-items-center gap-1.5 px-2 text-center text-[12px]">
+            <ImagePlus className="size-5" />
+            Drop an image or click
+          </span>
+        )}
+        {(busy || shown) && (
+          <span className={cn("absolute inset-0 grid place-items-center bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100", (busy || over) && "opacity-100")}>
+            {busy ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}
+          </span>
+        )}
+      </button>
+      {shown && (
+        <div className="flex gap-1.5">
+          <Button className="flex-1" onClick={() => file.current?.click()} disabled={busy}>Replace</Button>
+          <IconButton label="Remove image" onClick={() => onChange("")}><Trash2 /></IconButton>
+        </div>
+      )}
+      {error && <p className="text-[11.5px] leading-snug text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+export function SettingsForm({
+  value,
+  onChange,
+  error,
+  slug,
+  onSpot,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  slug: string;
+  /** A field got focus (its selector on the pages), or focus left the form (null). */
+  onSpot?: (selector: string | null) => void;
+}) {
   const s = read(value);
   const str = (k: keyof ManualSettings) => (s[k] === undefined || s[k] === null ? "" : String(s[k]));
   const set = (k: keyof ManualSettings, v: unknown) => onChange(setYamlKey(value, k, v));
   const text = (k: keyof ManualSettings, label: string, placeholder?: string, hint?: string) => (
     <Field label={label} hint={hint}>
-      <TextInput value={str(k)} placeholder={placeholder} onChange={(e) => set(k, e.target.value)} />
+      <TextInput data-spot={k} value={str(k)} placeholder={placeholder} onChange={(e) => set(k, e.target.value)} />
     </Field>
   );
+  const line = adventureLine(s);
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div
+      className="h-full overflow-y-auto"
+      onFocus={(e) => {
+        const k = (e.target as HTMLElement).closest("[data-spot]")?.getAttribute("data-spot");
+        onSpot?.(k && SPOT[k] ? SPOT[k] : null);
+      }}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && onSpot?.(null)}
+    >
       <div className="mx-auto max-w-xl px-7 py-8">
-        <h2 className="text-lg font-semibold">Cover &amp; title page</h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">What the cover and title page say. How they look comes from the theme.</p>
+        <h2 className="text-lg font-semibold">Covers &amp; title page</h2>
+        <p className="mt-1 text-[13px] text-muted-foreground">The words and art. The theme sets the look.</p>
         {error && <p className="mt-4 border-l-2 border-primary bg-muted px-3 py-2 text-[13px]">{error}</p>}
 
-        <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">Cover</p>
-        <div className="mt-4 grid gap-4">
-          {text("title", "Title", "Stealing Mjölnir")}
-          <div className="grid grid-cols-2 gap-3">
-            {text("subtitle", "Subtitle", "DM manual")}
-            {text("series", "Series line", "A Sagas one-shot")}
-          </div>
-          <Field label="Tagline">
-            <TextArea rows={2} value={str("tagline")} placeholder="One line that sells the night" onChange={(e) => set("tagline", e.target.value)} />
-          </Field>
-          <Field label="Cover image" hint="The box art, behind the title. A path on this site or an https link">
-            <div className="flex items-center gap-3">
-              <span className="flex h-[52px] w-[37px] shrink-0 items-center justify-center overflow-hidden rounded-[3px] border border-border bg-muted">
-                {/^(\/|https:\/\/)/.test(str("cover")) ? <img src={str("cover")} alt="" className="size-full object-cover" /> : <ImageIcon className="size-4 text-muted-foreground" />}
-              </span>
-              <TextInput list="cover-images" value={str("cover")} placeholder="/images/poster-stealing-mjolnir.jpg" onChange={(e) => set("cover", e.target.value)} />
+        <Group title="Front cover">
+          <div className="grid grid-cols-[132px_1fr] gap-5">
+            <div data-spot="cover">
+              <ArtPicker value={str("cover")} onChange={(v) => set("cover", v)} slug={slug} name="cover" label="cover art" />
             </div>
-            <datalist id="cover-images">
-              {COVER_IMAGES.map((u) => (
-                <option key={u} value={u} />
-              ))}
-            </datalist>
-          </Field>
+            <div className="grid content-start gap-4">
+              {text("title", "Title", "Title of the adventure")}
+              <div className="grid grid-cols-2 gap-3">
+                {text("subtitle", "Subtitle", "DM manual")}
+                {text("series", "Series", "Optional")}
+              </div>
+              <Field label="Tagline">
+                <TextArea data-spot="tagline" rows={2} value={str("tagline")} placeholder="One line that sells the night" onChange={(e) => set("tagline", e.target.value)} />
+              </Field>
+            </div>
+          </div>
           {str("cover") && (
-            <label className="flex cursor-pointer items-center justify-between gap-3 text-[13px]">
-              <span>
-                <span className="block font-medium">Title on top of the image</span>
-                <span className="block text-[12px] text-muted-foreground">Switch off when the box art already shows the title</span>
-              </span>
-              <Switch checked={s.coverText !== false} onChange={(on) => set("coverText", on ? "" : false)} label="Title on top of the image" />
-            </label>
+            <SwitchRow label="Title on the art" hint="Off when the art already shows it" checked={s.coverText !== false} onChange={(on) => set("coverText", on ? "" : false)} />
           )}
-        </div>
+        </Group>
 
-        <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">At the table</p>
-        <div className="mt-4 grid grid-cols-3 gap-3">
-          {text("players", "Players", "3–6")}
-          {text("level", "Level", "5")}
-          {text("length", "Length", "3–4 hours")}
-        </div>
+        <Group title="At the table">
+          <div className="grid grid-cols-3 gap-3">
+            {text("players", "Players", "3–6")}
+            {text("level", "Level", "5")}
+            {text("length", "Length", "3–4 hours")}
+          </div>
+          {line && <p className="-mt-1 font-serif text-[13.5px] italic text-muted-foreground">{line}</p>}
+        </Group>
 
-        <p className="mt-8 border-b border-border pb-2 text-[13px] font-medium">Edition</p>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {text("version", "Version", "0.1")}
-          {text("date", "Date", "December 2026")}
-        </div>
+        <Group title="Back cover">
+          <div className="grid grid-cols-[132px_1fr] gap-5">
+            <div data-spot="backImage">
+              <ArtPicker value={str("backImage")} onChange={(v) => set("backImage", v)} slug={slug} name="back-cover" label="back cover art" />
+            </div>
+            <div className="grid content-start gap-4">
+              <Field label="Blurb" hint="The first paragraph is set larger">
+                <TextArea
+                  data-spot="back"
+                  rows={7}
+                  className="min-h-40"
+                  value={str("back")}
+                  placeholder="What the story is about, in a few lines that make someone want to play it."
+                  onChange={(e) => set("back", e.target.value)}
+                />
+              </Field>
+              <div data-spot="barcode">
+                <SwitchRow label="Barcode space" hint="A white box for print" checked={s.barcode === true} onChange={(on) => set("barcode", on ? true : "")} />
+              </div>
+            </div>
+          </div>
+        </Group>
+
+        <Group title="Edition">
+          <div className="grid grid-cols-2 gap-3">
+            {text("version", "Version", "0.1")}
+            {text("date", "Date", "December 2026")}
+          </div>
+        </Group>
       </div>
     </div>
   );

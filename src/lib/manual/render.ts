@@ -847,7 +847,7 @@ export function renderManual(source: ManualSource): RenderedManual {
   ${settings.series ? `<p class="ht-series">${esc(settings.series)}</p>` : ""}
   <h1 class="ht-title">${esc(settings.title)}</h1>
   ${settings.subtitle ? `<p class="ht-subtitle">${esc(settings.subtitle)}</p>` : ""}
-  ${facts.length ? `<p class="ht-facts">${facts.map(([, t]) => esc(t)).join(" \u00b7 ")}</p>` : ""}
+  ${adventureLine(settings) ? `<p class="ht-facts">${esc(adventureLine(settings))}</p>` : ""}
   ${theme.brand.badge ? `<p class="ht-badge">${esc(theme.brand.badge)}</p>` : ""}
 </section>`;
 
@@ -884,7 +884,20 @@ export function renderManual(source: ManualSource): RenderedManual {
     .filter((v) => new RegExp(`SRD ${v.replace(".", "\\.")}\\b`).test(all) && !all.includes(`System Reference Document ${v}`))
     .map((v) => `<p class="srd-legal">${SRD_ATTRIBUTION[v]}</p>`)
     .join("");
-  const imprint = credits.length || legal ? `<section class="imprint">${credits.join("")}${legal}</section>` : "";
+  const edition = [settings.version && `Version ${settings.version}`, settings.date].filter(Boolean).join(", ");
+  const editionLine = edition ? `<p class="imprint-edition">${esc(String(edition))}</p>` : "";
+  const imprint = credits.length || legal || editionLine ? `<section class="imprint">${credits.join("")}${legal}${editionLine}</section>` : "";
+  // The back cover: the blurb, the table facts, the brand at the foot and room for a barcode. Only when it has something to say.
+  const blurb = String(settings.back ?? "").trim();
+  const backCover =
+    blurb || settings.backImage
+      ? `<section class="back-cover">
+  <p class="bc-title">${esc(settings.title)}</p>
+  <div class="bc-main">${blurb ? getMd().render(blurb) : ""}</div>
+  ${adventureLine(settings) ? `<p class="bc-facts">${esc(adventureLine(settings))}${settings.length ? `<br>${esc(settings.length)}` : ""}</p>` : ""}
+  <div class="bc-foot"><span class="bc-brand">${logo("tp-raven")}${brand ? `<span class="tp-brand">${esc(brand)}</span>` : ""}</span>${settings.barcode ? '<span class="bc-barcode"></span>' : ""}</div>
+</section>`
+      : "";
   // The one place inside the book the brand appears again: a small colophon at the very end.
   const colophon = [logo("colophon-raven"), brand && `<span>${esc(brand)}</span>`, theme.brand.colophon && `<small>${esc(theme.brand.colophon)}</small>`,
     (env.usedIcons || (theme.ornaments.line !== "none" && isIconMark(theme.ornaments.mark))) && `<small class="colophon-credit">${esc(GAME_ICONS_CREDIT)}</small>`].filter(Boolean).join("");
@@ -892,7 +905,7 @@ export function renderManual(source: ManualSource): RenderedManual {
 
   // Order like a book: cover, title page, credits on its back, contents, then the chapters in section order
   // (an at-a-glance chapter starts on a left page, so its spread opens flat).
-  return { html: title + titlePage + imprint + toc + chapters.join("\n"), settings, theme, issues, toc: env.toc };
+  return { html: title + titlePage + imprint + toc + chapters.join("\n") + backCover, settings, theme, issues, toc: env.toc };
 }
 
 /**
@@ -923,6 +936,18 @@ function dropCap(html: string) {
 
 /* ---------- the full HTML document the preview and the PDF use ---------- */
 
+const ordinal = (n: number) => `${n}${[11, 12, 13].includes(n % 100) ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+/** The classic title page line: "An adventure for 3–6 characters of 5th level". */
+export function adventureLine(s: { players?: unknown; level?: unknown }) {
+  const players = String(s.players ?? "").trim();
+  const level = String(s.level ?? "").trim();
+  if (!players && !level) return "";
+  const range = level.match(/^(\d+)\s*(?:[–-]|to)\s*(\d+)$/);
+  const lvl = /^\d+$/.test(level) ? `${ordinal(+level)} level` : range ? `${ordinal(+range[1])} to ${ordinal(+range[2])} level` : level ? `level ${level}` : "";
+  const who = players ? `${players} ${players === "1" ? "character" : "characters"}` : "characters";
+  return `An adventure for ${who}${lvl ? ` of ${lvl}` : ""}`;
+}
+
 export function manualDocument(
   rendered: RenderedManual,
   opts: { variant: Variant; base: string; autoprint?: boolean; interactive?: boolean },
@@ -945,9 +970,13 @@ export function manualDocument(
       ? `linear-gradient(to top, ${dk}e6 0%, ${dk}00 22%), `
       : `linear-gradient(to ${titleSide}, ${dk}${shade[0]} 0%, ${dk}${shade[1]} 30%, ${dk}00 ${shade[2]}), ` +
         (pg.coverBrand || pg.coverTitle === "top" ? `linear-gradient(to ${brandSide}, ${dk}${shade[3]}, ${dk}00 24%), ` : "");
-  const coverCss = cover
-    ? `@page cover { background-image: ${shades}url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
+  const backArt = typeof settings.backImage === "string" && /^(\/(?!\/)|https:\/\/)[^"'()\s]+$/.test(settings.backImage.trim()) ? settings.backImage.trim() : "";
+  const backCss = backArt
+    ? `@page backcover { background-image: linear-gradient(${dk}d9, ${dk}a6 55%, ${dk}e6), url("${backArt.startsWith("/") ? b + backArt : backArt}"); background-size: cover; background-position: center; }\n`
     : "";
+  const coverCss = backCss + (cover
+    ? `@page cover { background-image: ${shades}url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
+    : "");
   const pageCss =
     themeCss(rendered.theme, b) +
     "\n" +

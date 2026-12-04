@@ -782,3 +782,17 @@ table.evening td.ev-n { font: 700 calc(9.4pt * var(--ts, 1))/1.3 var(--ff-body) 
    (the browser drops a heading's top margin there), so both columns line up. */
 .ch-body > h2:first-child, .ch-body > h3:first-child,
 .ch-body > .keep:first-child > h2:first-child, .ch-body > .keep:first-child > h3:first-child { margin-top: 0 !important; }
+
+/* ---------- back cover ---------- */
+@page backcover { margin: 0; background: var(--dark); @top-left { content: none; } @top-right { content: none; } @top-center { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } @bottom-center { content: none; } @left-middle { content: none; } @right-middle { content: none; } }
+.back-cover { page: backcover; break-before: left; height: 297mm; width: 210mm; padding: 30mm 24mm 20mm; display: flex; flex-direction: column; color: var(--on-dark); }
+.back-cover p { text-indent: 0 !important; text-align: left; }
+.bc-main { max-width: 135mm; }
+.bc-main p { font: 400 12.5pt/1.5 var(--ff-body); margin: 0 0 4.5mm; color: var(--on-dark); }
+.bc-main p:first-child { font: italic 400 16pt/1.35 var(--ff-body); margin-bottom: 7mm; }
+.bc-facts { margin-top: 8mm; font: 600 9pt/1.6 var(--ff-display); text-transform: uppercase; letter-spacing: .14em; color: var(--on-dark-soft); }
+.bc-foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; }
+.bc-brand { display: flex; align-items: center; gap: 3mm; }
+.bc-barcode { width: 46mm; height: 28mm; background: #fff; }
+.imprint-edition { margin-top: 3mm !important; color: var(--grey); }
+.bc-title { font: 700 22pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .02em; margin: 0 0 12mm; color: var(--on-dark); }
