@@ -104,6 +104,7 @@ export function themeCss(t: Theme, base: string) {
     out.push(`h1, h2.toc-title { position: relative; } h1::after, h2.toc-title::after { content: ""; position: absolute; left: 0; right: 0; bottom: -0.8mm; height: 4.6mm; pointer-events: none; background: ${rule(84, 5)} left center / 84mm 4.6mm no-repeat; }`);
     out.push(`.ch-head > h1.ch-title::after, h2.toc-title::after { background: ${rule(173, 3)} left center / 173mm 4.6mm no-repeat; }`);
     // Scene titles: the line replaces the facts row's top rule, or they keep only that rule.
+    out.push(`.imprint h1::after { display: none; }`);
     if (t.ornaments.sceneLine) out.push(`.scene .scene-info { border-top: 0 !important; }`);
     else out.push(`.scene .ch-head > h1.ch-title::after { display: none; }`);
   }

@@ -179,6 +179,7 @@ export function Outline({
                 const src = files[name] ?? "";
                 const scene = src.match(SCENE_H1);
                 const glance = /^---[\s\S]*?template:\s*at-a-glance[\s\S]*?---/.test(src);
+                const front = /^---[\s\S]*?template:\s*credits[\s\S]*?---/.test(src);
                 const idx = chapters.indexOf(name);
                 const isActive = active === name;
                 const allSubs = headings(src).filter((h) => h.level === 2);
@@ -221,6 +222,7 @@ export function Outline({
                         issues={issueCount(name)}
                         icon={scene ? <Clapperboard /> : glance ? <LayoutGrid /> : <FileText />}
                         chip={scene ? scene[1] : undefined}
+                        note={front ? { label: "Front", tip: "Prints on the back of the title page. Change it under Page layout" } : undefined}
                         expandable={allSubs.length > 0}
                         open={open}
                         onToggle={() => toggle(name)}
@@ -303,6 +305,7 @@ function Row({
   issues,
   icon,
   chip,
+  note,
   title,
   onClick,
   menu,
@@ -318,6 +321,7 @@ function Row({
   issues: number;
   icon?: React.ReactNode;
   chip?: string;
+  note?: { label: string; tip: string };
   title: string;
   onClick: () => void;
   menu?: (close: () => void) => React.ReactNode;
@@ -350,6 +354,11 @@ function Row({
         </span>
       </button>
       <span className="flex shrink-0 items-center gap-1 pr-1">
+        {note && (
+          <Tip label={note.tip} side="right">
+            <span tabIndex={0} className="text-[11.5px] text-muted-foreground outline-none">{note.label}</span>
+          </Tip>
+        )}
         {issues > 0 && (
           <Tip label={`${issues} ${issues === 1 ? "issue" : "issues"} to fix`} side="right">
             <AlertTriangle tabIndex={0} className="size-3.5 text-primary outline-none" />

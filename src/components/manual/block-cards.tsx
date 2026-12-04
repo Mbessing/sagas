@@ -708,11 +708,12 @@ function FrontCard({ text, onChange, host }: { text: string; onChange: (t: strin
         <div>
           <span className="mb-1.5 block text-[12.5px] font-medium">Page layout</span>
           <Segmented
-            value={glance ? "glance" : "normal"}
-            onChange={(v) => set("template", v === "glance" ? "at-a-glance" : "")}
+            value={glance ? "glance" : d.template === "credits" ? "credits" : "normal"}
+            onChange={(v) => set("template", v === "glance" ? "at-a-glance" : v === "credits" ? "credits" : "")}
             options={[
               { id: "normal", label: "Normal" },
-              { id: "glance", label: "At a glance", tip: "A summary page with a title band and keywords" },
+              { id: "glance", label: "At a glance", tip: "A summary page with keywords under the title" },
+              { id: "credits", label: "Credits", tip: "Prints small on the back of the title page, wherever it sits in the list" },
             ]}
           />
         </div>
