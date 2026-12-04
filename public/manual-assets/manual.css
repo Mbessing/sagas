@@ -777,3 +777,8 @@ table.evening td.ev-n { font: 700 calc(9.4pt * var(--ts, 1))/1.3 var(--ff-body) 
 .scene-flow .sf-choice { position: absolute; transform: translate(-50%, -50%); padding: 0 1mm; background: var(--paper, #fff); font: italic 400 calc(6.8pt * var(--ts, 1))/1.3 var(--ff-body); color: var(--head, var(--red)); white-space: nowrap; }
 .scene-flow .sf-any { margin-top: 2mm; font-size: calc(8pt * var(--ts, 1)); }
 .scene-flow figcaption { margin-top: 1.5mm; font-size: calc(7.4pt * var(--ts, 1)); font-style: italic; color: var(--grey); text-align: center; }
+
+/* A heading at the very top of a chapter's text starts flush, like one at the top of the next column
+   (the browser drops a heading's top margin there), so both columns line up. */
+.ch-body > h2:first-child, .ch-body > h3:first-child,
+.ch-body > .keep:first-child > h2:first-child, .ch-body > .keep:first-child > h3:first-child { margin-top: 0 !important; }
