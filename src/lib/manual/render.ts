@@ -219,7 +219,7 @@ function renderQuickStats(md: MD, src: string, env: RenderEnv) {
     const as = opt.as && slugify(opt.as) !== slugify(name) ? `<span class="qs-as">${md.renderInline(opt.as)}</span>` : "";
     return `<tr><td class="qs-name">${md.renderInline(name)}${count}${as}</td><td>${esc(ac)}</td><td>${esc(hp)}</td><td>${esc(init)}</td><td>${md.renderInline(opt.key ?? "")}</td><td class="qs-where">${where}</td></tr>`;
   });
-  return `<div class="quickstats"><p class="box-label">${icon("swords")} Quick stats</p><table><thead><tr><th>Creature</th><th>AC</th><th>HP</th><th>Init</th><th>Watch for</th><th>Full stats</th></tr></thead><tbody>${body.join("")}</tbody></table></div>`;
+  return `<div class="quickstats"><p class="box-label">${icon("swords")} Quick stats</p><table><thead><tr><th>Creature</th><th>AC</th><th>HP</th><th>Init</th><th>Watch for</th><th>Stats</th></tr></thead><tbody>${body.join("")}</tbody></table></div>`;
 }
 
 function renderScale(md: MD, src: string) {
@@ -615,6 +615,9 @@ export function renderManual(source: ManualSource): RenderedManual {
     const isGlance = p.meta.template === "at-a-glance";
     const oneCol = /^[ \t]*\[one column\][ \t]*$/im.test(p.body);
     let body = renderChapter(p.body.replace(/^[ \t]*\[one column\][ \t]*$/gim, ""), env);
+    // Keep a heading with the first thing under it: Chromium ignores break-after: avoid inside columns,
+    // so wrap the pair in a block that may not break.
+    body = body.replace(/(<h[23]\b[^>]*>[\s\S]*?<\/h[23]>)\s*(<(p|ul|ol)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
     if (isGlance) {
       const facts = [
         settings.level && `Level ${settings.level}`,

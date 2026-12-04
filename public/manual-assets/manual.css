@@ -585,3 +585,12 @@ tbody tr:nth-child(even) td { background: none !important; }
 .scale > div:nth-child(odd):not(.box-label) { background: none !important; }
 /* When Paged.js splits a box over two columns, draw the top rule only on the first piece and the bottom rule only on the last. */
 [data-split-to]::after, [data-split-from]::before { display: none !important; }
+
+/* Tables: the title sits right on the table, rows are compact (Magnus, 2026-12-04). */
+.quickstats .box-label, .scale .box-label { padding-bottom: 0 !important; margin: 0 0 .6mm !important; }
+.quickstats thead th, .scale thead th { padding: .4mm 1.4mm .8mm !important; vertical-align: bottom; }
+.quickstats td { padding: .7mm 1.4mm !important; line-height: 1.28; }
+.scale .sc-row { padding: .7mm 1.4mm !important; }
+.quickstats, .scale { margin: 3mm 0 3.5mm !important; }
+.chapter.scene .ch-head > h1.ch-title { margin-bottom: 3mm !important; padding-bottom: 0 !important; }
+.keep { break-inside: avoid; }
