@@ -849,6 +849,16 @@ window.PagedConfig = { auto: true, after: function (flow) {
     sh.dataset.paper = sheet + (left !== flip ? "l" : "r");
     if (flip) sh.dataset.flip = "";
   });
+  // Screen pixels per millimetre right now (the preview may be zoomed while this runs), so sizes are set in mm
+  // and stay right at every zoom.
+  function pxPerMm(host) {
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:0;height:100mm;top:0;left:0";
+    host.appendChild(probe);
+    var k = probe.getBoundingClientRect().height / 100;
+    probe.remove();
+    return k || 96 / 25.4;
+  }
   // Art above a scene title: drawn on the page sheet from the top edge; the block in the text only keeps the room.
   document.querySelectorAll(".opener-art").forEach(function (el) {
     var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet");
@@ -858,21 +868,21 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var head = el.parentElement, room = el.getBoundingClientRect().height + parseFloat(getComputedStyle(el).marginBottom || "0");
     sheet.appendChild(el);
     el.classList.add("opener-band");
-    if (head) head.style.paddingTop = room + "px";
+    if (head) head.style.paddingTop = (room / pxPerMm(sheet)) + "mm";
     page.classList.add("has-opener-art");
   });
   // Art at the foot of a scene fills the space left under the scene's last text, down to the page edges.
   // Less than about 35 mm left: the art is left out on that page.
-  var mm = 96 / 25.4;
   document.querySelectorAll(".closer-art").forEach(function (el) {
     var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet"), area = el.closest(".pagedjs_page_content");
     var body = el.previousElementSibling;
     if (!sheet || !area || !body || !body.classList.contains("ch-body")) { el.style.display = "none"; return; }
     // Balance the two columns of the scene's last page, so the space left is one block under both.
     body.style.columnFill = "balance";
-    var top = body.getBoundingClientRect().bottom + 6 * mm, s = sheet.getBoundingClientRect();
+    var mm = pxPerMm(sheet), top = body.getBoundingClientRect().bottom + 6 * mm, s = sheet.getBoundingClientRect();
     if (area.getBoundingClientRect().bottom - top < 35 * mm) { el.style.display = "none"; return; }
-    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + (s.bottom - top) + "px";
+    // In mm, not screen pixels, so zooming the preview never moves it onto the text.
+    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + ((s.bottom - top) / mm) + "mm";
     sheet.appendChild(el);
     page.classList.add("has-closer-art");
   });
