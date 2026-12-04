@@ -16,6 +16,8 @@ export type PreviewHandle = {
   /** The page at the middle of the view (from 1), and how many there are. */
   where?: () => { page: number; pages: number };
   goToPage?: (page: number) => void;
+  /** Stop laying out a newer version (typing resumed); the pages in view stay. */
+  cancel?: () => void;
 };
 
 /**
@@ -184,6 +186,14 @@ export const PagePreview = React.forwardRef<
   }, [busy, swap]);
 
   React.useImperativeHandle(ref, () => ({
+    cancel() {
+      if (pending.current === null) return;
+      const f = frames[pending.current].current;
+      pending.current = null;
+      gen.current++;
+      if (f) f.srcdoc = "<!doctype html><title></title>";
+      setBusy(false);
+    },
     highlight(file, line, scroll) {
       lastHl.current = { file, line, scroll };
       frames[frontRef.current].current?.contentWindow?.postMessage({ type: "manual:highlight", file, line, scroll }, "*");

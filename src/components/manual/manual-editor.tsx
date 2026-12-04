@@ -98,7 +98,12 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [saved, setSaved] = React.useState<Files>(() => toFiles(initial));
   const [files, setFiles] = React.useState<Files>(() => toFiles(initial));
   const [active, setActive] = React.useState<string>(initial.chapters[0]?.name ?? SETTINGS_FILE);
-  const [cursorLine, setCursorLine] = React.useState(1);
+  const [cursorLine, setCursorLineNow] = React.useState(1);
+  const cursorTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  const setCursorLine = React.useCallback((n: number) => {
+    clearTimeout(cursorTimer.current);
+    cursorTimer.current = setTimeout(() => setCursorLineNow(n), 120);
+  }, []);
   const [view, setView] = React.useState<View>("split");
   /** The writing layout to come back to from another mode (writing only, or writing and pages). */
   const writeLayout = React.useRef<View>("split");
@@ -152,6 +157,13 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Typing updates `files` on every key. Everything that scans the whole manual (lint, word count, pickers, the
+  // scene flow, the outline, the saved draft) follows `calm` instead: the same files once typing pauses.
+  const [calm, setCalm] = React.useState(files);
+  React.useEffect(() => {
+    const t = setTimeout(() => setCalm(files), 350);
+    return () => clearTimeout(t);
+  }, [files]);
   const sections = React.useMemo(() => sectionsOf(files), [files]);
   const chapters = React.useMemo(() => flatten(sections), [sections]);
   const changed = React.useMemo(() => Object.keys(files).filter((k) => files[k] !== saved[k]), [files, saved]);
@@ -161,9 +173,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   React.useEffect(() => {
     try {
       if (!changes) localStorage.removeItem(draftKey(slug));
-      else localStorage.setItem(draftKey(slug), JSON.stringify({ v: 2, files, at: Date.now() }));
+      else localStorage.setItem(draftKey(slug), JSON.stringify({ v: 2, files: calm, at: Date.now() }));
     } catch {}
-  }, [changes, files, slug]);
+  }, [changes, calm, slug]);
 
   React.useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
@@ -206,28 +218,29 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const issues = React.useMemo(() => {
     const out: Issue[] = [];
     for (const i of rendered.issues) out.push({ ...i, kind: i.kind ?? "error" });
-    for (const name of chapters) for (const h of lint(files[name])) out.push({ file: name, line: h.line, message: h.message, kind: "style" });
+    for (const name of chapters) for (const h of lint(calm[name] ?? "")) out.push({ file: name, line: h.line, message: h.message, kind: "style" });
     return out;
-  }, [rendered.issues, files, chapters]);
+  }, [rendered.issues, calm, chapters]);
 
   const words = React.useMemo(() => {
     let total = 0;
-    for (const n of chapters) total += wordCount(files[n]);
-    return { total, here: active === SETTINGS_FILE ? 0 : wordCount(files[active] ?? "") };
-  }, [files, chapters, active]);
+    for (const n of chapters) total += wordCount(calm[n] ?? "");
+    return { total, here: active === SETTINGS_FILE ? 0 : wordCount(calm[active] ?? "") };
+  }, [calm, chapters, active]);
 
   // What the block cards offer in their pickers.
   const pickers = React.useMemo(() => {
     const creatures = new Set(CREATURES.filter((c) => c.id !== "blank").map((c) => c.label));
     const maps = new Set<string>();
     for (const n of chapters) {
-      for (const m of files[n].matchAll(/```statblock\n(?:[\s\S]*?\n)?name:\s*(.+)\n/g)) creatures.add(m[1].trim());
-      for (const m of files[n].matchAll(/^map:\s*(.+)$/gm)) maps.add(m[1].trim().replace(/^["']|["']$/g, ""));
+      if (!calm[n]) continue;
+      for (const m of calm[n].matchAll(/```statblock\n(?:[\s\S]*?\n)?name:\s*(.+)\n/g)) creatures.add(m[1].trim());
+      for (const m of calm[n].matchAll(/^map:\s*(.+)$/gm)) maps.add(m[1].trim().replace(/^["']|["']$/g, ""));
     }
     // Scenes the "Leads to" field offers: number, title and id, in book order.
     const scenes: { id: string; label: string }[] = [];
-    for (const n of flatten(sectionsOf(files))) {
-      const src = files[n] ?? "";
+    for (const n of flatten(sectionsOf(calm))) {
+      const src = calm[n] ?? "";
       const h = src.match(/^#\s+Scene\s+(\d+)\s*[:.–-]\s*(.+)$/im);
       if (!h) continue;
       const block = src.match(/^```scene\n([\s\S]*?)^```/m)?.[1] ?? "";
@@ -235,7 +248,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       scenes.push({ id, label: `${h[1]}. ${h[2].trim()}` });
     }
     return { creatures: [...creatures].sort(), maps: [...maps].sort(), slug, scenes };
-  }, [files, chapters, slug]);
+  }, [calm, chapters, slug]);
 
   React.useEffect(() => setCardEnv(pickers), [pickers]);
 
@@ -388,7 +401,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
 
   // One focus for every mode: the scene you are on. Writing follows the chapter you are in; Story and World set it
   // when you select a scene. The address bar carries mode and scene, so a reload or a shared link opens the same place.
-  const flow = React.useMemo(() => sceneFlow(buildModel(source).entities), [source]);
+  const calmSource = React.useMemo(() => ({ ...source, settings: calm[SETTINGS_FILE] ?? "", chapters: chapters.map((name) => ({ name, source: calm[name] ?? "" })) }), [calm]); // eslint-disable-line react-hooks/exhaustive-deps
+  const flow = React.useMemo(() => sceneFlow(buildModel(calmSource).entities), [calmSource]);
   const [focus, setFocus] = React.useState<string | null>(null);
   React.useEffect(() => {
     if (view === "write" || view === "split") writeLayout.current = view;
@@ -884,7 +898,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         )}
         <div className={cn("hidden w-[248px] shrink-0 lg:flex-col", sidebarOpen && "lg:flex")}>
           <Outline
-            files={files}
+            files={calm}
             chapters={chapters}
             sections={sections}
             onSections={editSections}
@@ -960,7 +974,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                 onMouseDownCapture={() => setMarking(true)}
                 onBlurCapture={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setMarking(false)}
               >
-                <CodeEditor ref={editor} docKey={active} visual={visual} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} onShowCode={(line) => (setMode(false), setTimeout(() => editor.current?.goToLine(line), 30))} />
+                <CodeEditor ref={editor} docKey={active} visual={visual} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => (autoUpdate && preview.current?.cancel?.(), setFiles((f) => ({ ...f, [active]: v })))} onCursorLine={setCursorLine} onSave={save} onShowCode={(line) => (setMode(false), setTimeout(() => editor.current?.goToLine(line), 30))} />
               </div>
             </div>
           </div>
