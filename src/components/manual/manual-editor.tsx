@@ -734,7 +734,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   {has("cover") && (
                     <MenuSwitch icon={<BookMarked />} label="Title on the cover image" hint="Off when the box art already shows it" checked={!off("coverText")} onChange={(on) => setSettings(setYamlKey(value, "coverText", on ? "" : false))} />
                   )}
-                  <MenuSwitch icon={<Gem />} label="Icons" hint="On creatures, items and spells" checked={!off("icons")} onChange={(on) => setSettings(setYamlKey(value, "icons", on ? "" : false))} />
                   <MenuSwitch icon={<Crop />} label="Bleed and crop marks" hint="Show the pages as the printer's file" checked={variant === "print"} onChange={(on) => setVariant(on ? "print" : "playtest")} />
                 </>
               );

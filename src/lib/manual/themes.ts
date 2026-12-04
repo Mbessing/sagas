@@ -85,7 +85,13 @@ export type ThemeParts = {
   card: Record<CardId, Use>;
   /** The surface each box, card and the stat block sits on. */
   surface: Record<SurfaceTarget, SurfaceUse>;
+  /** Which blocks show their icon. */
+  icon: Record<IconTarget, boolean>;
 };
+
+/** Blocks that carry an icon: a game icon (stat block, item, spell) or a small symbol by the label. */
+export type IconTarget = "statblock" | "item" | "spell" | "quickstats" | "scale" | "tip" | "cue" | "ruleBox" | "secrets" | "rewards" | "handout";
+export const ICON_TARGETS: IconTarget[] = ["statblock", "item", "spell", "quickstats", "scale", "tip", "cue", "ruleBox", "secrets", "rewards", "handout"];
 
 export type BoxRules = "arrows" | Use;
 export const BOX_RULES: BoxRules[] = ["arrows", "major", "minor", "hairline", "none"];
@@ -342,6 +348,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     lastPage: "major",
     box: Object.fromEntries(BOX_IDS.map((b) => [b, { fill: "same", line: "same" }])) as Record<BoxId, BoxOwn>,
     card: { npc: "hairline", location: "hairline", item: "hairline", spell: "hairline", map: "none" },
+    icon: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, false])), statblock: true } as Record<IconTarget, boolean>,
     surface: { ...Object.fromEntries(BOX_IDS.map((b) => [b, "panel"])), handout: "frame", npc: "quiet", location: "quiet", item: "quiet", spell: "quiet", map: "panel", statblock: "panel" } as Record<SurfaceTarget, SurfaceUse>,
   },
   surfaces: {
@@ -497,6 +504,7 @@ export function normalizeTheme(data: Obj): Theme {
     ) as Record<BoxId, BoxOwn>,
     card: Object.fromEntries(CARD_IDS.map((id) => [id, asUse(cd[id], d.parts.card[id])])) as Record<CardId, Use>,
     surface: Object.fromEntries(SURFACE_TARGETS.map((id) => [id, pick(ps[id], SURFACE_USES, oldSurface(id))])) as Record<SurfaceTarget, SurfaceUse>,
+    icon: Object.fromEntries(ICON_TARGETS.map((id) => [id, bool(obj(pa.icon)[id], dp.icon[id])])) as Record<IconTarget, boolean>,
   };
   return {
     id: str(data.id, ""),

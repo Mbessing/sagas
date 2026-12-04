@@ -1,4 +1,4 @@
-import { BOX_IDS, CARD_IDS, RULED_BOXES, kindOf, mixHex, palette, type BoxId, type CardId, type LineRole, type Material, type RoleLine, type SurfaceTarget, type Theme, type Use, SURFACE_TARGETS, TEXT_SCALE, HEADING_SCALE } from "./themes";
+import { BOX_IDS, CARD_IDS, RULED_BOXES, kindOf, mixHex, palette, type BoxId, type CardId, type LineRole, type Material, type RoleLine, type SurfaceTarget, type Theme, type Use, SURFACE_TARGETS, ICON_TARGETS, type IconTarget, TEXT_SCALE, HEADING_SCALE } from "./themes";
 import { fontById, fontFaces, fontStack } from "./fonts";
 import { LINE_LOOKS, handRuleSvg, svgUrl } from "./ornaments";
 
@@ -212,6 +212,29 @@ export function themeCss(t: Theme, base: string) {
       continue;
     }
     out.push(`${CARD_SEL[id]} { background-image: ${l.url} !important; background-position: left top !important; background-size: 100% ${l.h}mm !important; background-repeat: no-repeat !important; padding-top: ${(l.h + 0.8).toFixed(2)}mm !important; }`);
+  }
+
+  // Icons, block by block. The stylesheet hides them all; a block that has its icon on gets it back.
+  const ICON_SEL: Record<IconTarget, [string, string]> = {
+    statblock: [".statblock .sb-head .gi", "block"],
+    item: [".item:not(.spell) > p.box-label .ico", "inline-block"],
+    spell: [".item.spell > p.box-label .ico", "inline-block"],
+    quickstats: [".quickstats .box-label .ico", "inline-block"],
+    scale: [".scale .box-label .ico", "inline-block"],
+    tip: [".tip > .ico", "block"],
+    cue: [".cue > .ico", "block"],
+    ruleBox: [".rule-box > .ico", "block"],
+    secrets: [".secrets > .ico", "block"],
+    rewards: [".rewards > .ico", "block"],
+    handout: [".handout > .ico", "block"],
+  };
+  for (const k of ICON_TARGETS) {
+    const [sel, disp] = ICON_SEL[k];
+    out.push(`html body ${sel} { display: ${t.parts.icon[k] ? disp : "none"} !important; }`);
+  }
+  for (const k of ["tip", "cue", "ruleBox", "secrets", "rewards", "handout"] as const) {
+    const box = ICON_SEL[k][0].replace(" > .ico", "");
+    if (t.parts.icon[k]) out.push(`html body ${box} { display: flex !important; gap: 2.4mm; align-items: flex-start; } html body ${box} > .ico { flex: none; width: 4.2mm; height: 4.2mm; color: var(--red); margin-top: .3mm; } html body ${box} > .box-body { flex: 1; min-width: 0; }`);
   }
 
   // Last page: above the name.

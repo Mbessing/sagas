@@ -4,11 +4,12 @@ import * as React from "react";
 import { HexColorPicker } from "react-colorful";
 import { AlertTriangle, BookCheck, BookImage, BookOpen, Layers, Check, RectangleHorizontal, ChevronDown, ChevronRight, Clapperboard, Gem, Heading, Heading1, Heading2, Heading3, IdCard, Image as ImageIcon, ImageUp, KeyRound, Lightbulb, List, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Music, Palette, PanelLeft, PenTool, ScrollText, Star, Swords, Table, WandSparkles, SeparatorHorizontal, Signature, BookMarked, Skull, SquareDashed, Type, UserRound, Users, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BOX_IDS, CARD_IDS, SURFACE_IDS, SURFACE_TARGETS, type Surface, type SurfaceId, type SurfaceTarget, type SurfaceUse, RULED_BOXES, DEFAULT_THEME, KINDS, LINE_ROLES, MATERIALS, TEXTURES, kindOf, type Material, PAPERS, contrast, mixHex, palette, type BoxId, type CardId, type LineRole, type RoleLine, type Theme, type ThemeGroup, type Use, TEXT_SCALE, HEADING_SCALE } from "@/lib/manual/themes";
+import { BOX_IDS, CARD_IDS, SURFACE_IDS, SURFACE_TARGETS, type Surface, type SurfaceId, type SurfaceTarget, type SurfaceUse, RULED_BOXES, DEFAULT_THEME, KINDS, LINE_ROLES, MATERIALS, TEXTURES, kindOf, type Material, PAPERS, contrast, mixHex, palette, type BoxId, type CardId, type LineRole, type RoleLine, type Theme, type ThemeGroup, type Use, ICON_TARGETS, type IconTarget, TEXT_SCALE, HEADING_SCALE } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
 import { ROLE_WEIGHT, surfaceOf } from "@/lib/manual/theme-css";
 import { LINE_LOOKS, handRuleSvg, svgUrl } from "@/lib/manual/ornaments";
+import { BLOCKS, CREATURES } from "@/lib/manual/snippets";
 import { Popover, Segmented, Switch, TextInput, Tip } from "./ui";
 
 /** Where a section sits in the guide. */
@@ -393,10 +394,22 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
   if (category === "lines")
     return <LinesPanel t={t} p={p} onRole={(r, patch) => set("lines", { [r]: { ...t.lines[r], ...patch } } as Partial<Theme["lines"]>)} onWorn={(v) => set("ornaments", { worn: v })} />;
 
-  // A component's own settings.
+  // A component's own settings, under a short note on what the block is for (the page doubles as its documentation).
   const c = componentById(sub);
   if (c && c.section === category) {
-    const id = c.id;
+    const own = componentFields(c.id);
+    const hasIcon = (ICON_TARGETS as string[]).includes(c.id);
+    return (
+      <>
+        <BlockDoc id={c.id} />
+        {own}
+        {hasIcon && (
+          <SwitchItem field={`parts.icon.${c.id}`} label="Icon" hint={c.id === "statblock" || c.id === "item" || c.id === "spell" ? "A game icon picked from the name. Each block can choose its own or hide it" : "A small symbol in front of the box"} checked={t.parts.icon[c.id as IconTarget]} onChange={(v) => setPart({ icon: { ...t.parts.icon, [c.id]: v } })} />
+        )}
+      </>
+    );
+  }
+  function componentFields(id: string): React.ReactNode {
     const P = t.parts;
     const roles = ["major", "minor", "hairline", "none"] as const;
     if (id === "chapterTitle" || id === "sectionTitle" || id === "smallHeading" || id === "sceneTitle")
@@ -500,6 +513,7 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
           {pg.signOff && <LineChoice t={t} p={p} field="parts.lastPage" label="Line" hint="Above your name at the end" value={t.parts.lastPage} options={roles} onChange={(v) => setPart({ lastPage: v })} />}
         </>
       );
+    return null;
   }
 
   // A Blocks section: its shared settings (Boxes), then its blocks.
@@ -710,6 +724,51 @@ function Item({ field, label, hint, children }: { field: string; label: string; 
 }
 
 /** An on/off setting: label and hint with the switch on the right. */
+/** Block id → the Insert item it comes from (same one-line description), or how to write it, plus one tip. */
+const BLOCK_DOCS: Record<string, { insert?: string; write?: string; tip: string }> = {
+  chapterTitle: { write: "# Title", tip: "One per chapter. Keep it to a few words." },
+  sectionTitle: { write: "## Heading", tip: "Name what happens or where, not \"Part 2\"." },
+  smallHeading: { write: "### Heading", tip: "For short runs inside a section. Rarely needed." },
+  divider: { insert: "divider", tip: "Only between entries of the same kind. People, places and items get their line by themselves." },
+  table: { insert: "table", tip: "Short cells. A roll table starts with the die in the first header." },
+  image: { insert: "image", tip: "Always write a caption that says what the players see." },
+  readAloud: { insert: "read-aloud", tip: "Four sentences at most. Describe, never decide what the characters do." },
+  tip: { insert: "tip", tip: "One piece of advice per tip, right where the DM needs it." },
+  sidebar: { insert: "sidebar", tip: "Nice to know, never needed to run the scene." },
+  ruleBox: { insert: "rule", tip: "One rule, in plain words, with an example." },
+  cue: { insert: "cue", tip: "Put it where the music should change, not at the end of the scene." },
+  secrets: { insert: "secrets", tip: "Facts, not places. Each one should work wherever the players find it." },
+  scale: { insert: "scale", tip: "Change numbers, not the story." },
+  rewards: { insert: "rewards", tip: "At the end of the scene, one line each." },
+  statblock: { insert: "blank", tip: "Put it in the back of the book and use Quick stats in the scene." },
+  quickstats: { insert: "quickstats", tip: "Every creature in the fight, so the DM never turns the page." },
+  npc: { insert: "npc", tip: "What they want and how they sound. Two lines beat a backstory." },
+  location: { insert: "location", tip: "One line to read out, two facts the players can use." },
+  item: { insert: "item", tip: "Put it in the scene where it is found." },
+  spell: { insert: "spell", tip: "Spells live in the back of the book. Link to them from the text." },
+  handout: { insert: "handout", tip: "Only what the players' characters would actually hold." },
+  sceneTitle: { write: "# Scene 1: Name", tip: "A scene is one place and one problem." },
+  sceneFacts: { insert: "scene", tip: "Fill in every field: the DM reads this row first." },
+  art: { write: "Scene settings → Art", tip: "Use the same art as the box when you can." },
+  diagram: { write: "Made from each scene's Leads to", tip: "Two or three ways out of a scene is plenty." },
+  sceneList: { insert: "evening", tip: "Put it in At a glance, so the DM sees the whole evening." },
+  map: { insert: "map", tip: "Letter the areas and use the same letters in the text." },
+};
+
+/** What a block is for and how to add it: the Insert item's own one-liner, where to find it, and one tip. */
+function BlockDoc({ id }: { id: string }) {
+  const d = BLOCK_DOCS[id];
+  if (!d) return null;
+  const sn = d.insert ? [...BLOCKS, ...CREATURES].find((b) => b.id === d.insert) : undefined;
+  return (
+    <div className="space-y-1 rounded-lg bg-muted/60 px-3 py-2.5 text-[12.5px] leading-snug">
+      {sn && <p>{sn.hint}.</p>}
+      <p className="text-muted-foreground">{sn ? <>Insert → {sn.label}</> : <code className="font-mono text-[11.5px]">{d.write}</code>}</p>
+      <p className="text-muted-foreground">{d.tip}</p>
+    </div>
+  );
+}
+
 function SwitchItem({ field, label, hint, checked, onChange }: { field: string; label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
   const spot = React.useContext(SpotContext);
   return (
