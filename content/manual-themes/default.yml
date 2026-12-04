@@ -2,11 +2,11 @@
 name: Default
 colors:
   accent: '#c8102e'
-  paper: '#eef0e8'
+  paper: '#ffffff'
   ink: '#000000'
   dark: '#000000'
   material: paper
-  texture: aged
+  texture: none
   kind: ''
   grain: true
 fonts:
