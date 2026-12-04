@@ -38,7 +38,7 @@ page:
   artEdge: torn
   coverTitle: top
   coverShade: strong
-  coverFacts: true
+  coverFacts: false
   coverBrand: true
   leaders: dots
   signOff: false
