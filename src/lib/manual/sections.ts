@@ -2,12 +2,12 @@
  * Sections group the chapters in the sidebar and set their order in the book. They live in manual.yml:
  *
  *   sections:
- *     - title: Before play
+ *     - title: Getting started
  *       chapters: [01-introduction.md, 02-quick-start.md]
  *     - title: Scenes
  *       chapters: [03-the-job.md]
  *
- * A manual without the key gets the house default (Before play, Scenes, Back of the book), worked out
+ * A manual without the key gets the house default (Getting started, Scenes, Reference), worked out
  * from the chapter titles, and the first change writes it down. Chapters that no section lists yet
  * (made outside the builder) sit after the listed chapter whose file name comes just before theirs.
  */
@@ -23,13 +23,13 @@ export function defaultSections(names: string[], source: (n: string) => string):
   const sorted = [...names].sort();
   const isScene = (n: string) => SCENE.test(source(n));
   const first = sorted.findIndex(isScene);
-  if (first < 0) return [{ title: "Before play", chapters: sorted }, { title: "Scenes", chapters: [] }, { title: "Back of the book", chapters: [] }];
+  if (first < 0) return [{ title: "Getting started", chapters: sorted }, { title: "Scenes", chapters: [] }, { title: "Reference", chapters: [] }];
   let last = first;
   sorted.forEach((n, i) => isScene(n) && (last = i));
   return [
-    { title: "Before play", chapters: sorted.slice(0, first) },
+    { title: "Getting started", chapters: sorted.slice(0, first) },
     { title: "Scenes", chapters: sorted.slice(first, last + 1) },
-    { title: "Back of the book", chapters: sorted.slice(last + 1) },
+    { title: "Reference", chapters: sorted.slice(last + 1) },
   ];
 }
 

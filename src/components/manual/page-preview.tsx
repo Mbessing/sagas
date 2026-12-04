@@ -11,11 +11,15 @@ export type PreviewHandle = {
   spot: (selector: string | null) => void;
   /** Scroll so the page holding the first match of this selector is at the top. */
   jump: (selector: string) => void;
+  /** How many elements match the selector; with an index, also scrolls that one to the middle of the view. */
+  find?: (selector: string, index?: number) => number;
   /** The cover, contents, each chapter and the back page, with the page each starts on (from 1). */
   outline?: () => { label: string; page: number }[];
   /** The page at the middle of the view (from 1), and how many there are. */
   where?: () => { page: number; pages: number };
   goToPage?: (page: number) => void;
+  /** Stop laying out a newer version (typing resumed); the pages in view stay. */
+  cancel?: () => void;
 };
 
 /**
@@ -38,8 +42,10 @@ export const PagePreview = React.forwardRef<
     onPick?: (field: string) => void;
     /** Themes page: the pointer is over a part of the pages styled by this field (null: over none). */
     onHover?: (field: string | null) => void;
+    /** A pinch (or ctrl/cmd + scroll) on the pages zooms them, like the + and − buttons, not the whole browser page. */
+    onZoom?: (zoom: number) => void;
   }
->(function PagePreview({ html, zoom, spread, onPages, onSourceClick, onPick, onHover }, ref) {
+>(function PagePreview({ html, zoom, spread, onPages, onSourceClick, onPick, onHover, onZoom }, ref) {
   const frames = [React.useRef<HTMLIFrameElement>(null), React.useRef<HTMLIFrameElement>(null)];
   const [front, setFront] = React.useState(0);
   const frontRef = React.useRef(0);
@@ -56,6 +62,8 @@ export const PagePreview = React.forwardRef<
   const lastSpot = React.useRef<string | null>(null);
   const zoomRef = React.useRef({ zoom, spread });
   zoomRef.current = { zoom, spread };
+  const onZoomRef = React.useRef(onZoom);
+  onZoomRef.current = onZoom;
 
   /**
    * Zoom with a transform, never with CSS zoom: Safari re-wraps text under CSS zoom, so the columns came out
@@ -77,6 +85,7 @@ export const PagePreview = React.forwardRef<
       holder.appendChild(pages);
       // The iframe resizes when the divider is dragged: size the holder again.
       doc.defaultView?.addEventListener("resize", () => applyView(f));
+      if (f) pinchZoom(f);
     }
     const pw = first.offsetWidth;
     pages.style.width = (zoomRef.current.spread ? pw * 2 : pw) + "px";
@@ -84,6 +93,46 @@ export const PagePreview = React.forwardRef<
     const w = pages.offsetWidth, h = pages.offsetHeight;
     holder.style.width = w * z + "px";
     holder.style.height = h * z + "px";
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /**
+   * Pinch to zoom the pages, around the pointer. Chrome and Firefox send a trackpad pinch (and ctrl/cmd + scroll)
+   * as a wheel event with ctrlKey; Safari sends gesture events. Both are stopped from zooming the browser page.
+   * A plain two-finger scroll still scrolls.
+   */
+  const pinchZoom = React.useCallback((f: HTMLIFrameElement) => {
+    const doc = f.contentDocument, w = f.contentWindow;
+    if (!doc || !w || !onZoomRef.current) return;
+    const to = (nz: number, x: number, y: number) => {
+      const z = zoomRef.current.zoom;
+      nz = Math.min(1.5, Math.max(0.2, nz));
+      if (Math.abs(nz - z) < 0.001) return;
+      // The point under the pointer stays under the pointer.
+      const px = (w.scrollX + x) / z, py = (w.scrollY + y) / z;
+      zoomRef.current = { ...zoomRef.current, zoom: nz };
+      applyView(f, nz);
+      w.scrollTo(px * nz - x, py * nz - y);
+      onZoomRef.current?.(+nz.toFixed(3));
+    };
+    let gesture: { z: number } | null = null;
+    doc.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      if (gesture) return;
+      // A trackpad pinch sends many small steps; a mouse wheel notch one big one, capped to about a quarter.
+      const d = Math.max(-25, Math.min(25, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY));
+      to(zoomRef.current.zoom * Math.exp(-d * 0.01), e.clientX, e.clientY);
+    }, { passive: false });
+    type Gesture = Event & { scale: number; clientX: number; clientY: number };
+    doc.addEventListener("gesturestart", (e) => { e.preventDefault(); gesture = { z: zoomRef.current.zoom }; });
+    doc.addEventListener("gesturechange", (e) => {
+      e.preventDefault();
+      const g = e as Gesture;
+      if (gesture) to(gesture.z * g.scale, g.clientX ?? w.innerWidth / 2, g.clientY ?? w.innerHeight / 2);
+    });
+    doc.addEventListener("gestureend", (e) => { e.preventDefault(); gesture = null; });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   React.useEffect(() => {
@@ -138,7 +187,6 @@ export const PagePreview = React.forwardRef<
         });
       }));
       if (lastHl.current) next?.contentWindow?.postMessage({ type: "manual:highlight", ...lastHl.current }, "*");
-      if (lastSpot.current) next?.contentWindow?.postMessage({ type: "manual:spot", selector: lastSpot.current }, "*");
       onPagesRef.current(pages || 0);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -184,6 +232,14 @@ export const PagePreview = React.forwardRef<
   }, [busy, swap]);
 
   React.useImperativeHandle(ref, () => ({
+    cancel() {
+      if (pending.current === null) return;
+      const f = frames[pending.current].current;
+      pending.current = null;
+      gen.current++;
+      if (f) f.srcdoc = "<!doctype html><title></title>";
+      setBusy(false);
+    },
     highlight(file, line, scroll) {
       lastHl.current = { file, line, scroll };
       frames[frontRef.current].current?.contentWindow?.postMessage({ type: "manual:highlight", file, line, scroll }, "*");
@@ -191,6 +247,28 @@ export const PagePreview = React.forwardRef<
     spot(selector) {
       lastSpot.current = selector;
       frames[frontRef.current].current?.contentWindow?.postMessage({ type: "manual:spot", selector }, "*");
+    },
+    find(selector, index) {
+      const doc = frames[frontRef.current].current?.contentDocument;
+      if (!doc) return 0;
+      let all: Element[] = [];
+      try {
+        // A block split over two pages counts once.
+        all = [...doc.querySelectorAll(selector)].filter((el) => !el.hasAttribute("data-split-from"));
+      } catch {
+        return 0;
+      }
+      const el = index === undefined ? null : all[Math.max(0, Math.min(index, all.length - 1))];
+      if (el) {
+        el.classList.remove("pick-spot");
+        void (el as HTMLElement).offsetWidth;
+        el.classList.add("pick-spot");
+        window.setTimeout(() => el.classList.remove("pick-spot"), 1700);
+        const win = doc.defaultView!;
+        const r = el.getBoundingClientRect();
+        win.scrollTo({ top: r.top + win.scrollY - win.innerHeight / 2 + Math.min(r.height, win.innerHeight * 0.6) / 2, behavior: "smooth" });
+      }
+      return all.length;
     },
     jump(selector) {
       const doc = frames[frontRef.current].current?.contentDocument;

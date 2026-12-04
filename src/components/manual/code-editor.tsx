@@ -13,6 +13,8 @@ import { openSearchPanel } from "@codemirror/search";
 import { findBar } from "./find-bar";
 import { autocompletion, type Completion, type CompletionContext } from "@codemirror/autocomplete";
 import { BLOCKS, CREATURES, type Snippet } from "@/lib/manual/snippets";
+import { linter, type Diagnostic } from "@codemirror/lint";
+import { CONTAINERS, FENCES, FRONT_FIELDS, MARKERS, unknownFields } from "@/lib/manual/schema";
 import { visualPlugin, visualTheme } from "./visual";
 import { cardExtension, cardField } from "./block-cards";
 
@@ -148,6 +150,173 @@ function slashSource(ctx: CompletionContext) {
   };
 }
 
+/* ---------- suggestions while typing code ---------- */
+
+/** Names, maps and creatures in this manual, for [[links]], leads-to, map and stats. */
+export type EditorRefs = { ids: { id: string; label: string; kind: string }[]; scenes: string[]; maps: string[]; creatures: string[] };
+
+/** Which block line n sits in: a ``` kind, "front" for the chapter settings, or null for plain text. */
+function blockKindAt(doc: EditorView["state"]["doc"], n: number): string | null {
+  if (doc.lines > 1 && doc.line(1).text.trim() === "---") {
+    for (let i = 2; i <= doc.lines; i++) if (doc.line(i).text.trim() === "---") {
+      if (n > 1 && n < i) return "front";
+      break;
+    }
+  }
+  let kind: string | null = null;
+  for (let i = 1; i < n; i++) {
+    const f = doc.line(i).text.match(/^\s*```\s*([\w-]*)/);
+    if (f) kind = kind === null ? f[1] || "?" : null;
+  }
+  return kind;
+}
+
+/** Open ::: boxes above line n (so a bare ::: is a closing line, not a new box). */
+function openBoxes(doc: EditorView["state"]["doc"], n: number) {
+  let depth = 0;
+  let fence = false;
+  for (let i = 1; i < n; i++) {
+    const t = doc.line(i).text;
+    if (/^\s*```/.test(t)) fence = !fence;
+    if (fence) continue;
+    if (/^:::\s*[a-z]/i.test(t)) depth++;
+    else if (/^:::\s*$/.test(t) && depth) depth--;
+  }
+  return depth;
+}
+
+/** The snippet text for a ``` block: just the fence part (the scene snippet comes wrapped in :::wide). */
+function fenceSnippet(kind: string) {
+  const s = kind === "statblock" ? CREATURES.find((c) => c.id === "blank") : BLOCKS.find((b) => b.id === kind);
+  const m = s?.text.match(/```[\s\S]*?\n```/);
+  return m ? m[0] : "```" + kind + "\n¦¦\n```";
+}
+
+function codeSource(refs: React.RefObject<EditorRefs | null>) {
+  return (ctx: CompletionContext) => {
+    const line = ctx.state.doc.lineAt(ctx.pos);
+    const before = line.text.slice(0, ctx.pos - line.from);
+    const kind = blockKindAt(ctx.state.doc, line.number);
+    const r = refs.current;
+
+    // Inside a data block or the chapter settings: field names, then values.
+    if (kind && !/^\s*```/.test(before)) {
+      const fields = kind === "front" ? FRONT_FIELDS : FENCES[kind]?.fields;
+      if (!fields) return null;
+      const key = before.match(/^([\w-]*)$/);
+      if (key) {
+        if (!key[1] && !ctx.explicit) return null;
+        // Fields this block already has don't come up again.
+        const used = new Set<string>();
+        for (let i = line.number - 1; i >= 1; i--) {
+          const t = ctx.state.doc.line(i).text;
+          if (/^\s*```|^---\s*$/.test(t)) break;
+          used.add(t.match(/^([\w-]+)\s*:/)?.[1] ?? "");
+        }
+        for (let i = line.number + 1; i <= ctx.state.doc.lines; i++) {
+          const t = ctx.state.doc.line(i).text;
+          if (/^\s*```|^---\s*$/.test(t)) break;
+          used.add(t.match(/^([\w-]+)\s*:/)?.[1] ?? "");
+        }
+        return {
+          from: line.from,
+          validFor: /^[\w-]*$/,
+          options: fields.filter((f) => !used.has(f.key)).map((f, i): Completion => ({ label: f.key, detail: f.hint, boost: -i / 100, apply: `${f.key}: ` })),
+        };
+      }
+      const val = before.match(/^([\w-]+):\s*(.*)$/);
+      if (!val) return null;
+      const spec = fields.find((f) => f.key === val[1]);
+      let values = spec?.values ?? [];
+      if (r && kind === "scene" && val[1] === "leads-to") values = [...r.scenes, "end"];
+      if (r && (kind === "scene" || kind === "location") && val[1] === "map") values = r.maps;
+      if (r && kind === "npc" && val[1] === "stats") values = r.creatures;
+      if (!values.length) return null;
+      return { from: ctx.pos - val[2].length, validFor: /^[^\n]*$/, options: values.map((v, i): Completion => ({ label: v, boost: -i / 100 })) };
+    }
+
+    // ::: boxes at the start of a line (a bare ::: that closes a box gets nothing).
+    const box = before.match(/^:::\s*([\w-]*)$/);
+    if (box) {
+      if (!box[1] && openBoxes(ctx.state.doc, line.number) > 0 && !ctx.explicit) return null;
+      return {
+        from: line.from,
+        validFor: /^:::\s*[\w-]*$/,
+        options: CONTAINERS.map((c): Completion => ({
+          label: `:::${c.name}`,
+          detail: c.hint,
+          apply: (view, _c, from, to) => {
+            const s = BLOCKS.find((b) => b.id === c.name);
+            applySnippet(view, (s?.text ?? `:::${c.name}\n¦¦\n:::\n`).replace(/\n$/, ""), from, Math.max(to, view.state.doc.lineAt(from).to));
+          },
+        })),
+      };
+    }
+
+    // ``` data blocks at the start of a line.
+    const fence = before.match(/^```\s*([\w-]*)$/);
+    if (fence && kind === null) {
+      return {
+        from: line.from,
+        validFor: /^```\s*[\w-]*$/,
+        options: Object.entries(FENCES).map(([k, f]): Completion => ({
+            label: "```" + k,
+            detail: f.hint,
+            apply: (view, _c, from, to) => applySnippet(view, fenceSnippet(k), from, Math.max(to, view.state.doc.lineAt(from).to)),
+          })),
+      };
+    }
+
+    // [[links]] anywhere in the text.
+    const link = before.match(/\[\[([\w-]*)$/);
+    if (link && r) {
+      const from = ctx.pos - link[1].length;
+      return {
+        from,
+        validFor: /^[\w-]*$/,
+        options: r.ids.map((e): Completion => ({
+          label: e.id,
+          detail: `${e.kind} · ${e.label}`,
+          apply: (view, _c, f, to) => {
+            const rest = view.state.doc.sliceString(to, to + 2);
+            const close = rest.startsWith("]]") ? 2 : rest.startsWith("]") ? 1 : 0;
+            view.dispatch({ changes: { from: f, to: to + close, insert: `${e.id}]]` }, selection: { anchor: f + e.id.length + 2 } });
+          },
+        })),
+      };
+    }
+
+    // [page break] and friends at the start of a line.
+    const mark = before.match(/^\[([\w ]*)$/);
+    if (mark) {
+      return {
+        from: line.from,
+        validFor: /^\[[\w ]*$/,
+        options: MARKERS.map((m): Completion => ({
+          label: m.text,
+          detail: m.hint,
+          apply: (view, _c, from, to) => {
+            const end = view.state.doc.lineAt(from).to;
+            const tail = view.state.doc.sliceString(to, end);
+            view.dispatch({ changes: { from, to: /^\]*\s*$/.test(tail) ? end : to, insert: m.text }, selection: { anchor: from + m.text.length } });
+          },
+        })),
+      };
+    }
+    return null;
+  };
+}
+
+/** Fields a block doesn't know get a wavy underline: they would not print. */
+const unknownFieldLint = linter(
+  (view) =>
+    unknownFields(view.state.doc.toString().split("\n")).map(({ line, key, kind }): Diagnostic => {
+      const l = view.state.doc.line(line + 1);
+      return { from: l.from, to: l.from + key.length, severity: "warning", message: `"${key}" isn't a ${kind} field, so it won't print.` };
+    }),
+  { delay: 400 },
+);
+
 /** Block lines (:::read-aloud, ```npc, [page break]) get a coloured stripe so the structure is easy to see. */
 const blockLines = ViewPlugin.fromClass(
   class {
@@ -252,8 +421,8 @@ const theme = EditorView.theme({
 
 export const CodeEditor = React.forwardRef<
   CodeEditorHandle,
-  { value: string; docKey: string; visual?: boolean; onChange: (v: string) => void; onCursorLine?: (line: number) => void; onSave?: () => void; onSrd?: () => void; onShowCode?: (line: number) => void }
->(function CodeEditor({ value, docKey, visual = false, onChange, onCursorLine, onSave, onSrd, onShowCode }, ref) {
+  { value: string; docKey: string; visual?: boolean; refs?: EditorRefs; onChange: (v: string) => void; onCursorLine?: (line: number) => void; onSave?: () => void; onSrd?: () => void; onShowCode?: (line: number) => void }
+>(function CodeEditor({ value, docKey, visual = false, refs, onChange, onCursorLine, onSave, onSrd, onShowCode }, ref) {
   const host = React.useRef<HTMLDivElement>(null);
   const view = React.useRef<EditorView | null>(null);
   const cb = React.useRef({ onChange, onCursorLine, onSave });
@@ -262,22 +431,26 @@ export const CodeEditor = React.forwardRef<
   // One editor per open file; switching files swaps the whole state (own undo history per file).
   const states = React.useRef(new Map<string, EditorState>());
 
+  const refsRef = React.useRef<EditorRefs | null>(null);
+  refsRef.current = refs ?? null;
   const visualRef = React.useRef(visual);
   visualRef.current = visual;
   const makeState = React.useCallback(
-    (doc: string) =>
+    (doc: string, key: string) =>
       EditorState.create({
         doc,
         extensions: [
           basicSetup,
           findBar,
-          language,
+          // manual.yml is plain YAML: its # comments are comments, not headings.
+          key.endsWith(".yml") ? yamlLanguage : language,
           blockFolding,
           syntaxHighlighting(highlight),
           EditorView.lineWrapping,
           mode.of(modeExt(visualRef.current)),
           visualTheme,
-          autocompletion({ override: [slashSource], icons: false }),
+          autocompletion({ override: [slashSource, codeSource(refsRef)], icons: false }),
+          unknownFieldLint,
           theme,
           // Highest precedence: the basic setup binds Mod-i to "select parent", which would swallow Italic.
           Prec.highest(keymap.of([
@@ -296,7 +469,7 @@ export const CodeEditor = React.forwardRef<
 
   React.useEffect(() => {
     if (!host.current) return;
-    const v = new EditorView({ state: makeState(value), parent: host.current });
+    const v = new EditorView({ state: makeState(value, docKey), parent: host.current });
     view.current = v;
     states.current.set(docKey, v.state);
     return () => v.destroy();
@@ -310,7 +483,7 @@ export const CodeEditor = React.forwardRef<
     if (!v || lastKey.current === docKey) return;
     states.current.set(lastKey.current, v.state);
     const saved = states.current.get(docKey);
-    v.setState(saved && saved.doc.toString() === value ? saved : makeState(value));
+    v.setState(saved && saved.doc.toString() === value ? saved : makeState(value, docKey));
     lastKey.current = docKey;
     v.focus();
   }, [docKey, value, makeState]);

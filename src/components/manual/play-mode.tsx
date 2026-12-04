@@ -98,9 +98,11 @@ function readRendered(html: string, flow: Flow) {
   });
   const scenes = new Map<string, SceneText>();
   for (const s of flow.scenes) {
-    const sec = doc.querySelector<HTMLElement>(`section[data-file="${CSS.escape(s.file)}"]`);
+    const sec = doc.querySelector<HTMLElement>(`section.chapter[data-file="${CSS.escape(s.file)}"]`);
     if (!sec) continue;
-    const art = sec.querySelector<HTMLElement>(".opener-art:not(.placeholder), .closer-art:not(.placeholder)")?.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1];
+    const art =
+      sec.querySelector<HTMLElement>(".opener-art:not(.placeholder), .closer-art:not(.placeholder)")?.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1] ??
+      doc.querySelector<HTMLElement>(`section.art-page[data-file="${CSS.escape(s.file)}"]`)?.dataset.art;
     sec.querySelectorAll(".opener-art, .closer-art, .ch-title, .scene-info, .tab-run, .timeline-run").forEach((el) => el.remove());
     sec.querySelectorAll(".dropcap").forEach((el) => el.replaceWith(el.textContent ?? ""));
     const foes: Foe[] = [...sec.querySelectorAll<HTMLTableRowElement>(".quickstats tbody tr")].map((tr) => {

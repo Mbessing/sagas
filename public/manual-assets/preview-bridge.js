@@ -41,32 +41,47 @@
       spotted = [];
       if (!d.selector) return;
       try { spotted = Array.prototype.slice.call(document.querySelectorAll(d.selector), 0, 200); } catch (err) { return; }
+      void document.body.offsetWidth; // restart the fade on parts that were already marked
       spotted.forEach(function (el) { el.classList.add("pick-spot"); });
     });
     tag = document.createElement("div");
     tag.className = "pick-tag";
+    /* For a line under a title, the mark goes round the line only, not the whole title. */
+    var band = document.createElement("div");
+    band.className = "pick-band";
     document.addEventListener("mousemove", function (e) {
       var hit = pickAt(e.target, e.clientY, e.clientX);
       if (hovered && (!hit || hit.el !== hovered)) hovered.classList.remove("pick-hover");
       var field = hit ? hit.item.field : null;
       if (field !== lastField) { lastField = field; parent.postMessage({ type: "manual:hover", field: field }, "*"); }
-      if (!hit) { hovered = null; tag.style.display = "none"; return; }
+      if (!hit) { hovered = null; tag.style.display = "none"; band.style.display = "none"; return; }
       if (!tag.isConnected) document.body.appendChild(tag);
+      if (!band.isConnected) document.body.appendChild(band);
       hovered = hit.el;
-      hovered.classList.add("pick-hover");
       var r = hovered.getBoundingClientRect();
+      var top = r.top;
+      if (hit.item.edge) {
+        hovered.classList.remove("pick-hover");
+        var h = Math.max(10, r.height * hit.item.edge * 0.6);
+        top = r.bottom - h * 0.55;
+        band.style.cssText = "display:block;left:" + r.left + "px;top:" + top + "px;width:" + r.width + "px;height:" + h + "px";
+      } else {
+        band.style.display = "none";
+        hovered.classList.add("pick-hover");
+      }
       tag.textContent = hit.item.label;
       tag.style.display = "block";
       tag.style.left = Math.max(4, r.left) + "px";
-      tag.style.top = Math.max(4, r.top - 24) + "px";
+      tag.style.top = Math.max(4, top - 24) + "px";
     });
     document.addEventListener("mouseleave", function () {
       if (lastField) { lastField = null; parent.postMessage({ type: "manual:hover", field: null }, "*"); }
       if (hovered) hovered.classList.remove("pick-hover");
       hovered = null;
       tag.style.display = "none";
+      band.style.display = "none";
     });
-    window.addEventListener("scroll", function () { tag.style.display = "none"; }, true);
+    window.addEventListener("scroll", function () { tag.style.display = "none"; band.style.display = "none"; }, true);
     /* Shortcuts still work after clicking the pages: hand ⌘Z, ⇧⌘Z and ⌘S to the studio. */
     document.addEventListener("keydown", function (e) {
       var k = e.key.toLowerCase();
@@ -110,6 +125,16 @@
       }
     });
     if (!best) return;
+    // Inside a box (a list in Rewards, a paragraph in a tip) mark the box itself, once: a bar on the list
+    // and on each item showed up as stray little squares.
+    best = best.map(function (el) {
+      var top = el, p = el.parentElement;
+      while (p && !p.hasAttribute("data-file")) {
+        if (p.hasAttribute("data-line")) top = p;
+        p = p.parentElement;
+      }
+      return top;
+    }).filter(function (el, i, a) { return a.indexOf(el) === i; });
     // A block split across pages appears more than once; mark each piece.
     best.forEach(function (el) { el.classList.add("src-hl"); });
     current = best;

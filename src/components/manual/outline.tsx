@@ -1,7 +1,8 @@
 "use client";
 
+import { CHAPTER_SETTINGS } from "./block-cards";
 import * as React from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, LayoutGrid, EllipsisVertical, Copy, PanelLeftClose, Pencil, Trash2, Clapperboard } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, BookMarked, ChevronRight, CornerDownRight, ListPlus, Plus, FileText, EllipsisVertical, Copy, PanelLeftClose, Pencil, ScrollText, Trash2, Clapperboard, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { headings } from "@/lib/manual/blocks";
 import { SETTINGS_FILE } from "@/lib/manual/types";
@@ -11,7 +12,7 @@ import type { Section } from "@/lib/manual/sections";
 export const SCENE_H1 = /^#\s+Scene\s+(\d+)\s*[:.–-]\s*(.+)$/im;
 
 export function chapterTitle(name: string, source: string) {
-  if (name === SETTINGS_FILE) return "Title page";
+  if (name === SETTINGS_FILE) return "Covers & title page";
   const h = source.match(/^#\s+(.+)$/m);
   return h ? h[1].trim() : name.replace(/^\d+-/, "").replace(/\.md$/, "").replace(/-/g, " ");
 }
@@ -34,7 +35,9 @@ export function Outline({
   onSections,
   onDelete,
   onDuplicate,
+  onSettings,
   onAdd,
+  onAddCredits,
   onCollapse,
 }: {
   files: Record<string, string>;
@@ -52,7 +55,9 @@ export function Outline({
   onSections: (fn: (s: Section[]) => Section[]) => void;
   onDelete: (name: string) => void;
   onDuplicate: (name: string) => void;
+  onSettings?: (name: string) => void;
   onCollapse: () => void;
+  onAddCredits: () => void;
   onAdd: (title: string, kind: "scene" | "chapter", section: number) => void;
 }) {
   const [renaming, setRenaming] = React.useState<string | null>(null);
@@ -107,9 +112,24 @@ export function Outline({
           dirty={dirty(SETTINGS_FILE)}
           issues={issueCount(SETTINGS_FILE)}
           icon={<BookMarked />}
-          title="Title page"
+          title="Covers & title page"
           onClick={() => onOpen(SETTINGS_FILE)}
         />
+        {/* Credits & licence is a fixed part, like the cover: it prints on the back of the title page,
+            so it sits right under it here. It can't be moved or deleted; opening it makes it if missing. */}
+        {(() => {
+          const name = chapters.find((n) => isCredits(files[n] ?? ""));
+          return (
+            <Row
+              active={!!name && active === name}
+              dirty={!!name && dirty(name)}
+              issues={name ? issueCount(name) : 0}
+              icon={<ScrollText />}
+              title="Credits & licence"
+              onClick={() => (name ? onOpen(name) : onAddCredits())}
+            />
+          );
+        })()}
         {sections.map((g, si) => (
           <div
             key={si}
@@ -170,15 +190,15 @@ export function Outline({
               </div>
             )}
             <ol>
-              {!g.chapters.length && (
+              {dragging && !g.chapters.some((n) => !isCredits(files[n] ?? "")) && (
                 <li className={cn("mx-2 rounded-md border border-dashed px-2 py-1.5 text-[12px] text-muted-foreground", drop?.section === si ? "border-primary text-foreground" : "border-border")}>
-                  {dragging ? "Drop here" : "No chapters yet"}
+                  Drop here
                 </li>
               )}
               {g.chapters.map((name, ci) => {
                 const src = files[name] ?? "";
+                if (isCredits(src)) return null; // shown under the title page
                 const scene = src.match(SCENE_H1);
-                const glance = /^---[\s\S]*?template:\s*at-a-glance[\s\S]*?---/.test(src);
                 const idx = chapters.indexOf(name);
                 const isActive = active === name;
                 const allSubs = headings(src).filter((h) => h.level === 2);
@@ -219,7 +239,7 @@ export function Outline({
                         active={isActive}
                         dirty={dirty(name)}
                         issues={issueCount(name)}
-                        icon={scene ? <Clapperboard /> : glance ? <LayoutGrid /> : <FileText />}
+                        icon={scene ? <Clapperboard /> : <FileText />}
                         chip={scene ? scene[1] : undefined}
                         expandable={allSubs.length > 0}
                         open={open}
@@ -228,6 +248,7 @@ export function Outline({
                         onClick={() => onOpen(name)}
                         menu={(close) => (
                           <>
+                            {onSettings && (scene || CHAPTER_SETTINGS) && <MenuItem icon={<Settings2 />} label={scene ? "Scene settings" : "Chapter settings"} onClick={() => (close(), onSettings(name))} />}
                             <MenuItem icon={<Pencil />} label="Rename" onClick={() => (close(), setRenaming(name))} />
                             <MenuItem icon={<Copy />} label="Duplicate" onClick={() => (close(), onDuplicate(name))} />
                             <MenuItem icon={<ArrowUp />} label="Move up" disabled={idx === 0} onClick={() => (close(), onMove(name, -1))} />
@@ -297,12 +318,16 @@ export function Outline({
   );
 }
 
+/** A credits chapter prints small on the back of the title page, wherever it sits in the list. */
+const isCredits = (src: string) => /^---[\s\S]*?template:\s*credits[\s\S]*?---/.test(src);
+
 function Row({
   active,
   dirty,
   issues,
   icon,
   chip,
+  note,
   title,
   onClick,
   menu,
@@ -318,6 +343,7 @@ function Row({
   issues: number;
   icon?: React.ReactNode;
   chip?: string;
+  note?: { label: string; tip: string };
   title: string;
   onClick: () => void;
   menu?: (close: () => void) => React.ReactNode;
@@ -350,6 +376,11 @@ function Row({
         </span>
       </button>
       <span className="flex shrink-0 items-center gap-1 pr-1">
+        {note && (
+          <Tip label={note.tip} side="right">
+            <span tabIndex={0} className="text-[11.5px] text-muted-foreground outline-none">{note.label}</span>
+          </Tip>
+        )}
         {issues > 0 && (
           <Tip label={`${issues} ${issues === 1 ? "issue" : "issues"} to fix`} side="right">
             <AlertTriangle tabIndex={0} className="size-3.5 text-primary outline-none" />

@@ -309,7 +309,8 @@ function shapedRule(kind: "swell" | "taper", x0: number, x1: number, cy: number,
   const top: number[][] = [], bot: number[][] = [];
   for (let x = x0; x <= x1 + 0.001; x += 0.4) {
     const u = (x - x0) / len;
-    const t = kind === "swell" ? max * Math.pow(Math.sin(Math.PI * u), 1.1) : max * Math.pow(1 - u, 0.85);
+    // Clamped: u can land a hair past 1, and a negative base to a fractional power is NaN, which breaks the whole path.
+    const t = kind === "swell" ? max * Math.pow(Math.max(0, Math.sin(Math.PI * u)), 1.1) : max * Math.pow(Math.max(0, 1 - u), 0.85);
     const half = Math.max(0.03, t / 2 + (t > 0.1 ? edge(x * 1.7) * 0.5 : 0));
     const y = cy + wob(x);
     top.push([x, y - half]);

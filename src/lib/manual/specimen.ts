@@ -8,7 +8,7 @@ const note = (where: string) => `<p class="guide-note">Theme: ${where}</p>`;
 
 const foundations = `# Foundations
 
-Every page of a manual is built from four colours, a few fonts and one drawn line. Set them first: the boxes, scenes and brand that follow are made from them. Under each part is the theme setting that changes it.
+Every page of a manual is built from four colours, a few fonts and three drawn lines (major, minor and hairline). Set them first: the boxes, scenes and brand that follow are made from them. Under each part is the theme setting that changes it.
 
 ## Colour
 
@@ -43,7 +43,7 @@ Read-aloud text is the text font in italics, set in from both sides so the DM ca
 
 ${note("Lines")}
 
-The line under the chapter title at the top of this page is the theme's line. The same line can go on the cover and on the last page.
+The line under the chapter title at the top of this page is the Major line. Section titles, boxes, tables and cards each pick one of the three lines, or none.
 
 A divider between two entries of the same kind is a short space:
 
@@ -100,6 +100,16 @@ A character with inspiration can spend it to gain advantage on one attack roll, 
 :::handout The last log entry
 Lamp lit at dusk. Something on the stairs again. I will not go down.
 :::
+
+## Pictures
+
+![The harbour road at night](/manual-assets/specimen/scene-1.jpg "The harbour road, the night the lamp went dark.")
+
+## The evening
+
+[scene table]
+
+[scene flow]
 `;
 
 const scene = `# Scene 1: The Tower
@@ -111,10 +121,11 @@ time: 30 min
 type: Exploration
 map: Map 1 · The tower
 soundtrack: Storm at sea
+leads-to: scene-2-the-lamp-room
 \`\`\`
 :::
 
-The tower is narrow and wet. Each landing has one door, and the stairs creak loud enough to warn whatever waits at the top.
+The tower is narrow and wet. Each landing has one door, and the stairs creak loud enough to warn whatever waits at the top. Rain drums on the slates the whole way up.
 
 ${note("Scene art · Edge. The art above this title, and its torn edge")}
 
@@ -198,13 +209,39 @@ soundtrack: Calm before
 \`\`\`
 :::
 
-Maren waits in the lamp room with the lantern in both hands. She will talk, but only while the lamp stays dark.
+Maren waits in the lamp room with the lantern in both hands. She will talk, but only while the lamp stays dark. Light it, and she runs for the stairs.
 
 ${note("Scene art · Edge. Art can also close a scene, under the text")}
 
 :::read-aloud
 The glass on every side shows only black water. Maren does not turn round. "He told me never to light it," she says.
 :::
+`;
+
+const back = `# Spells and maps
+
+Spells and battle maps live in the back of the book. The scenes point to them.
+
+\`\`\`spell
+name: Still Water
+level: 1st-level divination
+casting: 1 action
+range: Touch
+components: V, S
+duration: 10 minutes
+text: You touch a pool or puddle. Until the spell ends, it shows what happened beside it during the last hour, as if seen from the water.
+\`\`\`
+
+\`\`\`map
+name: The tower
+number: 1
+size: A2
+squares: 23 × 16
+areas:
+  A: The door
+  B: The stairs
+  C: The lamp room
+\`\`\`
 `;
 
 const brand = `# Brand
@@ -227,8 +264,8 @@ version: "0.1"
 sections:
   - title: Foundations
     chapters: [00-foundations.md]
-  - title: Elements
-    chapters: [01-specimen.md, 02-scene-1.md, 03-scene-2.md]
+  - title: Blocks
+    chapters: [01-specimen.md, 02-scene-1.md, 03-scene-2.md, 035-back.md]
   - title: Brand
     chapters: [04-brand.md]
 `,
@@ -237,6 +274,7 @@ sections:
     { name: "01-specimen.md", source: intro },
     { name: "02-scene-1.md", source: scene },
     { name: "03-scene-2.md", source: sceneEnd },
+    { name: "035-back.md", source: back },
     { name: "04-brand.md", source: brand },
   ],
 };

@@ -22,6 +22,12 @@ export type ManualSettings = {
   cover?: string;
   /** false: the cover image already carries the title, so the title, subtitle and tagline are not set on top. */
   coverText?: boolean;
+  /** Back cover: the blurb (blank lines between paragraphs). */
+  back?: string;
+  /** Back cover art behind the blurb (a path on the site or an https link). */
+  backImage?: string;
+  /** Back cover: keep a white box free for the barcode (print). */
+  barcode?: boolean;
   players?: string;
   level?: string;
   length?: string;
@@ -66,3 +72,6 @@ export const VARIANTS: { id: Variant; label: string; short: string; detail: stri
 ];
 
 export const SETTINGS_FILE = "manual.yml";
+
+/** The Credits & licence page every manual has (prints on the back of the title page). SRD attribution is added automatically. */
+export const CREDITS_STARTER = "---\ntemplate: credits\n---\n# Credits and licence\n\n**Writing and design:** Your name.\n\nAll text, maps and art © the authors.\n";

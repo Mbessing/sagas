@@ -31,7 +31,10 @@
 @media screen {
   html[data-pick="1"] .pagedjs_pages * { cursor: pointer !important; }
   .pick-hover { outline: 0.7mm solid var(--pick, #c8102e) !important; outline-offset: 0.6mm; }
-  .pick-spot { outline: 0.7mm dashed var(--pick, #c8102e) !important; outline-offset: 0.6mm; }
+  /* A short flash round the part, outside its own lines, then it fades so the real result shows. */
+  .pick-spot { outline: 0.45mm solid var(--pick, #c8102e) !important; outline-offset: 1.4mm; border-radius: 0.5mm; animation: pick-fade 1.6s ease-out forwards; }
+  @keyframes pick-fade { 0%, 40% { outline-color: var(--pick, #c8102e); } 100% { outline-color: transparent; } }
+  .pick-band { display: none; position: fixed; z-index: 9; pointer-events: none; box-sizing: border-box; border: 0.7mm solid var(--pick, #c8102e); border-radius: 1mm; }
   .pick-tag { display: none; position: fixed; z-index: 10; pointer-events: none; padding: 3px 8px; border-radius: 6px; background: #1c1b19; color: #fff; font: 500 12px/1.3 system-ui, -apple-system, sans-serif; white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / .3); }
 }
 

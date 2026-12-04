@@ -39,6 +39,42 @@ const esc = (s: unknown) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
+/** Mark an entry (person, place, item, spell) that follows one of the same kind, so the theme can draw a line
+ * between them. A class, not a `+` selector: Paged.js drops sibling selectors, and the first entry under a
+ * heading sits inside a .keep wrapper. */
+function markSameTrack(html: string): string {
+  // A cue naming the track the scene facts already list only says what to do: the track is not repeated.
+  const re = /<div\b[^>]*class="scene-info"[^>]*>((?:<div>[\s\S]*?<\/div>)*)<\/div>|<aside\b([^>]*?) class="cue"([^>]*)>([\s\S]*?<p class="box-label">Music<span class="cue-track"> · ([\s\S]*?)<\/span>)/g;
+  let track: string | null = null;
+  return html.replace(re, (all, info?: string, a?: string, b?: string, rest?: string, name?: string) => {
+    if (info !== undefined) {
+      const m = /si-label">Music<\/span><span class="si-value">([\s\S]*?)<\/span>/.exec(all);
+      track = m ? m[1].trim() : null;
+      return all;
+    }
+    return track && name!.trim() === track ? `<aside${a} class="cue same-track"${b}>${rest}` : all;
+  });
+}
+
+function markRuns(html: string): string {
+  const re = /<aside\b([^>]*?) class="(npc|location|item spell|item)"/g;
+  let prev: { kind: string; at: number } | null = null;
+  let out = "", last = 0, m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const kind = m[2];
+    if (prev && prev.kind === kind) {
+      const between = html.slice(prev.at, m.index);
+      const tail = between.slice(between.lastIndexOf("</aside>") + 8);
+      if (between.includes("</aside>") && /^(\s|<\/div>)*$/.test(tail)) {
+        out += html.slice(last, m.index) + `<aside${m[1]} class="${kind} after-same"`;
+        last = m.index + m[0].length;
+      }
+    }
+    prev = { kind, at: m.index };
+  }
+  return out + html.slice(last);
+}
+
 export function slugify(s: string) {
   return s
     .normalize("NFKD")
@@ -273,9 +309,9 @@ type Item = { id?: string; icon?: string; name: string; type?: string; rarity?: 
 function renderItem(md: MD, src: string, env: RenderEnv) {
   const it = parseYaml<Item>(src, "item");
   if (!it.name) throw new BlockError("The item block needs a name.");
-  // The DMG's kind line ("Wondrous item, rare (requires attunement)"), then "Tool card" when the box holds a card for it.
+  // The DMG's kind line ("Wondrous item, rare (requires attunement)"). `card` only marks items that get a physical card.
   const kind = [it.type, it.rarity].filter(Boolean).join(", ") + (it.attunement ? ` (requires attunement${typeof it.attunement === "string" ? ` ${it.attunement}` : ""})` : "");
-  const meta = [kind, it.card ? "tool card" : ""].filter(Boolean).join(" · ");
+  const meta = kind;
   return `<aside class="item" id="item-${it.id ?? slugId(it.name)}">
 <p class="box-label">${gameIcon(env, "item", it.name, it.type, it.icon, "ico gi") || icon("star")} ${md.renderInline(it.name)}</p>${meta ? `<p class="item-meta">${esc(meta)}</p>` : ""}
 ${it.look ? `<p class="item-look">${md.renderInline(String(it.look))}</p>` : ""}${it.text ? md.render(String(it.text)) : ""}
@@ -307,7 +343,7 @@ function renderMap(md: MD, src: string) {
   const areas = Array.isArray(m.areas) ? m.areas.map((a, i) => [String.fromCharCode(65 + i), String(a)]) : Object.entries(m.areas ?? {});
   const facts = [m.size, m.squares && `${m.squares} squares`].filter(Boolean).join(" · ");
   return `<aside class="map-card" id="map-${m.id ?? slugId(m.name)}">
-<div class="loc-head"><h4>${m.number ? `Map ${esc(m.number)} · ` : ""}${md.renderInline(m.name)}</h4>${facts ? `<span class="loc-map">${esc(facts)}</span>` : ""}</div>
+${m.file ? `<img class="map-thumb" src="${esc(String(m.file))}" alt="">` : ""}<div class="loc-head"><h4>${m.number ? `Map ${esc(m.number)} · ` : ""}${md.renderInline(m.name)}</h4>${facts ? `<span class="loc-map">${esc(facts)}</span>` : ""}</div>
 ${areas.length ? `<dl>${areas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>` : ""}
 </aside>`;
 }
@@ -336,7 +372,7 @@ function buildMd() {
 
   box("read-aloud", "read-aloud");
   box("tip", "tip", { icon: "lightbulb", label: (a) => a || "DM tip" });
-  box("cue", "cue", { icon: "music", label: (a) => (a ? `Music · ${a}` : "Music") });
+  box("cue", "cue", { icon: "music", label: (a) => (a ? `Music<span class="cue-track"> · ${a}</span>` : "Music") });
   box("sidebar", "sidebar", { label: (a) => a });
   box("rule", "sidebar rule-box", { icon: "book", label: (a) => a || "Rule" });
   box("secrets", "secrets", { icon: "key", label: (a) => a || "Secrets and clues" });
@@ -445,7 +481,7 @@ function artY(v: unknown): string | undefined {
   const n = /^(\d{1,3})%?$/.exec(t);
   return n ? `${Math.min(100, Number(n[1]))}%` : undefined;
 }
-type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string };
+type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string; artH?: number; artFull?: boolean };
 type RenderEnv = {
   ids: Set<string>;
   toc: TocItem[];
@@ -474,7 +510,7 @@ function gameIcon(env: RenderEnv, kind: IconKind, name: string, type = "", own?:
   const d = iconPath(id);
   if (!d) return "";
   env.usedIcons = true;
-  return `<svg class="${cls}" viewBox="0 0 512 512" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
+  return `<svg class="${cls}" width="1em" height="1em" viewBox="0 0 512 512" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
 }
 
 /** ":::name" blocks that never get their closing ":::" line (they would swallow the rest of the chapter). */
@@ -501,7 +537,7 @@ function renderChapter(source: string, env: RenderEnv) {
     // One line in, one line out, so source line numbers stay right.
     .replace(/^[ \t]*\[page break\][ \t]*$/gim, '<div class="page-break"></div>')
     .replace(/^[ \t]*\[column break\][ \t]*$/gim, '<div class="column-break"></div>')
-    .replace(/^[ \t]*\[evening\][ \t]*$/gim, () => eveningTable(env))
+    .replace(/^[ \t]*\[(?:evening|scene table)\][ \t]*$/gim, () => eveningTable(env))
     .replace(/^[ \t]*\[scene flow\][ \t]*$/gim, () => sceneFlowChart(env));
   const html = getMd().render(pre, env);
   // Hyphenate running text only (soft hyphens), never headings or stat-block labels.
@@ -517,7 +553,7 @@ function renderChapter(source: string, env: RenderEnv) {
 function sceneFlowChart(env: RenderEnv) {
   const flow = env.flow;
   if (!flow?.scenes.length) return `<div class="block-error">⚠ [scene flow] draws the scene chapters, but there are none yet.</div>`;
-  const W = 150, H = 44, GX = 14, GY = 34;
+  const W = 150, H = 48, GX = 14, GY = 34;
   const { placed, width, height } = layoutFlow(flow, W, H, GX, GY);
   const vw = Math.max(width + W, W) + 8;
   const vh = height + 8;
@@ -533,7 +569,9 @@ function sceneFlowChart(env: RenderEnv) {
     const x1 = ox + a.x, y1 = 4 + a.y + H, x2 = ox + b.x, y2 = 4 + b.y;
     if (y2 <= y1) continue;
     const my = (y1 + y2) / 2;
-    edges.push(`<path d="M${x1} ${y1} C${x1} ${my}, ${x2} ${my}, ${x2} ${y2 - 3}" fill="none" stroke="currentColor" stroke-width="1" marker-end="url(#sf-arrow)"/>`);
+    // Both shapes are drawn; the theme shows one (curved by default, square corners on request).
+    edges.push(`<path class="sf-c" d="M${x1} ${y1} C${x1} ${my}, ${x2} ${my}, ${x2} ${y2 - 3}" fill="none" stroke="currentColor" stroke-width="1" marker-end="url(#sf-arrow)"/>`);
+    edges.push(`<path class="sf-s" d="M${x1} ${y1} V${my} H${x2} V${y2 - 3}" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" marker-end="url(#sf-arrow)"/>`);
     if (l.label) labels.push(`<span class="sf-choice" style="left:${pct((x1 + x2) / 2, vw)};top:${pct(my, vh)}">${esc(l.label)}</span>`);
   }
   const cards = flow.scenes
@@ -552,9 +590,9 @@ function sceneFlowChart(env: RenderEnv) {
 }
 const fmtMin = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
 
-/** [evening]: every scene with its time, type and map, read from the scene chapters. */
+/** [scene table] (or the older [evening]): every scene with its time, type and map, read from the scene chapters. */
 function eveningTable(env: RenderEnv) {
-  if (!env.scenes.length) return `<div class="block-error">⚠ [evening] lists the scene chapters, but there are none yet. Scene chapters start with # Scene 1: Title.</div>`;
+  if (!env.scenes.length) return `<div class="block-error">⚠ [scene table] lists the scene chapters, but there are none yet. Scene chapters start with # Scene 1: Title.</div>`;
   const md = getMd();
   const rows = env.scenes
     .map(
@@ -566,7 +604,7 @@ function eveningTable(env: RenderEnv) {
 }
 
 /** Optional YAML front matter at the top of a chapter file: ---\ntemplate: at-a-glance\n--- */
-type ChapterMeta = { template?: string; keywords?: string[]; scene?: number; short?: string };
+type ChapterMeta = { template?: string; keywords?: string[]; scene?: number; short?: string; line?: string | boolean };
 function splitFrontMatter(source: string): { meta: ChapterMeta; body: string; offset: number; error?: string } {
   const m = source.match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*(\n|$)/);
   if (!m) return { meta: {}, body: source, offset: 0 };
@@ -605,6 +643,9 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
     art: extra.art ? String(extra.art) : undefined,
     artAt: /^bottom$/i.test(String((extra as Record<string, unknown>)["art-at"] ?? "")) ? "bottom" : "top",
     artY: artY((extra as Record<string, unknown>)["art-y"]),
+    // How tall the art band is: band (80 mm, the default), tall or big.
+    artFull: /^full$/i.test(String((extra as Record<string, unknown>)["art-size"] ?? "")),
+    artH: ({ tall: 120, big: 170 } as Record<string, number>)[String((extra as Record<string, unknown>)["art-size"] ?? "").toLowerCase()] ?? 80,
   };
 }
 
@@ -729,14 +770,11 @@ export function renderManual(source: ManualSource): RenderedManual {
     // inside columns, so wrap the pair in a block that may not break. The heading part may not run past another
     // heading, or a heading followed by a box would sweep everything up to the next paragraph into one block.
     body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside|table)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
+    body = markSameTrack(markRuns(body));
     if (isGlance) {
-      const facts = [
-        settings.level && `Level ${settings.level}`,
-        settings.players && `${settings.players} players`,
-        settings.length,
-      ].filter(Boolean);
-      // One quiet subtitle line under the title, like a name's subtitle: keywords, then level, players and length.
-      const line = [...(p.meta.keywords ?? []), ...facts].map((f) => esc(String(f))).join(" \u00b7 ");
+      // One quiet line under the title: the chapter's own words (line:), none (line: none), or keywords and the table facts.
+      const own = p.meta.line;
+      const line = own === false || own === "none" ? "" : typeof own === "string" && own.trim() ? getMd().renderInline(own.trim()) : esc(glanceLine(p.meta.keywords, settings));
       const bar = line ? `<div class="glance-bar">${line}</div>` : "";
       body = body.replace(/(<\/h1>)/, `$1${bar}`);
     }
@@ -752,21 +790,29 @@ export function renderManual(source: ManualSource): RenderedManual {
     if (sceneMap) body = body.replace(new RegExp(`<span class="loc-map">${sceneMap}</span>`, "g"), "");
     // Scene art: a full-bleed band, either above the title (torn bottom edge) or at the foot of the scene's
     // last page (torn top edge). The scene's art, or a placeholder until it exists.
-    let closer = "";
+    let closer = "", beforeScene = "", afterScene = "";
     if (sc && sc.art !== "none" && (sc.art || theme.page.artPlaceholders)) {
       const cls = sc.artAt === "bottom" ? "closer-art" : "opener-art";
       // A different torn edge per scene, so the art doesn't end in the same shape on every scene.
       // The theme picks the kind of edge (torn, deckle, brush or straight).
       const tear = ((Math.max(1, Number(sc.num) || 1) - 1) % 8) + 1;
       const kind = theme.page.artEdge;
-      const tearCss = kind === "straight"
+      const sizeCss = `--art-h:${sc.artH ?? 80}mm`;
+      const tearCss = sizeCss + ";" + (kind === "straight"
         ? "--torn:linear-gradient(#000,#000);--torn-top:linear-gradient(#000,#000)"
-        : `--torn:url('/manual-assets/edges/${kind}-${tear}.svg');--torn-top:url('/manual-assets/edges/${kind}-top-${tear}.svg')`;
+        : `--torn:url('/manual-assets/edges/${kind}-${tear}.svg');--torn-top:url('/manual-assets/edges/${kind}-top-${tear}.svg')`);
+      if (sc.artFull) {
+        // Full page: the art gets a page of its own, edge to edge (into the bleed), before the scene or after its text.
+        const pageArt = `<section class="art-page${sc.art ? "" : " placeholder"}" data-file="${esc(p.name)}"${sc.art ? ` data-art="${esc(sc.art)}"${sc.artY ? ` data-art-y="${esc(sc.artY)}"` : ""}` : ""}>${sc.art ? "" : "<span>Scene art goes here</span>"}</section>`;
+        if (sc.artAt === "bottom") afterScene = pageArt;
+        else beforeScene = pageArt;
+      } else {
       const art = sc.art
         ? `<div class="${cls}" style="${tearCss};background-image:url('${esc(sc.art)}')${sc.artY ? `;background-position:50% ${sc.artY} !important` : ""}"></div>`
         : `<div class="${cls} placeholder" style="${tearCss}"><span>Scene art goes here</span></div>`;
       if (sc.artAt === "bottom") closer = art;
       else body = body.replace(/<h1\b/, `${art}<h1`);
+      }
     }
     // Mark the chapter title (Paged.js turns :first-of-type into a check that also hits the first div, so use a class).
     body = body.replace(/<h1\b([^>]*)>/, (m, attrs: string) =>
@@ -779,7 +825,7 @@ export function renderManual(source: ManualSource): RenderedManual {
       continue;
     }
     const cls = ["chapter", oneCol && "one-column", isGlance && "glance", sc && "scene"].filter(Boolean).join(" ");
-    chapters.push(`<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>`);
+    chapters.push(`${beforeScene}<section class="${cls}" data-file="${esc(p.name)}">${run}${body}</section>${afterScene}`);
   }
 
   const facts = [
@@ -805,7 +851,7 @@ export function renderManual(source: ManualSource): RenderedManual {
   ${settings.series ? `<p class="ht-series">${esc(settings.series)}</p>` : ""}
   <h1 class="ht-title">${esc(settings.title)}</h1>
   ${settings.subtitle ? `<p class="ht-subtitle">${esc(settings.subtitle)}</p>` : ""}
-  ${facts.length ? `<p class="ht-facts">${facts.map(([, t]) => esc(t)).join(" \u00b7 ")}</p>` : ""}
+  ${adventureLine(settings) ? `<p class="ht-facts">${esc(adventureLine(settings))}</p>` : ""}
   ${theme.brand.badge ? `<p class="ht-badge">${esc(theme.brand.badge)}</p>` : ""}
 </section>`;
 
@@ -842,7 +888,20 @@ export function renderManual(source: ManualSource): RenderedManual {
     .filter((v) => new RegExp(`SRD ${v.replace(".", "\\.")}\\b`).test(all) && !all.includes(`System Reference Document ${v}`))
     .map((v) => `<p class="srd-legal">${SRD_ATTRIBUTION[v]}</p>`)
     .join("");
-  const imprint = credits.length || legal ? `<section class="imprint">${credits.join("")}${legal}</section>` : "";
+  const edition = [settings.version && `Version ${settings.version}`, settings.date].filter(Boolean).join(", ");
+  const editionLine = edition ? `<p class="imprint-edition">${esc(String(edition))}</p>` : "";
+  const imprint = credits.length || legal || editionLine ? `<section class="imprint">${credits.join("")}${legal}${editionLine}</section>` : "";
+  // The back cover: the blurb, the table facts, the brand at the foot and room for a barcode. Only when it has something to say.
+  const blurb = String(settings.back ?? "").trim();
+  const backCover =
+    blurb || settings.backImage
+      ? `<section class="back-cover">
+  <p class="bc-title">${esc(settings.title)}</p>
+  <div class="bc-main">${blurb ? getMd().render(blurb) : ""}</div>
+  ${adventureLine(settings) ? `<p class="bc-facts">${esc(adventureLine(settings))}${settings.length ? `<br>${esc(settings.length)}` : ""}</p>` : ""}
+  <div class="bc-foot"><span class="bc-brand">${logo("tp-raven")}${brand ? `<span class="tp-brand">${esc(brand)}</span>` : ""}</span>${settings.barcode ? '<span class="bc-barcode"></span>' : ""}</div>
+</section>`
+      : "";
   // The one place inside the book the brand appears again: a small colophon at the very end.
   const colophon = [logo("colophon-raven"), brand && `<span>${esc(brand)}</span>`, theme.brand.colophon && `<small>${esc(theme.brand.colophon)}</small>`,
     (env.usedIcons || (theme.ornaments.line !== "none" && isIconMark(theme.ornaments.mark))) && `<small class="colophon-credit">${esc(GAME_ICONS_CREDIT)}</small>`].filter(Boolean).join("");
@@ -850,7 +909,7 @@ export function renderManual(source: ManualSource): RenderedManual {
 
   // Order like a book: cover, title page, credits on its back, contents, then the chapters in section order
   // (an at-a-glance chapter starts on a left page, so its spread opens flat).
-  return { html: title + titlePage + imprint + toc + chapters.join("\n"), settings, theme, issues, toc: env.toc };
+  return { html: title + titlePage + imprint + toc + chapters.join("\n") + backCover, settings, theme, issues, toc: env.toc };
 }
 
 /**
@@ -881,6 +940,24 @@ function dropCap(html: string) {
 
 /* ---------- the full HTML document the preview and the PDF use ---------- */
 
+const ordinal = (n: number) => `${n}${[11, 12, 13].includes(n % 100) ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+/** The automatic line under an at-a-glance title: "Survival horror, escape, Copenhagen. An adventure for 3–6 characters of 5th level, 3½–4 hours". */
+export function glanceLine(keywords: unknown, s: { players?: unknown; level?: unknown; length?: unknown }) {
+  const kw = (Array.isArray(keywords) ? keywords : keywords ? [keywords] : []).map((k) => String(k).trim()).filter(Boolean);
+  const facts = [adventureLine(s), String(s.length ?? "").trim()].filter(Boolean).join(", ");
+  return [kw.join(", "), facts].filter(Boolean).join(". ");
+}
+/** The classic title page line: "An adventure for 3–6 characters of 5th level". */
+export function adventureLine(s: { players?: unknown; level?: unknown }) {
+  const players = String(s.players ?? "").trim();
+  const level = String(s.level ?? "").trim();
+  if (!players && !level) return "";
+  const range = level.match(/^(\d+)\s*(?:[–-]|to)\s*(\d+)$/);
+  const lvl = /^\d+$/.test(level) ? `${ordinal(+level)} level` : range ? `${ordinal(+range[1])} to ${ordinal(+range[2])} level` : level ? `level ${level}` : "";
+  const who = players ? `${players} ${players === "1" ? "character" : "characters"}` : "characters";
+  return `An adventure for ${who}${lvl ? ` of ${lvl}` : ""}`;
+}
+
 export function manualDocument(
   rendered: RenderedManual,
   opts: { variant: Variant; base: string; autoprint?: boolean; interactive?: boolean },
@@ -903,9 +980,13 @@ export function manualDocument(
       ? `linear-gradient(to top, ${dk}e6 0%, ${dk}00 22%), `
       : `linear-gradient(to ${titleSide}, ${dk}${shade[0]} 0%, ${dk}${shade[1]} 30%, ${dk}00 ${shade[2]}), ` +
         (pg.coverBrand || pg.coverTitle === "top" ? `linear-gradient(to ${brandSide}, ${dk}${shade[3]}, ${dk}00 24%), ` : "");
-  const coverCss = cover
-    ? `@page cover { background-image: ${shades}url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
+  const backArt = typeof settings.backImage === "string" && /^(\/(?!\/)|https:\/\/)[^"'()\s]+$/.test(settings.backImage.trim()) ? settings.backImage.trim() : "";
+  const backCss = backArt
+    ? `@page backcover { background-image: linear-gradient(${dk}d9, ${dk}a6 55%, ${dk}e6), url("${backArt.startsWith("/") ? b + backArt : backArt}"); background-size: cover; background-position: center; }\n`
     : "";
+  const coverCss = backCss + (cover
+    ? `@page cover { background-image: ${shades}url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
+    : "");
   const pageCss =
     themeCss(rendered.theme, b) +
     "\n" +
@@ -947,6 +1028,30 @@ window.PagedConfig = { auto: true, after: function (flow) {
     probe.remove();
     return k || 96 / 25.4;
   }
+  // A chapter's last page: fill the left column to the foot of the page before the right one, like a printed rulebook,
+  // instead of balancing both columns two thirds down. Only when nothing else follows the text on that page.
+  document.querySelectorAll(".chapter > .ch-body:not([data-split-to])").forEach(function (body) {
+    var ch = body.parentElement, area = body.closest(".pagedjs_page_content");
+    if (!area || body.nextElementSibling || ch.classList.contains("one-column")) return;
+    if (getComputedStyle(body).columnCount !== "2") return;
+    // A short last page (less than half a page of balanced text) stays balanced: one full column next to an empty one looks unfinished.
+    // Set in mm on every browser: Safari balances a column box without a fixed height even when told to fill.
+    body.style.height = "auto";
+    body.style.flex = "none";
+    body.style.columnFill = "balance";
+    var top = body.getBoundingClientRect().top, low = top;
+    Array.prototype.forEach.call(body.children, function (c) { low = Math.max(low, c.getBoundingClientRect().bottom); });
+    var k = pxPerMm(area), room = (area.getBoundingClientRect().bottom - top) / k - 1;
+    var have = (low - top) / k;
+    // At a glance always reads down the left column first: the scene table, then the cast under it.
+    if (have > room * 0.5 || ch.classList.contains("glance")) {
+      body.style.height = room + "mm";
+      body.style.columnFill = "auto";
+      // A block that may not split can push text into a third column off the page: then keep the balanced layout.
+      if (body.scrollWidth > body.clientWidth + 2) { body.style.height = "auto"; body.style.columnFill = "balance"; }
+    }
+    else body.style.columnFill = "balance";
+  });
   // Art above a scene title: drawn on the page sheet from the top edge; the block in the text only keeps the room.
   document.querySelectorAll(".opener-art").forEach(function (el) {
     var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet");
@@ -959,7 +1064,21 @@ window.PagedConfig = { auto: true, after: function (flow) {
     if (head) head.style.paddingTop = (room / pxPerMm(sheet)) + "mm";
     page.classList.add("has-opener-art");
   });
-  // Art at the foot of a scene fills the space left under the scene's last text, down to the page edges.
+  // Full-page scene art: drawn on the whole sheet, bleed included.
+  document.querySelectorAll(".art-page").forEach(function (el) {
+    var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet");
+    if (!sheet) return;
+    var fill = document.createElement("div");
+    fill.className = "art-page-fill" + (el.classList.contains("placeholder") ? " placeholder" : "");
+    var src = el.getAttribute("data-art");
+    if (src) { fill.style.backgroundImage = "url('" + src.replace(/'/g, "%27") + "')"; fill.style.backgroundPosition = "50% " + (el.getAttribute("data-art-y") || "50%"); }
+    else fill.innerHTML = el.innerHTML;
+    el.innerHTML = "";
+    sheet.appendChild(fill);
+    page.classList.add("has-art-page");
+  });
+  // Art at the foot of a scene: a band as tall as the scene asks (80 mm unless Scene settings say otherwise), on the page's
+  // bottom edge. Less room than that under the last text: the band shrinks to fit.
   // Less than about 35 mm left: the art is left out on that page.
   document.querySelectorAll(".closer-art").forEach(function (el) {
     var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet"), area = el.closest(".pagedjs_page_content");
@@ -970,7 +1089,7 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var mm = pxPerMm(sheet), top = body.getBoundingClientRect().bottom + 6 * mm, s = sheet.getBoundingClientRect();
     if (area.getBoundingClientRect().bottom - top < 35 * mm) { el.style.display = "none"; return; }
     // In mm, not screen pixels, so zooming the preview never moves it onto the text.
-    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + ((s.bottom - top) / mm) + "mm";
+    el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + Math.min(parseFloat(getComputedStyle(el).getPropertyValue("--art-h")) || 80, (s.bottom - top) / mm) + "mm";
     sheet.appendChild(el);
     page.classList.add("has-closer-art");
   });

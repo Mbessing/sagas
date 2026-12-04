@@ -2,11 +2,11 @@
 name: Outbreak
 colors:
   accent: '#c8102e'
-  paper: '#ffffff'
+  paper: '#f6f1e7'
   ink: '#000000'
   dark: '#000000'
   material: paper
-  texture: aged
+  texture: none
   kind: ''
   grain: true
 fonts:
@@ -17,13 +17,14 @@ fonts:
   initial: barlow-condensed
 ornaments:
   set: custom
-  line: taper
+  line: single
   ends: none
   mark: none
-  hand: light
+  hand: clean
   worn: false
-  'off': []
+  'off': [cover]
   sceneLine: false
+  divider: hook
 brand:
   name: Sagas
   logo: raven
@@ -32,9 +33,9 @@ brand:
 page:
   footer: timeline
   tabs: false
-  dropcap: true
+  dropcap: false
   artPlaceholders: true
-  artEdge: brush
+  artEdge: torn
   coverTitle: bottom
   coverShade: strong
   coverFacts: true
@@ -42,7 +43,43 @@ page:
   leaders: dots
   signOff: true
 boxes:
-  style: filled
+  style: outlined
   corners: square
   headers: dark
-  rules: line
+  rules: minor
+  diagram: outlined
+  readAloud: label
+  cue: aside
+  arrows: square
+lines:
+  major: {look: plain, weight: regular, colour: accent}
+  minor: {look: plain, weight: regular, colour: faded}
+  hairline: {look: plain, weight: thin, colour: faded}
+parts:
+  chapterTitle: major
+  sectionTitle: hairline
+  smallHeading: none
+  divider: hook
+  tableRows: stripes
+  quickRows: same
+  listRows: same
+  image: none
+  sceneTitle: none
+  sceneFacts: hairline
+  statBars: hairline
+  statFill: filled
+  cover: none
+  lastPage: major
+  box: {readAloud: {fill: same, line: none}, tip: {fill: same, line: minor}, sidebar: {fill: same, line: arrows}, ruleBox: {fill: same, line: minor}, secrets: {fill: same, line: arrows}, rewards: {fill: same, line: minor}, cue: {fill: same, line: none}, scale: {fill: same, line: none}, handout: {fill: same, line: none}}
+  card: {npc: hairline, location: hairline, item: hairline, spell: hairline, map: none}
+  surface: {readAloud: panel, tip: quiet, sidebar: panel, ruleBox: frame, secrets: panel, rewards: none, cue: panel, scale: none, handout: frame, npc: panel, location: quiet, item: quiet, spell: quiet, map: panel, statblock: panel}
+  icon: {statblock: false, item: true, spell: false, quickstats: false, scale: false, tip: false, cue: true, ruleBox: false, secrets: false, rewards: false, handout: false}
+  iconPlace: {statblock: before, item: before, spell: before, quickstats: before, scale: before, tip: before, cue: before, ruleBox: before, secrets: before, rewards: before, handout: before}
+  iconColour: {statblock: ink, item: head, spell: head, quickstats: accent, scale: accent, tip: accent, cue: faded, ruleBox: accent, secrets: accent, rewards: accent, handout: accent}
+surfaces:
+  panel: {fill: light, border: none, corners: square, grain: true}
+  frame: {fill: none, border: dashed, corners: square, grain: false}
+  quiet: {fill: none, border: none, corners: square, grain: false}
+sizes:
+  text: regular
+  headings: regular

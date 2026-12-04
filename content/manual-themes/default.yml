@@ -1,0 +1,85 @@
+# A Sagas manual theme. Edit it on the Themes page (/manual/themes).
+name: Default
+colors:
+  accent: '#c8102e'
+  paper: '#f6f1e7'
+  ink: '#000000'
+  dark: '#000000'
+  material: paper
+  texture: none
+  kind: ''
+  grain: true
+fonts:
+  display: crimson-pro
+  body: crimson-pro
+  ui: inter
+  logo: cinzel-decorative
+  initial: cinzel-decorative
+ornaments:
+  set: norse
+  line: single
+  ends: none
+  mark: none
+  hand: clean
+  worn: false
+  'off': []
+  sceneLine: false
+  divider: hook
+brand:
+  name: Sagas
+  logo: raven
+  colophon: Designed in Denmark
+  badge: 5E-compatible
+page:
+  footer: page-number
+  tabs: false
+  dropcap: true
+  artPlaceholders: true
+  artEdge: torn
+  coverTitle: top
+  coverShade: strong
+  coverFacts: false
+  coverBrand: true
+  leaders: dots
+  signOff: false
+boxes:
+  style: filled
+  corners: square
+  headers: dark
+  rules: arrows
+  diagram: filled
+  readAloud: label
+  cue: aside
+  arrows: curved
+lines:
+  major: {look: plain, weight: regular, colour: accent}
+  minor: {look: plain, weight: regular, colour: faded}
+  hairline: {look: plain, weight: thin, colour: faded}
+parts:
+  chapterTitle: major
+  sectionTitle: hairline
+  smallHeading: none
+  divider: hook
+  tableRows: stripes
+  quickRows: same
+  listRows: same
+  image: none
+  sceneTitle: none
+  sceneFacts: rules
+  statBars: tapered
+  statFill: filled
+  cover: major
+  lastPage: major
+  box: {readAloud: {fill: same, line: none}, tip: {fill: same, line: arrows}, sidebar: {fill: same, line: arrows}, ruleBox: {fill: same, line: arrows}, secrets: {fill: same, line: arrows}, rewards: {fill: same, line: minor}, cue: {fill: same, line: none}, scale: {fill: same, line: none}, handout: {fill: same, line: none}}
+  card: {npc: hairline, location: hairline, item: hairline, spell: hairline, map: none}
+  surface: {readAloud: panel, tip: panel, sidebar: panel, ruleBox: panel, secrets: panel, rewards: none, cue: panel, scale: none, handout: frame, npc: none, location: none, item: none, spell: none, map: panel, statblock: none}
+  icon: {statblock: true, item: false, spell: false, quickstats: false, scale: false, tip: false, cue: true, ruleBox: false, secrets: false, rewards: false, handout: false}
+  iconPlace: {statblock: before, item: before, spell: before, quickstats: before, scale: before, tip: before, cue: before, ruleBox: before, secrets: before, rewards: before, handout: before}
+  iconColour: {statblock: ink, item: head, spell: head, quickstats: accent, scale: accent, tip: accent, cue: ink, ruleBox: accent, secrets: accent, rewards: accent, handout: accent}
+surfaces:
+  panel: {fill: light, border: none, corners: square, grain: true}
+  frame: {fill: none, border: dashed, corners: square, grain: false}
+  quiet: {fill: faint, border: none, corners: square, grain: false}
+sizes:
+  text: regular
+  headings: regular

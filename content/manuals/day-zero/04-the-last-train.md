@@ -8,7 +8,7 @@ short: Last train
 id: scene-the-last-train
 time: 25 min
 type: Social, Combat
-map: Map 1 · A
+map: Map 1 A
 soundtrack: Dark city
 place: norreport
 leads-to: scene-norreport
@@ -55,11 +55,10 @@ id: ella-holm
 name: Ella Holm
 role: Signe's daughter, 7
 look: A yellow raincoat, a small yellow keyring, and very big eyes.
-stats: none
+stats: Wolf
 wants: Her mum. To go home.
 voice: Asks questions nobody wants to answer. Goes quiet when the fever rises.
 noise: Scared and feverish, she adds Noise +1 each scene unless someone calms her (DC 12 Wisdom (Medicine) or Charisma (Persuasion)).
-portrait: /api/manual/day-zero/images/ella-holm-mx9350ra.jpg
 ```
 
 ## He goes still

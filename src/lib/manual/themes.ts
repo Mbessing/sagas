@@ -1,6 +1,6 @@
 import { dump, load } from "js-yaml";
 import { ACCENTS, type ManualSettings } from "./types";
-import { HANDS, LINE_ENDS, LINE_PATTERNS, MARKS, ORNAMENT_SETS, type Hand, type LineEnds, type LinePattern, type OrnamentSlot } from "./ornaments";
+import { HANDS, LINE_ENDS, LINE_LOOKS, lookOf, LINE_PATTERNS, MARKS, ORNAMENT_SETS, type Hand, type LineEnds, type LinePattern, type OrnamentSlot } from "./ornaments";
 import { FONTS, type FontRole } from "./fonts";
 
 /**
@@ -33,8 +33,81 @@ export type ThemeColors = {
 export type ArtEdge = "torn" | "deckle" | "brush" | "straight";
 export const ART_EDGES: ArtEdge[] = ["torn", "deckle", "brush", "straight"];
 
-export type BoxRules = "arrows" | "plain" | "line" | "none";
-export const BOX_RULES: BoxRules[] = ["arrows", "plain", "line", "none"];
+/** The three lines a theme defines, from bold to quiet. Each component picks one of them, or none. */
+export type LineRole = "major" | "minor" | "hairline";
+export const LINE_ROLES: LineRole[] = ["major", "minor", "hairline"];
+export type Use = LineRole | "none";
+export const USES: Use[] = ["major", "minor", "hairline", "none"];
+export type RoleLine = {
+  /** A LINE_LOOKS id (pattern and hand). */
+  look: string;
+  weight: "thin" | "regular" | "bold";
+  colour: "accent" | "head" | "ink" | "faded";
+};
+/** The boxes with their own look on top of "All boxes". */
+export type BoxId = "readAloud" | "tip" | "sidebar" | "ruleBox" | "secrets" | "rewards" | "cue" | "scale" | "handout";
+export const BOX_IDS: BoxId[] = ["readAloud", "tip", "sidebar", "ruleBox", "secrets", "rewards", "cue", "scale", "handout"];
+/** Boxes drawn with rules above and below (they follow All boxes → Lines); the others have no line unless set. */
+export const RULED_BOXES: BoxId[] = ["tip", "sidebar", "ruleBox", "secrets", "rewards"];
+/** The cards that can have a line above them. */
+export type CardId = "npc" | "location" | "item" | "spell" | "map";
+export const CARD_IDS: CardId[] = ["npc", "location", "item", "spell", "map"];
+export type Rows = "same" | "stripes" | Use;
+/** The three kinds of box a theme defines (Foundations → Surfaces). Each box and card picks one of them, or none. */
+export type SurfaceId = "panel" | "frame" | "quiet";
+export const SURFACE_IDS: SurfaceId[] = ["panel", "frame", "quiet"];
+export type SurfaceUse = SurfaceId | "none";
+export const SURFACE_USES: SurfaceUse[] = ["panel", "frame", "quiet", "none"];
+export type Surface = { fill: "none" | "faint" | "light" | "strong"; border: "none" | "thin" | "regular" | "dashed"; corners: "square" | "rounded"; grain: boolean };
+/** Everything that sits on a surface: the boxes, the cards and the stat block. */
+export type SurfaceTarget = BoxId | CardId | "statblock";
+export const SURFACE_TARGETS: SurfaceTarget[] = [...BOX_IDS, ...CARD_IDS, "statblock"];
+export type BoxOwn = { fill: "same" | "filled" | "outlined"; line: "same" | BoxRules };
+/** Where each component uses a line, and the looks a box or card has of its own. */
+export type ThemeParts = {
+  chapterTitle: Use;
+  sectionTitle: Use;
+  smallHeading: Use;
+  divider: "hook" | Use;
+  tableRows: "stripes" | Use;
+  /** Quick stats and the scene list: like tables ("same"), or their own rows. */
+  quickRows: Rows;
+  listRows: Rows;
+  /** A line under each image's caption. */
+  image: Use;
+  sceneTitle: Use;
+  sceneFacts: "rules" | Use;
+  /** Bars between the parts of a stat block: a tapered rulebook bar, one of the lines, or none. */
+  statBars: Use | "tapered";
+  statFill: "filled" | "none";
+  cover: Use;
+  lastPage: Use;
+  box: Record<BoxId, BoxOwn>;
+  card: Record<CardId, Use>;
+  /** The surface each box, card and the stat block sits on. */
+  surface: Record<SurfaceTarget, SurfaceUse>;
+  /** Which blocks show their icon. */
+  icon: Record<IconTarget, boolean>;
+  /** Where the icon sits: before the name, or at the right edge of the block. */
+  iconPlace: Record<IconTarget, IconPlace>;
+  /** The icon's colour. */
+  iconColour: Record<IconTarget, IconColour>;
+};
+export type IconPlace = "before" | "right";
+export type IconColour = "accent" | "head" | "ink" | "faded";
+export const ICON_COLOURS: IconColour[] = ["accent", "head", "ink", "faded"];
+/** Game icons (stat block, item, spell) can move; the small box symbols always sit before the text. */
+export const PLACEABLE_ICONS: IconTarget[] = ["statblock", "item", "spell"];
+
+/** Blocks that carry an icon: a game icon (stat block, item, spell) or a small symbol by the label. */
+export type IconTarget = "statblock" | "item" | "spell" | "quickstats" | "scale" | "tip" | "cue" | "ruleBox" | "secrets" | "rewards" | "handout";
+export const ICON_TARGETS: IconTarget[] = ["statblock", "item", "spell", "quickstats", "scale", "tip", "cue", "ruleBox", "secrets", "rewards", "handout"];
+
+export type BoxRules = "arrows" | Use;
+export const BOX_RULES: BoxRules[] = ["arrows", "major", "minor", "hairline", "none"];
+/** The line a Markdown --- divider prints as. */
+export type Divider = "hook" | "line" | "plain" | "space";
+export const DIVIDERS: Divider[] = ["hook", "line", "plain", "space"];
 
 export type ThemeFonts = Record<FontRole, string>;
 
@@ -47,11 +120,24 @@ export const ORNAMENT_GROUPS: { id: OrnamentGroup; label: string; hint: string; 
   { id: "lastPage", label: "Last page", hint: "Above your name at the end", slots: ["colophon"] },
 ];
 
+export type TextSize = "small" | "regular" | "large";
+export type HeadingScale = "compact" | "regular" | "large";
+export const TEXT_SCALE: Record<TextSize, number> = { small: 0.94, regular: 1, large: 1.07 };
+export const HEADING_SCALE: Record<HeadingScale, number> = { compact: 0.88, regular: 1, large: 1.14 };
+
 export type Theme = {
   id: string;
   name: string;
   colors: ThemeColors;
   fonts: ThemeFonts;
+  /** The three lines (Foundations → Lines). */
+  lines: Record<LineRole, RoleLine>;
+  /** Each component's line and own look (Components). */
+  parts: ThemeParts;
+  /** The three surfaces (Foundations → Surfaces). */
+  surfaces: Record<SurfaceId, Surface>;
+  /** Text size and heading scale (Foundations → Type). */
+  sizes: { text: TextSize; headings: HeadingScale };
   ornaments: {
     /** The ORNAMENT_SETS id it started from (a label; line, ends and mark below are what count). */
     set: string;
@@ -69,6 +155,8 @@ export type Theme = {
     off: OrnamentGroup[];
     /** The line under scene titles too (off: scene titles only have the facts row's thin rule). */
     sceneLine: boolean;
+    /** The divider between entries (a --- line): a pen line with a hook, the theme's line, a thin rule, or space only. */
+    divider: Divider;
   };
   brand: {
     /** On the cover, in the running head and on the last page. Empty hides it. */
@@ -109,6 +197,13 @@ export type Theme = {
     headers: "dark" | "accent";
     /** The rules above and below tips, sidebars, secrets and rewards: arrow ends, a plain rule, the theme's line, or none. */
     rules: BoxRules;
+    /** The scene diagram ([scene flow]): the scene cards, and how the arrows run between them. */
+    diagram: "filled" | "ruled" | "outlined" | "edge";
+    arrows: "curved" | "square";
+    /** How a read-aloud box is marked: a "Read aloud" label, a small icon, an accent edge with the label, or plain. */
+    readAloud: "label" | "icon" | "edge" | "plain";
+    /** How a soundtrack cue prints: a grey italic aside, the track on its own line, or a run-in line. */
+    cue: "aside" | "line" | "runin";
   };
 };
 
@@ -238,11 +333,44 @@ export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0]
 
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   colors: DEFAULT_COLORS,
-  fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
-  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false },
+  fonts: { display: "crimson-pro", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
+  ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false, divider: "hook" },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
-  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: true },
-  boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows" },
+  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: false },
+  boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows", diagram: "filled", arrows: "curved", readAloud: "label", cue: "aside" },
+  lines: {
+    major: { look: "plain", weight: "regular", colour: "accent" },
+    minor: { look: "plain", weight: "regular", colour: "faded" },
+    hairline: { look: "plain", weight: "thin", colour: "faded" },
+  },
+  parts: {
+    chapterTitle: "major",
+    sectionTitle: "hairline",
+    smallHeading: "none",
+    divider: "hook",
+    tableRows: "stripes",
+    quickRows: "same",
+    listRows: "same",
+    image: "none",
+    sceneTitle: "none",
+    sceneFacts: "rules",
+    statBars: "tapered",
+    statFill: "filled",
+    cover: "major",
+    lastPage: "major",
+    box: { ...Object.fromEntries(BOX_IDS.map((b) => [b, { fill: "same", line: RULED_BOXES.includes(b) ? "arrows" : "none" }])), rewards: { fill: "same", line: "minor" } } as Record<BoxId, BoxOwn>,
+    card: { npc: "hairline", location: "hairline", item: "hairline", spell: "hairline", map: "none" },
+    icon: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, false])), statblock: true } as Record<IconTarget, boolean>,
+    iconPlace: Object.fromEntries(ICON_TARGETS.map((k) => [k, "before"])) as Record<IconTarget, IconPlace>,
+    iconColour: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, "accent"])), statblock: "ink", item: "head", spell: "head" } as Record<IconTarget, IconColour>,
+    surface: { ...Object.fromEntries(BOX_IDS.map((b) => [b, "panel"])), tip: "quiet", rewards: "none", handout: "frame", npc: "none", location: "none", item: "none", spell: "none", map: "panel", statblock: "none" } as Record<SurfaceTarget, SurfaceUse>,
+  },
+  surfaces: {
+    panel: { fill: "light", border: "none", corners: "square", grain: true },
+    frame: { fill: "none", border: "dashed", corners: "square", grain: false },
+    quiet: { fill: "faint", border: "none", corners: "square", grain: false },
+  },
+  sizes: { text: "regular", headings: "regular" },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -319,6 +447,81 @@ export function normalizeTheme(data: Obj): Theme {
   const br = obj(data.brand);
   const pg = obj(data.page);
   const b = obj(data.boxes);
+  const offList = Array.isArray(o.off) ? (o.off as unknown[]) : [];
+  // Themes from before the three lines: the one theme line becomes Major, every place keeps what it had.
+  const ln = obj(data.lines);
+  const oldLook = lookOf(pick(o.line, LINE_PATTERNS.map((x) => x.id), d.ornaments.line), pick(o.hand, HANDS.map((x) => x.id), d.ornaments.hand))?.id ?? "ink";
+  const role = (r: LineRole, fb: RoleLine): RoleLine => {
+    const x = obj(ln[r]);
+    return {
+      look: LINE_LOOKS.some((l) => l.id === x.look) ? String(x.look) : fb.look,
+      weight: pick(x.weight, ["thin", "regular", "bold"] as const, fb.weight),
+      colour: pick(x.colour, ["accent", "head", "ink", "faded"] as const, fb.colour),
+    };
+  };
+  const pa = obj(data.parts);
+  const oldRules = { plain: "hairline", line: "minor" }[String(b.rules)] ?? b.rules;
+  const oldDivider = { line: "major", plain: "hairline", space: "none" }[String(o.divider)] ?? o.divider;
+  const asUse = (v: unknown, fb: Use) => pick(v, USES, fb);
+  const dp = d.parts;
+  const bx = obj(pa.box);
+  const cd = obj(pa.card);
+  // Themes from before Surfaces: All boxes → Fill and each box's own fill pick Panel or Frame.
+  const sf = obj(data.surfaces);
+  const oldStyle = pick(b.style, ["filled", "outlined"] as const, "filled");
+  const oldRound = pick(b.corners, ["square", "rounded"] as const, "square");
+  const fromOld = !data.surfaces;
+  const surf = (id: SurfaceId): Surface => {
+    const x = obj(sf[id]);
+    const fb = d.surfaces[id];
+    const base = fromOld ? { ...fb, corners: oldRound, ...(id === "panel" ? { grain: bool(c.grain, fb.grain) } : {}), ...(id === "frame" && oldStyle === "outlined" ? { border: "thin" as const } : {}) } : fb;
+    return {
+      fill: pick(x.fill, ["none", "faint", "light", "strong"] as const, base.fill),
+      border: pick(x.border, ["none", "thin", "regular", "dashed"] as const, base.border),
+      corners: pick(x.corners, ["square", "rounded"] as const, base.corners),
+      grain: bool(x.grain, base.grain),
+    };
+  };
+  const ps = obj(pa.surface);
+  const oldSurface = (id: SurfaceTarget): SurfaceUse => {
+    if ((BOX_IDS as string[]).includes(id)) {
+      const f = obj(bx[id]).fill;
+      const v = f === "filled" || f === "outlined" ? f : oldStyle;
+      return id === "handout" && f !== "filled" && f !== "outlined" ? "frame" : v === "outlined" ? "frame" : "panel";
+    }
+    if (id === "statblock") return "none"; // Stat blocks printed panel-free in the back of the book before this was a setting.
+    return dp.surface[id];
+  };
+  const parts: ThemeParts = {
+    chapterTitle: asUse(pa.chapterTitle, offList.includes("headings") ? "hairline" : dp.chapterTitle),
+    sectionTitle: asUse(pa.sectionTitle, dp.sectionTitle),
+    smallHeading: asUse(pa.smallHeading, dp.smallHeading),
+    divider: pick(pa.divider ?? oldDivider, ["hook", ...USES] as const, dp.divider),
+    tableRows: pick(pa.tableRows, ["stripes", ...USES] as const, dp.tableRows),
+    quickRows: pick(pa.quickRows, ["same", "stripes", ...USES] as const, dp.quickRows),
+    listRows: pick(pa.listRows, ["same", "stripes", ...USES] as const, dp.listRows),
+    image: asUse(pa.image, dp.image),
+    sceneTitle: asUse(pa.sceneTitle, o.sceneLine === true ? "major" : dp.sceneTitle),
+    sceneFacts: pick(pa.sceneFacts, ["rules", ...USES] as const, dp.sceneFacts),
+    statBars: pick(pa.statBars, ["tapered", ...USES] as const, dp.statBars),
+    statFill: pick(pa.statFill, ["filled", "none"] as const, dp.statFill),
+    cover: asUse(pa.cover, offList.includes("cover") ? "none" : dp.cover),
+    lastPage: asUse(pa.lastPage, offList.includes("lastPage") ? "none" : dp.lastPage),
+    box: Object.fromEntries(
+      BOX_IDS.map((id) => {
+        const x = obj(bx[id]);
+        // "Same" lines follow the old All boxes → Lines for ruled boxes; the others had none.
+        const ln = pick(x.line, ["same", ...BOX_RULES] as const, "same");
+        const own: BoxRules = ln !== "same" ? ln : RULED_BOXES.includes(id) ? pick(oldRules, BOX_RULES, d.boxes.rules) : "none";
+        return [id, { fill: "same", line: own }];
+      }),
+    ) as Record<BoxId, BoxOwn>,
+    card: Object.fromEntries(CARD_IDS.map((id) => [id, asUse(cd[id], d.parts.card[id])])) as Record<CardId, Use>,
+    surface: Object.fromEntries(SURFACE_TARGETS.map((id) => [id, pick(ps[id], SURFACE_USES, oldSurface(id))])) as Record<SurfaceTarget, SurfaceUse>,
+    icon: Object.fromEntries(ICON_TARGETS.map((id) => [id, bool(obj(pa.icon)[id], dp.icon[id])])) as Record<IconTarget, boolean>,
+    iconPlace: Object.fromEntries(ICON_TARGETS.map((id) => [id, pick(obj(pa.iconPlace)[id], ["before", "right"] as const, dp.iconPlace[id])])) as Record<IconTarget, IconPlace>,
+    iconColour: Object.fromEntries(ICON_TARGETS.map((id) => [id, pick(obj(pa.iconColour)[id], ICON_COLOURS, dp.iconColour[id])])) as Record<IconTarget, IconColour>,
+  };
   return {
     id: str(data.id, ""),
     name: typeof data.name === "string" && data.name.trim() ? data.name : str(data.id, "Theme"),
@@ -341,6 +544,7 @@ export function normalizeTheme(data: Obj): Theme {
       worn: bool(o.worn, d.ornaments.worn),
       off: Array.isArray(o.off) ? (o.off.filter((s) => ORNAMENT_GROUPS.some((g) => g.id === s)) as OrnamentGroup[]) : [],
       sceneLine: bool(o.sceneLine, d.ornaments.sceneLine),
+      divider: pick(o.divider, DIVIDERS, d.ornaments.divider),
     },
     brand: {
       name: str(br.name, d.brand.name),
@@ -365,7 +569,22 @@ export function normalizeTheme(data: Obj): Theme {
       style: pick(b.style, ["filled", "outlined"] as const, d.boxes.style),
       corners: pick(b.corners, ["square", "rounded"] as const, d.boxes.corners),
       headers: pick(b.headers, ["dark", "accent"] as const, d.boxes.headers),
-      rules: pick(b.rules, BOX_RULES, d.boxes.rules),
+      rules: pick(oldRules, BOX_RULES, d.boxes.rules),
+      diagram: pick(b.diagram, ["filled", "ruled", "outlined", "edge"] as const, d.boxes.diagram),
+      readAloud: pick(b.readAloud, ["label", "icon", "edge", "plain"] as const, d.boxes.readAloud),
+      cue: pick(b.cue, ["aside", "line", "runin"] as const, d.boxes.cue),
+      arrows: pick(b.arrows, ["curved", "square"] as const, d.boxes.arrows),
+    },
+    lines: {
+      major: role("major", { ...d.lines.major, look: oldLook }),
+      minor: role("minor", d.lines.minor),
+      hairline: role("hairline", d.lines.hairline),
+    },
+    parts,
+    surfaces: { panel: surf("panel"), frame: surf("frame"), quiet: surf("quiet") },
+    sizes: {
+      text: pick(obj(data.sizes).text, ["small", "regular", "large"] as const, d.sizes.text),
+      headings: pick(obj(data.sizes).headings, ["compact", "regular", "large"] as const, d.sizes.headings),
     },
   };
 }

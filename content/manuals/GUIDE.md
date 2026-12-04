@@ -4,7 +4,7 @@ The manual builder turns plain text into finished A4 pages in the Sagas style. Y
 
 ## The basics
 
-- Each **chapter** is one file. Chapters sit in **sections** in the sidebar (a new manual starts with Before play, Scenes and Back of the book). The sidebar order is the book order: drag a chapter, or use its ⋯ menu (Move up, Move down, Move to). Rename, add, reorder or delete sections from the ⋯ next to a section name; the + next to it adds a chapter there. The sections are saved in `manual.yml`.
+- Each **chapter** is one file. Chapters sit in **sections** in the sidebar (a new manual starts with Getting started, Scenes and Reference). The sidebar order is the book order: drag a chapter, or use its ⋯ menu (Move up, Move down, Move to). Rename, add, reorder or delete sections from the ⋯ next to a section name; the + next to it adds a chapter there. The sections are saved in `manual.yml`.
 - A line starting with `# ` is the **chapter title**. It starts a new page and becomes the running head at the top of right-hand pages.
 - `## ` is a section heading, `### ` a smaller red heading. Sections show up in the table of contents.
 - `**bold**`, `*italic*`, lists with `- ` or `1. `.
@@ -216,7 +216,7 @@ keywords: [Heist, Retrieval, Jötunheim]
 # Stealing Mjölnir at a glance
 ```
 
-It always lands on pages 2–3 so it lies open flat, gets a red title banner and a keyword bar, and can use every block. `[evening]` on its own line makes the scene list (number, title, type, map, time) from the scene chapters.
+It always lands on pages 2–3 so it lies open flat, gets a red title banner and a keyword bar, and can use every block. `[scene table]` on its own line (or the older `[evening]`) makes the scene table (number, title, type, map, time) from the scene chapters.
 
 ## Scenes, timeline and tabs
 

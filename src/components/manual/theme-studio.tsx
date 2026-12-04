@@ -2,14 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpenText, Check, Eye, Palette, ChevronDown, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, BookOpenText, LocateFixed, Check, Eye, Palette, ChevronDown, ChevronLeft, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
 import { FONTS, fontFaces } from "@/lib/manual/fonts";
 import { SPECIMEN } from "@/lib/manual/specimen";
 import type { ManualSource } from "@/lib/manual/types";
 import type { StoreKind } from "@/lib/manual/store";
-import { CategoryFields, SECTIONS, SpotContext, isDefaultSection, resetSection, sectionOf, type SectionId } from "./theme-fields";
+import { BLOCK_SEL, CategoryFields, SECTIONS, SpotContext, componentById, componentOf, isDefaultSection, resetSection, sectionOf, type SectionId } from "./theme-fields";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, TextInput, Tip } from "./ui";
@@ -32,21 +32,45 @@ const PICK: { sel: string; field: string; label: string; edge?: number }[] = [
   { sel: ".gs-paper, .gs-box", field: "colors.paper", label: "Colour · Paper" },
   { sel: ".gs-ink", field: "colors.ink", label: "Colour · Text" },
   { sel: ".gs-dark", field: "colors.dark", label: "Colour · Cover" },
-  { sel: ".scene .ch-head > h1.ch-title", field: "ornaments.sceneLine", label: "Lines · Scene titles", edge: 0.3 },
-  { sel: ".ch-head > h1.ch-title, .toc-title", field: "ornaments.line", label: "Lines · Line", edge: 0.3 },
+  { sel: ".scene .ch-head > h1.ch-title", field: "parts.sceneTitle", label: "Scenes · Scene titles", edge: 0.3 },
+  { sel: ".scene-info", field: "parts.sceneFacts", label: "Scenes · Scene facts" },
+  { sel: ".ch-body hr", field: "parts.divider", label: "Text · Dividers" },
+  { sel: ".ch-head > h1.ch-title, .toc-title", field: "parts.chapterTitle", label: "Text · Chapter titles", edge: 0.3 },
+  { sel: ".ch-body h2", field: "parts.sectionTitle", label: "Text · Section titles", edge: 0.3 },
+  { sel: ".statblock", field: "parts.statBars", label: "Cards · Stat blocks" },
+  { sel: ".npc", field: "parts.card.npc", label: "Cards · NPCs" },
+  { sel: ".location", field: "parts.card.location", label: "Cards · Locations" },
+  { sel: ".item.spell", field: "parts.card.spell", label: "Cards · Spells" },
+  { sel: ".item", field: "parts.card.item", label: "Cards · Items" },
+  { sel: ".quickstats", field: "parts.quickRows", label: "Cards · Quick stats" },
+  { sel: "table.evening", field: "parts.listRows", label: "Scenes · Scene table" },
+  { sel: ".map-card", field: "parts.card.map", label: "Scenes · Battle maps" },
+  { sel: "figure.fig", field: "parts.image", label: "Text · Images" },
+  { sel: ".cue", field: "parts.box.cue.line", label: "Boxes · Soundtrack cue" },
+  { sel: ".scale", field: "parts.box.scale.line", label: "Boxes · Scaling" },
+  { sel: ".handout", field: "parts.box.handout.line", label: "Cards · Handouts" },
+  { sel: "table", field: "parts.tableRows", label: "Text · Tables" },
   { sel: ".tp-badge", field: "brand.badge", label: "Brand · Cover badge" },
   { sel: ".tp-brand", field: "brand.name", label: "Brand · Name and logo" },
-  { sel: ".colophon", field: "page.signOff", label: "Pages · Sign-off" },
+  { sel: ".colophon", field: "page.signOff", label: "Pages · Last page" },
   { sel: ".tp-facts", field: "page.coverFacts", label: "Pages · Cover facts" },
   { sel: ".toc a", field: "page.leaders", label: "Pages · Contents leaders" },
-  { sel: ".tp-series", field: "ornaments.cover", label: "Lines · Cover" },
+  { sel: ".tp-series", field: "parts.cover", label: "Pages · Cover line" },
   { sel: ".tp-title, .tp-subtitle, .tp-facts", field: "fonts.display", label: "Type · Headings" },
   { sel: ".tp-tagline", field: "fonts.body", label: "Type · Text" },
+  { sel: ".glance-bar", field: "fonts.body", label: "Type · Text (in the muted text colour)" },
+  { sel: ".scene-flow .sf-card", field: "boxes.diagram", label: "Scenes · Scene diagram" },
+  { sel: ".scene-flow", field: "boxes.arrows", label: "Scenes · Scene diagram" },
   { sel: ".title-page", field: "colors.dark", label: "Colour · Cover" },
   { sel: ".dropcap", field: "fonts.initial", label: "Type · Drop cap" },
-  { sel: ".opener-art, .closer-art", field: "page.artEdge", label: "Scene art · Edge" },
-  { sel: ".sidebar, .tip, .secrets, .rewards", field: "boxes.rules", label: "Boxes · Rules", edge: 0.12 },
-  { sel: BOXES, field: "boxes.style", label: "Boxes · Style" },
+  { sel: ".opener-art, .closer-art", field: "page.artEdge", label: "Scenes · Scene art" },
+  { sel: ".read-aloud", field: "boxes.readAloud", label: "Boxes · Read-aloud" },
+  { sel: ".tip", field: "parts.box.tip.line", label: "Boxes · DM tip" },
+  { sel: ".sidebar.rule-box", field: "parts.box.ruleBox.line", label: "Boxes · Rule box" },
+  { sel: ".sidebar", field: "parts.box.sidebar.line", label: "Boxes · Sidebar" },
+  { sel: ".secrets", field: "parts.box.secrets.line", label: "Boxes · Secrets and clues" },
+  { sel: ".rewards", field: "parts.box.rewards.line", label: "Boxes · Rewards" },
+  { sel: BOXES, field: "surfaces.panel.fill", label: "Surfaces" },
   { sel: "h1, h2, h3, h4, .toc-title", field: "fonts.display", label: "Type · Headings" },
   { sel: "p, li, td, th, .toc", field: "fonts.body", label: "Type · Text" },
   { sel: ".pagedjs_sheet", field: "colors.paper", label: "Colour · Paper" },
@@ -59,18 +83,13 @@ const SPOT: Record<string, string> = {
   "colors.ink": ".chapter p",
   "colors.dark": ".title-page",
   "colors.texture": ".pagedjs_sheet",
-  "colors.grain": ".read-aloud, .sidebar, .location, .npc, .statblock, .handout, .item",
   "fonts.display": "h1, h2, h3, .tp-title, .toc-title",
   "fonts.body": ".chapter p, .tp-tagline",
+  "sizes.text": ".chapter p",
+  "sizes.headings": "h1.ch-title, h2, h3",
   "fonts.logo": ".tp-brand, .colophon",
   "fonts.initial": ".dropcap",
-  "ornaments.line": ".tp-series, .tp-facts, .ch-title, .toc-title, .colophon",
-  "ornaments.hand": ".ch-title, .toc-title",
   "ornaments.worn": ".ch-title, .toc-title",
-  "ornaments.cover": ".title-page",
-  "ornaments.headings": ".ch-title, .toc-title",
-  "ornaments.lastPage": ".colophon",
-  "ornaments.sceneLine": ".scene .ch-title, .scene-info",
   "brand.name": ".tp-brand, .colophon, .pagedjs_left_page .pagedjs_margin-top-left",
   "brand.logo": ".tp-brand, .colophon",
   "brand.colophon": ".colophon",
@@ -84,9 +103,39 @@ const SPOT: Record<string, string> = {
   "page.coverBrand": ".tp-top",
   "page.leaders": ".toc",
   "page.signOff": ".colophon",
-  "boxes.style": BOXES,
-  "boxes.corners": BOXES,
-  "boxes.rules": ".sidebar, .tip, .secrets, .rewards",
+  "boxes.readAloud": ".read-aloud",
+  "lines.major.look": ".ch-title, .toc-title, .tp-series",
+  "lines.minor.look": ".sidebar, .tip, .secrets, .rewards",
+  "lines.hairline.look": ".ch-body h2, .statblock",
+  "parts.chapterTitle": ".ch-title, .toc-title",
+  "parts.sectionTitle": ".ch-body h2",
+  "parts.smallHeading": ".ch-body h3",
+  "parts.divider": ".ch-body hr",
+  "parts.tableRows": "table",
+  "parts.sceneTitle": ".scene .ch-title",
+  "parts.sceneFacts": ".scene-info",
+  "parts.statBars": ".statblock",
+  "parts.cover": ".tp-series, .tp-facts",
+  "parts.lastPage": ".colophon",
+  "parts.card.npc": ".npc",
+  "parts.card.location": ".location",
+  "parts.card.item": ".item:not(.spell)",
+  "parts.card.spell": ".item.spell",
+  "parts.card.map": ".map-card",
+  "parts.quickRows": ".quickstats",
+  "parts.listRows": "table.evening",
+  "parts.image": "figure.fig",
+  "parts.box.cue.line": ".cue", "parts.box.cue.fill": ".cue",
+  "parts.box.scale.line": ".scale", "parts.box.scale.fill": ".scale",
+  "parts.box.handout.line": ".handout", "parts.box.handout.fill": ".handout",
+  "parts.box.readAloud.fill": ".read-aloud",
+  "parts.box.tip.line": ".tip", "parts.box.tip.fill": ".tip",
+  "parts.box.sidebar.line": ".sidebar", "parts.box.sidebar.fill": ".sidebar",
+  "parts.box.ruleBox.line": ".rule-box", "parts.box.ruleBox.fill": ".rule-box",
+  "parts.box.secrets.line": ".secrets", "parts.box.secrets.fill": ".secrets",
+  "parts.box.rewards.line": ".rewards", "parts.box.rewards.fill": ".rewards",
+  "boxes.diagram": ".scene-flow",
+  "boxes.arrows": ".scene-flow",
 };
 
 /** Places to jump to in the pages. */
@@ -108,6 +157,8 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
   const [savedYaml, setSavedYaml] = React.useState<Record<string, string>>(() => Object.fromEntries(initial.map((t) => [t.id, themeYaml(t)])));
   const [selected, setSelected] = React.useState(initial.find((t) => t.id === openId)?.id ?? initial[0]?.id ?? "");
   const [category, setCategory] = React.useState<SectionId>("colour");
+  /** The component open inside a Blocks section (null: the section's list). */
+  const [sub, setSub] = React.useState<string | null>(null);
   const [slug, setSlug] = React.useState(fromManual?.slug ?? SPECIMEN.slug);
   const [flash, setFlash] = React.useState<{ field: string; n: number } | null>(null);
   const [saving, setSaving] = React.useState<"idle" | "saving" | "error">("idle");
@@ -143,6 +194,10 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
   }, []);
 
   const theme = themes.find((t) => t.id === selected);
+  const themeRef = React.useRef(theme);
+  React.useEffect(() => {
+    themeRef.current = theme;
+  }, [theme]);
   const dirty = themes.filter((t) => savedYaml[t.id] !== themeYaml(t));
   const usedBy = (id: string) => manuals.filter((m) => m.theme === id);
   const canSave = store !== "read-only";
@@ -280,6 +335,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
   const onPick = React.useCallback((field: string) => {
     setPanelOpen(true);
     setCategory(sectionOf(field));
+    setSub(componentOf(field)?.id ?? null);
     setFlash((f) => ({ field, n: (f?.n ?? 0) + 1 }));
   }, []);
   const panel = React.useRef<HTMLDivElement>(null);
@@ -295,11 +351,60 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
     panel.current?.querySelectorAll(".theme-field.bg-muted").forEach((el) => el.classList.remove("bg-muted"));
     if (field) panel.current?.querySelector(`[data-field="${field}"]`)?.classList.add("bg-muted");
   }, []);
-  const spot = React.useCallback((field: string | null) => preview.current?.spot(field ? (SPOT[field] ?? null) : null), []);
+  /** A hovered row or setting marks its part on the pages for a moment. */
+  const spot = React.useCallback((field: string | null) => {
+    const surfaceSel = (x: string) =>
+      Object.entries(themeRef.current?.parts.surface ?? {})
+        .filter(([, u]) => u === x)
+        .map(([k]) => BLOCK_SEL[k])
+        .filter(Boolean)
+        .join(", ") || null;
+    const sel = field?.startsWith("block:")
+      ? (BLOCK_SEL[field.slice(6)] ?? null)
+      : field?.startsWith("surfaces.")
+        ? surfaceSel(field.split(".")[1])
+        : field?.startsWith("parts.surface.")
+          ? (BLOCK_SEL[field.split(".")[2]] ?? null)
+          : field
+            ? (SPOT[field] ?? null)
+            : null;
+    preview.current?.spot(sel);
+  }, []);
 
   const mod = typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘" : "Ctrl";
   const section = SECTIONS.find((c) => c.id === category) ?? SECTIONS[0];
-  const h = hist;
+  const open = componentById(sub);
+  const blockId = open?.id ?? null;
+  /** Where the open block is used on the pages: how many, and which one is showing. */
+  const [uses, setUses] = React.useState<{ n: number; i: number }>({ n: 0, i: 0 });
+  const scrolledTo = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const sel = blockId ? (BLOCK_SEL[blockId] ?? null) : null;
+    if (!sel) return void (scrolledTo.current = null);
+    // Scroll to the first use when a block opens, or when the pages change to another manual.
+    const key = `${blockId}@${slug}`;
+    let first = scrolledTo.current !== key;
+    scrolledTo.current = key;
+    const count = () => {
+      const n = preview.current?.find?.(sel, first ? 0 : undefined) ?? 0;
+      if (n) first = false;
+      setUses((u) => ({ n, i: first ? 0 : Math.min(u.i, Math.max(0, n - 1)) }));
+    };
+    if (first) setUses({ n: 0, i: 0 });
+    // The pages can take several seconds to lay out (a whole manual, or a slow browser), so keep counting for a while.
+    const ts = [150, 700, 1600, 3000, 5000, 8000, 12000, 18000].map((d) => window.setTimeout(count, d));
+    return () => ts.forEach(clearTimeout);
+  }, [blockId, theme, slug]);
+  // The target button shows the block; clicked again, it steps on to the next place it is used.
+  const shownRef = React.useRef<string | null>(null);
+  React.useEffect(() => { shownRef.current = null; }, [blockId, slug]);
+  const goUse = (d: number) => {
+    const sel = blockId ? BLOCK_SEL[blockId] : null;
+    if (!sel || !uses.n) return;
+    const i = (uses.i + d + uses.n) % uses.n;
+    preview.current?.find?.(sel, i);
+    setUses({ n: uses.n, i });
+  };
 
   return (
     <SpotContext.Provider value={spot}>
@@ -403,13 +508,6 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
           </Popover>
 
           <div className="flex items-center justify-end gap-1">
-            <IconButton label="Undo" shortcut={`${mod} Z`} disabled={!h.past.length} onClick={undo}>
-              <Undo2 />
-            </IconButton>
-            <IconButton label="Redo" shortcut={`⇧ ${mod} Z`} disabled={!h.future.length} onClick={redo}>
-              <Redo2 />
-            </IconButton>
-            <span className="mx-1.5 h-6 w-px bg-border" />
             <SaveStatus store={store} changes={dirty.length} saving={saving} error={error} onSave={save} />
           </div>
           </div>
@@ -418,9 +516,10 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
         <div className="flex min-h-0 flex-1">
           {/* The groups, always in view. Clicking the open one again hides the settings. */}
           <nav aria-label="Theme groups" className="flex w-[84px] shrink-0 flex-col items-center gap-0.5 border-r border-border py-2">
-            {(["Foundations", "Elements", "Brand"] as const).map((part, i) => (
+            {(["Foundations", "Blocks", "Brand"] as const).map((part, i) => (
               <React.Fragment key={part}>
                 {i > 0 && <span className="my-1.5 h-px w-8 bg-border" />}
+                {part !== "Brand" && <span className="w-full px-1 pb-0.5 pt-1 text-center text-[10px] text-muted-foreground/70">{part}</span>}
                 {SECTIONS.filter((c) => c.part === part).map((c) => {
                   const on = panelOpen && section.id === c.id;
                   return (
@@ -428,7 +527,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                       <button
                         type="button"
                         aria-pressed={on}
-                        onClick={() => (on ? togglePanel() : (setCategory(c.id), !panelOpen && togglePanel()))}
+                        onClick={() => (on ? (sub ? setSub(null) : togglePanel()) : (setCategory(c.id), setSub(null), !panelOpen && togglePanel()))}
                         className={cn(
                           "flex w-[74px] flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium leading-none transition-colors [&_svg]:size-[18px]",
                           on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
@@ -456,6 +555,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
                   <div className="space-y-2 p-2 text-[13px] leading-relaxed">
                     <p className="font-semibold">How themes work</p>
                     <p className="text-muted-foreground">A theme is the look of a manual: the same colours, fonts and lines on every page and the cover. The text and layout stay the same.</p>
+                    <p className="text-muted-foreground">Foundations (colour, background, type and the three lines) change every page. Blocks are the parts you insert, with the same names as in Insert: each has its own look, and picks which line it draws.</p>
                     <p className="text-muted-foreground">Point at a setting to see what it changes. Click anything on the pages to jump to its setting.</p>
                     <p className="text-muted-foreground">Changes save on their own.</p>
                   </div>
@@ -478,20 +578,50 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
             ) : (
               <>
                 <div className="flex h-12 shrink-0 items-center gap-0.5 border-b border-border pl-5 pr-2">
-                  <Tip label={section.hint} side="bottom" className="min-w-0 flex-1">
-                    <h2 className="truncate text-[14px] font-semibold">{section.label}</h2>
-                  </Tip>
-                  {!isDefaultSection(theme, section.id) && (
-                    <IconButton label="Reset to default" onClick={() => edit(resetSection(theme, section.id))}>
-                      <RotateCcw />
-                    </IconButton>
+                  {open ? (
+                    <>
+                      <IconButton label={`Back to ${section.label}`} className="-ml-3" onClick={() => setSub(null)}>
+                        <ChevronLeft />
+                      </IconButton>
+                      <Tip label={open.hint} side="bottom" className="min-w-0 flex-1">
+                        <h2 className="truncate text-[14px] font-semibold">{open.label}</h2>
+                      </Tip>
+                    </>
+                  ) : (
+                    <Tip label={section.hint} side="bottom" className="min-w-0 flex-1">
+                      <h2 className="truncate text-[14px] font-semibold">{section.label}</h2>
+                    </Tip>
                   )}
+                  <IconButton label="Reset to default" disabled={isDefaultSection(theme, section.id, open?.id)} onClick={() => edit(resetSection(theme, section.id, open?.id))}>
+                    <RotateCcw />
+                  </IconButton>
                   <IconButton label="Hide settings" shortcut={`${mod} \\`} onClick={togglePanel}>
                     <PanelLeftClose />
                   </IconButton>
                 </div>
+                {open && BLOCK_SEL[open.id] && (
+                  <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border pl-5 pr-2 text-[12px] text-muted-foreground">
+                    {uses.n ? (
+                      <>
+                        <span className="flex-1 tabular-nums">Used {uses.n}×</span>
+                        <IconButton label="Show on the page" onClick={() => { goUse(shownRef.current === blockId ? 1 : 0); shownRef.current = blockId; }}>
+                          <LocateFixed />
+                        </IconButton>
+                      </>
+                    ) : (
+                      <>
+                        <span className="flex-1">Not used here</span>
+                        {slug !== SPECIMEN.slug && (
+                          <button type="button" className="rounded px-1.5 py-1 font-medium text-foreground hover:bg-muted" onClick={() => setSlug(SPECIMEN.slug)}>
+                            Show in Style guide
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
                 <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden px-5 pb-8 pt-4">
-                  <CategoryFields category={section.id} theme={theme} onChange={edit} />
+                  <CategoryFields category={section.id} sub={open?.id ?? null} onSub={setSub} theme={theme} onChange={edit} />
                 </div>
               </>
             )}
@@ -595,6 +725,7 @@ const ThemePreview = React.forwardRef<
   React.useImperativeHandle(ref, () => ({
     spot: (s) => inner.current?.spot(s),
     jump: (s) => inner.current?.jump(s),
+    find: (s, i) => inner.current?.find?.(s, i) ?? 0,
     highlight: () => {},
     scrollToFile: () => {},
   }));
@@ -668,7 +799,7 @@ const ThemePreview = React.forwardRef<
   return (
     <section className="flex min-w-0 flex-1 flex-col">
       <div ref={box} className={cn("relative min-h-0 flex-1", dragging && "pointer-events-none select-none")}>
-        {doc ? <PagePreview ref={inner} html={doc} zoom={zoom} spread={spread} onPages={onPages} onPick={onPick} onHover={onHover} /> : <p className="p-6 text-[13px] text-muted-foreground">Loading pages…</p>}
+        {doc ? <PagePreview ref={inner} html={doc} zoom={zoom} spread={spread} onPages={onPages} onPick={onPick} onHover={onHover} onZoom={setZoom} /> : <p className="p-6 text-[13px] text-muted-foreground">Loading pages…</p>}
         <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={changeSpread} onFit={fit} preview={inner} />
       </div>
     </section>

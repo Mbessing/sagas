@@ -1,0 +1,10 @@
+title: "New One-Shot"
+subtitle: DM manual
+series: A Sagas one-shot
+coverText: false
+world:
+  map: /api/manual/new-one-shot/images/world-map-mx98v8c5.jpg
+  regions:
+    - id: new-region
+      name: New region
+      outline: [[0.191, 0.124], [0.376, 0.117], [0.469, 0.296], [0.391, 0.349], [0.167, 0.388], [0.119, 0.376], [0.124, 0.299], [0.148, 0.25], [0.208, 0.212]]
