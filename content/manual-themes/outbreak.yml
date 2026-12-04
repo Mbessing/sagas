@@ -61,7 +61,7 @@ parts:
   divider: hook
   tableRows: stripes
   quickRows: same
-  listRows: none
+  listRows: same
   image: none
   sceneTitle: none
   sceneFacts: hairline
