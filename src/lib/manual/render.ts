@@ -840,6 +840,16 @@ window.PagedConfig = { auto: true, after: function (flow) {
     sh.dataset.paper = sheet + (left !== flip ? "l" : "r");
     if (flip) sh.dataset.flip = "";
   });
+  // Art above a scene title: drawn on the page sheet from the top edge; the block in the text only keeps the room.
+  document.querySelectorAll(".opener-art").forEach(function (el) {
+    var page = el.closest(".pagedjs_page"), sheet = page && page.querySelector(".pagedjs_sheet");
+    if (!sheet || el.classList.contains("in-flow")) return;
+    var band = el.cloneNode(true);
+    band.classList.add("opener-band");
+    el.classList.add("in-flow");
+    sheet.appendChild(band);
+    page.classList.add("has-opener-art");
+  });
   // Art at the foot of a scene fills the space left under the scene's last text, down to the page edges.
   // Less than about 35 mm left: the art is left out on that page.
   var mm = 96 / 25.4;

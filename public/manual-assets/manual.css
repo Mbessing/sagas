@@ -204,7 +204,7 @@ aside p + p, .statblock p + p { text-indent: 0; }
 .scene-info > div { display: grid; grid-template-columns: 4mm auto 1fr; align-items: baseline; column-gap: 1.6mm; padding: 1.5mm 0; font: 400 8.2pt/1.3 var(--ff-ui); }
 .scene-info .ico { width: 3.4mm; height: 3.4mm; color: var(--red); align-self: center; }
 .scene-info .si-label { font: 600 7.6pt/1 var(--ff-display); text-transform: uppercase; letter-spacing: .12em; color: var(--grey); }
-.scene-info .si-value { font-weight: 600; }
+.scene-info .si-value { font-weight: 600; white-space: nowrap; } /* Safari otherwise wraps "25 min" under itself */
 .wide .scene-info { grid-template-columns: repeat(4, auto); justify-content: space-between; }
 .wide .scene-info > div { border-top: 0 !important; }
 
@@ -551,12 +551,11 @@ p.has-dropcap::first-line { text-transform: uppercase; font-size: .9em; letter-s
 
 /* Scene art: to the top and side edges of the page, torn edge at the bottom. Same shape for every image. */
 .opener-art, .opener-art.placeholder {
-  height: 80mm !important;
-  /* Lifted to the page top with relative positioning, not a negative top margin: Safari cuts short a negative
-     margin at the top of a page, which left a white strip above the art. The negative bottom margin closes the gap. */
-  position: relative; top: calc(-19mm - var(--bleed));
+  /* In the text flow this only keeps the room under the top margin. The page script draws the art itself on the
+     page sheet from the top edge (Safari would not let a block in the page area reach above the margin). */
+  height: calc(80mm - 19mm - var(--bleed)) !important;
   margin-top: 0 !important;
-  margin-bottom: calc(3mm - 19mm - var(--bleed)) !important;
+  margin-bottom: 3mm !important;
   border: 0 !important; border-radius: 0 !important;
   background-size: cover !important; background-position: center !important;
   -webkit-mask-image: linear-gradient(#000, #000), url(/manual-assets/edges/torn.svg);
@@ -623,8 +622,10 @@ tbody tr:nth-child(even) td { background: none !important; }
 .closer-art.placeholder { background-color: color-mix(in srgb, var(--box) 80%, var(--line)); }
 .closer-art.placeholder span { display: none; }
 /* The footer sits on the art in paper colour. */
-.has-closer-art .pagedjs_pagebox { z-index: 2; }
-.has-closer-art .pagedjs_sheet { position: relative; }
+.has-closer-art .pagedjs_pagebox, .has-opener-art .pagedjs_pagebox { z-index: 2; }
+.has-closer-art .pagedjs_sheet, .has-opener-art .pagedjs_sheet { position: relative; }
+.opener-art.in-flow { visibility: hidden; }
+.pagedjs_sheet > .opener-art.opener-band { position: absolute !important; top: 0; left: 0; right: 0; height: 80mm !important; margin: 0 !important; z-index: 1; }
 .has-closer-art .pagedjs_margin-bottom .pagedjs_margin-content::after { color: var(--paper, #fff) !important; text-shadow: 0 0 2mm rgba(0,0,0,.6); }
 
 /* Divider (a Markdown --- line): a thin pen line with a small hook near its end, like the DMG puts between entries. */
