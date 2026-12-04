@@ -31,7 +31,7 @@ page:
   tabs: false
   dropcap: true
   artPlaceholders: true
-  artEdge: straight
+  artEdge: brush
 boxes:
   style: filled
   corners: square
