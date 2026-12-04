@@ -263,7 +263,7 @@ export function Kbd({ children }: { children: React.ReactNode }) {
   return <kbd className="ml-auto inline-flex h-5 shrink-0 items-center rounded-md border border-border bg-muted px-1.5 font-sans text-[11px] tracking-wide text-muted-foreground">{children}</kbd>;
 }
 
-/** Field wrapper for the forms in the inspector and settings. */
+/** Field wrapper for the forms in the block cards and settings. */
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={cn("block", className)}>

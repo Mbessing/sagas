@@ -1,47 +1,11 @@
 /**
  * Visual mode for the chapter editor (like Overleaf's "Visual"): the text stays plain Markdown, but
- * block markers become labelled cards, heading and bold/italic marks are hidden, and [[links]] show
+ * blocks become cards (block-cards.tsx), heading and bold/italic marks are hidden, and [[links]] show
  * only their text. The line the cursor is on always shows its raw text, so nothing is hard to edit.
  */
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { RangeSetBuilder } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
-import { BLOCKS } from "@/lib/manual/snippets";
-
-const LABELS: Record<string, string> = {
-  ...Object.fromEntries(BLOCKS.map((b) => [b.id, b.label])),
-  scene: "Scene facts",
-  statblock: "Stat block",
-  spell: "Spell",
-  map: "Battle map",
-  wide: "Full width",
-  meta: "Page settings",
-};
-const label = (id: string) => LABELS[id] ?? id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " ");
-
-class Label extends WidgetType {
-  constructor(readonly text: string, readonly title: string, readonly kind: string) {
-    super();
-  }
-  eq(o: Label) {
-    return o.text === this.text && o.title === this.title && o.kind === this.kind;
-  }
-  toDOM() {
-    const el = document.createElement("span");
-    el.className = `cm-v-label cm-v-label-${this.kind}`;
-    el.textContent = this.text;
-    if (this.title) {
-      const t = document.createElement("span");
-      t.className = "cm-v-label-title";
-      t.textContent = this.title;
-      el.appendChild(t);
-    }
-    return el;
-  }
-  ignoreEvent() {
-    return false;
-  }
-}
 
 class Break extends WidgetType {
   constructor(readonly text: string) {
@@ -96,29 +60,22 @@ function build(view: EditorView): DecorationSet {
     };
     const kindClass = (k: string) => (k === "read-aloud" || k === "handout" ? "read" : ["scene", "npc", "statblock", "quickstats", "scale", "location", "item", "spell", "map", "meta"].includes(k) ? "data" : "box");
 
-    // Front matter at the top of a chapter.
+    // Front matter, data blocks, tables and box fences are cards (block-cards.tsx); here we only track
+    // where we are, so the lines inside a box get the box's background.
     if (n === 1 && /^---\s*$/.test(text)) {
       stack.push({ kind: "meta", fence: "meta" });
-      lineClass("cm-v-open cm-v-data");
-      replaceWith(new Label(label("meta"), "", "data"));
       continue;
     }
     if (top?.fence === "meta" && /^---\s*$/.test(text)) {
       stack.pop();
-      lineClass("cm-v-close cm-v-data");
-      replaceWith(null);
       continue;
     }
-    if (!inData && (m = text.match(/^```\s*([\w-]+)\s*$/))) {
-      stack.push({ kind: m[1], fence: "tick" });
-      lineClass(`cm-v-open cm-v-${kindClass(m[1])}`);
-      replaceWith(new Label(label(m[1]), "", kindClass(m[1])));
+    if (!inData && (m = text.match(/^```\s*([\w-]*)\s*$/))) {
+      stack.push({ kind: m[1] || "code", fence: "tick" });
       continue;
     }
     if (top?.fence === "tick" && /^```\s*$/.test(text)) {
       stack.pop();
-      lineClass(`cm-v-close cm-v-${kindClass(top.kind)}`);
-      replaceWith(null);
       continue;
     }
     if (!inData && /^:::\s*wide\s*$/.test(text)) {
@@ -135,14 +92,10 @@ function build(view: EditorView): DecorationSet {
     }
     if (!inData && (m = text.match(/^:::\s*([\w-]+)\s*(.*)$/))) {
       stack.push({ kind: m[1], fence: "colon" });
-      lineClass(`cm-v-open cm-v-${kindClass(m[1])}`);
-      replaceWith(new Label(label(m[1]), m[2].trim(), kindClass(m[1])));
       continue;
     }
     if (!inData && top?.fence === "colon" && /^:::\s*$/.test(text)) {
       stack.pop();
-      lineClass(`cm-v-close cm-v-${kindClass(top.kind)}`);
-      replaceWith(null);
       continue;
     }
     if (!inData && (m = text.match(/^\[(page break|column break|one column|evening)\]\s*$/i))) {
@@ -151,19 +104,8 @@ function build(view: EditorView): DecorationSet {
       continue;
     }
 
-    // Block ids are added on save and only matter to exports: tuck them away.
-    if (inData && !raw && /^id:\s/.test(text)) {
-      lineClass(`cm-v-collapsed`);
-      replaceWith(null);
-      continue;
-    }
-    if (top && top.kind !== "wide") {
-      const k = kindClass(top.kind);
-      lineClass(`cm-v-in cm-v-${k}`);
-      if (k === "data" && (m = text.match(/^(\s*)([\w-]+):/))) {
-        deco.push({ from: line.from + m[1].length, to: line.from + m[0].length, d: Decoration.mark({ class: "cm-v-key" }) });
-      }
-    }
+    if (inData) continue;
+    if (top && top.kind !== "wide") lineClass(`cm-v-in cm-v-${kindClass(top.kind)}`);
     if (inData || raw) continue;
 
     // [[id|Text]] links: show only the text.
@@ -218,7 +160,7 @@ export const visualPlugin = ViewPlugin.fromClass(
 
 const red = "var(--primary)";
 export const visualTheme = EditorView.theme({
-  "&.cm-visual .cm-content": { fontFamily: "var(--font-inter), system-ui, sans-serif" },
+  "&.cm-visual .cm-content": { fontFamily: "var(--font-inter), system-ui, sans-serif", flexShrink: "1", minWidth: "0" },
   "&.cm-visual .cm-v-in, &.cm-visual .cm-v-open, &.cm-visual .cm-v-close": { backgroundColor: "color-mix(in oklab, var(--muted) 70%, transparent)", margin: "0 20px", padding: "0 18px" },
   "&.cm-visual .cm-v-open": { paddingTop: "10px", borderTopLeftRadius: "4px", borderTopRightRadius: "4px" },
   "&.cm-visual .cm-v-close": { lineHeight: "10px", fontSize: "1px", color: "transparent", borderBottomLeftRadius: "4px", borderBottomRightRadius: "4px", marginBottom: "4px" },
