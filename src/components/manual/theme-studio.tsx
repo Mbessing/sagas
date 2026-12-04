@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronLeft, ChevronRight, Copy, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
-import { RavenMark } from "@/components/raven-mark";
+import { ArrowLeft, Check, ChevronDown, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
 import { FONTS, fontFaces } from "@/lib/manual/fonts";
@@ -13,7 +12,6 @@ import type { StoreKind } from "@/lib/manual/store";
 import { CategoryFields, SECTIONS, SpotContext, isDefaultSection, resetSection, sectionOf, type SectionId } from "./theme-fields";
 import { PagePreview, type PreviewHandle } from "./page-preview";
 import { PagesBar, fitZoom } from "./pages-bar";
-import { SavePill } from "./save-pill";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Select, TextInput, Tip } from "./ui";
 import { cn } from "@/lib/utils";
 
@@ -104,7 +102,8 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
   /** The saved file of each theme, to tell what still needs saving. */
   const [savedYaml, setSavedYaml] = React.useState<Record<string, string>>(() => Object.fromEntries(initial.map((t) => [t.id, themeYaml(t)])));
   const [selected, setSelected] = React.useState(initial[0]?.id ?? "");
-  const [category, setCategory] = React.useState<SectionId | null>(null);
+  const [category, setCategory] = React.useState<SectionId>("colour");
+  const [slug, setSlug] = React.useState(SPECIMEN.slug);
   const [flash, setFlash] = React.useState<{ field: string; n: number } | null>(null);
   const [saving, setSaving] = React.useState<"idle" | "saving" | "error">("idle");
   const [error, setError] = React.useState("");
@@ -165,7 +164,6 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
   };
   const select = (id: string) => {
     setSelected(id);
-    setCategory(null);
     setHist({ past: [], future: [], at: 0 });
   };
 
@@ -241,7 +239,7 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
     setDialog(null);
   };
 
-  // ⌘S saves now, ⌘Z / ⇧⌘Z undo and redo, ⌘\ hides the settings, Escape goes back to the list of groups.
+  // ⌘S saves now, ⌘Z / ⇧⌘Z undo and redo, ⌘\ hides the settings.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
@@ -256,8 +254,6 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
       } else if (mod && e.key === "\\") {
         e.preventDefault();
         togglePanel();
-      } else if (e.key === "Escape" && category && !dialog && !typing && !(e.target as HTMLElement).closest("[aria-expanded=true]")) {
-        setCategory(null);
       }
     };
     // The same shortcuts, pressed while the pages have focus.
@@ -297,7 +293,7 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
   const spot = React.useCallback((field: string | null) => preview.current?.spot(field ? (SPOT[field] ?? null) : null), []);
 
   const mod = typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘" : "Ctrl";
-  const open = SECTIONS.find((c) => c.id === category);
+  const section = SECTIONS.find((c) => c.id === category) ?? SECTIONS[0];
   const h = hist;
 
   return (
@@ -306,77 +302,147 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
         {/* The theme fonts, so the font menu can show each font in its own letters. */}
         <style dangerouslySetInnerHTML={{ __html: fontFaces(FONTS.map((f) => f.id), "") }} />
 
-        <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border px-2.5">
-          <Tip label="All manuals">
-            <Link href="/manual" className="flex size-8 items-center justify-center rounded-lg hover:bg-muted" aria-label="All manuals">
-              <RavenMark className="size-5 text-primary" />
-            </Link>
-          </Tip>
-          <Link href="/manual" className="inline-flex h-8 items-center rounded-lg px-2 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
-            Manuals
-          </Link>
-          <span className="text-muted-foreground/60">/</span>
-          <span className="px-1.5 text-[13px] text-muted-foreground">Themes</span>
-          <span className="text-muted-foreground/60">/</span>
-          <Popover
-            width={300}
-            trigger={({ open: o, toggle }) => (
-              <button type="button" aria-expanded={o} onClick={toggle} className="inline-flex h-9 items-center gap-2 rounded-lg px-2 text-[14px] font-medium hover:bg-muted aria-expanded:bg-muted">
-                {theme?.name || "No theme"}
-                <ChevronDown className="size-4 text-muted-foreground" />
-              </button>
-            )}
-          >
-            {(close) => (
-              <>
-                <MenuLabel>Themes</MenuLabel>
-                <div className="max-h-[360px] overflow-y-auto">
-                  {themes.map((t) => {
-                    const n = usedBy(t.id).length;
-                    return (
-                      <button key={t.id} type="button" onClick={() => (select(t.id), close())} className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-muted">
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-medium">{t.name}</span>
-                          <span className="block truncate text-[12px] text-muted-foreground">{n ? `Used by ${n} ${n === 1 ? "manual" : "manuals"}` : "Not used yet"}</span>
-                        </span>
-                        {t.id === selected && <span className="size-1.5 shrink-0 rounded-full bg-foreground" aria-label="Open" />}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="my-1 h-px bg-border" />
-                <MenuItem icon={<Plus />} label="New theme" onClick={() => (close(), add())} />
-                {theme && (
-                  <>
-                    <MenuItem icon={<Copy />} label="Duplicate" onClick={() => (close(), add(theme))} />
-                    <MenuItem icon={<Pencil />} label="Rename…" onClick={() => (close(), setNameDraft(theme.name), setDialog("rename"))} />
-                    <MenuItem
-                      icon={<Trash2 />}
-                      label="Delete…"
-                      hint={usedBy(theme.id).length ? "In use: pick another theme in those manuals first" : undefined}
-                      disabled={usedBy(theme.id).length > 0 || !canSave}
-                      danger
-                      onClick={() => (close(), setDialog("delete"))}
-                    />
-                  </>
-                )}
-              </>
-            )}
-          </Popover>
+        {/* One bar: leave and pick a theme on the left, the pages in the middle, history and saving on the right. */}
+        <header className="grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-border px-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <Tip label="Back to manuals">
+              <Link href="/manual" aria-label="Back to manuals" className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+                <ArrowLeft className="size-[18px]" />
+              </Link>
+            </Tip>
+            <span className="h-6 w-px shrink-0 bg-border" />
+            <Popover
+              width={300}
+              trigger={({ open: o, toggle }) => (
+                <button type="button" aria-expanded={o} onClick={toggle} className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left hover:bg-muted aria-expanded:bg-muted">
+                  <span className="min-w-0">
+                    <span className="block truncate text-[14px] font-semibold leading-tight">{theme?.name || "No theme"}</span>
+                    <span className="block truncate text-[12px] leading-tight text-muted-foreground">
+                      {theme ? (usedBy(theme.id).length ? `Used in ${usedBy(theme.id).map((m) => m.title).join(", ")}` : "Not used in a manual yet") : "Theme"}
+                    </span>
+                  </span>
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+              )}
+            >
+              {(close) => (
+                <>
+                  <MenuLabel>Themes</MenuLabel>
+                  <div className="max-h-[360px] overflow-y-auto">
+                    {themes.map((t) => {
+                      const n = usedBy(t.id).length;
+                      return (
+                        <button key={t.id} type="button" onClick={() => (select(t.id), close())} className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-muted">
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-medium">{t.name}</span>
+                            <span className="block truncate text-[12px] text-muted-foreground">{n ? `Used by ${n} ${n === 1 ? "manual" : "manuals"}` : "Not used yet"}</span>
+                          </span>
+                          {t.id === selected && <Check className="size-4 shrink-0" aria-label="Open" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="my-1 h-px bg-border" />
+                  <MenuItem icon={<Plus />} label="New theme" onClick={() => (close(), add())} />
+                  {theme && (
+                    <>
+                      <MenuItem icon={<Copy />} label="Duplicate" onClick={() => (close(), add(theme))} />
+                      <MenuItem icon={<Pencil />} label="Rename…" onClick={() => (close(), setNameDraft(theme.name), setDialog("rename"))} />
+                      <MenuItem
+                        icon={<Trash2 />}
+                        label="Delete…"
+                        hint={usedBy(theme.id).length ? "In use: pick another theme in those manuals first" : undefined}
+                        disabled={usedBy(theme.id).length > 0 || !canSave}
+                        danger
+                        onClick={() => (close(), setDialog("delete"))}
+                      />
+                    </>
+                  )}
+                </>
+              )}
+            </Popover>
+          </div>
 
-          <div className="ml-auto flex items-center gap-0.5">
+          {/* What the pages show, and where to jump in them. */}
+          <div className="flex items-center gap-1">
+            <Select
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              options={[{ value: SPECIMEN.slug, label: "Style guide" }, ...manuals.map((m) => ({ value: m.slug, label: m.title }))]}
+              aria-label="Pages to preview"
+              className="h-9 w-48"
+            />
+            <nav aria-label="Jump to" className="ml-1 hidden items-center rounded-lg bg-muted p-0.5 xl:flex">
+              {JUMPS.map((j) => (
+                <button key={j.label} type="button" onClick={() => preview.current?.jump(j.sel)} className="h-8 rounded-md px-3 text-[13px] text-muted-foreground hover:bg-background hover:text-foreground hover:shadow-sm">
+                  {j.label}
+                </button>
+              ))}
+            </nav>
+          </div>
+
+          <div className="flex items-center justify-end gap-1">
             <IconButton label="Undo" shortcut={`${mod} Z`} disabled={!h.past.length} onClick={undo}>
               <Undo2 />
             </IconButton>
             <IconButton label="Redo" shortcut={`⇧ ${mod} Z`} disabled={!h.future.length} onClick={redo}>
               <Redo2 />
             </IconButton>
-            <SavePill store={store} changes={dirty.length} saving={saving} error={error} restored={false} onSave={save} />
+            <span className="mx-1.5 h-6 w-px bg-border" />
+            <SaveStatus store={store} changes={dirty.length} saving={saving} error={error} onSave={save} />
           </div>
         </header>
 
         <div className="flex min-h-0 flex-1">
-          {/* Settings: the six groups, then one group at a time. */}
+          {/* The groups, always in view. Clicking the open one again hides the settings. */}
+          <nav aria-label="Theme groups" className="flex w-[76px] shrink-0 flex-col items-center gap-0.5 border-r border-border py-2">
+            {(["Foundations", "Elements", "Brand"] as const).map((part, i) => (
+              <React.Fragment key={part}>
+                {i > 0 && <span className="my-1.5 h-px w-8 bg-border" />}
+                {SECTIONS.filter((c) => c.part === part).map((c) => {
+                  const on = panelOpen && section.id === c.id;
+                  return (
+                    <Tip key={c.id} label={theme ? c.summary(theme) : c.label} side="right">
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => (on ? togglePanel() : (setCategory(c.id), !panelOpen && togglePanel()))}
+                        className={cn(
+                          "flex w-[64px] flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium leading-none transition-colors [&_svg]:size-[18px]",
+                          on ? "bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        )}
+                      >
+                        {c.icon}
+                        <span className="max-w-full truncate px-1">{c.label}</span>
+                      </button>
+                    </Tip>
+                  );
+                })}
+              </React.Fragment>
+            ))}
+            <div className="mt-auto flex flex-col items-center gap-0.5">
+              <Popover
+                side="top"
+                width={280}
+                trigger={({ open: o, toggle }) => (
+                  <IconButton label="How themes work" side="right" aria-expanded={o} onClick={toggle} className="size-9">
+                    <CircleHelp />
+                  </IconButton>
+                )}
+              >
+                {() => (
+                  <div className="space-y-2 p-2 text-[13px] leading-relaxed">
+                    <p className="font-semibold">How themes work</p>
+                    <p className="text-muted-foreground">A theme is the look of a manual: the same colours, fonts and lines on every page and the cover. The text and layout stay the same.</p>
+                    <p className="text-muted-foreground">Point at a setting to see what it changes. Click anything on the pages to jump to its setting.</p>
+                    <p className="text-muted-foreground">Changes save on their own.</p>
+                  </div>
+                )}
+              </Popover>
+            </div>
+          </nav>
+
+          {/* The open group's settings. */}
           <aside ref={panel} aria-label="Theme settings" style={{ width: panelW }} className={cn("shrink-0 flex-col border-r border-border", panelOpen ? "flex" : "hidden")}>
             {!theme ? (
               <div className="grid flex-1 place-items-center p-6 text-center text-[13px] text-muted-foreground">
@@ -387,50 +453,25 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
                   </Button>
                 </div>
               </div>
-            ) : !open ? (
-              <div className="min-h-0 flex-1 overflow-y-auto p-2">
-                {(["Foundations", "Elements", "Brand"] as const).map((part) => (
-                  <section key={part} className="mb-2">
-                    <p className="px-2.5 pb-1 pt-2 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">{part}</p>
-                    <ul>
-                      {SECTIONS.filter((c) => c.part === part).map((c) => (
-                        <li key={c.id}>
-                          <button type="button" onClick={() => setCategory(c.id)} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-muted">
-                            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4">{c.icon}</span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-[13.5px] font-medium">{c.label}</span>
-                              <span className="block truncate text-[12.5px] text-muted-foreground">{c.summary(theme)}</span>
-                            </span>
-                            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-                <p className="mx-2.5 mt-4 border-t border-border pt-4 text-[12.5px] leading-relaxed text-muted-foreground">
-                  A theme is the look of a manual, the same on every page and the cover. Start with the foundations; the elements are built from them. Point at a setting to see what it changes, or click the pages to find a setting.
-                </p>
-                <p className="mx-2.5 mt-2 text-[12.5px] text-muted-foreground">{usedBy(theme.id).length ? `Used by ${usedBy(theme.id).map((m) => m.title).join(", ")}.` : "Not used by any manual yet."}</p>
-              </div>
             ) : (
               <>
-                <div className="flex shrink-0 items-start gap-1 border-b border-border px-2 py-2">
-                  <IconButton label="Back · Esc" onClick={() => setCategory(null)}>
-                    <ChevronLeft />
-                  </IconButton>
-                  <div className="min-w-0 flex-1 pt-1">
-                    <h2 className="text-[14px] font-semibold leading-tight">{open.label}</h2>
-                    <p className="text-[12px] text-muted-foreground">{open.hint}</p>
+                <div className="flex shrink-0 items-start gap-1 px-5 pb-3 pt-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">{section.part}</p>
+                    <h2 className="mt-0.5 text-[17px] font-semibold leading-tight">{section.label}</h2>
+                    <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{section.hint}</p>
                   </div>
-                  {!isDefaultSection(theme, open.id) && (
-                    <IconButton label="Reset to default" onClick={() => edit(resetSection(theme, open.id))}>
+                  {!isDefaultSection(theme, section.id) && (
+                    <IconButton label="Reset to default" onClick={() => edit(resetSection(theme, section.id))}>
                       <RotateCcw />
                     </IconButton>
                   )}
+                  <IconButton label="Hide settings" shortcut={`${mod} \\`} onClick={togglePanel}>
+                    <PanelLeftClose />
+                  </IconButton>
                 </div>
-                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
-                  <CategoryFields category={open.id} theme={theme} onChange={edit} />
+                <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-8 pt-2">
+                  <CategoryFields category={section.id} theme={theme} onChange={edit} />
                 </div>
               </>
             )}
@@ -470,7 +511,7 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
             </div>
           )}
 
-          <ThemePreview ref={preview} theme={theme} manuals={manuals} onPick={onPick} onHover={onHoverPage} panelOpen={panelOpen} onTogglePanel={togglePanel} dragging={dragging} mod={mod} />
+          <ThemePreview ref={preview} theme={theme} slug={slug} onPick={onPick} onHover={onHoverPage} dragging={dragging} />
         </div>
 
         <Dialog
@@ -520,12 +561,11 @@ export function ThemeStudio({ initial, store, manuals }: { initial: Theme[]; sto
 /** The pages, drawn with the theme being edited: the specimen manual, or a real one. */
 const ThemePreview = React.forwardRef<
   PreviewHandle,
-  { theme?: Theme; manuals: ManualRef[]; onPick: (field: string) => void; onHover: (field: string | null) => void; panelOpen: boolean; onTogglePanel: () => void; dragging: boolean; mod: string }
+  { theme?: Theme; slug: string; onPick: (field: string) => void; onHover: (field: string | null) => void; dragging: boolean }
 >(function ThemePreview(
-  { theme, manuals, onPick, onHover, panelOpen, onTogglePanel, dragging, mod },
+  { theme, slug, onPick, onHover, dragging },
   ref,
 ) {
-  const [slug, setSlug] = React.useState(SPECIMEN.slug);
   const [fetched, setFetched] = React.useState<ManualSource | null>(null);
   const source = slug === SPECIMEN.slug ? SPECIMEN : fetched?.slug === slug ? fetched : null;
   const [zoom, setZoom] = React.useState(0.5);
@@ -607,26 +647,6 @@ const ThemePreview = React.forwardRef<
 
   return (
     <section className="flex min-w-0 flex-1 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
-        <IconButton label={panelOpen ? "Hide settings" : "Show settings"} shortcut={`${mod} \\`} onClick={onTogglePanel}>
-          {panelOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
-        </IconButton>
-        <Select
-          value={slug}
-          onChange={(e) => setSlug(e.target.value)}
-          options={[{ value: SPECIMEN.slug, label: "Style guide (every part)" }, ...manuals.map((m) => ({ value: m.slug, label: m.title }))]}
-          aria-label="Pages to preview"
-          className="w-56 shrink-0"
-        />
-        <span className="mx-1 h-5 w-px shrink-0 bg-border" />
-        <nav aria-label="Jump to" className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
-          {JUMPS.map((j) => (
-            <button key={j.label} type="button" onClick={() => inner.current?.jump(j.sel)} className="h-8 shrink-0 rounded-lg px-2.5 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
-              {j.label}
-            </button>
-          ))}
-        </nav>
-      </div>
       <div ref={box} className={cn("relative min-h-0 flex-1", dragging && "pointer-events-none select-none")}>
         {doc ? <PagePreview ref={inner} html={doc} zoom={zoom} spread={spread} onPages={onPages} onPick={onPick} onHover={onHover} /> : <p className="p-6 text-[13px] text-muted-foreground">Loading pages…</p>}
         <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={changeSpread} onFit={fit} />
@@ -634,3 +654,43 @@ const ThemePreview = React.forwardRef<
     </section>
   );
 });
+
+/** Save state in words, like Shopify and Docs: saving happens on its own, a click retries or saves now. */
+function SaveStatus({ store, changes, saving, error, onSave }: { store: StoreKind; changes: number; saving: string; error: string; onSave: () => void }) {
+  let icon = <CloudCheck />;
+  let text = "Saved";
+  let tip = store === "github" ? "All changes saved to GitHub" : "All changes saved";
+  let tone = "text-muted-foreground";
+  if (saving === "saving") {
+    icon = <LoaderCircle className="animate-spin" />;
+    text = "Saving…";
+    tip = text;
+  } else if (saving === "error") {
+    icon = <CloudAlert />;
+    text = "Not saved";
+    tone = "text-primary";
+    tip = `Click to try again${error ? `. ${error.length > 90 ? error.slice(0, 88) + "…" : error}` : ""}`;
+  } else if (store === "read-only") {
+    icon = <CloudOff />;
+    text = "Saving off";
+    tip = "Saving is off here";
+  } else if (changes) {
+    icon = <CloudUpload />;
+    text = "Unsaved";
+    tip = "Saves in a moment · click to save now";
+  }
+  const canSave = store !== "read-only" && changes > 0 && saving !== "saving";
+  return (
+    <Tip label={tip}>
+      <button
+        type="button"
+        aria-label={tip}
+        onClick={canSave ? onSave : undefined}
+        className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] [&_svg]:size-4", canSave ? "hover:bg-muted" : "cursor-default", tone)}
+      >
+        {icon}
+        {text}
+      </button>
+    </Tip>
+  );
+}
