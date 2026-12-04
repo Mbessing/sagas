@@ -297,6 +297,34 @@ export function Select({ options, ...props }: React.ComponentProps<"select"> & {
   );
 }
 
+/** Pick several from a list. The value is one line, "Social, Combat"; values not in the list are kept. */
+export function MultiSelect({ value, options, onChange, placeholder = "—" }: { value: string; options: string[]; onChange: (v: string) => void; placeholder?: string }) {
+  const picked = value.split(/\s*[,·]\s*/).map((v) => v.trim()).filter(Boolean);
+  const all = [...options, ...picked.filter((p) => !options.includes(p))];
+  const toggle = (o: string) => {
+    const next = picked.includes(o) ? picked.filter((p) => p !== o) : [...picked, o];
+    onChange(all.filter((a) => next.includes(a)).join(", "));
+  };
+  return (
+    <Popover
+      className="w-full"
+      width={200}
+      trigger={({ toggle: open }) => (
+        <button
+          type="button"
+          onClick={open}
+          className={cn(fieldCls, "h-8 truncate bg-[length:14px] bg-[right_8px_center] bg-no-repeat pr-8 text-left", !picked.length && "text-muted-foreground/70")}
+          style={{ backgroundImage: CHEVRON }}
+        >
+          {picked.length ? picked.join(", ") : placeholder}
+        </button>
+      )}
+    >
+      {() => all.map((o) => <MenuItem key={o} label={o} check={picked.includes(o)} onClick={() => toggle(o)} />)}
+    </Popover>
+  );
+}
+
 /** On/off switch (the one switch used everywhere in the builder). */
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (

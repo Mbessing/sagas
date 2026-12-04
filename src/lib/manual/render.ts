@@ -807,7 +807,7 @@ export function manualDocument(
   const cover = typeof settings.cover === "string" && /^(\/(?!\/)|https:\/\/)[^"'()\s]+$/.test(settings.cover.trim()) ? settings.cover.trim() : "";
   const dk = palette(rendered.theme.colors).dark;
   const coverCss = cover
-    ? `@page cover { background-image: ${settings.coverText === false ? `linear-gradient(to top, ${dk}e6 0%, ${dk}00 22%)` : `linear-gradient(to top, ${dk}f5 0%, ${dk}d9 30%, ${dk}00 62%)`}, linear-gradient(to bottom, ${dk}99, ${dk}00 24%), url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
+    ? `@page cover { background-image: ${settings.coverText === false ? `linear-gradient(to top, ${dk}e6 0%, ${dk}00 22%)` : `linear-gradient(to top, ${dk}f5 0%, ${dk}d9 30%, ${dk}00 62%)`}, ${settings.coverText === false ? "" : `linear-gradient(to bottom, ${dk}99, ${dk}00 24%), `}url("${cover.startsWith("/") ? b + cover : cover}"); background-size: cover; background-position: center; background-repeat: no-repeat; }\n`
     : "";
   const pageCss =
     themeCss(rendered.theme, b) +

@@ -20,7 +20,8 @@
 /* Editor preview: the block under the cursor, and a hint that blocks are clickable. */
 @media screen {
   html[data-interactive="1"] [data-line] { cursor: text; }
-  .src-hl { outline: 1px solid color-mix(in oklab, var(--red, #c8102e) 55%, transparent); outline-offset: 1.5mm; border-radius: 1px; }
+  /* A thin bar in the margin beside the block, not a box around it. */
+  .src-hl { box-shadow: -2.4mm 0 0 -1.8mm color-mix(in oklab, var(--accent, #c8102e) 70%, transparent); }
 }
 
 /* Themes page: which setting styles what. --pick is the app's accent. */

@@ -181,7 +181,8 @@ export const PagePreview = React.forwardRef<
           ref={r}
           title={i === front ? "Manual preview" : "Manual preview (updating)"}
           className="absolute inset-0 h-full w-full border-0 bg-muted"
-          style={{ zIndex: i === front ? 1 : 0, pointerEvents: i === front ? "auto" : "none" }}
+          // The back frame is hidden, not just stacked under: Safari sometimes kept painting the old frame until the next zoom.
+          style={{ zIndex: i === front ? 1 : 0, pointerEvents: i === front ? "auto" : "none", visibility: i === front ? "visible" : "hidden" }}
           aria-hidden={i !== front}
           tabIndex={i === front ? 0 : -1}
           sandbox="allow-scripts allow-same-origin allow-modals"

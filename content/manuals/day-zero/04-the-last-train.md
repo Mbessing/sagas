@@ -7,7 +7,7 @@ short: Last train
 ```scene
 id: scene-the-last-train
 time: 25 min
-type: Social · Combat
+type: Social, Combat
 map: Map 1 · A
 soundtrack: Dark city
 art: /api/manual/day-zero/images/art-metro.jpg

@@ -7,7 +7,7 @@ short: Checkpoint
 ```scene
 id: scene-the-checkpoint
 time: 60 min
-type: Combat · Route B
+type: Social, Combat
 map: Map 5
 soundtrack: Tension
 ```

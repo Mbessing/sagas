@@ -4,7 +4,7 @@
 ```scene
 id: scene-the-bastion
 time: 50 min
-type: Combat · Finale
+type: Combat
 map: Map 4 · B
 soundtrack: Epic battle
 art: /api/manual/day-zero/images/art-colossus.jpg

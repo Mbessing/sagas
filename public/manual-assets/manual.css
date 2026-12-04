@@ -604,7 +604,8 @@ tbody tr:nth-child(even) td { background: none !important; }
 .quickstats td { padding: .7mm 1.4mm !important; line-height: 1.28; }
 .scale .sc-row { padding: .7mm 1.4mm !important; }
 .quickstats, .scale { margin: 3mm 0 3.5mm !important; }
-.chapter.scene .ch-head > h1.ch-title { margin-bottom: 3mm !important; padding-bottom: 0 !important; }
+/* Scene titles have no rule of their own: the line on top of the scene facts row right under them is enough. */
+.chapter.scene .ch-head > h1.ch-title { margin-bottom: 2mm !important; padding-bottom: 0 !important; border-bottom: 0 !important; }
 .keep { break-inside: avoid; }
 
 /* Scene art at the foot of the scene's last page: to the bottom and side edges, torn edge on top.

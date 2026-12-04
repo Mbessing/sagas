@@ -97,6 +97,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [zoom, setZoom] = React.useState(0.62);
+  // The block being edited is marked on the pages only while the person is working in the editor
+  // (typing or clicking there), not after a click on the pages.
+  const [marking, setMarking] = React.useState(false);
   const [spread, setSpread] = React.useState(false);
   const [follow, setFollow] = React.useState(true);
   const [autoUpdate, setAutoUpdate] = React.useState(true);
@@ -350,6 +353,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const onSourceClick = React.useCallback(
     (file: string, line: number) => {
       if (!(file in files)) return;
+      setMarking(false);
       setView((v) => (v === "pages" ? "split" : v));
       openAt(file, line);
     },
@@ -472,9 +476,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
 
   React.useEffect(() => {
     if (active === SETTINGS_FILE || view === "write") return;
-    const t = setTimeout(() => preview.current?.highlight(active, cursorLine, follow), 140);
+    const t = setTimeout(() => preview.current?.highlight(active, marking ? cursorLine : -1, marking && follow), 140);
     return () => clearTimeout(t);
-  }, [active, cursorLine, follow, view, doc]);
+  }, [active, cursorLine, follow, view, doc, marking]);
 
   const issueCount = (name: string) => issues.filter((i) => i.file === name).length;
   // Light or dark builder: the Sagas style's day/night pair (shared with the website in this browser).
@@ -766,7 +770,14 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   Form view
                 </Button>
               )}
-              <CodeEditor ref={editor} docKey={active} visual={visual} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} onShowCode={(line) => (setMode(false), setTimeout(() => editor.current?.goToLine(line), 30))} />
+              <div
+                className="contents"
+                onKeyDownCapture={() => setMarking(true)}
+                onMouseDownCapture={() => setMarking(true)}
+                onBlurCapture={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setMarking(false)}
+              >
+                <CodeEditor ref={editor} docKey={active} visual={visual} onSrd={() => setSrdOpen(true)} value={files[active] ?? ""} onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} onCursorLine={setCursorLine} onSave={save} onShowCode={(line) => (setMode(false), setTimeout(() => editor.current?.goToLine(line), 30))} />
+              </div>
             </div>
           </div>
         </section>

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, Search, Trash2, X } from "lucide-react";
 import { loadSrd } from "./srd-library";
-import { Button, Field, IconButton, MenuItem, Popover, Select, TextArea, TextInput } from "./ui";
+import { Button, Field, IconButton, MenuItem, MultiSelect, Popover, Select, TextArea, TextInput } from "./ui";
 import { ICON_PATHS } from "@/lib/manual/srd-icons";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 import { iconPath, loadIconIndex, loadIcons } from "@/lib/manual/game-icons";
@@ -19,7 +19,7 @@ export type Set = (k: string, v: unknown) => void;
 
 export const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 
-const SCENE_TYPES = ["Social", "Combat", "Exploration", "Puzzle", "Travel", "Ending"];
+const SCENE_TYPES = ["Social", "Combat", "Exploration", "Chase", "Choice", "Puzzle", "Travel", "Ending"];
 export const SOUNDTRACKS = ["Tavern", "Frozen wilds", "Feast", "Deep caves", "Epic battle", "Triumph", "Mystery", "Forest", "Storm"];
 const TIMES = ["10 min", "15 min", "20 min", "30 min", "35 min", "40 min", "45 min", "50 min", "60 min"];
 
@@ -269,7 +269,7 @@ export function SceneForm({ d, set, maps }: { d: Data; set: Set; maps: string[] 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] gap-3">
         <Field label="Time"><TextInput value={str(d.time)} onChange={(e) => set("time", e.target.value)} placeholder="30 min" list={times} /></Field>
         <Field label="Type">
-          <Select value={str(d.type)} onChange={(e) => set("type", e.target.value)} options={[{ value: "", label: "—" }, ...SCENE_TYPES.map((t) => ({ value: t, label: t }))]} />
+          <MultiSelect value={str(d.type)} onChange={(v) => set("type", v)} options={SCENE_TYPES} />
         </Field>
         <Field label="Map"><TextInput value={str(d.map)} onChange={(e) => set("map", e.target.value)} list={mapList} placeholder="Map 1 · Name" /></Field>
       </div>
