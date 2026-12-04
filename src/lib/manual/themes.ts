@@ -333,7 +333,7 @@ export const DEFAULT_COLORS: ThemeColors = { accent: "#c8102e", paper: PAPERS[0]
 
 export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   colors: DEFAULT_COLORS,
-  fonts: { display: "barlow-condensed", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
+  fonts: { display: "crimson-pro", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
   ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false, divider: "hook" },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
   page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: false },
