@@ -29,3 +29,28 @@ Give a character **inspiration** whenever their player does something a skald wo
 :::rule Inspiration
 A character with inspiration can spend it to gain advantage on one attack roll, saving throw or ability check. A character either has inspiration or does not; it does not stack.
 :::
+```statblock
+id: creature
+name: Creature
+size: Medium
+type: humanoid
+alignment: neutral
+ac: 12
+hp: 11 (2d8 + 2)
+speed: 30 ft.
+str: 10
+dex: 10
+con: 10
+int: 10
+wis: 10
+cha: 10
+senses: passive Perception 10
+languages: Common
+cr: 1/4 (50 XP)
+traits:
+  - name: Trait
+    text: What it does.
+actions:
+  - name: Attack
+    text: "*Melee Weapon Attack:* +2 to hit, reach 5 ft., one target. *Hit:* 3 (1d6) bludgeoning damage."
+```
