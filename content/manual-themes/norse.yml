@@ -15,10 +15,10 @@ fonts:
   initial: cinzel-decorative
 ornaments:
   set: custom
-  line: single
+  line: none
   ends: none
   mark: none
-  hand: strong
+  hand: clean
   worn: false
   'off': [cover]
   sceneLine: false
