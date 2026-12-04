@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpenText, Check, ChevronUp, Eye, Palette, ChevronDown, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, BookOpenText, Check, Eye, Palette, ChevronDown, CircleHelp, CloudAlert, CloudCheck, CloudOff, CloudUpload, Copy, LoaderCircle, PanelLeftClose, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { manualDocument, renderManual } from "@/lib/manual/render";
 import { DEFAULT_THEME, slugifyTheme, themeYaml, type Theme } from "@/lib/manual/themes";
 import { FONTS, fontFaces } from "@/lib/manual/fonts";
@@ -300,8 +300,9 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
         <style dangerouslySetInnerHTML={{ __html: fontFaces(FONTS.map((f) => f.id), "") }} />
 
         {/* One bar: leave and pick a theme on the left, the pages in the middle, history and saving on the right. */}
-        <header className="grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-border px-3">
-          <div className="flex min-w-0 items-center gap-2">
+        {/* The bar follows the columns below: the theme over the settings, the preview picker over the pages. */}
+        <header className="flex h-14 shrink-0 items-stretch border-b border-border">
+          <div className={cn("flex min-w-0 shrink-0 items-center gap-2 px-3", panelOpen && "border-r border-border")} style={panelOpen ? { width: 76 + panelW + 1 } : undefined}>
             <Tip label={fromManual ? `Back to ${fromManual.title}` : "Back to manuals"}>
               <Link href={fromManual ? `/manual/${fromManual.slug}` : "/manual"} aria-label={fromManual ? `Back to ${fromManual.title}` : "Back to manuals"} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
                 <ArrowLeft className="size-[18px]" />
@@ -360,7 +361,9 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
             </Popover>
           </div>
 
-          {/* What the theme is shown on. Moving around in the pages is down on the pages themselves. */}
+          <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-3">
+          <span />
+          {/* What the theme is shown on, centred over the pages. Moving around in the pages is on the pages. */}
           <Popover
             align="start"
             width={280}
@@ -400,6 +403,7 @@ export function ThemeStudio({ initial, store, manuals, open: openId, from }: { i
             </IconButton>
             <span className="mx-1.5 h-6 w-px bg-border" />
             <SaveStatus store={store} changes={dirty.length} saving={saving} error={error} onSave={save} />
+          </div>
           </div>
         </header>
 
@@ -659,10 +663,7 @@ const ThemePreview = React.forwardRef<
     <section className="flex min-w-0 flex-1 flex-col">
       <div ref={box} className={cn("relative min-h-0 flex-1", dragging && "pointer-events-none select-none")}>
         {doc ? <PagePreview ref={inner} html={doc} zoom={zoom} spread={spread} onPages={onPages} onPick={onPick} onHover={onHover} /> : <p className="p-6 text-[13px] text-muted-foreground">Loading pages…</p>}
-        <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={changeSpread} onFit={fit}>
-          <span className="mx-0.5 h-5 w-px bg-border" />
-          <PageNav preview={inner} />
-        </PagesBar>
+        <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={changeSpread} onFit={fit} preview={inner} />
       </div>
     </section>
   );
@@ -708,55 +709,3 @@ function SaveStatus({ store, changes, saving, error, onSave }: { store: StoreKin
   );
 }
 
-/**
- * Moving around the pages, like a PDF viewer: previous and next page, and the page number, which opens
- * the manual's own outline (cover, contents, each chapter) to jump to.
- */
-function PageNav({ preview }: { preview: React.RefObject<PreviewHandle | null> }) {
-  const [at, setAt] = React.useState({ page: 0, pages: 0 });
-  React.useEffect(() => {
-    const t = setInterval(() => {
-      const w = preview.current?.where?.();
-      if (w) setAt((a) => (a.page === w.page && a.pages === w.pages ? a : w));
-    }, 300);
-    return () => clearInterval(t);
-  }, [preview]);
-  const [outline, setOutline] = React.useState<{ label: string; page: number }[]>([]);
-  const go = (n: number) => preview.current?.goToPage?.(Math.min(Math.max(n, 1), at.pages));
-  const here = outline.filter((o) => o.page <= at.page).at(-1);
-  return (
-    <>
-      <IconButton label="Previous page" side="top" disabled={at.page <= 1} onClick={() => go(at.page - 1)}>
-        <ChevronUp />
-      </IconButton>
-      <Popover
-        side="top"
-        align="start"
-        width={300}
-        trigger={({ open: o, toggle }) => (
-          <button
-            type="button"
-            aria-expanded={o}
-            onClick={() => (setOutline(preview.current?.outline?.() ?? []), toggle())}
-            className="inline-flex h-8 items-center rounded-lg px-2 text-[13px] tabular-nums hover:bg-muted aria-expanded:bg-muted"
-            title="Go to a chapter"
-          >
-            {at.pages ? `${at.page} / ${at.pages}` : "–"}
-          </button>
-        )}
-      >
-        {(close) => (
-          <div className="max-h-[60vh] overflow-y-auto">
-            <MenuLabel>Go to</MenuLabel>
-            {outline.map((o) => (
-              <MenuItem key={o.page} label={o.label} suffix={String(o.page)} check={o === here} onClick={() => (go(o.page), close())} />
-            ))}
-          </div>
-        )}
-      </Popover>
-      <IconButton label="Next page" side="top" disabled={!at.pages || at.page >= at.pages} onClick={() => go(at.page + 1)}>
-        <ChevronDown />
-      </IconButton>
-    </>
-  );
-}

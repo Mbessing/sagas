@@ -32,7 +32,7 @@ import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, Switch, clearLook, setYamlKey, themeOf, withThemeId } from "./settings-form";
 import { SrdPanel } from "./srd-library";
 import { loadIcons, missingIcons } from "@/lib/manual/game-icons";
-import { Button, Dialog, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
+import { Button, Dialog, IconButton, Kbd, MenuItem, MenuLabel, MenuSwitch, Popover, Segmented, Tip } from "./ui";
 
 type Files = Record<string, string>;
 type View = "write" | "split" | "pages";
@@ -605,10 +605,10 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuLabel>This manual</MenuLabel>
                   {has("cover") && (
-                    <MenuItem icon={<BookMarked />} label="Title on the cover image" check={!off("coverText")} onClick={() => (close(), setSettings(setYamlKey(value, "coverText", off("coverText") ? "" : false)))} />
+                    <MenuSwitch icon={<BookMarked />} label="Title on the cover image" hint="Off when the box art already shows it" checked={!off("coverText")} onChange={(on) => setSettings(setYamlKey(value, "coverText", on ? "" : false))} />
                   )}
-                  <MenuItem icon={<Gem />} label="Icons on creatures, items and spells" check={!off("icons")} onClick={() => (close(), setSettings(setYamlKey(value, "icons", off("icons") ? "" : false)))} />
-                  <MenuItem icon={<Crop />} label="Bleed and crop marks" hint="How the printer's file looks" check={variant === "print"} onClick={() => (close(), setVariant((v) => (v === "print" ? "playtest" : "print")))} />
+                  <MenuSwitch icon={<Gem />} label="Icons" hint="On creatures, items and spells" checked={!off("icons")} onChange={(on) => setSettings(setYamlKey(value, "icons", on ? "" : false))} />
+                  <MenuSwitch icon={<Crop />} label="Bleed and crop marks" hint="Show the pages as the printer's file" checked={variant === "print"} onChange={(on) => setVariant(on ? "print" : "playtest")} />
                 </>
               );
             }}
@@ -873,7 +873,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
         >
           <div ref={previewBox} className="relative min-h-0 flex-1">
             {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} />}
-              <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={setSpread} onFit={fit}>
+              <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={setSpread} onFit={fit} preview={preview}>
                 {!autoUpdate && (
                   <>
                     <span className="mx-0.5 h-5 w-px bg-border" />

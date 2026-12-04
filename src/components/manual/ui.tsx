@@ -274,6 +274,31 @@ export function MenuItem({
   );
 }
 
+/** A menu row that switches a setting on or off; the menu stays open so several can be set in a row. */
+export function MenuSwitch({ icon, label, hint, checked, onChange }: { icon?: React.ReactNode; label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "flex w-full gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-muted [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+        hint ? "items-start [&_svg]:mt-0.5" : "items-center",
+      )}
+    >
+      {icon}
+      <span className="min-w-0 flex-1">
+        <span className="block leading-snug">{label}</span>
+        {hint && <span className="block text-[12px] leading-snug text-muted-foreground">{hint}</span>}
+      </span>
+      <span aria-hidden className={cn("relative mt-px h-5 w-9 shrink-0 self-center rounded-full transition-colors", checked ? "bg-primary" : "bg-muted-foreground/30")}>
+        <span className={cn("absolute left-0 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
+      </span>
+    </button>
+  );
+}
+
 export function MenuLabel({ children }: { children: React.ReactNode }) {
   return <p className="px-2 pb-1 pt-2 text-[12px] font-medium text-muted-foreground">{children}</p>;
 }
