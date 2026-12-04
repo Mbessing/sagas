@@ -75,7 +75,7 @@ parts:
   surface: {readAloud: panel, tip: panel, sidebar: panel, ruleBox: panel, secrets: panel, rewards: none, cue: panel, scale: none, handout: frame, npc: none, location: none, item: none, spell: none, map: panel, statblock: none}
   icon: {statblock: true, item: false, spell: false, quickstats: false, scale: false, tip: false, cue: true, ruleBox: false, secrets: false, rewards: false, handout: false}
   iconPlace: {statblock: before, item: before, spell: before, quickstats: before, scale: before, tip: before, cue: before, ruleBox: before, secrets: before, rewards: before, handout: before}
-  iconColour: {statblock: ink, item: head, spell: head, quickstats: accent, scale: accent, tip: accent, cue: accent, ruleBox: accent, secrets: accent, rewards: accent, handout: accent}
+  iconColour: {statblock: ink, item: head, spell: head, quickstats: accent, scale: accent, tip: accent, cue: faded, ruleBox: accent, secrets: accent, rewards: accent, handout: accent}
 surfaces:
   panel: {fill: light, border: none, corners: square, grain: true}
   frame: {fill: none, border: dashed, corners: square, grain: false}
