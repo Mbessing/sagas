@@ -31,6 +31,7 @@ import { setCardEnv } from "./block-cards";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, Switch, clearLook, themeOf, withThemeId } from "./settings-form";
 import { SrdPanel } from "./srd-library";
+import { loadIcons, missingIcons } from "@/lib/manual/game-icons";
 import { Button, Dialog, IconButton, Kbd, MenuItem, MenuLabel, Popover, Segmented, Tip } from "./ui";
 
 type Files = Record<string, string>;
@@ -172,7 +173,13 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
     return () => clearTimeout(t);
   }, [source, autoUpdate]);
   const stale = renderSrc !== source;
-  const rendered = React.useMemo(() => renderManual(renderSrc), [renderSrc]);
+  // Icons outside the built-in set load on demand; render again once they are in.
+  const [iconTick, setIconTick] = React.useState(0);
+  React.useEffect(() => {
+    const need = missingIcons(renderSrc.chapters.map((c) => c.source).join("\n"));
+    if (need.length) loadIcons(need).then(() => setIconTick((n) => n + 1));
+  }, [renderSrc]);
+  const rendered = React.useMemo(() => renderManual(renderSrc), [renderSrc, iconTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const [origin, setOrigin] = React.useState("");
   React.useEffect(() => setOrigin(window.location.origin), []); // eslint-disable-line react-hooks/set-state-in-effect
   const doc = React.useMemo(() => (origin ? manualDocument(rendered, { variant, base: origin, interactive: true }) : ""), [rendered, variant, origin]);

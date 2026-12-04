@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { Button, Field, IconButton, MenuItem, Popover, Select, TextArea, TextInput } from "./ui";
 import { ICON_PATHS } from "@/lib/manual/srd-icons";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
+import { iconPath, loadIconIndex, loadIcons } from "@/lib/manual/game-icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -460,26 +461,62 @@ export function QuickStatsForm({ rows, creatures, onChange }: { rows: QsRow[]; c
 const ICON_IDS = Object.keys(ICON_PATHS);
 const iconLabel = (id: string) => id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
 export function GameIconSvg({ id, className }: { id: string; className?: string }) {
+  const d = iconPath(id);
   return (
     <svg viewBox="0 0 512 512" className={className} aria-hidden="true">
-      <path d={ICON_PATHS[id]} fill="currentColor" />
+      {d && <path d={d} fill="currentColor" />}
     </svg>
   );
 }
 
-/** The game icon on a creature, item or spell, as a small button that opens a picker: Automatic, None, or one from the set. */
+/** Rough groups of the icon names, so the full set can be browsed without searching. */
+const GROUPS: { id: string; label: string; re?: RegExp }[] = [
+  { id: "srd", label: "Used for SRD" },
+  { id: "creatures", label: "Creatures", re: /\b(dragon|wolf|bear|spider|snake|bat|troll|ogre|goblin|orc|zombie|ghost|vampire|skeleton|demon|devil|imp|golem|slime|tentacle|kraken|octopus|horse|eagle|owl|raven|crow|boar|cat|lion|tiger|shark|fish|crab|scorpion|bee|beetle|worm|griffin|hydra|unicorn|minotaur|centaur|harpy|medusa|gargoyle|ape|elephant|mammoth|frog|deer|goat|bull|dog|whale|dolphin|monster|beast|giant|fairy|wyvern|lizard|bird|insect|rat|mouse|fox|rabbit|cow|pig|sheep|squid)s?\b/ },
+  { id: "people", label: "People", re: /\b(wizard|knight|bandit|guard|priest|cultist|king|queen|viking|pirate|ninja|samurai|warrior|archer|monk|soldier|thief|woman|man\b|face|person|hood|cowled|dwarf|elf|barbarian|character)s?\b/ },
+  { id: "weapons", label: "Weapons and armour", re: /\b(sword|axe|bow|arrow|dagger|spear|mace|hammer|shield|armor|helm|blade|club|whip|crossbow|flail|lance|halberd|trident|gun|cannon|knife|sickle|scythe)s?\b/ },
+  { id: "magic", label: "Magic", re: /\b(magic|spell|rune|orb|wand|staff|crystal|potion|portal|aura|curse|holy|pentagram|pentacle|star|moon|sun|fire|flame|ice|lightning|bolt|poison|heal|eye|cauldron|scroll|book)s?\b/ },
+  { id: "items", label: "Items", re: /\b(chest|coin|gem|ring|amulet|necklace|key|lantern|rope|bag|bottle|horn|cup|goblet|crown|map|compass|candle|torch|tool|boots|glove|belt|cloak|hat|box|barrel|anvil|bell|mirror|dice|card|scroll|book)s?\b/ },
+  { id: "places", label: "Places", re: /\b(castle|tower|house|bridge|cave|tree|forest|mountain|door|gate|temple|church|ruin|village|camp|tent|ship|boat|wall|stairs|island|volcano|well|throne)s?\b/ },
+  { id: "all", label: "All" },
+];
+const PAGE = 120;
+
+/**
+ * The game icon on a creature, item or spell, as a small button in the card header that opens a picker:
+ * Automatic (from the name and type), None, or any of the 4,000+ game-icons. Search and the groups work on
+ * the names; the drawings load a letter at a time as they show.
+ */
 export function IconPicker({ d, kind, set }: { d: Data; kind: IconKind; set: Set }) {
+  const [open, setOpen] = React.useState(false);
   const [q, setQ] = React.useState("");
+  const [group, setGroup] = React.useState("srd");
+  const [count, setCount] = React.useState(PAGE);
+  const [names, setNames] = React.useState<string[]>([]);
+  const [, setLoaded] = React.useState(0);
+  const words = q.trim().toLowerCase().replace(/\s+/g, "-");
+  const g = GROUPS.find((x) => x.id === group)!;
+  const pool = words || group !== "srd" ? names : ICON_IDS;
+  const list = React.useMemo(() => pool.filter((id) => (words ? id.includes(words) : g.re ? g.re.test(id) : true)), [pool, words, g]);
+  const shownIds = list.slice(0, count);
+  const key = shownIds.join(",");
   const own = typeof d.icon === "string" ? d.icon : d.icon === false ? "none" : "";
   const auto = pickIcon(kind, String(d.name ?? ""), String((kind === "spell" ? d.level : d.type) ?? ""));
-  const shown = own === "none" ? "" : own && ICON_PATHS[own] ? own : auto;
-  const words = q.trim().toLowerCase();
-  const list = words ? ICON_IDS.filter((id) => id.includes(words.replace(/\s+/g, "-"))) : ICON_IDS;
+  const shown = own === "none" ? "" : own || auto;
+  React.useEffect(() => {
+    if (open && !names.length) loadIconIndex().then(setNames);
+  }, [open, names.length]);
+  React.useEffect(() => {
+    const ids = [...(open && key ? key.split(",") : []), ...(shown && !iconPath(shown) ? [shown] : [])];
+    if (ids.length) loadIcons(ids).then(() => setLoaded((n) => n + 1));
+  }, [open, key, shown]);
   const label = own === "none" ? "Icon: none" : own ? `Icon: ${iconLabel(own)}` : `Icon: automatic (${iconLabel(auto)})`;
   return (
     <Popover
-      width={300}
+      width={320}
       align="end"
+      open={open}
+      onOpenChange={setOpen}
       trigger={({ toggle, open }) => (
         <IconButton label={label} onClick={toggle} aria-expanded={open} className="text-primary hover:text-primary">
           {shown ? <GameIconSvg id={shown} className="!size-[18px]" /> : <X />}
@@ -492,9 +529,10 @@ export function IconPicker({ d, kind, set }: { d: Data; kind: IconKind; set: Set
             <Button className={cn("flex-1", !own && "bg-muted")} aria-pressed={!own} onClick={() => set("icon", "")}>Automatic</Button>
             <Button className={cn("flex-1", own === "none" && "bg-muted")} aria-pressed={own === "none"} onClick={() => set("icon", "none")}>None</Button>
           </div>
-          <TextInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search icons" />
-          <div className="grid max-h-56 grid-cols-7 gap-1 overflow-y-auto">
-            {list.map((id) => (
+          <TextInput value={q} onChange={(e) => (setQ(e.target.value), setCount(PAGE))} placeholder={`Search ${names.length ? names.length.toLocaleString("en") : "4,000+"} icons`} />
+          {!words && <Select value={group} onChange={(e) => (setGroup(e.target.value), setCount(PAGE))} options={GROUPS.map((x) => ({ value: x.id, label: x.label }))} />}
+          <div className="grid max-h-64 grid-cols-7 gap-1 overflow-y-auto">
+            {shownIds.map((id) => (
               <button
                 key={id}
                 type="button"
@@ -506,7 +544,12 @@ export function IconPicker({ d, kind, set }: { d: Data; kind: IconKind; set: Set
                 <GameIconSvg id={id} className="size-5" />
               </button>
             ))}
-            {!list.length && <p className="col-span-7 py-2 text-[12.5px] text-muted-foreground">No icon called that.</p>}
+            {!list.length && <p className="col-span-7 py-2 text-[12.5px] text-muted-foreground">{names.length || !words ? "No icon called that." : "Loading…"}</p>}
+            {list.length > count && (
+              <Button className="col-span-7" onClick={() => setCount((c) => c + PAGE)}>
+                Show more ({(list.length - count).toLocaleString("en")})
+              </Button>
+            )}
           </div>
           <p className="text-[12px] text-muted-foreground">From game-icons.net, credited on the last page.</p>
         </div>

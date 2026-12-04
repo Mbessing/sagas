@@ -6,7 +6,7 @@
  *
  *   node scripts/srd-icons.mjs
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url);
@@ -20,6 +20,14 @@ for (const id of [...RULE_ICONS].sort()) {
   // Keep only the path data: the manual fills it with the theme colour.
   out[id] = [...icon.body.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join(" ");
 }
+// The full set for the icon picker, loaded only when it opens.
+const all = Object.fromEntries(Object.entries(set.icons).map(([id, icon]) => [id, [...icon.body.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join(" ")]));
+// One file per first letter, plus the list of names: the picker searches names, then loads only the letters it shows.
+mkdirSync(new URL("../public/manual-assets/game-icons/", import.meta.url), { recursive: true });
+const chunks = {};
+for (const [id, d] of Object.entries(all)) (chunks[id[0]] ??= {})[id] = d;
+for (const [k, m] of Object.entries(chunks)) writeFileSync(new URL(`../public/manual-assets/game-icons/${k}.json`, import.meta.url), JSON.stringify(m));
+writeFileSync(new URL("../public/manual-assets/game-icons/index.json", import.meta.url), JSON.stringify(Object.keys(all).sort()));
 writeFileSync(
   new URL("../src/lib/manual/srd-icons.ts", import.meta.url),
   `/* Made by scripts/srd-icons.mjs from @iconify-json/game-icons. Do not edit by hand. */\n` +

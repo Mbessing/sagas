@@ -26,7 +26,7 @@ import { palette, resolveTheme, type Theme } from "./themes";
 import { themeCss } from "./theme-css";
 import { isIconMark } from "./ornaments";
 import { GAME_ICONS_CREDIT } from "./marks";
-import { ICON_PATHS } from "./srd-icons";
+import { iconPath } from "./game-icons";
 import { pickIcon, type IconKind } from "./icon-rules";
 
 /* ---------- helpers ---------- */
@@ -453,8 +453,8 @@ type RenderEnv = {
  */
 function gameIcon(env: RenderEnv, kind: IconKind, name: string, type = "", own?: unknown, cls = "gi") {
   if (!env.icons || own === "none" || own === false) return "";
-  const id = typeof own === "string" && ICON_PATHS[own] ? own : pickIcon(kind, name, type);
-  const d = ICON_PATHS[id];
+  const id = typeof own === "string" && iconPath(own) ? own : pickIcon(kind, name, type);
+  const d = iconPath(id);
   if (!d) return "";
   env.usedIcons = true;
   return `<svg class="${cls}" viewBox="0 0 512 512" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
