@@ -161,7 +161,6 @@ aside p + p, .statblock p + p { text-indent: 0; }
   display: flex; gap: 2.5mm;
   margin: 3.5mm 0 4mm;
   padding: 2.6mm 0 2.8mm;
-  border-bottom: 0.5pt solid var(--ink);
   font: 400 8.4pt/1.42 var(--ff-ui);
 }
 .tip > .ico { width: 4.2mm; height: 4.2mm; color: var(--red); margin-top: .2mm; }

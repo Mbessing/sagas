@@ -58,7 +58,7 @@ export type OrnamentSet = { id: string; name: string; hint: string; style: LineS
 
 /** Starting points. A theme keeps its own line, ends and mark, so any mix is possible. */
 export const ORNAMENT_SETS: OrnamentSet[] = [
-  { id: "norse", name: "Norse", hint: "Double rule, triquetra", style: { line: "double", ends: "diamond", mark: "triquetra" } },
+  { id: "norse", name: "Norse", hint: "One ink line, no symbols", style: { line: "single", ends: "none", mark: "none" } },
   { id: "survival", name: "Survival", hint: "Stitched rule, biohazard", style: { line: "stitched", ends: "bar", mark: "biohazard" } },
   { id: "infernal", name: "Infernal", hint: "Thick-thin rule, horned skull", style: { line: "oxford", ends: "bar", mark: "horned-skull" } },
   { id: "gothic", name: "Gothic", hint: "Thin-thick-thin, fleur-de-lys", style: { line: "scotch", ends: "none", mark: "fleur-de-lys" } },
