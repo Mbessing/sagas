@@ -302,3 +302,57 @@ export function handRuleSvg(st: LineStyle, c: string, paper: string, w: number, 
   if (o.worn) s += wornSpecks(0, w, cy - 2.1, cy + 2.1, o.hand === "clean" ? 4 : 2.5, paper, seed + 8);
   return svgDoc(w, h, s);
 }
+
+/* ---------- the section divider: a short, centred, hand-made break ---------- */
+
+/** How the section divider is drawn: a short ink line, one swelling stroke, three ink dots, or nothing. */
+export type Divider = "line" | "swell" | "dots" | "none";
+export const DIVIDERS: { id: Divider; label: string }[] = [
+  { id: "line", label: "Short ink line" },
+  { id: "swell", label: "Swelling stroke" },
+  { id: "dots", label: "Three ink dots" },
+  { id: "none", label: "None (space only)" },
+];
+
+/** One stroke that is thick in the middle and runs to a point at both ends, with a little hand wobble. */
+function swellStroke(x0: number, x1: number, y: number, width: number, seed: number) {
+  const r = rng(seed);
+  const n = drift(r, 0.12);
+  const pn = drift(r, 0.12);
+  const pts: number[][] = [];
+  for (let x = x0; x <= x1; x += 0.5) {
+    const t = (x - x0) / (x1 - x0);
+    // Pressed hardest a little left of centre, as a pen stroke is, and never quite even.
+    const p = Math.sin(Math.PI * Math.pow(t, 0.8)) ** 1.6;
+    pts.push([x, y + n(x), Math.max(0.04, p * (1 + pn(x * 3)))]);
+  }
+  const out = getStroke(pts, { size: width, thinning: 0.95, smoothing: 0.7, streamline: 0.2, simulatePressure: false, start: { cap: false }, end: { cap: false }, last: true });
+  return `<path d="${outline(out)}"/>`;
+}
+/** A dot of ink: round, but never quite. */
+function inkDot(cx: number, cy: number, rad: number, seed: number) {
+  const r = rng(seed);
+  const k = [0, 1, 2].map(() => ({ a: (r() - 0.5) * 0.22, p: r() * 6.28 }));
+  const pts: number[][] = [];
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const rr = rad * (1 + k.reduce((s, w, j) => s + w.a * Math.sin(a * (j + 2) + w.p), 0));
+    pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.9]);
+  }
+  return `<path d="${outline(pts)}"/>`;
+}
+
+/**
+ * The section divider, w × 3 mm, centred in its box. Drawn in the theme's hand (clean = the same shape with no wobble).
+ */
+export function dividerSvg(kind: Divider, c: string, paper: string, w: number, o: { hand: Hand; worn: boolean; seed?: number }) {
+  const seed = o.seed ?? 11;
+  const k = { clean: { wobble: 0, swell: 0, taper: 0 }, light: { wobble: 0.06, swell: 0.6, taper: 6 }, strong: { wobble: 0.14, swell: 1, taper: 14 }, brush: { wobble: 0.12, swell: 1, taper: 40 } }[o.hand];
+  let s = `<g fill="${c}">`;
+  if (kind === "line") s += o.hand === "clean" ? strand(STRANDS.single[0], 1, w - 1, c) : inkStroke(1, w - 1, CY, 0.42, { seed, ...k });
+  if (kind === "swell") s += swellStroke(1, w - 1, CY, 0.9, seed);
+  if (kind === "dots") [-4.2, 0, 4.2].forEach((dx, i) => (s += o.hand === "clean" ? `<circle cx="${f(w / 2 + dx)}" cy="${CY}" r="0.55"/>` : inkDot(w / 2 + dx, CY + (i === 1 ? -0.05 : 0.04), 0.62, seed + i * 3)));
+  s += "</g>";
+  if (o.worn && kind !== "none") s += wornSpecks(0, w, CY - 0.8, CY + 0.8, 2.5, paper, seed + 8);
+  return svgDoc(w, H, s);
+}

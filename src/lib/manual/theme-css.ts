@@ -64,10 +64,10 @@ export function themeCss(t: Theme, base: string) {
       // Drawn by hand at the real widths: full measure for chapter titles and Contents, one column otherwise.
       const hand = (w: number, seed: number) => `${svgUrl(handRuleSvg(st, c.accent, c.paper, w, { hand: t.ornaments.hand, worn: t.ornaments.worn, seed }))} left 0 bottom -0.8mm / ${w}mm 4.6mm no-repeat`;
       out.push(`h1, h2.toc-title { background: ${hand(84, 5)}; }`);
-      out.push(`.chapter > h1:first-of-type, .toc-title { background: ${hand(173, 3)}; }`);
+      out.push(`.chapter > h1, .toc-title { background: ${hand(173, 3)}; }`);
     } else {
       out.push(`h1, h2.toc-title { background: ${layers(3)}; }`);
-      out.push(`.chapter > h1:first-of-type, .toc-title { background: ${layers(3.2)}; }`);
+      out.push(`.chapter > h1, .toc-title { background: ${layers(3.2)}; }`);
     }
   }
   if (has("readAloud")) out.push(`.read-aloud { border: 2.6mm solid transparent; border-image: ${svgUrl(frameSvg(st, c.accent))} 12 round; }`);
