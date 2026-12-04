@@ -43,7 +43,9 @@ Lay out the three tool cards. Each character picks one, and no card can be picke
 ```item
 id: sleeping-mead
 name: Sleeping mead
-type: Tool card
+type: Potion
+rarity: uncommon
+card: true
 look: One cask of dark, honey-sweet mead.
 text: Anyone who drinks a full horn must succeed on a DC 13 Constitution saving throw or fall asleep for an hour.
 ```
@@ -51,7 +53,8 @@ text: Anyone who drinks a full horn must succeed on a DC 13 Constitution saving 
 ```item
 id: forged-wedding-gift
 name: A forged wedding gift
-type: Tool card
+type: Trinket
+card: true
 look: A silver brooch shaped like a ram's head.
 text: Thrym's steward will want to show it to his master. It opens doors, once.
 secret: The brooch is Loki's own work. If [[thryms-sister]] studies it, she knows at once who sent the bride.
@@ -60,8 +63,9 @@ secret: The brooch is Loki's own work. If [[thryms-sister]] studies it, she know
 ```item
 id: feather-cloak
 name: The feather cloak
-type: Tool card
+type: Wondrous item
 rarity: rare
+card: true
 look: Freyja's falcon cloak, grey and soft as smoke.
 text: The wearer can fly at a speed of 60 feet for 1 minute, once.
 ```

@@ -260,11 +260,13 @@ function renderScene(md: MD, src: string) {
   return `<div class="scene-info">${cells.join("")}</div>`;
 }
 
-type Item = { id?: string; name: string; type?: string; rarity?: string; attunement?: boolean | string; look?: string; text?: string; secret?: string; value?: string };
+type Item = { id?: string; name: string; type?: string; rarity?: string; attunement?: boolean | string; look?: string; text?: string; secret?: string; value?: string; card?: boolean };
 function renderItem(md: MD, src: string) {
   const it = parseYaml<Item>(src, "item");
   if (!it.name) throw new BlockError("The item block needs a name.");
-  const meta = [it.type, it.rarity, it.attunement ? (typeof it.attunement === "string" ? `requires attunement ${it.attunement}` : "requires attunement") : ""].filter(Boolean).join(", ");
+  // The DMG's kind line ("Wondrous item, rare (requires attunement)"), then "Tool card" when the box holds a card for it.
+  const kind = [it.type, it.rarity].filter(Boolean).join(", ") + (it.attunement ? ` (requires attunement${typeof it.attunement === "string" ? ` ${it.attunement}` : ""})` : "");
+  const meta = [kind, it.card ? "tool card" : ""].filter(Boolean).join(" · ");
   return `<aside class="item" id="item-${it.id ?? slugId(it.name)}">
 <p class="box-label">${icon("star")} ${md.renderInline(it.name)}</p>${meta ? `<p class="item-meta">${esc(meta)}</p>` : ""}
 ${it.look ? `<p class="item-look">${md.renderInline(String(it.look))}</p>` : ""}${it.text ? md.render(String(it.text)) : ""}

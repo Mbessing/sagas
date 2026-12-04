@@ -657,3 +657,16 @@ a.xref-spell { font-style: italic !important; font-weight: 400 !important; }
 .item.spell > p + p:not(.item-meta) { text-indent: 1em; }
 .item.spell > p.item-meta { text-indent: 0 !important; }
 .item:not(.spell) { margin-top: 2.4mm !important; }
+
+/* Items as entries, like the DMG's magic items: name on its own line (red small caps, like every name you
+   look up), the kind on an italic line under it, then the text. Same shape as people, places and spells. */
+.item:not(.spell) { margin: 3.5mm 0 2.5mm !important; break-inside: avoid; }
+.item:not(.spell) > p { display: block !important; }
+.item:not(.spell) > p::after, .item:not(.spell) > p.item-meta::after, .item:not(.spell) > p.box-label::after { content: none !important; }
+.item:not(.spell) > p.box-label { font: 600 12.5pt/1.1 var(--ff-body) !important; font-variant: small-caps !important; letter-spacing: .04em !important; color: var(--head) !important; margin: 0 !important; }
+.item:not(.spell) > p.box-label .ico { display: none !important; }
+.item:not(.spell) > p.item-meta { font-style: italic; color: var(--grey); margin: .2mm 0 .8mm !important; text-indent: 0 !important; }
+.item:not(.spell) > p.item-look { font-style: italic; margin: 0 0 .4mm !important; }
+/* Like the DMG, later paragraphs inside a sidebar or tip are indented too. */
+.sidebar p + p, .tip p + p, .secrets p + p { text-indent: 1.1em !important; }
+.sidebar .box-label + p, .tip .box-label + p, .secrets .box-label + p, .rewards .box-label + p { text-indent: 0 !important; }
