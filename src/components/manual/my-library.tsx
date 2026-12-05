@@ -1,14 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Copy, Download, Lock, MoreHorizontal, Plus, Search, Trash2, Upload } from "lucide-react";
-import { Button, Field, IconButton, MenuItem, Popover, Segmented, TextInput } from "./ui";
+import { ArrowUpDown, Copy, Download, Gem, HeartPulse, Lock, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
+import { Button, Field, Select, TextInput, Tip } from "./ui";
+import { FACETS, SORTS, facetValues } from "@/lib/manual/library-facets";
 import { AutoText, GameIconSvg, Group, IconPicker, ItemForm, SpellForm, StatBlockForm, StatsPicker, type Data } from "./block-forms";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 import { iconPath, loadIcons } from "@/lib/manual/game-icons";
-import { LIB_CATS, MineTag, SOURCES, SrdEntryView, VERSIONS, isMine, useLibraryRows, useRulesVersion, type LibCat, type SourceFilter, type SrdEntry } from "./srd-library";
+import { FilterChip, LIB_CATS, lower, SrdEntryView, VERSIONS, isMine, useLibraryRows, useRulesVersion, type LibCat, type SourceFilter, type SrdEntry } from "./srd-library";
 import {
-  LIBRARY_KINDS,
   addToLibrary,
   exportLibrary,
   importLibrary,
@@ -42,10 +42,12 @@ function EntryIcon({ kind, d }: { kind: string; d: Data }) {
   return <span className="grid size-5 shrink-0 place-items-center text-primary">{id && <GameIconSvg id={id} className="size-[18px]" />}</span>;
 }
 
+const CAT_ICONS: Record<LibCat, React.ComponentType<{ className?: string }>> = { monsters: Skull, npcs: UserRound, spells: WandSparkles, items: Gem, conditions: HeartPulse };
+
 /**
- * The Library: the SRD and the author's own entries in one list, filtered by category and source.
- * Own entries come first, are tagged "Mine" and open as a form (every change is kept at once, in this
- * browser only). SRD entries open to read, and Duplicate makes an own copy to change.
+ * The Library: categories in a sidebar; for each, a search, the filters that fit it and a list (your own
+ * entries first, then the SRD); the open entry on the right. Your own entries open as a form, kept at once
+ * in this browser only. SRD entries open to read, and Duplicate makes your own copy to change.
  */
 export function MyLibrary() {
   const all = useLibrary();
@@ -53,14 +55,28 @@ export function MyLibrary() {
   const [source, setSource] = React.useState<SourceFilter>("all");
   const [version, setVersion] = useRulesVersion();
   const [q, setQ] = React.useState("");
+  const [filters, setFilters] = React.useState<Record<string, string>>({});
+  const [sort, setSort] = React.useState("name");
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [note, setNote] = React.useState("");
   const file = React.useRef<HTMLInputElement>(null);
   const list = React.useRef<HTMLUListElement>(null);
-  const { rows, cat: c } = useLibraryRows(cat, source, version, q);
-  const shown = rows ?? [];
+  const { rows: found, cat: c } = useLibraryRows(cat, "all", version, q);
+  const both = !!c.srd && !!c.mine;
+  const facets = FACETS[cat] ?? [];
+  const sorts = SORTS[cat] ?? [];
+  const matches = (e: SrdEntry) => facets.every((f) => !filters[f.id] || f.get(e) === filters[f.id]);
+  const sortBy = sorts.find((x) => x.id === sort) ?? sorts[0];
+  const order = (rows: SrdEntry[]) => (q.trim() || !sortBy ? rows : [...rows].sort(sortBy.cmp));
+  const pool = found ?? [];
+  const src = c0(cat, source);
+  const mineRows = src === "srd" ? [] : order(pool.filter((e) => isMine(e) && matches(e)));
+  const srdRows = src === "mine" ? [] : order(pool.filter((e) => !isMine(e) && matches(e)));
+  const shown = [...mineRows, ...srdRows];
   const current = shown.find((e) => e.id === openId) ?? shown[0];
   const mineEntry = current && isMine(current) ? all.find((e) => `lib-${e.id}` === current.id) : undefined;
+  const mineCount = (k?: LibraryKind) => (k ? all.filter((e) => e.kind === k).length : 0);
+  const filtered = facets.some((f) => filters[f.id]);
 
   React.useEffect(() => {
     if (!note) return;
@@ -73,13 +89,16 @@ export function MyLibrary() {
 
   const pickCat = (k: LibCat) => {
     setCat(k);
+    setFilters({});
+    setSort("name");
     setOpenId(null);
     if (list.current) list.current.scrollTop = 0;
   };
   const create = (k: LibraryKind, data: Data = BLANK[k]) => {
     const target = LIB_CATS.find((x) => x.mine === k)!;
-    setCat(target.id);
+    if (target.id !== cat) pickCat(target.id);
     setQ("");
+    setFilters({});
     if (source === "srd") setSource("all");
     setOpenId(`lib-${addToLibrary(k, data)}`);
   };
@@ -96,128 +115,210 @@ export function MyLibrary() {
   const duplicate = (e: SrdEntry) => {
     if (!c.mine) return;
     create(c.mine, e.data);
-    setNote(`Duplicated ${e.name}. Change it as you like.`);
+    setNote(`${e.name} copied to your entries.`);
   };
-  const newMenu = (
-    <Popover
-      align="end"
-      width={200}
-      trigger={({ toggle, open: o }) => (
-        <Button variant="primary" onClick={toggle} aria-expanded={o}>
-          <Plus /> New
-        </Button>
-      )}
-    >
-      {(close) => (
-        <>
-          {LIBRARY_KINDS.map((k) => (
-            <MenuItem key={k.id} label={k.one} onClick={() => (close(), create(k.id))} />
-          ))}
-        </>
-      )}
-    </Popover>
+  const row = (e: SrdEntry) => (
+    <li key={e.id}>
+      <button
+        type="button"
+        aria-current={e.id === current?.id}
+        onClick={() => setOpenId(e.id)}
+        className={cn("flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left", e.id === current?.id ? "bg-muted" : "hover:bg-muted/60")}
+      >
+        <EntryIcon kind={e.kind} d={e.data} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[14px] font-medium">{e.name}</span>
+          {e.meta && e.meta !== c.one && <span className="truncate text-[12px] text-muted-foreground">{e.meta}</span>}
+        </span>
+      </button>
+    </li>
+  );
+  const groupHead = (label: string, n: number) => (
+    <li className="px-2.5 pb-1 pt-3 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground first:pt-1">
+      {label} <span className="font-normal">{n}</span>
+    </li>
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
-        <Segmented value={cat} onChange={pickCat} options={LIB_CATS.map((x) => ({ id: x.id, label: x.label }))} />
-        <Segmented value={source} onChange={(v) => (setSource(v), setOpenId(null))} options={SOURCES} />
-        {source !== "mine" && c.srd && <Segmented value={version} onChange={(v) => (setVersion(v), setOpenId(null))} options={VERSIONS} />}
-        <span className="ml-auto inline-flex items-center gap-1 text-[12px] text-muted-foreground">
-          {note || (
-            <>
-              <Lock className="size-3.5" /> Your entries stay in this browser.
-            </>
-          )}
-        </span>
-        <Popover
-          align="end"
-          width={200}
-          trigger={({ toggle, open: o }) => (
-            <IconButton label="More" onClick={toggle} aria-expanded={o}>
-              <MoreHorizontal />
-            </IconButton>
-          )}
-        >
-          {(close) => (
-            <>
-              <MenuItem icon={<Upload />} label="Import…" onClick={() => (close(), file.current?.click())} />
-              <MenuItem icon={<Download />} label="Export mine" onClick={() => (close(), exportLibrary())} />
-            </>
-          )}
-        </Popover>
-        <input
-          ref={file}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (!f) return;
-            try {
-              const n = await importLibrary(f);
-              setNote(`Imported ${n} ${n === 1 ? "entry" : "entries"}.`);
-            } catch {
-              setNote("That file isn't a library export.");
-            }
-          }}
-        />
-        {newMenu}
-      </div>
-
-      <div className="flex min-h-0 flex-1">
-        <div className="flex w-[30%] min-w-[240px] shrink-0 flex-col border-r border-border">
-          <label className="flex items-center gap-2 border-b border-border px-3">
-            <Search className="size-4 shrink-0 text-muted-foreground" />
-            <input
-              value={q}
-              onChange={(e) => (setQ(e.target.value), setOpenId(null))}
-              placeholder={`Search ${c.label.toLowerCase()}`}
-              className="h-10 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
-            />
-          </label>
-          <ul ref={list} className="min-h-0 flex-1 overflow-y-auto p-1">
-            {rows === null && <li className="px-3 py-6 text-[13px] text-muted-foreground">Loading…</li>}
-            {rows !== null && !shown.length && (
-              <li className="px-3 py-6 text-[13px] text-muted-foreground">
-                {q.trim() ? <>Nothing matches “{q}”.</> : c.mine ? <>None of your own yet.</> : <>Only in the SRD.</>}
-              </li>
-            )}
-            {shown.map((e) => (
-              <li key={e.id}>
+    <div className="flex min-h-0 flex-1">
+      {/* Categories */}
+      <nav aria-label="Categories" className="flex w-52 shrink-0 flex-col border-r border-border bg-muted/30">
+        <ul className="space-y-0.5 p-2">
+          {LIB_CATS.map((x) => {
+            const I = CAT_ICONS[x.id];
+            const n = mineCount(x.mine);
+            return (
+              <li key={x.id}>
                 <button
                   type="button"
-                  aria-current={e.id === current?.id}
-                  onClick={() => setOpenId(e.id)}
-                  className={cn("flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left", e.id === current?.id ? "bg-muted" : "hover:bg-muted/60")}
+                  aria-current={x.id === cat}
+                  onClick={() => pickCat(x.id)}
+                  className={cn(
+                    "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-[14px] transition-colors",
+                    x.id === cat ? "bg-background font-medium text-foreground shadow-[0_0_0_1px_var(--border)]" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
                 >
-                  <EntryIcon kind={e.kind} d={e.data} />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-[14px] font-medium">{e.name}</span>
-                    {e.meta && <span className="truncate text-[12px] text-muted-foreground">{e.meta}</span>}
-                  </span>
-                  {isMine(e) && source === "all" && <MineTag />}
+                  <I className="size-4 shrink-0" />
+                  <span className="flex-1 text-left">{x.label}</span>
+                  {n > 0 && <span className="text-[12px] tabular-nums text-muted-foreground">{n}</span>}
                 </button>
               </li>
-            ))}
-          </ul>
+            );
+          })}
+        </ul>
+        <div className="mt-auto space-y-3 border-t border-border p-3">
+          <Field label="Rules">
+            <Select value={version} onChange={(e) => setVersion(e.target.value as typeof version)} options={VERSIONS.map((v) => ({ value: v.id, label: v.tip }))} />
+          </Field>
+          <p className="flex gap-1.5 text-[12px] leading-snug text-muted-foreground">
+            <Lock className="mt-0.5 size-3.5 shrink-0" /> Your own entries stay in this browser.
+          </p>
+          <div className="flex gap-1">
+            <Button variant="ghost" className="h-7 flex-1 px-2 text-[12.5px]" onClick={() => file.current?.click()}>
+              <Upload /> Import
+            </Button>
+            <Button variant="ghost" className="h-7 flex-1 px-2 text-[12.5px]" onClick={exportLibrary} disabled={!all.length}>
+              <Download /> Export
+            </Button>
+          </div>
+          <input
+            ref={file}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              try {
+                const n = await importLibrary(f);
+                setNote(`Imported ${n} ${n === 1 ? "entry" : "entries"}.`);
+              } catch {
+                setNote("That file isn't a library export.");
+              }
+            }}
+          />
         </div>
+      </nav>
 
-        <div className="flex min-w-0 flex-1">
+      {/* Search, filters, list */}
+      <div className="flex w-[380px] shrink-0 flex-col border-r border-border">
+        <div className="space-y-2 border-b border-border p-2.5">
+          <div className="flex items-center gap-2">
+            <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border px-2.5 focus-within:border-foreground/40">
+              <Search className="size-4 shrink-0 text-muted-foreground" />
+              <input
+                value={q}
+                onChange={(e) => (setQ(e.target.value), setOpenId(null))}
+                placeholder={`Search ${lower(c.label)}`}
+                className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-muted-foreground"
+              />
+              {q && (
+                <button type="button" aria-label="Clear search" onClick={() => setQ("")} className="text-muted-foreground hover:text-foreground">
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </label>
+            {c.mine && (
+              <Tip label={`New ${lower(c.one)}`}>
+                <Button variant="primary" className="w-8 px-0" aria-label={`New ${lower(c.one)}`} onClick={() => create(c.mine!)}>
+                  <Plus />
+                </Button>
+              </Tip>
+            )}
+          </div>
+          {(both || facets.length > 0) && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {both && (
+                <FilterChip
+                  label="Source"
+                  value={source === "mine" ? "Mine" : source === "srd" ? "SRD" : ""}
+                  options={[
+                    { value: "Mine", count: pool.filter(isMine).length },
+                    { value: "SRD", count: pool.filter((e) => !isMine(e)).length },
+                  ]}
+                  onChange={(v) => (setSource(v === "Mine" ? "mine" : v === "SRD" ? "srd" : "all"), setOpenId(null))}
+                />
+              )}
+              {facets.map((f) => (
+                <FilterChip
+                  key={f.id}
+                  label={f.label}
+                  value={filters[f.id] ?? ""}
+                  options={facetValues(f, pool)}
+                  onChange={(v) => (setFilters((o) => ({ ...o, [f.id]: v })), setOpenId(null))}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="flex h-8 shrink-0 items-center justify-between border-b border-border px-3 text-[12px] text-muted-foreground">
+          <span aria-live="polite">{note || (found === null ? "Loading…" : `${shown.length} ${shown.length === 1 ? lower(c.one) : lower(c.label)}`)}</span>
+          {sorts.length > 1 && !q.trim() && (
+            <label className="flex items-center gap-1">
+              <ArrowUpDown className="size-3.5" />
+              <select value={sortBy.id} onChange={(e) => setSort(e.target.value)} aria-label="Sort" className="bg-transparent font-medium text-foreground outline-none">
+                {sorts.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        <ul ref={list} className="min-h-0 flex-1 overflow-y-auto p-1.5">
+          {found !== null && !shown.length && (
+            <li className="px-3 py-8 text-center text-[13px] text-muted-foreground">
+              {q.trim() || filtered ? "Nothing matches." : c.mine ? `No ${lower(c.label)} of your own yet.` : "Nothing here."}
+            </li>
+          )}
+          {both && src === "all" && mineRows.length > 0 ? (
+            <>
+              {groupHead("Mine", mineRows.length)}
+              {mineRows.map(row)}
+              {srdRows.length > 0 && groupHead("SRD", srdRows.length)}
+              {srdRows.map(row)}
+            </>
+          ) : (
+            shown.map(row)
+          )}
+        </ul>
+      </div>
+
+      {/* The open entry */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {current && (
+          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
+            {mineEntry ? (
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+                <Lock className="size-3.5" /> Yours{s(mineEntry.data.source) ? `, based on ${s(mineEntry.data.source)}` : ""}
+              </span>
+            ) : (
+              <span className="text-[12.5px] text-muted-foreground">{s(current.data.source) || "SRD"} · CC-BY 4.0</span>
+            )}
+            <span className="flex-1" />
+            {mineEntry ? (
+              <>
+                {ICON_KIND[mineEntry.kind] && <IconPicker d={mineEntry.data} kind={ICON_KIND[mineEntry.kind]!} set={set} />}
+                <Button variant="ghost" onClick={() => (removeFromLibrary(mineEntry.id), setOpenId(null))}>
+                  <Trash2 /> Delete
+                </Button>
+              </>
+            ) : (
+              c.mine && (
+                <Button onClick={() => duplicate(current)}>
+                  <Copy /> Duplicate
+                </Button>
+              )
+            )}
+          </div>
+        )}
+        <div className="flex min-h-0 flex-1">
           {mineEntry ? (
             <>
               <div className="min-w-0 flex-1 overflow-y-auto">
                 <div className="mx-auto max-w-2xl space-y-3 px-5 py-4">
-                  <div className="flex items-center gap-2">
-                    <MineTag />
-                    <span className="flex-1" />
-                    {ICON_KIND[mineEntry.kind] && <IconPicker d={mineEntry.data} kind={ICON_KIND[mineEntry.kind]!} set={set} />}
-                    <Button variant="ghost" onClick={() => (removeFromLibrary(mineEntry.id), setOpenId(null))}>
-                      <Trash2 /> Delete
-                    </Button>
-                  </div>
                   {mineEntry.kind === "statblock" ? (
                     <StatBlockForm d={mineEntry.data} set={set} />
                   ) : mineEntry.kind === "spell" ? (
@@ -229,30 +330,23 @@ export function MyLibrary() {
                   )}
                 </div>
               </div>
-              <aside className="hidden w-[38%] max-w-md shrink-0 overflow-y-auto border-l border-border px-5 py-4 xl:block">
-                <SrdEntryView e={current!} />
+              <aside aria-label="Preview" className="hidden w-[40%] max-w-md shrink-0 overflow-y-auto border-l border-border bg-muted/20 px-5 py-4 2xl:block">
+                <SrdEntryView e={current!} bare />
               </aside>
             </>
           ) : current ? (
             <div className="min-w-0 flex-1 overflow-y-auto">
-              <div className="mx-auto max-w-2xl px-5 py-4">
-                {c.mine && (
-                  <div className="mb-3 flex justify-end">
-                    <Button onClick={() => duplicate(current)}>
-                      <Copy /> Duplicate
-                    </Button>
-                  </div>
-                )}
-                <SrdEntryView e={current} />
+              <div className="mx-auto max-w-2xl px-6 py-5">
+                <SrdEntryView e={current} bare />
               </div>
             </div>
           ) : (
             <div className="grid flex-1 place-items-center p-6 text-center">
-              {c.mine && (
+              {c.mine && found !== null && (
                 <div className="max-w-xs space-y-3">
-                  <p className="text-[14px] text-muted-foreground">Make your own, or duplicate one from the SRD and change it.</p>
+                  <p className="text-[14px] text-muted-foreground">Make your own, or open an SRD entry and duplicate it.</p>
                   <Button variant="primary" onClick={() => create(c.mine!)}>
-                    <Plus /> New {c.one.toLowerCase()}
+                    <Plus /> New {lower(c.one)}
                   </Button>
                 </div>
               )}
@@ -263,6 +357,13 @@ export function MyLibrary() {
     </div>
   );
 }
+
+/** NPCs exist only as your own entries and conditions only in the SRD, so the source filter applies where both do. */
+const c0 = (cat: LibCat, source: SourceFilter): SourceFilter => {
+  const c = LIB_CATS.find((x) => x.id === cat)!;
+  return c.srd && c.mine ? source : "all";
+};
+const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 
 /** NPC fields without the portrait: pictures belong to a manual, not to the library. */
 function NpcFields({ d, set }: { d: Data; set: (k: string | Data, v?: unknown) => void }) {

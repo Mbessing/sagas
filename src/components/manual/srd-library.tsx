@@ -3,8 +3,9 @@
 import * as React from "react";
 import { dump } from "js-yaml";
 import Link from "next/link";
-import { Check, ChevronLeft, Lock, Plus, Search, X } from "lucide-react";
-import { Button, IconButton, Segmented } from "./ui";
+import { Check, ChevronDown, ChevronLeft, Lock, Plus, Search, X } from "lucide-react";
+import { Button, IconButton, MenuItem, Popover, Segmented } from "./ui";
+import { FACETS, facetValues } from "@/lib/manual/library-facets";
 import { cn } from "@/lib/utils";
 import { useLibrary, type LibraryEntry, type LibraryKind } from "@/lib/manual/library";
 
@@ -92,6 +93,15 @@ function Prose({ text, lead }: { text: string; lead?: React.ReactNode }) {
             </table>
           );
         }
+        if (lines.every((l) => /^[-*•] /.test(l))) {
+          return (
+            <ul key={i} className="my-2 list-disc space-y-1 pl-5">
+              {lines.map((l, k) => (
+                <li key={k}><Inline text={l.slice(2)} /></li>
+              ))}
+            </ul>
+          );
+        }
         return (
           <p key={i} className="my-2 whitespace-pre-line">
             {i === 0 && lead}
@@ -106,7 +116,7 @@ function Prose({ text, lead }: { text: string; lead?: React.ReactNode }) {
 const mod = (n: number) => (n >= 10 ? "+" : "") + Math.floor((n - 10) / 2);
 
 /** A full SRD entry to read, before (or without) inserting it. */
-export function SrdEntryView({ e }: { e: Entry }) {
+export function SrdEntryView({ e, bare }: { e: Entry; /** Without the source line (shown elsewhere). */ bare?: boolean }) {
   const d = e.data as Record<string, unknown>;
   const s = (k: string) => (d[k] === undefined ? "" : String(d[k]));
   const line = (label: string, k: string) => (s(k) ? <p className="my-0.5"><strong>{label}</strong> {s(k)}</p> : null);
@@ -187,7 +197,7 @@ export function SrdEntryView({ e }: { e: Entry }) {
           {line("Secret", "secret")}
         </>
       )}
-      {e.id.startsWith("lib-") ? (
+      {bare ? null : e.id.startsWith("lib-") ? (
         <p className="mt-6 flex items-center gap-1 text-[11.5px] text-muted-foreground"><Lock className="size-3" /> Mine, private to you{s("source") && ` · from ${s("source")}`}</p>
       ) : (
         <p className="mt-6 text-[11.5px] text-muted-foreground">{s("source")} · CC-BY 4.0</p>
@@ -213,6 +223,8 @@ export const SOURCES: { id: SourceFilter; label: string; tip?: string }[] = [
   { id: "mine", label: "Mine", tip: "Your own entries, private to you" },
   { id: "srd", label: "SRD" },
 ];
+/** "Creatures" → "creatures", but "NPCs" stays. */
+export const lower = (s: string) => (/^[A-Z]{2}/.test(s) ? s : s.toLowerCase());
 export const isMine = (e: Entry) => e.id.startsWith("lib-");
 
 /** The rules version the author last picked, kept across pages. */
@@ -265,6 +277,69 @@ export function MineTag() {
   return <span className="shrink-0 rounded bg-muted px-1.5 py-px text-[11px] font-medium text-muted-foreground">Mine</span>;
 }
 
+/** A filter as a compact menu button: "Type", or "Type: Dragon" once one is picked. */
+export function FilterChip({ label, value, options, onChange }: { label: string; value: string; options: { value: string; count: number }[]; onChange: (v: string) => void }) {
+  return (
+    <Popover
+      width={220}
+      trigger={({ toggle, open }) =>
+        value ? (
+          <span className="inline-flex h-7 shrink-0 items-center rounded-md border border-foreground/25 bg-muted text-[12.5px] font-medium text-foreground">
+            <button type="button" onClick={toggle} aria-expanded={open} aria-label={`${label}: ${value}`} className="h-full max-w-[120px] truncate pl-2 pr-1">
+              {value}
+            </button>
+            <button type="button" onClick={() => onChange("")} aria-label={`Clear ${label.toLowerCase()}`} className="grid h-full place-items-center pl-0.5 pr-1.5 text-muted-foreground hover:text-foreground">
+              <X className="size-3.5" />
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={toggle}
+            aria-expanded={open}
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-expanded:bg-muted"
+          >
+            {label}
+            <ChevronDown className="size-3.5" />
+          </button>
+        )
+      }
+    >
+      {(close) => (
+        <div className="max-h-72 overflow-y-auto">
+          <MenuItem label={`Any ${label.toLowerCase()}`} check={!value} onClick={() => (onChange(""), close())} />
+          {options.map((o) => (
+            <MenuItem key={o.value} label={o.value} suffix={String(o.count)} check={value === o.value} onClick={() => (onChange(o.value), close())} />
+          ))}
+        </div>
+      )}
+    </Popover>
+  );
+}
+
+/** The rules version as a compact menu button. */
+function RulesChip({ value, onChange }: { value: Version; onChange: (v: Version) => void }) {
+  return (
+    <Popover
+      align="end"
+      width={200}
+      trigger={({ toggle, open }) => (
+        <button type="button" onClick={toggle} aria-expanded={open} className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[12.5px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted">
+          {value} rules <ChevronDown className="size-3.5" />
+        </button>
+      )}
+    >
+      {(close) => (
+        <>
+          {VERSIONS.map((v) => (
+            <MenuItem key={v.id} label={v.tip} check={value === v.id} onClick={() => (onChange(v.id), close())} />
+          ))}
+        </>
+      )}
+    </Popover>
+  );
+}
+
 /**
  * The Library as a drawer beside the pages: search and browse a list, open an entry to read it in full,
  * and insert it at the cursor. Insert is on every row (on hover) and on the open entry.
@@ -280,7 +355,12 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
   const list = React.useRef<HTMLUListElement>(null);
   const search = React.useRef<HTMLInputElement>(null);
   const listTop = React.useRef(0);
-  const { rows: shownRows, cat: c } = useLibraryRows(cat, source, version, q);
+  const [filters, setFilters] = React.useState<Record<string, string>>({});
+  const { rows: all, cat: c } = useLibraryRows(cat, "all", version, q);
+  const both = !!c.srd && !!c.mine;
+  const facets = FACETS[cat] ?? [];
+  const src = both ? source : "all";
+  const shownRows = all && all.filter((e) => (src === "all" || (src === "mine") === isMine(e)) && facets.every((f) => !filters[f.id] || f.get(e) === filters[f.id]));
   const shown = shownRows ?? [];
 
   React.useEffect(() => {
@@ -376,26 +456,41 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
                 setQ(e.target.value);
                 setSel(0);
               }}
-              placeholder={`Search ${c.label.toLowerCase()}`}
+              placeholder={`Search ${lower(c.label)}`}
               aria-label="Search the library"
               className="h-10 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
             />
+            {c.srd && src !== "mine" && <RulesChip value={version} onChange={(v) => (setVersion(v), reset())} />}
             <IconButton label="Close" onClick={onClose}>
               <X />
             </IconButton>
           </div>
           <div className="shrink-0 space-y-2 border-b border-border px-3 py-2">
-            <Segmented full value={cat} onChange={(v) => (setCat(v), reset())} options={LIB_CATS.map((x) => ({ id: x.id, label: x.label }))} />
-            <div className="flex items-center justify-between gap-2">
-              <Segmented value={source} onChange={(v) => (setSource(v), reset())} options={SOURCES} />
-              {source !== "mine" && c.srd && <Segmented value={version} onChange={(v) => (setVersion(v), reset())} options={VERSIONS} />}
-            </div>
+            <Segmented full value={cat} onChange={(v) => (setCat(v), setFilters({}), reset())} options={LIB_CATS.map((x) => ({ id: x.id, label: x.label }))} />
+            {(both || facets.length > 0) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {both && (
+                  <FilterChip
+                    label="Source"
+                    value={source === "mine" ? "Mine" : source === "srd" ? "SRD" : ""}
+                    options={[
+                      { value: "Mine", count: (all ?? []).filter(isMine).length },
+                      { value: "SRD", count: (all ?? []).filter((e) => !isMine(e)).length },
+                    ]}
+                    onChange={(v) => (setSource(v === "Mine" ? "mine" : v === "SRD" ? "srd" : "all"), reset())}
+                  />
+                )}
+                {facets.map((f) => (
+                  <FilterChip key={f.id} label={f.label} value={filters[f.id] ?? ""} options={facetValues(f, all ?? [])} onChange={(v) => (setFilters((o) => ({ ...o, [f.id]: v })), reset())} />
+                ))}
+              </div>
+            )}
           </div>
           <ul ref={list} className="min-h-0 flex-1 overflow-y-auto p-1">
             {shownRows === null && <li className="px-3 py-6 text-[13px] text-muted-foreground">Loading…</li>}
             {shownRows !== null && !shown.length && (
               <li className="px-3 py-6 text-[13px] text-muted-foreground">
-                {q.trim() ? <>Nothing matches “{q}”.</> : <>None yet.</>}
+                {q.trim() ? <>Nothing matches “{q}”.</> : <>No {lower(c.label)} of your own yet.</>}
                 {c.mine && (
                   <Link href="/manual/library" target="_blank" className="mt-2 block font-medium text-foreground underline underline-offset-2">
                     Open the Library
@@ -413,7 +508,7 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
                 >
                   <span className="flex items-center gap-1.5">
                     <span className="truncate text-[14px] font-medium">{e.name}</span>
-                    {isMine(e) && source === "all" && <MineTag />}
+                    {isMine(e) && src === "all" && <MineTag />}
                   </span>
                   <span className="truncate text-[12px] text-muted-foreground">{e.meta}</span>
                 </button>

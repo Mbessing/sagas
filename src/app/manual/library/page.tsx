@@ -14,7 +14,7 @@ export default function LibraryPage() {
         </Link>
         <span className="text-[14px] font-medium">Library</span>
       </header>
-      <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col border-x border-border">
+      <div className="flex min-h-0 w-full flex-1">
         <MyLibrary />
       </div>
     </main>
