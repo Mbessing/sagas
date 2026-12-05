@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpDown, Award, Backpack, BookOpen, BookUser, Contact, Flag, Footprints, MapPin, ScrollText, Shield, TriangleAlert, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
+import { ArrowUpDown, ChevronLeft, ChevronDown, Award, Backpack, BookOpen, BookUser, Contact, Flag, Footprints, MapPin, ScrollText, Shield, TriangleAlert, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
 import { Button, Dialog, Field, IconButton, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
 import { FACETS, SORTS, facetValues } from "@/lib/manual/library-facets";
 import { AutoText, CharacterForm, FactionForm, GameIconSvg, Group, IconPicker, ItemForm, LocationForm, SpellForm, StatBlockForm, StatsPicker, TrapForm, type Data } from "./block-forms";
@@ -98,6 +98,9 @@ export function MyLibrary() {
   const [filters, setFilters] = React.useState<Record<string, string>>({});
   const [sort, setSort] = React.useState("name");
   const [openId, setOpenId] = React.useState<string | null>(null);
+  // Phones: one pane at a time (list, then the entry), categories in a slide-in menu.
+  const [mView, setMView] = React.useState<"list" | "entry">("list");
+  const [navOpen, setNavOpen] = React.useState(false);
   const [note, setNote] = React.useState("");
   /** The editor pop-up: new (blank or from an entry, as Duplicate does) or editing one of your own. */
   const [dialog, setDialog] = React.useState<{ from?: SrdEntry; entry?: LibraryEntry } | null>(null);
@@ -148,6 +151,8 @@ export function MyLibrary() {
     setPicked([]);
     setSort("name");
     setOpenId(lastOpen.current[k] ?? null); // each category opens where you left it, else on its first entry
+    setNavOpen(false);
+    setMView("list");
     if (list.current) list.current.scrollTop = 0;
   };
   /** Makes the entry from the New dialog and opens it for editing, making sure the list shows it. */
@@ -157,6 +162,7 @@ export function MyLibrary() {
     setFilters({});
     if (picked.length && !inPicked(picked, { id: `lib-${id}` } as SrdEntry, { collections })) setPicked([]);
     setOpenId(`lib-${id}`);
+    setMView("entry");
     setDialog(null);
   };
   /** Writes the edited entry back, collections included. */
@@ -171,8 +177,9 @@ export function MyLibrary() {
     removeFromLibrary(e.id);
     setDeleted(e);
     setOpenId(null);
+    setMView("list");
   };
-  const open = (id: string) => setOpenId(id);
+  const open = (id: string) => (setOpenId(id), setMView("entry"));
   const edit = (id: string) => {
     const e = all.find((x) => `lib-${x.id}` === id);
     if (e) setDialog({ entry: e });
@@ -203,7 +210,8 @@ export function MyLibrary() {
   return (
     <div className="flex min-h-0 flex-1">
       {/* Categories */}
-      <nav aria-label="Categories" className="flex w-52 shrink-0 flex-col border-r border-border bg-muted/30">
+      {navOpen && <div className="fixed inset-0 z-40 bg-black/30 md:hidden" onClick={() => setNavOpen(false)} aria-hidden />}
+      <nav aria-label="Categories" className={cn("shrink-0 flex-col border-r border-border md:static md:z-auto md:flex md:w-52 md:bg-muted/30 md:shadow-none", navOpen ? "fixed inset-y-0 left-0 z-50 flex w-72 bg-background shadow-xl" : "hidden")}>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {GROUPS.map((g) => (
         <div key={g.id} className="mb-2">
@@ -277,8 +285,13 @@ export function MyLibrary() {
       </nav>
 
       {/* Search, filters, list */}
-      <div className="flex w-[380px] shrink-0 flex-col border-r border-border">
+      <div className={cn("w-full shrink-0 flex-col border-border md:flex md:w-[380px] md:border-r", mView === "entry" ? "hidden" : "flex")}>
         <div className="space-y-2 border-b border-border p-2.5">
+          <button type="button" onClick={() => setNavOpen(true)} aria-label="Categories" className="-mx-0.5 flex h-9 items-center gap-2 rounded-md px-1.5 text-[15px] font-medium hover:bg-muted md:hidden">
+            {React.createElement(CAT_ICONS[cat], { className: "size-4" })}
+            {c.label}
+            <ChevronDown className="size-4 text-muted-foreground" />
+          </button>
           <div className="flex items-center gap-2">
             <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border px-2.5 focus-within:border-foreground/40">
               <Search className="size-4 shrink-0 text-muted-foreground" />
@@ -365,13 +378,18 @@ export function MyLibrary() {
       </div>
 
       {/* The open entry: read it, or (your own) edit it beside a live preview */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className={cn("min-w-0 flex-1 flex-col md:flex", mView === "list" ? "hidden" : "flex")}>
+        <div className="flex h-11 shrink-0 items-center border-b border-border px-1.5 md:hidden">
+          <Button variant="ghost" className="px-2" onClick={() => setMView("list")}>
+            <ChevronLeft /> {c.label}
+          </Button>
+        </div>
         {current && (
-          <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border pl-4 pr-2">
+          <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border pl-3 pr-2 md:pl-4">
             {mineEntry ? (
               <span className="text-[12.5px] text-muted-foreground">{s(mineEntry.data.source) ? `Yours, based on ${s(mineEntry.data.source)}` : "Yours"}</span>
             ) : (
-              <span className="text-[12.5px] text-muted-foreground">{s(current.data.source) || "SRD"} · CC-BY 4.0</span>
+              <span className="truncate text-[12.5px] text-muted-foreground">{s(current.data.source) || "SRD"} · CC-BY 4.0</span>
             )}
             <span className="flex-1" />
             {mineEntry ? (
@@ -410,7 +428,7 @@ export function MyLibrary() {
         <div className="flex min-h-0 flex-1">
           {current ? (
             <div className="min-w-0 flex-1 overflow-y-auto bg-muted/40" onDoubleClick={() => mineEntry && setDialog({ entry: mineEntry })}>
-              <div className="mx-auto max-w-[960px] px-8 py-8">
+              <div className="mx-auto max-w-[960px] px-3 py-4 md:px-8 md:py-8">
                 <PrintView block={srdBlock(current)} theme={look.theme} wide={isWide(current)} icon={entryIconId(current.kind, current.data)} name={current.name} />
               </div>
             </div>

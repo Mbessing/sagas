@@ -22,7 +22,20 @@ def get(v, f):
         return json.load(r)
 
 
+def join_paras(lines):
+    """Paragraphs one per list item, but table rows ("| a | b |") stay together as one Markdown table."""
+    out = []
+    for x in lines:
+        if out and x.lstrip().startswith("|") and out[-1].rstrip().endswith("|"):
+            out[-1] += "\n" + x.strip()
+        else:
+            out.append(x)
+    return "\n\n".join(out)
+
+
 def fix(t):
+    if isinstance(t, list) and all(isinstance(x, str) for x in t):
+        t = join_paras(t)
     if isinstance(t, list):
         t = "\n\n".join(t)
     t = (t or "").replace("’", "'").replace("‘", "'")
