@@ -61,10 +61,8 @@ export function MyLibrary() {
   const [sort, setSort] = React.useState("name");
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [note, setNote] = React.useState("");
-  /** Own entries open to read; Edit switches the right side to the form with a live preview. */
-  const [editing, setEditing] = React.useState(false);
-  /** The New dialog: blank, or starting from an entry (Duplicate). */
-  const [dialog, setDialog] = React.useState<{ from?: SrdEntry } | null>(null);
+  /** The editor pop-up: new (blank or from an entry, as Duplicate does) or editing one of your own. */
+  const [dialog, setDialog] = React.useState<{ from?: SrdEntry; entry?: LibraryEntry } | null>(null);
   const [deleted, setDeleted] = React.useState<LibraryEntry | null>(null);
   const file = React.useRef<HTMLInputElement>(null);
   const list = React.useRef<HTMLUListElement>(null);
@@ -121,28 +119,25 @@ export function MyLibrary() {
     setFilters({});
     if (picked.length && !inPicked(picked, { id: `lib-${id}` } as SrdEntry, { collections })) setPicked([]);
     setOpenId(`lib-${id}`);
-    setEditing(true);
+    setDialog(null);
+  };
+  /** Writes the edited entry back, collections included. */
+  const update = (e: LibraryEntry, data: Data, cols: string[]) => {
+    saveToLibrary(e.kind, data, e.id);
+    const had = e.collections ?? [];
+    for (const n of new Set([...had, ...cols])) if (had.includes(n) !== cols.includes(n)) setInCollection(e.id, n, cols.includes(n));
+    setOpenId(`lib-${e.id}`);
     setDialog(null);
   };
   const remove = (e: LibraryEntry) => {
     removeFromLibrary(e.id);
     setDeleted(e);
-    setEditing(false);
     setOpenId(null);
   };
-  const set = (k: string | Data, v?: unknown) => {
-    if (!mineEntry) return;
-    setOpenId(`lib-${mineEntry.id}`); // keep this entry open while a rename re-sorts the list
-    const next: Data = { ...mineEntry.data };
-    for (const [key, val] of Object.entries(typeof k === "string" ? { [k]: v } : k)) {
-      if (val === "" || val === undefined || (Array.isArray(val) && !val.length)) delete next[key];
-      else next[key] = val;
-    }
-    saveToLibrary(mineEntry.kind, next, mineEntry.id);
-  };
-  const open = (id: string) => {
-    if (id !== current?.id) setEditing(false);
-    setOpenId(id);
+  const open = (id: string) => setOpenId(id);
+  const edit = (id: string) => {
+    const e = all.find((x) => `lib-${x.id}` === id);
+    if (e) setDialog({ entry: e });
   };
   const row = (e: SrdEntry) => (
     <li key={e.id}>
@@ -150,7 +145,7 @@ export function MyLibrary() {
         type="button"
         aria-current={e.id === current?.id}
         onClick={() => open(e.id)}
-        onDoubleClick={() => isMine(e) && setEditing(true)}
+        onDoubleClick={() => isMine(e) && edit(e.id)}
         className={cn("flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left", e.id === current?.id ? "bg-muted" : "hover:bg-muted/60")}
       >
         <EntryIcon kind={e.kind} d={e.data} />
@@ -323,11 +318,7 @@ export function MyLibrary() {
       <div className="flex min-w-0 flex-1 flex-col">
         {current && (
           <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border pl-4 pr-2">
-            {mineEntry && editing ? (
-              <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground" aria-live="polite">
-                <Check className="size-3.5" /> Saved
-              </span>
-            ) : mineEntry ? (
+            {mineEntry ? (
               <span className="text-[12.5px] text-muted-foreground">{s(mineEntry.data.source) ? `Yours, based on ${s(mineEntry.data.source)}` : "Yours"}</span>
             ) : (
               <span className="text-[12.5px] text-muted-foreground">{s(current.data.source) || "SRD"} · CC-BY 4.0</span>
@@ -336,7 +327,6 @@ export function MyLibrary() {
             {mineEntry ? (
               <>
                 <EntryCollections id={mineEntry.id} value={mineEntry.collections ?? []} />
-                {editing && ICON_KIND[mineEntry.kind] && <IconPicker d={mineEntry.data} kind={ICON_KIND[mineEntry.kind]!} set={set} />}
                 <Popover
                   align="end"
                   width={200}
@@ -354,15 +344,9 @@ export function MyLibrary() {
                     </>
                   )}
                 </Popover>
-                {editing ? (
-                  <Button variant="primary" onClick={() => setEditing(false)}>
-                    Done
-                  </Button>
-                ) : (
-                  <Button variant="primary" onClick={() => setEditing(true)}>
-                    <Pencil /> Edit
-                  </Button>
-                )}
+                <Button variant="primary" onClick={() => setDialog({ entry: mineEntry })}>
+                  <Pencil /> Edit
+                </Button>
               </>
             ) : (
               c.mine && (
@@ -374,28 +358,8 @@ export function MyLibrary() {
           </div>
         )}
         <div className="flex min-h-0 flex-1">
-          {mineEntry && editing ? (
-            <>
-              <div className="min-w-0 flex-1 overflow-y-auto">
-                <div className="mx-auto max-w-2xl space-y-3 px-5 py-4">
-                  {mineEntry.kind === "statblock" ? (
-                    <StatBlockForm d={mineEntry.data} set={set} />
-                  ) : mineEntry.kind === "spell" ? (
-                    <SpellForm d={mineEntry.data} set={set} />
-                  ) : mineEntry.kind === "item" ? (
-                    <ItemForm d={mineEntry.data} set={set} />
-                  ) : (
-                    <NpcFields d={mineEntry.data} set={set} />
-                  )}
-                </div>
-              </div>
-              <aside aria-label="Preview" className="hidden w-[42%] max-w-lg shrink-0 overflow-y-auto border-l border-border bg-muted/30 px-5 py-4 xl:block">
-                <p className="mb-3 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
-                <SrdEntryView e={current!} bare />
-              </aside>
-            </>
-          ) : current ? (
-            <div className="min-w-0 flex-1 overflow-y-auto" onDoubleClick={() => mineEntry && setEditing(true)}>
+          {current ? (
+            <div className="min-w-0 flex-1 overflow-y-auto" onDoubleClick={() => mineEntry && setDialog({ entry: mineEntry })}>
               <div className="mx-auto max-w-2xl px-6 py-5">
                 <SrdEntryView e={current} bare />
               </div>
@@ -415,16 +379,17 @@ export function MyLibrary() {
         </div>
       </div>
       {c.mine && (
-        <NewEntryDialog
-          key={dialog ? (dialog.from?.id ?? "blank") : "closed"}
+        <EntryEditor
+          key={dialog ? (dialog.entry?.id ?? dialog.from?.id ?? "blank") : "closed"}
           open={!!dialog}
           kind={c.mine}
           one={c.one}
           srd={c.srd}
           from={dialog?.from}
+          entry={dialog?.entry}
           collections={pickedColl}
           onClose={() => setDialog(null)}
-          onCreate={(data, cols) => create(c.mine!, data, cols)}
+          onSave={(data, cols) => (dialog?.entry ? update(dialog.entry, data, cols) : create(c.mine!, data, cols))}
         />
       )}
     </div>
@@ -432,117 +397,172 @@ export function MyLibrary() {
 }
 
 /**
- * New entry: a name, where to start (blank, or a copy of an SRD or own entry) and its collections.
- * Nothing is added to the library until Create, so a cancelled one leaves nothing behind.
+ * The editor pop-up, for a new entry (blank, or a copy of an SRD or own entry) and for changing one of your
+ * own: every field in one place, with a live preview beside it. Nothing is saved until Create or Save, so
+ * Cancel leaves the library as it was.
  */
-function NewEntryDialog({
+function EntryEditor({
   open,
   kind,
   one,
   srd,
   from,
+  entry,
   collections: preset,
   onClose,
-  onCreate,
+  onSave,
 }: {
   open: boolean;
   kind: LibraryKind;
   one: string;
   srd?: "monsters" | "spells" | "items" | "conditions";
   from?: SrdEntry;
+  entry?: LibraryEntry;
   collections: string[];
   onClose: () => void;
-  onCreate: (data: Data, collections: string[]) => void;
+  onSave: (data: Data, collections: string[]) => void;
 }) {
   const all = useCollections();
-  const [base, setBase] = React.useState<SrdEntry | undefined>(from);
-  const [name, setName] = React.useState(from ? from.name : "");
-  const [cols, setCols] = React.useState<string[]>(preset);
+  const [d, setD] = React.useState<Data>(() => ({ ...(entry ? entry.data : from ? from.data : BLANK[kind]) }));
+  const [base, setBase] = React.useState<SrdEntry | undefined>(undefined);
+  const [cols, setCols] = React.useState<string[]>(entry?.collections ?? preset);
   const [adding, setAdding] = React.useState("");
-  const ok = name.trim().length > 0;
-  const nameRef = React.useRef<HTMLInputElement>(null);
+  const [dirty, setDirty] = React.useState(false);
+  const form = React.useRef<HTMLDivElement>(null);
+  const name = s(d.name).trim();
+  const ok = name.length > 0;
   // The dialog takes the focus as it opens; hand it to the name field right after.
   React.useEffect(() => {
     if (!open) return;
-    const t = setTimeout(() => nameRef.current?.select(), 30);
+    const t = setTimeout(() => form.current?.querySelector<HTMLInputElement>("input")?.select(), 30);
     return () => clearTimeout(t);
   }, [open]);
-  const submit = () => {
-    if (!ok) return;
-    const data: Data = { ...(base ? base.data : BLANK[kind]), name: name.trim() };
-    delete data.icon;
-    if (base?.data.icon) data.icon = base.data.icon;
-    onCreate(data, cols);
+  const set = (k: string | Data, v?: unknown) => {
+    setDirty(true);
+    setD((prev) => {
+      const next: Data = { ...prev };
+      for (const [key, val] of Object.entries(typeof k === "string" ? { [k]: v } : k)) {
+        if (val === "" || val === undefined || (Array.isArray(val) && !val.length)) delete next[key];
+        else next[key] = val;
+      }
+      return next;
+    });
   };
+  /** Starting from an entry fills every field from it; a name already typed stays. */
+  const startFrom = (e?: SrdEntry) => {
+    setBase(e);
+    setDirty(true);
+    setD((prev) => ({ ...(e ? e.data : BLANK[kind]), ...(s(prev.name).trim() ? { name: prev.name } : {}) }));
+  };
+  const save = () => {
+    if (ok) onSave({ ...d, name }, cols);
+  };
+  const preview: SrdEntry = { id: "draft", name: name || `New ${lower(one)}`, meta: "", kind, data: { ...d, name: name || `New ${lower(one)}` } };
+  const toggle = (n: string) => (setDirty(true), setCols(cols.includes(n) ? cols.filter((x) => x !== n) : [...cols, n]));
   return (
     <Dialog
       open={open}
-      title={from ? `Duplicate ${from.name}` : `New ${lower(one)}`}
+      title={entry ? `Edit ${entry.name}` : from ? `Duplicate ${from.name}` : `New ${lower(one)}`}
       onClose={onClose}
-      width={440}
+      sticky={dirty}
+      width={1080}
+      bodyClassName="flex h-[min(72vh,760px)]"
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="primary" disabled={!ok} onClick={submit}>
-            {from ? "Duplicate" : "Create"}
+          <Button variant="primary" disabled={!ok || (!!entry && !dirty)} onClick={save}>
+            {entry ? "Save" : from ? "Duplicate" : "Create"}
           </Button>
         </>
       }
     >
-      <form className="space-y-4" onSubmit={(e) => (e.preventDefault(), submit())}>
-        <Field label="Name">
-          <TextInput ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder={`Name of the ${lower(one)}`} />
-        </Field>
-        {srd && !from && (
-          <Field label="Start from">
-            {base ? (
-              <div className="flex h-8 items-center gap-2 rounded-md border border-border px-2.5 text-[13px]">
-                <span className="flex-1 truncate">{base.name}</span>
-                <button type="button" aria-label="Start blank instead" onClick={() => setBase(undefined)} className="text-muted-foreground hover:text-foreground">
-                  <X className="size-3.5" />
-                </button>
-              </div>
-            ) : (
-              <SrdPicker cat={srd} onPick={(e) => (setBase(e), !name.trim() && setName(e.name))} placeholder="Blank, or copy an existing one" />
-            )}
-          </Field>
-        )}
-        <Field label="Collections">
-          <div className="flex flex-wrap gap-1.5">
-            {all.map((n) => {
-              const on = cols.includes(n);
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setCols(on ? cols.filter((x) => x !== n) : [...cols, n])}
-                  className={cn("inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[12.5px] font-medium", on ? "border-foreground/30 bg-muted text-foreground" : "border-border text-muted-foreground hover:bg-muted")}
-                >
-                  {on && <Check className="size-3.5" />} {n}
-                </button>
-              );
-            })}
-            <input
-              value={adding}
-              onChange={(e) => setAdding(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter" || !adding.trim()) return;
-                e.preventDefault();
-                const n = addCollection(adding);
-                if (n && !cols.includes(n)) setCols([...cols, n]);
-                setAdding("");
-              }}
-              placeholder="+ New collection"
-              aria-label="New collection"
-              className="h-7 w-36 rounded-md border border-dashed border-border bg-transparent px-2 text-[12.5px] outline-none placeholder:text-muted-foreground focus:border-solid focus:border-foreground/40"
-            />
+      <form
+        className="min-w-0 flex-1 overflow-y-auto"
+        onSubmit={(e) => (e.preventDefault(), save())}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          // Enter in a menu (icon search) belongs to the menu, not to Create.
+          if ((e.target as HTMLElement).closest("[data-popover]")) return e.preventDefault();
+          if (!(e.metaKey || e.ctrlKey)) return;
+          e.preventDefault();
+          save();
+        }}
+      >
+        <div className="space-y-3 px-5 py-4">
+          {srd && !from && !entry && (
+            <Field label="Start from" group>
+              {base ? (
+                <div className="flex h-8 items-center gap-2 rounded-md border border-border px-2.5 text-[13px]">
+                  <span className="flex-1 truncate">{base.name}</span>
+                  <button type="button" aria-label="Start blank instead" onClick={() => startFrom(undefined)} className="text-muted-foreground hover:text-foreground">
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <SrdPicker cat={srd} onPick={startFrom} placeholder="Blank, or copy an existing one" />
+              )}
+            </Field>
+          )}
+          <div ref={form} className="space-y-3">
+            {kind === "statblock" ? <StatBlockForm d={d} set={set} /> : kind === "spell" ? <SpellForm d={d} set={set} /> : kind === "item" ? <ItemForm d={d} set={set} /> : <NpcFields d={d} set={set} />}
           </div>
-        </Field>
+          <div className="flex flex-wrap items-start gap-x-8 gap-y-3 border-t border-border pt-3">
+            {ICON_KIND[kind] && (
+              <Field label="Icon" group>
+                <IconPicker d={d} kind={ICON_KIND[kind]!} set={set} />
+              </Field>
+            )}
+            <Field label="Collections" group className="min-w-0 flex-1">
+              <div className="flex flex-wrap gap-1.5">
+                {all.map((n) => {
+                  const on = cols.includes(n);
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={on}
+                      onClick={() => toggle(n)}
+                      className={cn(
+                        "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12.5px] font-medium transition-colors",
+                        on ? "border-foreground bg-foreground text-background" : "border-border text-foreground hover:border-foreground/40",
+                      )}
+                    >
+                      {on && <Check className="size-3.5" />}
+                      {n}
+                    </button>
+                  );
+                })}
+                <input
+                  value={adding}
+                  onChange={(e) => setAdding(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    if (!adding.trim()) return;
+                    const n = addCollection(adding);
+                    if (n && !cols.includes(n)) {
+                      setDirty(true);
+                      setCols([...cols, n]);
+                    }
+                    setAdding("");
+                  }}
+                  placeholder="+ New collection"
+                  aria-label="New collection"
+                  className="h-7 w-36 rounded-md border border-dashed border-border bg-transparent px-2 text-[12.5px] outline-none placeholder:text-muted-foreground focus:border-solid focus:border-foreground/40"
+                />
+              </div>
+            </Field>
+          </div>
+        </div>
         <button type="submit" hidden />
       </form>
+      <aside aria-label="Preview" className="hidden w-[42%] shrink-0 overflow-y-auto border-l border-border bg-muted/30 px-5 py-4 lg:block">
+        <p className="mb-3 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
+        <SrdEntryView e={preview} bare />
+      </aside>
     </Dialog>
   );
 }
