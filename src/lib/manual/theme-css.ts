@@ -287,10 +287,14 @@ export function themeCss(t: Theme, base: string) {
     const both = `${sel}::before, ${sel}::after`;
     if (r === "none") out.push(`${both} { display: none !important; }`);
     else if (r === "folded") {
-      // A bar in the accent colour a little wider than the box, with a tab folded down (top) or up (bottom) at each end.
-      out.push(`${both} { display: block !important; -webkit-mask: none !important; mask: none !important; left: -1.4mm !important; right: -1.4mm !important; height: 2.6mm !important; background: ${mixHex(c.accent, "#1c0b06", 0.25)} !important; }
-${sel}::before { top: 0 !important; clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 1.4mm) 1mm, 1.4mm 1mm, 0 100%) !important; }
-${sel}::after { bottom: 0 !important; clip-path: polygon(0 0, 1.4mm 1.6mm, calc(100% - 1.4mm) 1.6mm, 100% 0, 100% 100%, 0 100%) !important; }`);
+      // A ribbon in the accent colour, a little wider than the box: past each side it folds back round the corner,
+      // shown as a darker triangle under (top) or over (bottom) the overhang, running into the box's side.
+      const band = mixHex(c.accent, "#1c0b06", 0.25), fold = mixHex(c.accent, "#1c0b06", 0.6);
+      const o = 1.6, bh = 1.5, fh = 1.4;
+      const tri = (dir: string, first: boolean) => `linear-gradient(${dir}, ${first ? fold : "transparent"} 50%, ${first ? "transparent" : fold} 50%)`;
+      out.push(`${both} { display: block !important; clip-path: none !important; -webkit-mask: none !important; mask: none !important; left: -${o}mm !important; right: -${o}mm !important; height: ${bh + fh}mm !important; background-color: transparent !important; background-repeat: no-repeat !important; }
+${sel}::before { top: 0 !important; background-image: linear-gradient(${band}, ${band}), ${tri("to top right", false)}, ${tri("to bottom right", true)} !important; background-size: 100% ${bh}mm, ${o}mm ${fh}mm, ${o}mm ${fh}mm !important; background-position: 0 0, 0 ${bh}mm, 100% ${bh}mm !important; }
+${sel}::after { bottom: 0 !important; background-image: linear-gradient(${band}, ${band}), ${tri("to bottom right", false)}, ${tri("to top right", true)} !important; background-size: 100% ${bh}mm, ${o}mm ${fh}mm, ${o}mm ${fh}mm !important; background-position: 0 100%, 0 0, 100% 0 !important; }`);
     }
     else if (isRole(r)) {
       const l = line(r, 84, 13);
@@ -315,6 +319,18 @@ ${sel}::before { top: 0 !important; } ${sel}::after { bottom: 0 !important; }`);
       const w = S.border === "thin" ? "0.5pt" : "1pt";
       out.push(`${sel} { box-shadow: inset ${w} 0 0 0 ${c.line}, inset -${w} 0 0 0 ${c.line} !important; }`);
     }
+  }
+  // A ruled box's lines sit on its top and bottom edge, centred on the edge of the fill (half over the page, half
+  // over the fill). They must stay inside the box (see manual.css), so the box gets a clear band of half a line
+  // above and below, the fill starts after it, and the line straddles the two.
+  for (const id of RULED_BOXES) {
+    const own = P.box[id].line;
+    const r = own === "same" ? t.boxes.rules : own;
+    const half = r === "arrows" ? 0.8 : isRole(r) ? line(r, 84, 13).h / 2 : 0;
+    if (!half) continue;
+    const sel = BOX_SEL[id];
+    out.push(`${sel} { border-top: ${half}mm solid transparent !important; border-bottom: ${half}mm solid transparent !important; background-clip: padding-box !important; }
+${sel}::before { top: -${half}mm !important; } ${sel}::after { bottom: -${half}mm !important; }`);
   }
 
   // Read-aloud: a label in the box-label style, or a small speaking-head icon (never both), or an accent edge.
