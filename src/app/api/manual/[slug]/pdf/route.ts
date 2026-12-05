@@ -102,7 +102,7 @@ async function print(req: Request, slug: string, name: string, html: string | nu
  */
 async function masksToClips() {
   const NS = "http://www.w3.org/2000/svg";
-  const svgCache = new Map<string, { vb: number[]; paths: string[] } | null>();
+  const svgCache = new Map<string, { vb: number[]; paths: { d: string; t: string }[] } | null>();
   const shapesOf = async (url: string) => {
     if (!svgCache.has(url)) {
       try {
@@ -110,7 +110,15 @@ async function masksToClips() {
         const doc = new DOMParser().parseFromString(txt, "image/svg+xml");
         const root = doc.documentElement;
         const vb = (root.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);
-        const paths = Array.from(doc.querySelectorAll("path")).map((p) => p.getAttribute("d") ?? "");
+        // Each path with the transforms of the groups around it (the edge files flip or turn one drawing).
+        const paths = Array.from(doc.querySelectorAll("path")).map((p) => {
+          const chain: string[] = [];
+          for (let e: Element | null = p; e && e !== root; e = e.parentElement) {
+            const t = e.getAttribute("transform");
+            if (t) chain.unshift(t);
+          }
+          return { d: p.getAttribute("d") ?? "", t: chain.join(" ") };
+        });
         const ok = vb.length === 4 && paths.length > 0 && root.getAttribute("preserveAspectRatio") === "none";
         svgCache.set(url, ok ? { vb, paths } : null);
       } catch {
@@ -211,7 +219,7 @@ async function masksToClips() {
         else {
           const b = box(size, pos, w, h, s.vb[2], s.vb[3]);
           const t = `translate(${b.x} ${b.y}) scale(${b.w / s.vb[2]} ${b.h / s.vb[3]}) translate(${-s.vb[0]} ${-s.vb[1]})`;
-          for (const d of s.paths) shapes.push(`<path transform="${t}" d="${d}"/>`);
+          for (const p of s.paths) shapes.push(`<path transform="${t} ${p.t}" d="${p.d}"/>`);
         }
       } else if (/^linear-gradient\(rgb\(0, 0, 0\), rgb\(0, 0, 0\)\)$|^linear-gradient\(#000, #000\)$/.test(layer)) {
         const b = box(size, pos, w, h, w, h);
