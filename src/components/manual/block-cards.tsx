@@ -639,7 +639,7 @@ const KEEP = ["id", "look", "secret", "icon"];
 const PLACEHOLDERS = ["What the players see.", "What only the DM knows."];
 /** The name a freshly inserted block has: such a card opens on the SRD search instead of the form. */
 const FRESH_NAMES: Record<string, string> = { statblock: "Creature", item: "Item name", spell: "Spell name" };
-const SEARCH_LABEL: Record<string, string> = { statblock: "Search monsters", item: "Search magic items", spell: "Search spells", npc: "Search My library" };
+const SEARCH_LABEL: Record<string, string> = { statblock: "Search monsters", item: "Search magic items", spell: "Search spells", npc: "Search your NPCs" };
 /**
  * Folded or open, per stat block, kept while the page is open so scrolling (which rebuilds cards) doesn't reset it.
  * Stat blocks that were saved before (they have an id) start folded; new ones start open.
@@ -734,7 +734,7 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
     <>
       {saved && (
         <span className="inline-flex items-center gap-1 text-[12px] text-muted-foreground">
-          <Check className="size-3.5" /> Saved to My library
+          <Check className="size-3.5" /> Saved to the Library
         </span>
       )}
       {iconKind && !fresh && <IconPicker d={data} kind={iconKind} set={set} />}
@@ -757,9 +757,9 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
         cat && !fresh
           ? (close) => (
               <>
-                <MenuItem icon={<Search />} label={kind === "npc" ? "Fill from My library" : "Fill from SRD or library"} onClick={() => (close(), setSrd(true), setCollapsed(false))} />
+                <MenuItem icon={<Search />} label="Fill from the Library" onClick={() => (close(), setSrd(true), setCollapsed(false))} />
                 {isLibraryKind(kind) && name && (
-                  <MenuItem icon={<BookmarkPlus />} label={inLibrary(kind, name) ? "Update in My library" : "Save to My library"} onClick={() => (close(), saveToLibrary(kind, data), setSaved(true))} />
+                  <MenuItem icon={<BookmarkPlus />} label={inLibrary(kind, name) ? "Update in the Library" : "Save to the Library"} onClick={() => (close(), saveToLibrary(kind, data), setSaved(true))} />
                 )}
               </>
             )

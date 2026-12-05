@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Check, ChevronLeft, Lock, Plus, Search, X } from "lucide-react";
 import { Button, IconButton, Segmented } from "./ui";
 import { cn } from "@/lib/utils";
-import { LIBRARY_KINDS, useLibrary, type LibraryEntry, type LibraryKind } from "@/lib/manual/library";
+import { useLibrary, type LibraryEntry, type LibraryKind } from "@/lib/manual/library";
 
 /**
  * The SRD library: every SRD monster, spell, magic item and condition, searchable and ready to insert as
@@ -19,18 +19,10 @@ type Entry = { id: string; name: string; meta: string; kind: "statblock" | "spel
 export type SrdCategory = Category;
 type Category = "monsters" | "spells" | "items" | "conditions";
 type Version = "2014" | "2024";
-/** Where entries come from: the SRD, or the author's own private library. */
-type Source = "srd" | "library";
 /** The library kind that matches an SRD category (conditions have none). */
 export const LIBRARY_OF: Partial<Record<Category, LibraryKind>> = { monsters: "statblock", spells: "spell", items: "item" };
 const asEntry = (e: LibraryEntry): Entry => ({ id: `lib-${e.id}`, name: e.name, meta: e.meta, kind: e.kind, data: e.data });
 
-const CATS: { id: Category; label: string }[] = [
-  { id: "monsters", label: "Monsters" },
-  { id: "spells", label: "Spells" },
-  { id: "items", label: "Magic items" },
-  { id: "conditions", label: "Conditions" },
-];
 const VERSION_KEY = "sagas-srd-version";
 const cache = new Map<string, Promise<Entry[]>>();
 const load = (v: Version, c: Category) => {
@@ -196,7 +188,7 @@ export function SrdEntryView({ e }: { e: Entry }) {
         </>
       )}
       {e.id.startsWith("lib-") ? (
-        <p className="mt-6 flex items-center gap-1 text-[11.5px] text-muted-foreground"><Lock className="size-3" /> My library{s("source") && ` · from ${s("source")}`}</p>
+        <p className="mt-6 flex items-center gap-1 text-[11.5px] text-muted-foreground"><Lock className="size-3" /> Mine, private to you{s("source") && ` · from ${s("source")}`}</p>
       ) : (
         <p className="mt-6 text-[11.5px] text-muted-foreground">{s("source")} · CC-BY 4.0</p>
       )}
@@ -204,194 +196,99 @@ export function SrdEntryView({ e }: { e: Entry }) {
   );
 }
 
-/**
- * The whole SRD as a reference: search on the left, the full entry on the right. With onInsert, the
- * entry can go into the manual as a block (Enter, double-click or the Insert button).
- */
-export function SrdBrowser({
-  onInsert,
-  onClose,
-  autoFocus = true,
-  panel = false,
-}: {
-  onInsert?: (text: string) => void;
-  onClose?: () => void;
-  autoFocus?: boolean;
-  /** A narrow side panel: list above the entry, and it stays open after Insert. */
-  panel?: boolean;
-}) {
-  const [cat, setCat] = React.useState<Category>("monsters");
+/* ---------- one Library: the SRD and the author's own entries together ---------- */
+
+export type LibCat = "monsters" | "npcs" | "spells" | "items" | "conditions";
+export type SourceFilter = "all" | "mine" | "srd";
+/** The Library's categories, with where each comes from: the SRD, the author's own library, or both. */
+export const LIB_CATS: { id: LibCat; label: string; one: string; srd?: Category; mine?: LibraryKind }[] = [
+  { id: "monsters", label: "Creatures", one: "Creature", srd: "monsters", mine: "statblock" },
+  { id: "npcs", label: "NPCs", one: "NPC", mine: "npc" },
+  { id: "spells", label: "Spells", one: "Spell", srd: "spells", mine: "spell" },
+  { id: "items", label: "Items", one: "Item", srd: "items", mine: "item" },
+  { id: "conditions", label: "Conditions", one: "Condition", srd: "conditions" },
+];
+export const SOURCES: { id: SourceFilter; label: string; tip?: string }[] = [
+  { id: "all", label: "All" },
+  { id: "mine", label: "Mine", tip: "Your own entries, private to you" },
+  { id: "srd", label: "SRD" },
+];
+export const isMine = (e: Entry) => e.id.startsWith("lib-");
+
+/** The rules version the author last picked, kept across pages. */
+export function useRulesVersion(): [Version, (v: Version) => void] {
   const [version, setVersion] = React.useState<Version>("2014");
-  const [q, setQ] = React.useState("");
-  const [rows, setRows] = React.useState<Entry[] | null>(null);
-  const [sel, setSel] = React.useState(0);
-  const list = React.useRef<HTMLUListElement>(null);
-  const detail = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => setVersion(readVersion()), []); // eslint-disable-line react-hooks/set-state-in-effect
+  return [
+    version,
+    (v) => {
+      setVersion(v);
+      try {
+        localStorage.setItem(VERSION_KEY, v);
+      } catch {}
+    },
+  ];
+}
+export const VERSIONS: { id: Version; label: string; tip: string }[] = [
+  { id: "2014", label: "2014", tip: "2014 rules (SRD 5.1)" },
+  { id: "2024", label: "2024", tip: "2024 rules (SRD 5.2)" },
+];
 
+/**
+ * The rows of one category: the author's own entries first (by name), then the SRD's.
+ * rows is null while the SRD part loads.
+ */
+export function useLibraryRows(cat: LibCat, source: SourceFilter, version: Version, q: string) {
+  const c = LIB_CATS.find((x) => x.id === cat)!;
+  const library = useLibrary();
+  const [srd, setSrd] = React.useState<Entry[] | null>(null);
+  const wantSrd = source !== "mine" && !!c.srd;
   React.useEffect(() => {
-    try {
-      if (localStorage.getItem(VERSION_KEY) === "2024") setVersion("2024"); // eslint-disable-line react-hooks/set-state-in-effect
-    } catch {}
-  }, []);
-
-  React.useEffect(() => {
+    if (!wantSrd || !c.srd) return;
     let live = true;
-    load(version, cat).then((r) => live && setRows(r));
+    load(version, c.srd).then((r) => live && setSrd(r));
     return () => {
       live = false;
-      setRows(null);
+      setSrd(null);
     };
-  }, [version, cat]);
+  }, [wantSrd, version, c.srd]);
+  const mine =
+    source !== "srd" && c.mine
+      ? filterRows(library.filter((e) => e.kind === c.mine).map(asEntry), q, "spells").sort((a, b) => (q.trim() ? 0 : a.name.localeCompare(b.name)))
+      : [];
+  const rows = wantSrd && srd === null ? null : [...mine, ...(wantSrd ? filterRows(srd, q, c.srd!) : [])];
+  return { rows, mine: mine.length, cat: c };
+}
 
-  const shown = filterRows(rows, q, cat);
-  const current = shown[Math.min(sel, shown.length - 1)];
-
-  const insert = (e?: Entry) => {
-    if (!e || !onInsert) return;
-    onInsert(srdBlock(e));
-    if (!panel) onClose?.();
-  };
-
-  React.useEffect(() => {
-    list.current?.querySelector(`[data-i="${sel}"]`)?.scrollIntoView({ block: "nearest" });
-    detail.current?.scrollTo({ top: 0 });
-  }, [sel, cat, version]);
-
-  return (
-    <div
-      className="flex min-h-0 flex-1 flex-col"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onClose?.();
-        else if (e.key === "ArrowDown") {
-          e.preventDefault();
-          setSel((i) => Math.min(i + 1, shown.length - 1));
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          setSel((i) => Math.max(i - 1, 0));
-        } else if (e.key === "Enter" && onInsert) {
-          e.preventDefault();
-          insert(current);
-        }
-      }}
-    >
-      <div className="flex items-center gap-2 border-b border-border px-3">
-        <Search className="size-4 shrink-0 text-muted-foreground" />
-        <input
-          autoFocus={autoFocus}
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setSel(0);
-          }}
-          placeholder={`Search ${CATS.find((c) => c.id === cat)!.label.toLowerCase()}`}
-          className={cn("min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground", panel ? "h-10 text-[14px]" : "h-12 text-[15px]")}
-        />
-        {onClose && (
-          <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted">
-            <X className="size-4" />
-          </button>
-        )}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <Segmented
-          value={cat}
-          onChange={(c) => {
-            setCat(c);
-            setSel(0);
-          }}
-          options={CATS}
-        />
-        <Segmented
-          value={version}
-          onChange={(v) => {
-            setVersion(v);
-            setSel(0);
-            try {
-              localStorage.setItem(VERSION_KEY, v);
-            } catch {}
-          }}
-          options={[
-            { id: "2014", label: "2014 rules", tip: "SRD 5.1" },
-            { id: "2024", label: "2024 rules", tip: "SRD 5.2" },
-          ]}
-        />
-      </div>
-      <div className={cn("flex min-h-0 flex-1", panel && "flex-col")}>
-        <ul ref={list} className={cn("min-h-40 shrink-0 overflow-y-auto p-1", panel ? "h-[38%] border-b border-border" : "w-[42%] min-w-[220px] border-r border-border")}>
-          {rows === null && <li className="px-3 py-6 text-[13px] text-muted-foreground">Loading…</li>}
-          {rows !== null && !shown.length && <li className="px-3 py-6 text-[13px] text-muted-foreground">Nothing matches “{q}”.</li>}
-          {shown.map((e, i) => (
-            <li key={e.id} data-i={i}>
-              <button
-                type="button"
-                onClick={() => setSel(i)}
-                onDoubleClick={() => insert(e)}
-                className={`flex w-full flex-col rounded-md px-3 py-1.5 text-left ${e === current ? "bg-muted" : "hover:bg-muted/60"}`}
-              >
-                <span className="text-[14px] font-medium">{e.name}</span>
-                <span className="truncate text-[12px] text-muted-foreground">{e.meta}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div ref={detail} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-            {current ? <SrdEntryView e={current} /> : null}
-          </div>
-          {onInsert && current && (
-            <div className="flex items-center justify-end gap-2 border-t border-border px-3 py-2">
-              {!panel && <span className="mr-auto text-[11.5px] text-muted-foreground">The SRD credit is added to the end of the manual for you.</span>}
-              <Button variant="primary" onClick={() => insert(current)}>
-                <Plus /> Insert
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+/** A small "Mine" tag on the author's own entries. */
+export function MineTag() {
+  return <span className="shrink-0 rounded bg-muted px-1.5 py-px text-[11px] font-medium text-muted-foreground">Mine</span>;
 }
 
 /**
- * The SRD reference as a drawer beside the pages: search and browse a list, open an entry to read it in
- * full, and insert it at the cursor. Insert is on every row (on hover) and on the open entry.
+ * The Library as a drawer beside the pages: search and browse a list, open an entry to read it in full,
+ * and insert it at the cursor. Insert is on every row (on hover) and on the open entry.
  */
-export function SrdPanel({ onInsert, onClose, source: initialSource = "srd" }: { onInsert: (text: string) => void; onClose: () => void; source?: Source }) {
-  const [source, setSource] = React.useState<Source>(initialSource);
-  React.useEffect(() => setSource(initialSource), [initialSource]); // eslint-disable-line react-hooks/set-state-in-effect
-  const library = useLibrary();
-  const [libKind, setLibKind] = React.useState<LibraryKind>("statblock");
-  const [cat, setCat] = React.useState<Category>("monsters");
-  const [version, setVersion] = React.useState<Version>("2014");
+export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => void; onClose: () => void }) {
+  const [cat, setCat] = React.useState<LibCat>("monsters");
+  const [source, setSource] = React.useState<SourceFilter>("all");
+  const [version, setVersion] = useRulesVersion();
   const [q, setQ] = React.useState("");
-  const [rows, setRows] = React.useState<Entry[] | null>(null);
   const [sel, setSel] = React.useState(0);
   const [open, setOpen] = React.useState<Entry | null>(null);
   const [done, setDone] = React.useState<string | null>(null);
   const list = React.useRef<HTMLUListElement>(null);
   const search = React.useRef<HTMLInputElement>(null);
   const listTop = React.useRef(0);
+  const { rows: shownRows, cat: c } = useLibraryRows(cat, source, version, q);
+  const shown = shownRows ?? [];
 
-  React.useEffect(() => setVersion(readVersion()), []); // eslint-disable-line react-hooks/set-state-in-effect
-  React.useEffect(() => {
-    let live = true;
-    load(version, cat).then((r) => live && setRows(r));
-    return () => {
-      live = false;
-      setRows(null);
-    };
-  }, [version, cat]);
   React.useEffect(() => {
     if (!done) return;
     const t = setTimeout(() => setDone(null), 1400);
     return () => clearTimeout(t);
   }, [done]);
 
-  const mine = source === "library";
-  const shown = mine
-    ? filterRows(library.filter((e) => e.kind === libKind).map(asEntry), q, "spells").sort((a, b) => (q.trim() ? 0 : a.name.localeCompare(b.name)))
-    : filterRows(rows, q, cat);
-  const catLabel = mine ? LIBRARY_KINDS.find((c) => c.id === libKind)!.label : CATS.find((c) => c.id === cat)!.label;
   const insert = (e: Entry) => {
     onInsert(srdBlock(e));
     setDone(e.id);
@@ -418,6 +315,10 @@ export function SrdPanel({ onInsert, onClose, source: initialSource = "srd" }: {
         {ok ? <Check /> : <Plus />} {ok ? "Inserted" : "Insert"}
       </Button>
     );
+  };
+  const reset = () => {
+    setSel(0);
+    if (list.current) list.current.scrollTop = 0;
   };
 
   return (
@@ -447,7 +348,7 @@ export function SrdPanel({ onInsert, onClose, source: initialSource = "srd" }: {
         <>
           <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-1.5">
             <Button variant="ghost" className="px-2" onClick={back}>
-              <ChevronLeft /> {catLabel}
+              <ChevronLeft /> {c.label}
             </Button>
             <div className="ml-auto flex items-center gap-1">
               {insertButton(open, true)}
@@ -459,7 +360,9 @@ export function SrdPanel({ onInsert, onClose, source: initialSource = "srd" }: {
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
             <SrdEntryView e={open} />
           </div>
-          <p className="shrink-0 border-t border-border px-4 py-2 text-[12px] text-muted-foreground">{mine ? "Goes in at the cursor as a copy." : "Goes in at the cursor. The SRD credit is added to the end of the manual."}</p>
+          <p className="shrink-0 border-t border-border px-4 py-2 text-[12px] text-muted-foreground">
+            {isMine(open) ? "Goes in at the cursor as a copy." : "Goes in at the cursor. The SRD credit is added to the end of the manual."}
+          </p>
         </>
       ) : (
         <>
@@ -473,71 +376,29 @@ export function SrdPanel({ onInsert, onClose, source: initialSource = "srd" }: {
                 setQ(e.target.value);
                 setSel(0);
               }}
-              placeholder={`Search ${catLabel.toLowerCase()}`}
-              aria-label={mine ? "Search My library" : "Search the SRD"}
+              placeholder={`Search ${c.label.toLowerCase()}`}
+              aria-label="Search the library"
               className="h-10 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
             />
             <IconButton label="Close" onClick={onClose}>
               <X />
             </IconButton>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2">
-            <Segmented
-              value={source}
-              onChange={(v) => {
-                setSource(v);
-                setSel(0);
-              }}
-              options={[
-                { id: "srd", label: "SRD" },
-                { id: "library", label: "My library", tip: "Your own entries, private to you" },
-              ]}
-            />
-            {mine ? (
-              <Segmented
-                value={libKind}
-                onChange={(k) => {
-                  setLibKind(k);
-                  setSel(0);
-                }}
-                options={LIBRARY_KINDS.map((k) => ({ id: k.id, label: k.label }))}
-              />
-            ) : (
-            <>
-            <Segmented
-              value={cat}
-              onChange={(c) => {
-                setCat(c);
-                setSel(0);
-                if (list.current) list.current.scrollTop = 0;
-              }}
-              options={CATS}
-            />
-            <Segmented
-              value={version}
-              onChange={(v) => {
-                setVersion(v);
-                setSel(0);
-                try {
-                  localStorage.setItem(VERSION_KEY, v);
-                } catch {}
-              }}
-              options={[
-                { id: "2014", label: "2014", tip: "2014 rules (SRD 5.1)" },
-                { id: "2024", label: "2024", tip: "2024 rules (SRD 5.2)" },
-              ]}
-            />
-            </>
-            )}
+          <div className="shrink-0 space-y-2 border-b border-border px-3 py-2">
+            <Segmented full value={cat} onChange={(v) => (setCat(v), reset())} options={LIB_CATS.map((x) => ({ id: x.id, label: x.label }))} />
+            <div className="flex items-center justify-between gap-2">
+              <Segmented value={source} onChange={(v) => (setSource(v), reset())} options={SOURCES} />
+              {source !== "mine" && c.srd && <Segmented value={version} onChange={(v) => (setVersion(v), reset())} options={VERSIONS} />}
+            </div>
           </div>
           <ul ref={list} className="min-h-0 flex-1 overflow-y-auto p-1">
-            {!mine && rows === null && <li className="px-3 py-6 text-[13px] text-muted-foreground">Loading…</li>}
-            {(mine || rows !== null) && !shown.length && (
+            {shownRows === null && <li className="px-3 py-6 text-[13px] text-muted-foreground">Loading…</li>}
+            {shownRows !== null && !shown.length && (
               <li className="px-3 py-6 text-[13px] text-muted-foreground">
-                {q.trim() ? <>Nothing matches “{q}”.</> : <>No {catLabel.toLowerCase()} saved yet.</>}
-                {mine && (
+                {q.trim() ? <>Nothing matches “{q}”.</> : <>None yet.</>}
+                {c.mine && (
                   <Link href="/manual/library" target="_blank" className="mt-2 block font-medium text-foreground underline underline-offset-2">
-                    Open My library
+                    Open the Library
                   </Link>
                 )}
               </li>
@@ -550,7 +411,10 @@ export function SrdPanel({ onInsert, onClose, source: initialSource = "srd" }: {
                   onMouseEnter={() => setSel(i)}
                   className={cn("flex w-full flex-col rounded-md py-1.5 pl-3 pr-24 text-left", i === sel && "bg-muted")}
                 >
-                  <span className="truncate text-[14px] font-medium">{e.name}</span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate text-[14px] font-medium">{e.name}</span>
+                    {isMine(e) && source === "all" && <MineTag />}
+                  </span>
                   <span className="truncate text-[12px] text-muted-foreground">{e.meta}</span>
                 </button>
                 <div className={cn("absolute right-2 top-1/2 -translate-y-1/2", i === sel || done === e.id ? "block" : "hidden group-hover:block")}>{insertButton(e, false)}</div>
@@ -559,22 +423,6 @@ export function SrdPanel({ onInsert, onClose, source: initialSource = "srd" }: {
           </ul>
         </>
       )}
-    </div>
-  );
-}
-
-/** The SRD reference as a dialog over the editor, with Insert. */
-export function SrdLibrary({ open, onClose, onInsert }: { open: boolean; onClose: () => void; onInsert: (text: string) => void }) {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 p-4 pt-[6vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div
-        role="dialog"
-        aria-label="SRD reference"
-        className="flex h-[84vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)]"
-      >
-        <SrdBrowser onInsert={onInsert} onClose={onClose} />
-      </div>
     </div>
   );
 }
@@ -636,7 +484,7 @@ export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: Catego
     setOpen(false);
   };
   const rules = version === "2024" ? "2024" : "2014";
-  const hint = srdCat ? (placeholder ? `${placeholder} (${rules} rules)` : `Fill from SRD (${rules} rules)`) : placeholder ?? "Search My library";
+  const hint = srdCat ? (placeholder ? `${placeholder} (${rules} rules)` : `Fill from SRD (${rules} rules)`) : placeholder ?? "Search your NPCs";
 
   return (
     <div ref={box} className="relative">
@@ -676,7 +524,7 @@ export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: Catego
             <li key={e.id}>
               {(i === 0 || i === mine.length) && (mine.length > 0 || !srdCat) && (
                 <div className="flex items-center gap-1 px-2 pb-0.5 pt-1.5 text-[11px] font-medium text-muted-foreground">
-                  {i < mine.length ? <><Lock className="size-3" /> My library</> : "SRD"}
+                  {i < mine.length ? "Mine" : "SRD"}
                 </div>
               )}
               <button

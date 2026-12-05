@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Bold, BookMarked, BookOpen, Check, ChevronDown, Clapperboard, Columns2, Crosshair, Download, FileText, Gem,
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote,
-  FolderOpen, History, WandSparkles, Save, Library, BookUser, Music, PanelLeft, PenLine, Crop, Printer, Plus, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
+  FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Printer, Plus, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, Copy, Eye, PanelLeftOpen, Pencil,
   RefreshCw, Workflow, Play, Globe2,
 } from "lucide-react";
@@ -111,7 +111,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [sceneOpen, setSceneOpen] = React.useState(false);
   const [chapterOpen, setChapterOpen] = React.useState(false);
   const [srdOpen, setSrdOpen] = React.useState(false);
-  const [srdSource, setSrdSource] = React.useState<"srd" | "library">("srd");
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
   const [split, setSplit] = React.useState(SPLIT_DEFAULT);
   const [dragging, setDragging] = React.useState(false);
@@ -790,7 +789,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             )}
           </AppMenu>
           <AppMenu label="Insert" width={300}>
-            {(close) => <InsertItems close={close} onInsert={insertBlock} onSrd={(from = "srd") => (setSrdSource(from), setSrdOpen(true))} />}
+            {(close) => <InsertItems close={close} onInsert={insertBlock} onSrd={() => setSrdOpen(true)} />}
           </AppMenu>
           <AppMenu label="Format" width={260}>
             {(close) => {
@@ -826,7 +825,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuLabel>Panels</MenuLabel>
                   {row(<PanelLeft />, "Chapter list", sidebarOpen, () => setSidebarOpen((o) => !o))}
-                  {row(<Library />, "SRD reference", srdOpen, () => setSrdOpen((o) => !o))}
+                  {row(<Library />, "Library", srdOpen, () => setSrdOpen((o) => !o))}
                   <div className="-mx-1 my-1 h-px bg-border" />
                   {row(<Code2 />, "Show the plain text (Code)", !visual, () => setMode(!visual))}
                   <div className="-mx-1 my-1 h-px bg-border" />
@@ -895,7 +894,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
                   <div className="-mx-1 my-1 h-px bg-border" />
                   <MenuLabel>Panels</MenuLabel>
                   {row(<PanelLeft />, "Chapter list", sidebarOpen, () => setSidebarOpen((o) => !o))}
-                  {row(<Library />, "SRD reference", srdOpen, () => setSrdOpen((o) => !o))}
+                  {row(<Library />, "Library", srdOpen, () => setSrdOpen((o) => !o))}
                 </>
               );
             }}
@@ -1129,11 +1128,10 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
           </div>
         </section>
 
-        {/* The SRD reference: a drawer over the pages, so the writing column keeps its width. */}
+        {/* The Library (SRD and your own entries): a drawer over the pages, so the writing column keeps its width. */}
         {srdOpen && (
-          <aside aria-label="SRD reference" className="absolute bottom-0 right-11 top-0 z-30 flex w-[400px] max-w-[calc(100%-3rem)] flex-col border-l border-border bg-background shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.35)]">
+          <aside aria-label="Library" className="absolute bottom-0 right-11 top-0 z-30 flex w-[400px] max-w-[calc(100%-3rem)] flex-col border-l border-border bg-background shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.35)]">
             <SrdPanel
-              source={srdSource}
               onInsert={(t) => {
                 if (!showEditor) setView("split");
                 setTimeout(() => editor.current?.insert(t), showEditor ? 0 : 60);
@@ -1143,7 +1141,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
           </aside>
         )}
         <div className="flex w-11 shrink-0 flex-col items-center gap-1 border-l border-border bg-muted/50 pt-1.5">
-          <IconButton label={srdOpen ? "Close SRD reference" : "SRD reference"} active={srdOpen} side="left" onClick={() => setSrdOpen((o) => !o)}>
+          <IconButton label={srdOpen ? "Close Library" : "Library"} active={srdOpen} side="left" onClick={() => setSrdOpen((o) => !o)}>
             <Library />
           </IconButton>
         </div>
@@ -1455,7 +1453,7 @@ function AppMenu({ label, width, children }: { label: string; width: number; chi
 }
 
 /** Everything that can be inserted: the Insert menu and the toolbar's Insert button share it. */
-function InsertItems({ close, onInsert, onSrd }: { close: () => void; onInsert: (s: Snippet) => void; onSrd: (from?: "srd" | "library") => void }) {
+function InsertItems({ close, onInsert, onSrd }: { close: () => void; onInsert: (s: Snippet) => void; onSrd: () => void }) {
   const pick = (ids: string[]) => ids.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
   const item = (sn: Snippet) => {
     const I = BLOCK_ICONS[sn.id] ?? BookOpen;
@@ -1470,8 +1468,7 @@ function InsertItems({ close, onInsert, onSrd }: { close: () => void; onInsert: 
       <MenuLabel>Page</MenuLabel>
       {pick(LAYOUT_BLOCKS).map(item)}
       <div className="-mx-1 my-1 h-px bg-border" />
-      <MenuItem icon={<Library />} label="From the SRD…" hint="Creatures, spells and items, ready filled in" onClick={() => (close(), onSrd("srd"))} />
-      <MenuItem icon={<BookUser />} label="From My library…" hint="Your own saved entries" onClick={() => (close(), onSrd("library"))} />
+      <MenuItem icon={<Library />} label="From the Library…" hint="SRD and your own creatures, spells and items" onClick={() => (close(), onSrd())} />
     </div>
   );
 }
@@ -1488,8 +1485,7 @@ function HelpItems({ mod, close }: { mod: string; close: () => void }) {
   return (
     <>
       <MenuItem icon={<BookOpen />} label="Writing guide" onClick={() => (close(), window.open("/manual/guide", "_blank"))} />
-      <MenuItem icon={<Library />} label="SRD reference page" onClick={() => (close(), window.open("/manual/srd", "_blank"))} />
-      <MenuItem icon={<BookUser />} label="My library" onClick={() => (close(), window.open("/manual/library", "_blank"))} />
+      <MenuItem icon={<Library />} label="Library page" onClick={() => (close(), window.open("/manual/library", "_blank"))} />
       <div className="-mx-1 my-1 h-px bg-border" />
       <MenuLabel>Keyboard shortcuts</MenuLabel>
       {rows.map(([label, k]) => (
