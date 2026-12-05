@@ -1,15 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpDown, Copy, Download, Folder, Gem, HeartPulse, Info, Lock, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
-import { Button, Field, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
+import { ArrowUpDown, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
+import { Button, Dialog, Field, IconButton, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
 import { FACETS, SORTS, facetValues } from "@/lib/manual/library-facets";
 import { AutoText, GameIconSvg, Group, IconPicker, ItemForm, SpellForm, StatBlockForm, StatsPicker, type Data } from "./block-forms";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 import { iconPath, loadIcons } from "@/lib/manual/game-icons";
-import { CollectionsFilter, FilterChip, LIB_CATS, inPicked, type CollectionPick, lower, SrdEntryView, VERSIONS, isMine, useLibraryRows, useRulesVersion, type LibCat, type SrdEntry } from "./srd-library";
+import { CollectionsFilter, FilterChip, LIB_CATS, inPicked, type CollectionPick, lower, SrdEntryView, SrdPicker, VERSIONS, isMine, useLibraryRows, useRulesVersion, type LibCat, type SrdEntry } from "./srd-library";
 import {
+  addCollection,
   addToLibrary,
+  restoreEntry,
+  type LibraryEntry,
   setInCollection,
   useCollections,
   exportLibrary,
@@ -22,12 +25,8 @@ import {
 import { cn } from "@/lib/utils";
 
 /** What a new entry starts with, so the form has something to change. */
-const BLANK: Record<LibraryKind, Data> = {
-  statblock: { name: "New creature", size: "Medium", type: "humanoid", alignment: "neutral", ac: "12", hp: "11 (2d8 + 2)", speed: "30 ft.", str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, cr: "1/2 (100 XP)" },
-  npc: { name: "New NPC", role: "" },
-  spell: { name: "New spell", level: "Level 1 Evocation", casting: "1 action", range: "60 feet", components: "V, S", duration: "Instantaneous", text: "" },
-  item: { name: "New item", type: "Wondrous item", rarity: "uncommon", text: "" },
-};
+/** A new entry starts with only its name: the form's grey hints show what goes where. */
+const BLANK: Record<LibraryKind, Data> = { statblock: {}, npc: {}, spell: {}, item: {} };
 /** Icons as in the manual: creatures, spells and items carry one (NPCs don't). */
 const ICON_KIND: Partial<Record<LibraryKind, IconKind>> = { statblock: "creature", spell: "spell", item: "item" };
 
@@ -62,6 +61,11 @@ export function MyLibrary() {
   const [sort, setSort] = React.useState("name");
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [note, setNote] = React.useState("");
+  /** Own entries open to read; Edit switches the right side to the form with a live preview. */
+  const [editing, setEditing] = React.useState(false);
+  /** The New dialog: blank, or starting from an entry (Duplicate). */
+  const [dialog, setDialog] = React.useState<{ from?: SrdEntry } | null>(null);
+  const [deleted, setDeleted] = React.useState<LibraryEntry | null>(null);
   const file = React.useRef<HTMLInputElement>(null);
   const list = React.useRef<HTMLUListElement>(null);
   const { rows: found, cat: c } = useLibraryRows(cat, "all", version, q);
@@ -89,6 +93,11 @@ export function MyLibrary() {
   }, [cat, currentId]);
 
   React.useEffect(() => {
+    if (!deleted) return;
+    const t = setTimeout(() => setDeleted(null), 8000);
+    return () => clearTimeout(t);
+  }, [deleted]);
+  React.useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(""), 2500);
     return () => clearTimeout(t);
@@ -105,13 +114,21 @@ export function MyLibrary() {
     setOpenId(lastOpen.current[k] ?? null); // each category opens where you left it, else on its first entry
     if (list.current) list.current.scrollTop = 0;
   };
-  const create = (k: LibraryKind, data: Data = BLANK[k]) => {
-    const target = LIB_CATS.find((x) => x.mine === k)!;
-    if (target.id !== cat) pickCat(target.id);
+  /** Makes the entry from the New dialog and opens it for editing, making sure the list shows it. */
+  const create = (k: LibraryKind, data: Data, collections: string[]) => {
+    const id = addToLibrary(k, data, collections);
     setQ("");
     setFilters({});
-    if (picked.length && !picked.some((p) => p !== "srd")) setPicked([]);
-    setOpenId(`lib-${addToLibrary(k, data, pickedColl.length === 1 ? pickedColl : undefined)}`);
+    if (picked.length && !inPicked(picked, { id: `lib-${id}` } as SrdEntry, { collections })) setPicked([]);
+    setOpenId(`lib-${id}`);
+    setEditing(true);
+    setDialog(null);
+  };
+  const remove = (e: LibraryEntry) => {
+    removeFromLibrary(e.id);
+    setDeleted(e);
+    setEditing(false);
+    setOpenId(null);
   };
   const set = (k: string | Data, v?: unknown) => {
     if (!mineEntry) return;
@@ -123,17 +140,17 @@ export function MyLibrary() {
     }
     saveToLibrary(mineEntry.kind, next, mineEntry.id);
   };
-  const duplicate = (e: SrdEntry) => {
-    if (!c.mine) return;
-    create(c.mine, e.data);
-    setNote(`${e.name} copied to your entries.`);
+  const open = (id: string) => {
+    if (id !== current?.id) setEditing(false);
+    setOpenId(id);
   };
   const row = (e: SrdEntry) => (
     <li key={e.id}>
       <button
         type="button"
         aria-current={e.id === current?.id}
-        onClick={() => setOpenId(e.id)}
+        onClick={() => open(e.id)}
+        onDoubleClick={() => isMine(e) && setEditing(true)}
         className={cn("flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left", e.id === current?.id ? "bg-muted" : "hover:bg-muted/60")}
       >
         <EntryIcon kind={e.kind} d={e.data} />
@@ -234,7 +251,7 @@ export function MyLibrary() {
             </label>
             {c.mine && (
               <Tip label={`New ${lower(c.one)}`}>
-                <Button variant="primary" className="w-8 px-0" aria-label={`New ${lower(c.one)}`} onClick={() => create(c.mine!)}>
+                <Button variant="primary" className="w-8 px-0" aria-label={`New ${lower(c.one)}`} onClick={() => setDialog({})}>
                   <Plus />
                 </Button>
               </Tip>
@@ -262,7 +279,14 @@ export function MyLibrary() {
           )}
         </div>
         <div className="flex h-8 shrink-0 items-center justify-between border-b border-border px-3 text-[12px] text-muted-foreground">
-          <span aria-live="polite">{note || (found === null ? "Loading…" : `${shown.length} ${shown.length === 1 ? lower(c.one) : lower(c.label)}`)}</span>
+          <span aria-live="polite">{deleted ? (
+            <>
+              Deleted {deleted.name}.{" "}
+              <button type="button" className="font-medium text-foreground underline underline-offset-2" onClick={() => (restoreEntry(deleted), setOpenId(`lib-${deleted.id}`), setDeleted(null))}>
+                Undo
+              </button>
+            </>
+          ) : note || (found === null ? "Loading…" : `${shown.length} ${shown.length === 1 ? lower(c.one) : lower(c.label)}`)}</span>
           {sorts.length > 1 && !q.trim() && (
             <label className="flex items-center gap-1">
               <ArrowUpDown className="size-3.5" />
@@ -295,14 +319,16 @@ export function MyLibrary() {
         </ul>
       </div>
 
-      {/* The open entry */}
+      {/* The open entry: read it, or (your own) edit it beside a live preview */}
       <div className="flex min-w-0 flex-1 flex-col">
         {current && (
-          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-            {mineEntry ? (
-              <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
-                <Lock className="size-3.5" /> Yours{s(mineEntry.data.source) ? `, based on ${s(mineEntry.data.source)}` : ""}
+          <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border pl-4 pr-2">
+            {mineEntry && editing ? (
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground" aria-live="polite">
+                <Check className="size-3.5" /> Saved
               </span>
+            ) : mineEntry ? (
+              <span className="text-[12.5px] text-muted-foreground">{s(mineEntry.data.source) ? `Yours, based on ${s(mineEntry.data.source)}` : "Yours"}</span>
             ) : (
               <span className="text-[12.5px] text-muted-foreground">{s(current.data.source) || "SRD"} · CC-BY 4.0</span>
             )}
@@ -310,22 +336,45 @@ export function MyLibrary() {
             {mineEntry ? (
               <>
                 <EntryCollections id={mineEntry.id} value={mineEntry.collections ?? []} />
-                {ICON_KIND[mineEntry.kind] && <IconPicker d={mineEntry.data} kind={ICON_KIND[mineEntry.kind]!} set={set} />}
-                <Button variant="ghost" onClick={() => (removeFromLibrary(mineEntry.id), setOpenId(null))}>
-                  <Trash2 /> Delete
-                </Button>
+                {editing && ICON_KIND[mineEntry.kind] && <IconPicker d={mineEntry.data} kind={ICON_KIND[mineEntry.kind]!} set={set} />}
+                <Popover
+                  align="end"
+                  width={200}
+                  trigger={({ toggle, open: o }) => (
+                    <IconButton label="More" onClick={toggle} aria-expanded={o}>
+                      <MoreHorizontal />
+                    </IconButton>
+                  )}
+                >
+                  {(close) => (
+                    <>
+                      <MenuItem icon={<Copy />} label="Duplicate" onClick={() => (close(), setDialog({ from: current }))} />
+                      <div className="-mx-1 my-1 h-px bg-border" />
+                      <MenuItem icon={<Trash2 />} label="Delete" danger onClick={() => (close(), remove(mineEntry))} />
+                    </>
+                  )}
+                </Popover>
+                {editing ? (
+                  <Button variant="primary" onClick={() => setEditing(false)}>
+                    Done
+                  </Button>
+                ) : (
+                  <Button variant="primary" onClick={() => setEditing(true)}>
+                    <Pencil /> Edit
+                  </Button>
+                )}
               </>
             ) : (
               c.mine && (
-                <Button onClick={() => duplicate(current)}>
-                  <Copy /> Duplicate
+                <Button onClick={() => setDialog({ from: current })}>
+                  <Copy /> Duplicate to edit
                 </Button>
               )
             )}
           </div>
         )}
         <div className="flex min-h-0 flex-1">
-          {mineEntry ? (
+          {mineEntry && editing ? (
             <>
               <div className="min-w-0 flex-1 overflow-y-auto">
                 <div className="mx-auto max-w-2xl space-y-3 px-5 py-4">
@@ -340,12 +389,13 @@ export function MyLibrary() {
                   )}
                 </div>
               </div>
-              <aside aria-label="Preview" className="hidden w-[40%] max-w-md shrink-0 overflow-y-auto border-l border-border bg-muted/20 px-5 py-4 2xl:block">
+              <aside aria-label="Preview" className="hidden w-[42%] max-w-lg shrink-0 overflow-y-auto border-l border-border bg-muted/30 px-5 py-4 xl:block">
+                <p className="mb-3 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
                 <SrdEntryView e={current!} bare />
               </aside>
             </>
           ) : current ? (
-            <div className="min-w-0 flex-1 overflow-y-auto">
+            <div className="min-w-0 flex-1 overflow-y-auto" onDoubleClick={() => mineEntry && setEditing(true)}>
               <div className="mx-auto max-w-2xl px-6 py-5">
                 <SrdEntryView e={current} bare />
               </div>
@@ -355,7 +405,7 @@ export function MyLibrary() {
               {c.mine && found !== null && (
                 <div className="max-w-xs space-y-3">
                   <p className="text-[14px] text-muted-foreground">{c.srd ? "Make your own, or open an SRD entry and duplicate it." : `Make your own ${lower(c.label)}.`}</p>
-                  <Button variant="primary" onClick={() => create(c.mine!)}>
+                  <Button variant="primary" onClick={() => setDialog({})}>
                     <Plus /> New {lower(c.one)}
                   </Button>
                 </div>
@@ -364,7 +414,136 @@ export function MyLibrary() {
           )}
         </div>
       </div>
+      {c.mine && (
+        <NewEntryDialog
+          key={dialog ? (dialog.from?.id ?? "blank") : "closed"}
+          open={!!dialog}
+          kind={c.mine}
+          one={c.one}
+          srd={c.srd}
+          from={dialog?.from}
+          collections={pickedColl}
+          onClose={() => setDialog(null)}
+          onCreate={(data, cols) => create(c.mine!, data, cols)}
+        />
+      )}
     </div>
+  );
+}
+
+/**
+ * New entry: a name, where to start (blank, or a copy of an SRD or own entry) and its collections.
+ * Nothing is added to the library until Create, so a cancelled one leaves nothing behind.
+ */
+function NewEntryDialog({
+  open,
+  kind,
+  one,
+  srd,
+  from,
+  collections: preset,
+  onClose,
+  onCreate,
+}: {
+  open: boolean;
+  kind: LibraryKind;
+  one: string;
+  srd?: "monsters" | "spells" | "items" | "conditions";
+  from?: SrdEntry;
+  collections: string[];
+  onClose: () => void;
+  onCreate: (data: Data, collections: string[]) => void;
+}) {
+  const all = useCollections();
+  const [base, setBase] = React.useState<SrdEntry | undefined>(from);
+  const [name, setName] = React.useState(from ? from.name : "");
+  const [cols, setCols] = React.useState<string[]>(preset);
+  const [adding, setAdding] = React.useState("");
+  const ok = name.trim().length > 0;
+  const nameRef = React.useRef<HTMLInputElement>(null);
+  // The dialog takes the focus as it opens; hand it to the name field right after.
+  React.useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => nameRef.current?.select(), 30);
+    return () => clearTimeout(t);
+  }, [open]);
+  const submit = () => {
+    if (!ok) return;
+    const data: Data = { ...(base ? base.data : BLANK[kind]), name: name.trim() };
+    delete data.icon;
+    if (base?.data.icon) data.icon = base.data.icon;
+    onCreate(data, cols);
+  };
+  return (
+    <Dialog
+      open={open}
+      title={from ? `Duplicate ${from.name}` : `New ${lower(one)}`}
+      onClose={onClose}
+      width={440}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" disabled={!ok} onClick={submit}>
+            {from ? "Duplicate" : "Create"}
+          </Button>
+        </>
+      }
+    >
+      <form className="space-y-4" onSubmit={(e) => (e.preventDefault(), submit())}>
+        <Field label="Name">
+          <TextInput ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder={`Name of the ${lower(one)}`} />
+        </Field>
+        {srd && !from && (
+          <Field label="Start from">
+            {base ? (
+              <div className="flex h-8 items-center gap-2 rounded-md border border-border px-2.5 text-[13px]">
+                <span className="flex-1 truncate">{base.name}</span>
+                <button type="button" aria-label="Start blank instead" onClick={() => setBase(undefined)} className="text-muted-foreground hover:text-foreground">
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            ) : (
+              <SrdPicker cat={srd} onPick={(e) => (setBase(e), !name.trim() && setName(e.name))} placeholder="Blank, or copy an existing one" />
+            )}
+          </Field>
+        )}
+        <Field label="Collections">
+          <div className="flex flex-wrap gap-1.5">
+            {all.map((n) => {
+              const on = cols.includes(n);
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setCols(on ? cols.filter((x) => x !== n) : [...cols, n])}
+                  className={cn("inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[12.5px] font-medium", on ? "border-foreground/30 bg-muted text-foreground" : "border-border text-muted-foreground hover:bg-muted")}
+                >
+                  {on && <Check className="size-3.5" />} {n}
+                </button>
+              );
+            })}
+            <input
+              value={adding}
+              onChange={(e) => setAdding(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || !adding.trim()) return;
+                e.preventDefault();
+                const n = addCollection(adding);
+                if (n && !cols.includes(n)) setCols([...cols, n]);
+                setAdding("");
+              }}
+              placeholder="+ New collection"
+              aria-label="New collection"
+              className="h-7 w-36 rounded-md border border-dashed border-border bg-transparent px-2 text-[12.5px] outline-none placeholder:text-muted-foreground focus:border-solid focus:border-foreground/40"
+            />
+          </div>
+        </Field>
+        <button type="submit" hidden />
+      </form>
+    </Dialog>
   );
 }
 

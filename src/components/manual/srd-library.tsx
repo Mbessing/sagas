@@ -3,7 +3,7 @@
 import * as React from "react";
 import { dump } from "js-yaml";
 import Link from "next/link";
-import { Check, ChevronDown, ChevronLeft, Library, Lock, Plus, Search, Settings2, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, Lock, Plus, Search, Settings2, Trash2, X } from "lucide-react";
 import { Button, Dialog, IconButton, MenuItem, Popover, Segmented, TextInput, Tip } from "./ui";
 import { FACETS, facetValues } from "@/lib/manual/library-facets";
 import { cn } from "@/lib/utils";
@@ -143,14 +143,16 @@ export function SrdEntryView({ e, bare }: { e: Entry; /** Without the source lin
           {line("Armor Class", "ac")}
           {line("Hit Points", "hp")}
           {line("Speed", "speed")}
-          <div className="my-3 grid grid-cols-6 rounded-md border border-border text-center text-[12.5px]">
-            {["str", "dex", "con", "int", "wis", "cha"].map((k) => (
-              <div key={k} className="py-1.5">
-                <div className="font-semibold uppercase">{k}</div>
-                <div>{s(k)} ({mod(Number(d[k]))})</div>
-              </div>
-            ))}
-          </div>
+          {["str", "dex", "con", "int", "wis", "cha"].some((k) => d[k] !== undefined && d[k] !== "") && (
+            <div className="my-3 grid grid-cols-6 rounded-md border border-border text-center text-[12.5px]">
+              {["str", "dex", "con", "int", "wis", "cha"].map((k) => (
+                <div key={k} className="py-1.5">
+                  <div className="font-semibold uppercase">{k}</div>
+                  <div>{d[k] === undefined || d[k] === "" || isNaN(Number(d[k])) ? "—" : `${s(k)} (${mod(Number(d[k]))})`}</div>
+                </div>
+              ))}
+            </div>
+          )}
           {line("Saving Throws", "saves")}
           {line("Skills", "skills")}
           {line("Vulnerabilities", "vulnerabilities")}
@@ -387,7 +389,6 @@ export function CollectionsFilter({
           names.length ? (
             <span className="inline-flex h-7 shrink-0 items-center rounded-md border border-foreground/25 bg-muted text-[12.5px] font-medium text-foreground">
               <button type="button" onClick={open} aria-expanded={isOpen} className="flex h-full max-w-[150px] items-center gap-1.5 pl-2 pr-1">
-                <Library className="size-3.5 shrink-0" />
                 <span className="truncate">{names.length === 1 ? names[0] : `${names.length} collections`}</span>
               </button>
               <button type="button" onClick={() => onChange([])} aria-label="Show all collections" className="grid h-full place-items-center pl-0.5 pr-1.5 text-muted-foreground hover:text-foreground">
@@ -401,7 +402,7 @@ export function CollectionsFilter({
               aria-expanded={isOpen}
               className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-border px-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-expanded:bg-muted"
             >
-              <Library className="size-3.5" /> Collections <ChevronDown className="size-3.5" />
+              Collections <ChevronDown className="size-3.5" />
             </button>
           )
         }

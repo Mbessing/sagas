@@ -123,6 +123,12 @@ export function inLibrary(kind: string, name: string) {
   return !!n && read().some((e) => e.kind === kind && e.name.toLowerCase() === n);
 }
 
+/** Puts a deleted entry back (Undo). */
+export function restoreEntry(e: LibraryEntry) {
+  if (!read().some((x) => x.id === e.id)) write([e, ...read()]);
+  for (const c of e.collections ?? []) addCollection(c);
+}
+
 export function removeFromLibrary(id: string) {
   write(read().filter((e) => e.id !== id));
 }
