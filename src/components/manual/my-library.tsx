@@ -1,11 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpDown, BookPlus, Swords, ChevronLeft, ChevronDown, Award, BookOpen, BookUser, Contact, Flag, Footprints, MapPin, ScrollText, Shield, TriangleAlert, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
-import { Button, Dialog, Field, IconButton, Kbd, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
+import Link from "next/link";
+import { ArrowUpDown, BookPlus, ClipboardPaste, Swords, SquareStack, ChevronLeft, ChevronDown, Award, BookOpen, BookUser, Contact, Flag, Footprints, MapPin, ScrollText, Shield, TriangleAlert, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
+import { Button, Dialog, Field, IconButton, Kbd, TextArea, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
 import { LibrarySearch } from "./library-search";
 import { AddToManual } from "./add-to-manual";
 import { EncounterBar, EncounterDialog, addToEncounter } from "./encounter-builder";
+import { addCards, useCards } from "@/lib/manual/cards";
+import { parseStatBlock } from "@/lib/manual/statblock-paste";
 import { FACETS, SORTS, facetValues, valueGuide } from "@/lib/manual/library-facets";
 import { AutoText, CharacterForm, FactionForm, GameIconSvg, Group, IconPicker, ItemForm, LocationForm, SpellForm, StatBlockForm, StatsPicker, TrapForm, type Data } from "./block-forms";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
@@ -108,6 +111,9 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
   const [adding, setAdding] = React.useState<{ name: string; kind: string; block: string } | null>(null);
   const [encOpen, setEncOpen] = React.useState(false);
   const [added, setAdded] = React.useState<{ text: string; href?: string; enc?: boolean } | null>(null);
+  const printCards = useCards();
+  /** Print-and-play cards: spells, items and conditions. */
+  const cardCat = cat === "spells" || cat === "items" || cat === "conditions";
   React.useEffect(() => {
     if (!added) return;
     const t = setTimeout(() => setAdded(null), 8000);
@@ -462,6 +468,22 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
           )}
         </ul>
         {cat === "monsters" && <EncounterBar version={version} onOpen={() => setEncOpen(true)} />}
+        {cardCat && (printCards.length > 0 || ((q.trim() || filtered || picked.length > 0) && shown.length > 0)) && (
+          <div className="flex shrink-0 items-center gap-2 border-t border-border bg-muted/40 px-2 py-1.5">
+            <Link href="/manual/library/cards" className="flex h-8 flex-1 items-center gap-2.5 rounded-md px-1.5 text-[13px] font-medium hover:bg-muted">
+              <SquareStack className="size-4 shrink-0 text-primary" />
+              Print cards <span className="font-normal text-muted-foreground">· {printCards.length}</span>
+            </Link>
+            {(q.trim() || filtered || picked.length > 0) && shown.length > 0 && shown.length <= 200 && (
+              <Button variant="ghost" className="h-8 px-2 text-[12.5px]" onClick={() => {
+                const n = addCards(shown);
+                setAdded({ text: n ? `Added ${n} to print cards.` : "Already on your print cards.", href: "/manual/library/cards" });
+              }}>
+                Add {shown.length} shown
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* The open entry: read it, or (your own) edit it beside a live preview */}
@@ -486,6 +508,14 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
               </Tip>
             )}
             <span className="flex-1" />
+            {cardCat && (
+              <IconButton
+                label="Add to print cards"
+                onClick={() => (addCards([current]), setAdded({ text: `Added ${current.name} to print cards.`, href: "/manual/library/cards" }))}
+              >
+                <SquareStack />
+              </IconButton>
+            )}
             {current.kind === "statblock" && (
               <IconButton label="Add to encounter" onClick={() => (addToEncounter(current), setAdded({ text: `Added ${current.name} to the encounter.`, enc: true }))}>
                 <Swords />
@@ -608,6 +638,8 @@ function EntryEditor({
   const [cols, setCols] = React.useState<string[]>(entry?.collections ?? preset);
   const [adding, setAdding] = React.useState("");
   const [dirty, setDirty] = React.useState(false);
+  /** Paste a stat block as text (from your own books or notes) and fill the fields from it. */
+  const [paste, setPaste] = React.useState<string | null>(null);
   const form = React.useRef<HTMLDivElement>(null);
   const name = s(d.name).trim();
   const ok = name.length > 0;
@@ -671,7 +703,37 @@ function EntryEditor({
         }}
       >
         <div className="space-y-3 px-5 py-4">
-          {canCopy && !from && !entry && (
+          {kind === "statblock" && !from && !entry && paste !== null && (
+            <Field label="Paste a stat block" group>
+              <TextArea
+                autoFocus
+                rows={8}
+                value={paste}
+                onChange={(e) => setPaste(e.target.value)}
+                placeholder={"Goblin\nSmall humanoid, neutral evil\nArmor Class 15\nHit Points 7 (2d6)\n…"}
+                className="font-mono text-[12px]"
+              />
+              <div className="mt-2 flex justify-end gap-2">
+                <Button variant="ghost" onClick={() => setPaste(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={!paste.trim()}
+                  onClick={() => {
+                    const p = parseStatBlock(paste);
+                    setBase(undefined);
+                    setDirty(true);
+                    setD((prev) => ({ ...p, ...(prev.icon ? { icon: prev.icon } : {}) }));
+                    setPaste(null);
+                  }}
+                >
+                  Fill in
+                </Button>
+              </div>
+            </Field>
+          )}
+          {canCopy && !from && !entry && paste === null && (
             <Field label="Start from" group>
               {base ? (
                 <div className="flex h-8 items-center gap-2 rounded-md border border-border px-2.5 text-[13px]">
@@ -681,7 +743,16 @@ function EntryEditor({
                   </button>
                 </div>
               ) : (
-                <SrdPicker cat={cat} onPick={startFrom} placeholder="Blank, or copy an existing one" />
+                <div className="flex gap-2">
+                  <div className="min-w-0 flex-1">
+                    <SrdPicker cat={cat} onPick={startFrom} placeholder="Blank, or copy an existing one" />
+                  </div>
+                  {kind === "statblock" && (
+                    <Button onClick={() => setPaste("")}>
+                      <ClipboardPaste /> Paste text
+                    </Button>
+                  )}
+                </div>
               )}
             </Field>
           )}
