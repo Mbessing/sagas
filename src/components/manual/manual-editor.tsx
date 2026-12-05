@@ -62,6 +62,14 @@ const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> =
   evening: ListOrdered,
 };
 const TOOLBAR_BLOCKS = ["read-aloud", "tip", "cue", "npc", "location", "quickstats", "secrets", "scale", "rewards"];
+/** The toolbar: every block in Insert, in groups (boxes of text, cards, page pieces). "statblock" is the blank stat block. */
+const TOOLBAR_GROUPS: string[][] = [
+  ["read-aloud", "tip", "cue", "sidebar", "rule", "secrets", "rewards", "handout"],
+  ["npc", "location", "item", "spell", "statblock", "quickstats", "scale", "map"],
+  ["table", "image"],
+];
+/** As the bar narrows, blocks drop out in this order (last first). All of them stay in the + menu, Insert and "/". */
+const TOOLBAR_KEEP = ["read-aloud", "tip", "npc", "statblock", "cue", "location", "sidebar", "table", "secrets", "quickstats", "item", "rule", "handout", "spell", "scale", "map", "rewards", "image"];
 const MORE_BLOCKS = ["item", "spell", "handout", "map", "sidebar", "rule"];
 const LAYOUT_BLOCKS = ["column-break", "page-break", "table", "image", "evening"];
 
@@ -980,6 +988,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             onVisual={setMode}
             onInsert={insertBlock}
             onWrap={(x, y) => editor.current?.wrap(x, y)}
+            onSrd={() => setSrdOpen(true)}
           />
           <IconButton label="Find and replace" shortcut={`${mod} F`} onClick={() => editor.current?.find()}>
             <Search />
@@ -1223,14 +1232,21 @@ function Toolbar({
   onVisual,
   onInsert,
   onWrap,
+  onSrd,
 }: {
   mod: string;
   visual: boolean;
   onVisual: (v: boolean) => void;
   onInsert: (s: Snippet) => void;
   onWrap: (a: string, b: string) => void;
+  onSrd: () => void;
 }) {
-  const main = TOOLBAR_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
+  const snippet = (id: string) => (id === "statblock" ? CREATURES[0] : BLOCKS.find((b) => b.id === id));
+  // Breakpoints for the container width: the first blocks of TOOLBAR_KEEP show from 30rem, then one more every 2.25rem.
+  const shown = (id: string) => {
+    const i = TOOLBAR_KEEP.indexOf(id);
+    return ["@[30rem]:inline-flex", "@[32rem]:inline-flex", "@[34rem]:inline-flex", "@[36rem]:inline-flex", "@[38rem]:inline-flex", "@[40rem]:inline-flex", "@[42rem]:inline-flex", "@[44rem]:inline-flex", "@[46rem]:inline-flex", "@[48rem]:inline-flex", "@[50rem]:inline-flex", "@[52rem]:inline-flex", "@[54rem]:inline-flex", "@[56rem]:inline-flex", "@[58rem]:inline-flex", "@[60rem]:inline-flex", "@[62rem]:inline-flex", "@[64rem]:inline-flex"][Math.max(0, i)];
+  };
   return (
     <div className="@container flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
       <span className="mr-1 shrink-0">
@@ -1256,17 +1272,31 @@ function Toolbar({
         <Italic />
       </IconButton>
       <span className="mx-1 h-5 w-px shrink-0 bg-border" />
-      {main.map((b) => {
-        const I = BLOCK_ICONS[b.id] ?? BookOpen;
-        return (
-          <IconButton key={b.id} label={b.label} onClick={() => onInsert(b)} className={cn(
-              // As the bar narrows, the less used blocks drop out first (all of them stay in Insert and "/").
-              ["read-aloud", "tip", "npc"].includes(b.id) ? "hidden @[34rem]:inline-flex" : ["cue", "location"].includes(b.id) ? "hidden @[44rem]:inline-flex" : "hidden @[54rem]:inline-flex",
-            )}>
-            <I />
+      {TOOLBAR_GROUPS.map((group, g) => (
+        <React.Fragment key={g}>
+          {g > 0 && <span className="mx-1 hidden h-5 w-px shrink-0 bg-border @[44rem]:inline-block" />}
+          {group.map((id) => {
+            const b = snippet(id);
+            if (!b) return null;
+            const I = id === "statblock" ? Skull : (BLOCK_ICONS[id] ?? BookOpen);
+            return (
+              <IconButton key={id} label={id === "statblock" ? "Stat block" : b.label} onClick={() => onInsert(b)} className={cn("hidden", shown(id))}>
+                <I />
+              </IconButton>
+            );
+          })}
+        </React.Fragment>
+      ))}
+      <Popover
+        width={300}
+        trigger={({ toggle, open }) => (
+          <IconButton label="All blocks" onClick={toggle} active={open}>
+            <Plus />
           </IconButton>
-        );
-      })}
+        )}
+      >
+        {(close) => <InsertItems close={close} onInsert={onInsert} onSrd={onSrd} />}
+      </Popover>
     </div>
   );
 }
