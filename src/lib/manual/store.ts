@@ -203,6 +203,32 @@ export async function deleteFile(slug: string, name: string) {
   await deletePath(`content/manuals/${slug}/${name}`, `Manual: remove ${slug}/${name}`);
 }
 
+/** Removes a whole manual (its chapters, settings and images): one commit on GitHub, or the folder on disk. */
+export async function deleteManual(slug: string) {
+  if (!isSafeSlug(slug)) throw new Error("That manual can't be deleted.");
+  const kind = storeKind();
+  if (kind === "read-only") throw new SavingOff();
+  const dir = `content/manuals/${slug}/`;
+  if (kind === "files") {
+    await fs.rm(path.join(process.cwd(), dir), { recursive: true, force: true });
+    return;
+  }
+  const head = await gh<{ object: { sha: string } }>(`git/ref/heads/${BRANCH}`);
+  const commit = await gh<{ tree: { sha: string } }>(`git/commits/${head.object.sha}`);
+  const all = await gh<{ tree: { path: string; type: string; mode: string }[] }>(`git/trees/${commit.tree.sha}?recursive=1`);
+  const gone = all.tree.filter((e) => e.type === "blob" && e.path.startsWith(dir));
+  if (!gone.length) return;
+  const tree = await gh<{ sha: string }>(`git/trees`, {
+    method: "POST",
+    body: JSON.stringify({ base_tree: commit.tree.sha, tree: gone.map((e) => ({ path: e.path, mode: e.mode, type: "blob", sha: null })) }),
+  });
+  const next = await gh<{ sha: string }>(`git/commits`, {
+    method: "POST",
+    body: JSON.stringify({ message: `Manual: delete ${slug}`, tree: tree.sha, parents: [head.object.sha] }),
+  });
+  await gh(`git/refs/heads/${BRANCH}`, { method: "PATCH", body: JSON.stringify({ sha: next.sha }) });
+}
+
 /** When the manual last changed: the latest commit touching it on GitHub, or the newest file time on disk. */
 export async function lastModified(slug: string): Promise<string | null> {
   if (!isSafeSlug(slug)) return null;

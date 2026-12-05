@@ -4,8 +4,8 @@ import { CREDITS_STARTER } from "@/lib/manual/types";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Search } from "lucide-react";
-import { Button, Popover } from "./ui";
+import { Download, Ellipsis, Link2, Plus, Search, Trash2 } from "lucide-react";
+import { Button, Dialog, IconButton, MenuItem, Popover } from "./ui";
 
 export type ManualRow = { slug: string; title: string; subtitle?: string; scenes: number; chapters: number; version?: string; modified: string | null };
 
@@ -24,6 +24,7 @@ export function ManualList({ rows, startNew = false, canSave = true }: { rows: M
   const [q, setQ] = React.useState("");
   // File › New manual in the editor lands here with the form already open.
   const [newOpen, setNewOpen] = React.useState(startNew);
+  const [deleting, setDeleting] = React.useState<ManualRow | null>(null);
   const shown = rows
     .filter((r) => !q || `${r.title} ${r.subtitle ?? ""} ${r.slug}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (b.modified ?? "").localeCompare(a.modified ?? ""));
@@ -60,6 +61,7 @@ export function ManualList({ rows, startNew = false, canSave = true }: { rows: M
             <th className="hidden py-2 pr-4 font-medium sm:table-cell">Contents</th>
             <th className="hidden py-2 pr-4 font-medium sm:table-cell">Version</th>
             <th className="py-2 font-medium">Last changed</th>
+            <th className="w-10" />
           </tr>
         </thead>
         <tbody>
@@ -77,18 +79,115 @@ export function ManualList({ rows, startNew = false, canSave = true }: { rows: M
               </td>
               <td className="hidden pr-4 tabular-nums text-muted-foreground sm:table-cell">{r.version ?? "–"}</td>
               <td className="tabular-nums text-muted-foreground">{ago(r.modified)}</td>
+              <td className="text-right">
+                <RowMenu row={r} canSave={canSave} onDelete={() => setDeleting(r)} />
+              </td>
             </tr>
           ))}
           {!shown.length && (
             <tr>
-              <td colSpan={4} className="py-6 text-[13px] text-muted-foreground">
+              <td colSpan={5} className="py-6 text-[13px] text-muted-foreground">
                 No manual matches “{q}”.
               </td>
             </tr>
           )}
         </tbody>
       </table>
+      <DeleteManual row={deleting} onClose={() => setDeleting(null)} />
     </>
+  );
+}
+
+/** Per-manual actions: share a link, download the PDF, delete. */
+function RowMenu({ row, canSave, onDelete }: { row: ManualRow; canSave: boolean; onDelete: () => void }) {
+  const [copied, setCopied] = React.useState(false);
+  return (
+    <Popover
+      align="end"
+      width={220}
+      trigger={({ toggle, open }) => (
+        <IconButton label="More" onClick={toggle} aria-expanded={open} className="opacity-60 group-hover:opacity-100 aria-expanded:opacity-100">
+          <Ellipsis />
+        </IconButton>
+      )}
+    >
+      {(close) => (
+        <div className="grid p-1">
+          <MenuItem
+            icon={<Link2 />}
+            label={copied ? "Link copied" : "Copy link"}
+            onClick={() => {
+              navigator.clipboard.writeText(new URL(`/manual/${row.slug}`, location.href).toString());
+              setCopied(true);
+              setTimeout(() => {
+                setCopied(false);
+                close();
+              }, 900);
+            }}
+          />
+          <MenuItem
+            icon={<Download />}
+            label="Download PDF"
+            onClick={() => {
+              // The server makes the file; the browser downloads it and stays on this page.
+              const a = Object.assign(document.createElement("a"), { href: `/api/manual/${row.slug}/pdf?variant=playtest`, download: "" });
+              a.click();
+              close();
+            }}
+          />
+          <MenuItem
+            icon={<Trash2 />}
+            label="Delete…"
+            danger
+            disabled={!canSave}
+            onClick={() => {
+              close();
+              onDelete();
+            }}
+          />
+        </div>
+      )}
+    </Popover>
+  );
+}
+
+function DeleteManual({ row, onClose }: { row: ManualRow | null; onClose: () => void }) {
+  const router = useRouter();
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const remove = async () => {
+    if (!row) return;
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/api/manual/${row.slug}`, { method: "DELETE" });
+    setBusy(false);
+    if (!res.ok) {
+      setError((await res.json().catch(() => ({}))).error ?? "Could not delete the manual.");
+      return;
+    }
+    onClose();
+    router.refresh();
+  };
+  return (
+    <Dialog
+      open={!!row}
+      title="Delete manual"
+      onClose={onClose}
+      width={420}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" onClick={remove} disabled={busy}>
+            {busy ? "Deleting…" : "Delete"}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-[14px]">
+        Delete <strong>{row?.title}</strong> with all its chapters and pictures? It stays in the site&apos;s history, so it can be brought back.
+      </p>
+      {error && <p className="mt-2 text-[12.5px] text-primary">{error}</p>}
+    </Dialog>
   );
 }
 

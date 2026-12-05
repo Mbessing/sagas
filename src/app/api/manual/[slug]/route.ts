@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { deleteFile, isSafeFile, readManual, storeKind, writeFile } from "@/lib/manual/store";
+import { deleteFile, deleteManual, isSafeFile, readManual, storeKind, writeFile } from "@/lib/manual/store";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +36,17 @@ export async function POST(req: Request, ctx: RouteContext<"/api/manual/[slug]">
   try {
     await writeFile(slug, file, source);
     return NextResponse.json({ ok: true, store: storeKind() });
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message, detail: (e as { detail?: string }).detail }, { status: 500 });
+  }
+}
+
+/** DELETE: remove the whole manual. */
+export async function DELETE(_req: Request, ctx: RouteContext<"/api/manual/[slug]">) {
+  const { slug } = await ctx.params;
+  try {
+    await deleteManual(slug);
+    return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message, detail: (e as { detail?: string }).detail }, { status: 500 });
   }
