@@ -17,12 +17,13 @@ import { EditorState, StateField, Transaction, type Extension, type Range } from
 import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
 import { dump, load } from "js-yaml";
 import {
-  ArrowDown, ArrowRight, ArrowUp, BookMarked, Eye, EyeOff, Clock, ChevronDown, ChevronRight, Clapperboard, Code2, Gem, KeyRound, Lightbulb, Link2, Map as MapIcon, MapPin,
+  ArrowDown, ArrowRight, ArrowUp, BookMarked, BookmarkPlus, Check, Eye, EyeOff, Clock, ChevronDown, ChevronRight, Clapperboard, Code2, Gem, KeyRound, Lightbulb, Link2, Map as MapIcon, MapPin,
   MessageSquareQuote, MoreHorizontal, Music, PanelLeft, Plus, RectangleHorizontal, ScrollText, Search, Settings2, Skull, Sparkles, Star, Swords, Table, Trash2, UserRound, Users, WandSparkles, X,
 } from "lucide-react";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Segmented, TextInput, Field } from "./ui";
 import { ItemForm, LocationForm, MapForm, NpcForm, QuickStatsForm, ScaleForm, SceneForm, SpellForm, StatBlockForm, IconPicker, parseQs, statSummary, str, writeQs, SOUNDTRACKS, type Data, FormGroup } from "./block-forms";
 import { SrdPicker, type SrdCategory, type SrdEntry } from "./srd-library";
+import { inLibrary, isLibraryKind, saveToLibrary } from "@/lib/manual/library";
 import { cn } from "@/lib/utils";
 import { glanceLine } from "@/lib/manual/render";
 
@@ -638,7 +639,7 @@ const KEEP = ["id", "look", "secret", "icon"];
 const PLACEHOLDERS = ["What the players see.", "What only the DM knows."];
 /** The name a freshly inserted block has: such a card opens on the SRD search instead of the form. */
 const FRESH_NAMES: Record<string, string> = { statblock: "Creature", item: "Item name", spell: "Spell name" };
-const SEARCH_LABEL: Record<string, string> = { statblock: "Search SRD monsters", item: "Search SRD magic items", spell: "Search SRD spells" };
+const SEARCH_LABEL: Record<string, string> = { statblock: "Search monsters", item: "Search magic items", spell: "Search spells", npc: "Search My library" };
 /**
  * Folded or open, per stat block, kept while the page is open so scrolling (which rebuilds cards) doesn't reset it.
  * Stat blocks that were saved before (they have an id) start folded; new ones start open.
@@ -649,6 +650,12 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
   const { creatures, maps, slug, scenes } = useEnv();
   const [srd, setSrd] = React.useState(false);
   const [started, setStarted] = React.useState(false);
+  const [saved, setSaved] = React.useState(false);
+  React.useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => setSaved(false), 1600);
+    return () => clearTimeout(t);
+  }, [saved]);
   const [, rerender] = React.useState(0);
   const formRef = React.useRef<HTMLDivElement>(null);
 
@@ -720,11 +727,16 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
       input?.select();
     });
   };
-  const cat = SRD_CAT[kind];
+  const cat: SrdCategory | "npcs" | undefined = kind === "npc" ? "npcs" : SRD_CAT[kind];
   const iconKind = ICON_KIND[kind];
   const name = str(data.name);
   const tools = (
     <>
+      {saved && (
+        <span className="inline-flex items-center gap-1 text-[12px] text-muted-foreground">
+          <Check className="size-3.5" /> Saved to My library
+        </span>
+      )}
       {iconKind && !fresh && <IconPicker d={data} kind={iconKind} set={set} />}
     </>
   );
@@ -741,9 +753,20 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
       summary={summary}
       collapsed={kind === "statblock" && !fresh ? collapsed : undefined}
       onCollapse={kind === "statblock" && !fresh ? () => setCollapsed(!collapsed) : undefined}
-      menu={cat && !fresh ? (close) => <MenuItem icon={<Search />} label="Fill from the SRD" onClick={() => (close(), setSrd(true), setCollapsed(false))} /> : undefined}
+      menu={
+        cat && !fresh
+          ? (close) => (
+              <>
+                <MenuItem icon={<Search />} label={kind === "npc" ? "Fill from My library" : "Fill from SRD or library"} onClick={() => (close(), setSrd(true), setCollapsed(false))} />
+                {isLibraryKind(kind) && name && (
+                  <MenuItem icon={<BookmarkPlus />} label={inLibrary(kind, name) ? "Update in My library" : "Save to My library"} onClick={() => (close(), saveToLibrary(kind, data), setSaved(true))} />
+                )}
+              </>
+            )
+          : undefined
+      }
     >
-      {fresh && cat ? (
+      {fresh && cat && cat !== "npcs" ? (
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <SrdPicker cat={cat} onPick={fill} autoFocus placeholder={SEARCH_LABEL[kind]} />

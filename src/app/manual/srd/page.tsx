@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { BookUser, ChevronLeft } from "lucide-react";
 import { SrdBrowser } from "@/components/manual/srd-library";
 
 export const metadata = { title: "SRD reference" };
@@ -13,6 +13,9 @@ export default function SrdPage() {
           <ChevronLeft className="size-4" /> Manuals
         </Link>
         <span className="text-[14px] font-medium">SRD reference</span>
+        <Link href="/manual/library" className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium hover:bg-muted">
+          <BookUser className="size-4" /> My library
+        </Link>
       </header>
       <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col border-x border-border">
         <SrdBrowser />

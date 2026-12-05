@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import { dump } from "js-yaml";
-import { Check, ChevronLeft, Plus, Search, X } from "lucide-react";
+import Link from "next/link";
+import { Check, ChevronLeft, Lock, Plus, Search, X } from "lucide-react";
 import { Button, IconButton, Segmented } from "./ui";
 import { cn } from "@/lib/utils";
+import { LIBRARY_KINDS, useLibrary, type LibraryEntry, type LibraryKind } from "@/lib/manual/library";
 
 /**
  * The SRD library: every SRD monster, spell, magic item and condition, searchable and ready to insert as
@@ -13,10 +15,15 @@ import { cn } from "@/lib/utils";
  * attribution to the end of the manual.
  */
 export type SrdEntry = Entry;
-type Entry = { id: string; name: string; meta: string; kind: "statblock" | "spell" | "item" | "rule"; data: Record<string, unknown> };
+type Entry = { id: string; name: string; meta: string; kind: "statblock" | "spell" | "item" | "rule" | "npc"; data: Record<string, unknown> };
 export type SrdCategory = Category;
 type Category = "monsters" | "spells" | "items" | "conditions";
 type Version = "2014" | "2024";
+/** Where entries come from: the SRD, or the author's own private library. */
+type Source = "srd" | "library";
+/** The library kind that matches an SRD category (conditions have none). */
+export const LIBRARY_OF: Partial<Record<Category, LibraryKind>> = { monsters: "statblock", spells: "spell", items: "item" };
+const asEntry = (e: LibraryEntry): Entry => ({ id: `lib-${e.id}`, name: e.name, meta: e.meta, kind: e.kind, data: e.data });
 
 const CATS: { id: Category; label: string }[] = [
   { id: "monsters", label: "Monsters" },
@@ -178,7 +185,21 @@ export function SrdEntryView({ e }: { e: Entry }) {
         </>
       )}
       {e.kind === "rule" && <div className="mt-3"><Prose text={s("text")} /></div>}
-      <p className="mt-6 text-[11.5px] text-muted-foreground">{s("source")} · CC-BY 4.0</p>
+      {e.kind === "npc" && (
+        <>
+          {s("role") && <p className="mb-3 italic text-muted-foreground">{s("role")}</p>}
+          {line("Look", "look")}
+          {line("Stats", "stats")}
+          {line("Wants", "wants")}
+          {line("Voice", "voice")}
+          {line("Secret", "secret")}
+        </>
+      )}
+      {e.id.startsWith("lib-") ? (
+        <p className="mt-6 flex items-center gap-1 text-[11.5px] text-muted-foreground"><Lock className="size-3" /> My library{s("source") && ` · from ${s("source")}`}</p>
+      ) : (
+        <p className="mt-6 text-[11.5px] text-muted-foreground">{s("source")} · CC-BY 4.0</p>
+      )}
     </article>
   );
 }
@@ -335,7 +356,11 @@ export function SrdBrowser({
  * The SRD reference as a drawer beside the pages: search and browse a list, open an entry to read it in
  * full, and insert it at the cursor. Insert is on every row (on hover) and on the open entry.
  */
-export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => void; onClose: () => void }) {
+export function SrdPanel({ onInsert, onClose, source: initialSource = "srd" }: { onInsert: (text: string) => void; onClose: () => void; source?: Source }) {
+  const [source, setSource] = React.useState<Source>(initialSource);
+  React.useEffect(() => setSource(initialSource), [initialSource]); // eslint-disable-line react-hooks/set-state-in-effect
+  const library = useLibrary();
+  const [libKind, setLibKind] = React.useState<LibraryKind>("statblock");
   const [cat, setCat] = React.useState<Category>("monsters");
   const [version, setVersion] = React.useState<Version>("2014");
   const [q, setQ] = React.useState("");
@@ -362,7 +387,11 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
     return () => clearTimeout(t);
   }, [done]);
 
-  const shown = filterRows(rows, q, cat);
+  const mine = source === "library";
+  const shown = mine
+    ? filterRows(library.filter((e) => e.kind === libKind).map(asEntry), q, "spells").sort((a, b) => (q.trim() ? 0 : a.name.localeCompare(b.name)))
+    : filterRows(rows, q, cat);
+  const catLabel = mine ? LIBRARY_KINDS.find((c) => c.id === libKind)!.label : CATS.find((c) => c.id === cat)!.label;
   const insert = (e: Entry) => {
     onInsert(srdBlock(e));
     setDone(e.id);
@@ -418,7 +447,7 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
         <>
           <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-1.5">
             <Button variant="ghost" className="px-2" onClick={back}>
-              <ChevronLeft /> {CATS.find((c) => c.id === cat)!.label}
+              <ChevronLeft /> {catLabel}
             </Button>
             <div className="ml-auto flex items-center gap-1">
               {insertButton(open, true)}
@@ -430,7 +459,7 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
             <SrdEntryView e={open} />
           </div>
-          <p className="shrink-0 border-t border-border px-4 py-2 text-[12px] text-muted-foreground">Goes in at the cursor. The SRD credit is added to the end of the manual.</p>
+          <p className="shrink-0 border-t border-border px-4 py-2 text-[12px] text-muted-foreground">{mine ? "Goes in at the cursor as a copy." : "Goes in at the cursor. The SRD credit is added to the end of the manual."}</p>
         </>
       ) : (
         <>
@@ -444,8 +473,8 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
                 setQ(e.target.value);
                 setSel(0);
               }}
-              placeholder={`Search ${CATS.find((c) => c.id === cat)!.label.toLowerCase()}`}
-              aria-label="Search the SRD"
+              placeholder={`Search ${catLabel.toLowerCase()}`}
+              aria-label={mine ? "Search My library" : "Search the SRD"}
               className="h-10 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
             />
             <IconButton label="Close" onClick={onClose}>
@@ -453,6 +482,28 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
             </IconButton>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+            <Segmented
+              value={source}
+              onChange={(v) => {
+                setSource(v);
+                setSel(0);
+              }}
+              options={[
+                { id: "srd", label: "SRD" },
+                { id: "library", label: "My library", tip: "Your own entries, private to you" },
+              ]}
+            />
+            {mine ? (
+              <Segmented
+                value={libKind}
+                onChange={(k) => {
+                  setLibKind(k);
+                  setSel(0);
+                }}
+                options={LIBRARY_KINDS.map((k) => ({ id: k.id, label: k.label }))}
+              />
+            ) : (
+            <>
             <Segmented
               value={cat}
               onChange={(c) => {
@@ -476,10 +527,21 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
                 { id: "2024", label: "2024", tip: "2024 rules (SRD 5.2)" },
               ]}
             />
+            </>
+            )}
           </div>
           <ul ref={list} className="min-h-0 flex-1 overflow-y-auto p-1">
-            {rows === null && <li className="px-3 py-6 text-[13px] text-muted-foreground">Loading…</li>}
-            {rows !== null && !shown.length && <li className="px-3 py-6 text-[13px] text-muted-foreground">Nothing matches “{q}”.</li>}
+            {!mine && rows === null && <li className="px-3 py-6 text-[13px] text-muted-foreground">Loading…</li>}
+            {(mine || rows !== null) && !shown.length && (
+              <li className="px-3 py-6 text-[13px] text-muted-foreground">
+                {q.trim() ? <>Nothing matches “{q}”.</> : <>No {catLabel.toLowerCase()} saved yet.</>}
+                {mine && (
+                  <Link href="/manual/library" target="_blank" className="mt-2 block font-medium text-foreground underline underline-offset-2">
+                    Open My library
+                  </Link>
+                )}
+              </li>
+            )}
             {shown.map((e, i) => (
               <li key={e.id} data-i={i} className="group relative">
                 <button
@@ -530,22 +592,26 @@ const readVersion = (): Version => {
 
 /**
  * "Fill from SRD" inside a block's settings: type a name, pick one, and the block's fields are filled.
- * Uses the rules version last picked in the SRD library.
+ * The author's own library comes first, then the SRD in the rules version last picked in the SRD library.
+ * With cat "npcs" it searches only the library (the SRD has no NPCs).
  */
-export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: Category; onPick: (e: Entry) => void; autoFocus?: boolean; placeholder?: string }) {
+export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: Category | "npcs"; onPick: (e: Entry) => void; autoFocus?: boolean; placeholder?: string }) {
   const [q, setQ] = React.useState("");
   const [rows, setRows] = React.useState<Entry[] | null>(null);
   const [open, setOpen] = React.useState(false);
   const [sel, setSel] = React.useState(0);
   const [version, setVersion] = React.useState<Version>("2014");
   const box = React.useRef<HTMLDivElement>(null);
+  const library = useLibrary();
+  const libKind: LibraryKind | undefined = cat === "npcs" ? "npc" : LIBRARY_OF[cat];
+  const srdCat = cat === "npcs" ? null : cat;
 
   const start = () => {
     setOpen(true);
-    if (rows) return;
+    if (rows || !srdCat) return;
     const v = readVersion();
     setVersion(v);
-    load(v, cat).then(setRows);
+    load(v, srdCat).then(setRows);
   };
   React.useEffect(() => {
     if (!open) return;
@@ -555,18 +621,22 @@ export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: Catego
   }, [open]);
 
   const t = q.trim().toLowerCase();
-  const shown = t
-    ? (rows ?? [])
-        .filter((e) => e.name.toLowerCase().includes(t))
-        .sort((a, b) => Number(!a.name.toLowerCase().startsWith(t)) - Number(!b.name.toLowerCase().startsWith(t)) || a.name.localeCompare(b.name))
-        .slice(0, 8)
-    : [];
+  const byName = (list: Entry[], n: number) =>
+    list
+      .filter((e) => e.name.toLowerCase().includes(t))
+      .sort((a, b) => Number(!a.name.toLowerCase().startsWith(t)) - Number(!b.name.toLowerCase().startsWith(t)) || a.name.localeCompare(b.name))
+      .slice(0, n);
+  const mine = byName(library.filter((e) => e.kind === libKind).map(asEntry), t ? 6 : 8);
+  const srd = t && srdCat ? byName(rows ?? [], 8) : [];
+  const shown = [...mine, ...srd];
   const pick = (e?: Entry) => {
     if (!e) return;
     onPick(e);
     setQ("");
     setOpen(false);
   };
+  const rules = version === "2024" ? "2024" : "2014";
+  const hint = srdCat ? (placeholder ? `${placeholder} (${rules} rules)` : `Fill from SRD (${rules} rules)`) : placeholder ?? "Search My library";
 
   return (
     <div ref={box} className="relative">
@@ -593,17 +663,22 @@ export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: Catego
               pick(shown[sel]);
             } else if (e.key === "Escape") setOpen(false);
           }}
-          placeholder={placeholder ? `${placeholder} (${version === "2024" ? "2024" : "2014"} rules)` : `Fill from SRD (${version === "2024" ? "2024" : "2014"} rules)`}
-          aria-label="Fill from SRD"
+          placeholder={hint}
+          aria-label={hint}
           className="h-8 w-full rounded-md border border-dashed border-border bg-background pl-8 pr-2 text-[13px] outline-none placeholder:text-muted-foreground focus:border-solid focus:border-foreground/40"
         />
       </label>
-      {open && t && (
+      {open && (t || mine.length > 0) && (
         <ul className="absolute inset-x-0 top-9 z-20 max-h-64 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-lg">
-          {rows === null && <li className="px-2 py-1.5 text-[12.5px] text-muted-foreground">Loading…</li>}
-          {rows !== null && !shown.length && <li className="px-2 py-1.5 text-[12.5px] text-muted-foreground">Nothing matches.</li>}
+          {srdCat && t && rows === null && <li className="px-2 py-1.5 text-[12.5px] text-muted-foreground">Loading…</li>}
+          {(rows !== null || !srdCat) && !shown.length && <li className="px-2 py-1.5 text-[12.5px] text-muted-foreground">Nothing matches.</li>}
           {shown.map((e, i) => (
             <li key={e.id}>
+              {(i === 0 || i === mine.length) && (mine.length > 0 || !srdCat) && (
+                <div className="flex items-center gap-1 px-2 pb-0.5 pt-1.5 text-[11px] font-medium text-muted-foreground">
+                  {i < mine.length ? <><Lock className="size-3" /> My library</> : "SRD"}
+                </div>
+              )}
               <button
                 type="button"
                 onMouseEnter={() => setSel(i)}
@@ -612,7 +687,7 @@ export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: Catego
                 className={`flex w-full flex-col rounded px-2 py-1 text-left ${i === sel ? "bg-muted" : ""}`}
               >
                 <span className="text-[13px]">{e.name}</span>
-                <span className="truncate text-[11.5px] text-muted-foreground">{e.meta}</span>
+                {e.meta && <span className="truncate text-[11.5px] text-muted-foreground">{e.meta}</span>}
               </button>
             </li>
           ))}
