@@ -99,6 +99,8 @@ export const VALUE_GUIDE: Record<string, string> = {
   Artifact: "Priceless",
 };
 export const valueGuide = (e: E) => VALUE_GUIDE[rarityOf(e) ?? ""];
+/** Magic items have a rarity; gear (SRD equipment, or your own item without one) is mundane. */
+export const itemKind = (e: E) => (e.data.category || !s(e.data.rarity) ? "Mundane" : "Magic");
 
 const field = (k: string) => (e: E) => s(e.data[k]) || undefined;
 
@@ -128,8 +130,10 @@ export const FACETS: Record<string, Facet[]> = {
     { id: "school", label: "School", get: school, order: SCHOOLS },
   ],
   items: [
-    { id: "type", label: "Type", get: itemType, order: [...ITEM_TYPES, "Other"] },
+    { id: "kind", label: "Kind", get: itemKind, order: ["Magic", "Mundane"] },
+    { id: "type", label: "Type", get: (e) => (itemKind(e) === "Mundane" ? s(e.data.category) || undefined : itemType(e)) },
     { id: "rarity", label: "Rarity", get: rarityOf, order: RARITIES },
+    { id: "cost", label: "Cost", get: costBand, order: COST_BANDS.map((b) => b[0]) },
   ],
 };
 
@@ -155,7 +159,9 @@ export const SORTS: Record<string, SortOption[]> = {
   ],
   items: [
     { id: "name", label: "Name", cmp: byName },
-    { id: "rarity", label: "Rarity", cmp: (a, b) => RARITIES.indexOf(rarityOf(a) ?? "") - RARITIES.indexOf(rarityOf(b) ?? "") || byName(a, b) },
+    { id: "rarity", label: "Rarity", cmp: byNum((e) => (rarityOf(e) ? RARITIES.indexOf(rarityOf(e)!) : undefined)) },
+    { id: "cost", label: "Cost", cmp: byNum(costGp) },
+    { id: "weight", label: "Weight", cmp: byNum(weightLb) },
   ],
 };
 

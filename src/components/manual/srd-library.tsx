@@ -60,7 +60,7 @@ function filterRows(rows: Entry[] | null, q: string, cat: Category) {
   return (rows ?? [])
     .filter((e) => words.every((w) => `${e.name} ${e.meta}`.toLowerCase().includes(w)))
     .sort((a, b) => (!t ? (cat === "monsters" ? crValue(a.meta) - crValue(b.meta) || a.name.localeCompare(b.name) : 0) : rank(a) - rank(b) || a.name.localeCompare(b.name)))
-    .slice(0, 400);
+    .slice(0, 800);
 }
 
 const crValue = (meta: string) => {
@@ -223,28 +223,36 @@ export function SrdEntryView({ e, bare }: { e: Entry; /** Without the source lin
 
 export type LibCat =
   | "monsters" | "npcs" | "characters" | "locations" | "factions" | "traps" | "items" | "spells" | "handouts"
-  | "classes" | "species" | "backgrounds" | "feats" | "equipment" | "conditions" | "rules";
+  | "classes" | "species" | "backgrounds" | "feats" | "conditions" | "rules";
 export type SourceFilter = "all" | "mine" | "srd";
 /** The Library's categories, with where each comes from: the SRD, the author's own library, or both. */
 /**
- * Two groups: what goes into an adventure (the author's own building blocks, plus SRD creatures, items and
- * spells), and the rules a table plays by (the SRD's player options and glossary).
+ * Four groups, by what a DM looks for: the adventure (cast, places, traps, handouts), items and spells,
+ * the players' side (pre-made characters and the SRD's player options), and the rules.
  */
-export const LIB_CATS: { id: LibCat; label: string; one: string; group: "adventure" | "rules"; srd?: Category; mine?: LibraryKind }[] = [
+export type LibGroup = "adventure" | "loot" | "players" | "rules";
+// Grouped by what a DM looks for: the adventure's cast and places, the loot, the players' side, the rules.
+export const LIB_GROUPS: { id: LibGroup; label: string }[] = [
+  { id: "adventure", label: "Adventure" },
+  { id: "loot", label: "Items & spells" },
+  { id: "players", label: "Players" },
+  { id: "rules", label: "Rules" },
+];
+export const LIB_CATS: { id: LibCat; label: string; one: string; group: LibGroup; srd?: Category; also?: Category; mine?: LibraryKind }[] = [
   { id: "monsters", label: "Creatures", one: "Creature", group: "adventure", srd: "monsters", mine: "statblock" },
   { id: "npcs", label: "NPCs", one: "NPC", group: "adventure", mine: "npc" },
-  { id: "characters", label: "Characters", one: "Character", group: "adventure", mine: "character" },
   { id: "locations", label: "Locations", one: "Location", group: "adventure", mine: "location" },
   { id: "factions", label: "Factions", one: "Faction", group: "adventure", mine: "faction" },
   { id: "traps", label: "Traps & hazards", one: "Trap or hazard", group: "adventure", mine: "trap" },
-  { id: "items", label: "Magic items", one: "Item", group: "adventure", srd: "items", mine: "item" },
-  { id: "spells", label: "Spells", one: "Spell", group: "adventure", srd: "spells", mine: "spell" },
   { id: "handouts", label: "Handouts", one: "Handout", group: "adventure", mine: "handout" },
-  { id: "classes", label: "Classes", one: "Class", group: "rules", srd: "classes" },
-  { id: "species", label: "Species", one: "Species", group: "rules", srd: "species" },
-  { id: "backgrounds", label: "Backgrounds", one: "Background", group: "rules", srd: "backgrounds" },
-  { id: "feats", label: "Feats", one: "Feat", group: "rules", srd: "feats" },
-  { id: "equipment", label: "Equipment", one: "Equipment", group: "rules", srd: "equipment" },
+  // Magic items and mundane gear in one place (a Magic / Mundane filter tells them apart).
+  { id: "items", label: "Items", one: "Item", group: "loot", srd: "items", also: "equipment", mine: "item" },
+  { id: "spells", label: "Spells", one: "Spell", group: "loot", srd: "spells", mine: "spell" },
+  { id: "characters", label: "Characters", one: "Character", group: "players", mine: "character" },
+  { id: "classes", label: "Classes", one: "Class", group: "players", srd: "classes" },
+  { id: "species", label: "Species", one: "Species", group: "players", srd: "species" },
+  { id: "backgrounds", label: "Backgrounds", one: "Background", group: "players", srd: "backgrounds" },
+  { id: "feats", label: "Feats", one: "Feat", group: "players", srd: "feats" },
   { id: "conditions", label: "Conditions", one: "Condition", group: "rules", srd: "conditions" },
   { id: "rules", label: "Rules glossary", one: "Rule", group: "rules", srd: "rules" },
 ];
@@ -288,12 +296,14 @@ export function useLibraryRows(cat: LibCat, source: SourceFilter, version: Versi
   React.useEffect(() => {
     if (!wantSrd || !c.srd) return;
     let live = true;
-    load(version, c.srd).then((r) => live && setSrd(r));
+    Promise.all([load(version, c.srd), c.also ? load(version, c.also) : Promise.resolve([])]).then(
+      ([a, b]) => live && setSrd(b.length ? [...a, ...b].sort((x, y) => x.name.localeCompare(y.name)) : a),
+    );
     return () => {
       live = false;
       setSrd(null);
     };
-  }, [wantSrd, version, c.srd]);
+  }, [wantSrd, version, c.srd, c.also]);
   const mine =
     source !== "srd" && c.mine
       ? filterRows(library.filter((e) => e.kind === c.mine).map(asEntry), q, "spells").sort((a, b) => (q.trim() ? 0 : a.name.localeCompare(b.name)))
@@ -673,8 +683,8 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
               aria-label="Category"
               className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-[13px] font-medium outline-none focus-visible:border-foreground/40"
             >
-              {(["adventure", "rules"] as const).map((g) => (
-                <optgroup key={g} label={g === "adventure" ? "Adventure" : "Rules"}>
+              {LIB_GROUPS.map(({ id: g, label }) => (
+                <optgroup key={g} label={label}>
                   {LIB_CATS.filter((x) => x.group === g).map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.label}

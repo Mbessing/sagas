@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Segmented, TextInput, Field } from "./ui";
 import { CharacterForm, FactionForm, TrapForm, ItemForm, LocationForm, MapForm, NpcForm, QuickStatsForm, ScaleForm, SceneForm, SpellForm, StatBlockForm, IconPicker, parseQs, statSummary, str, writeQs, SOUNDTRACKS, type Data, FormGroup } from "./block-forms";
-import { SrdPicker, type SrdCategory, type SrdEntry } from "./srd-library";
+import { SrdPicker, type LibCat, type SrdEntry } from "./srd-library";
 import { inLibrary, isLibraryKind, saveToLibrary, useCollections } from "@/lib/manual/library";
 import { cn } from "@/lib/utils";
 import { glanceLine } from "@/lib/manual/render";
@@ -635,7 +635,7 @@ function CardMenu({ host, wide, onWide, id, extra }: { host: Host; wide?: boolea
 
 /* ---------- data blocks ---------- */
 
-const SRD_CAT: Record<string, SrdCategory> = { statblock: "monsters", item: "items", spell: "spells" };
+const SRD_CAT: Record<string, LibCat> = { statblock: "monsters", item: "items", spell: "spells" };
 const ICON_KIND: Record<string, "creature" | "item" | "spell"> = { statblock: "creature", item: "item", spell: "spell" };
 /** Fields the SRD doesn't have, kept when a block is filled from it. */
 const KEEP = ["id", "look", "secret", "icon"];
@@ -731,7 +731,7 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
       input?.select();
     });
   };
-  const cat: SrdCategory | "npcs" | undefined = kind === "npc" ? "npcs" : SRD_CAT[kind];
+  const cat: LibCat | undefined = kind === "npc" ? "npcs" : SRD_CAT[kind];
   const iconKind = ICON_KIND[kind];
   const name = str(data.name);
   const tools = (

@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpDown, ChevronLeft, ChevronDown, Award, Backpack, BookOpen, BookUser, Contact, Flag, Footprints, MapPin, ScrollText, Shield, TriangleAlert, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
+import { ArrowUpDown, ChevronLeft, ChevronDown, Award, BookOpen, BookUser, Contact, Flag, Footprints, MapPin, ScrollText, Shield, TriangleAlert, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
 import { Button, Dialog, Field, IconButton, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
 import { FACETS, SORTS, facetValues, valueGuide } from "@/lib/manual/library-facets";
 import { AutoText, CharacterForm, FactionForm, GameIconSvg, Group, IconPicker, ItemForm, LocationForm, SpellForm, StatBlockForm, StatsPicker, TrapForm, type Data } from "./block-forms";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 import { iconPath, loadIcons } from "@/lib/manual/game-icons";
-import { CollectionsFilter, FilterChip, LIB_CATS, inPicked, type CollectionPick, lower, srdBlock, SrdPicker, VERSIONS, isMine, useLibraryRows, useRulesVersion, type LibCat, type SrdEntry } from "./srd-library";
+import { LIB_GROUPS, CollectionsFilter, FilterChip, LIB_CATS, inPicked, type CollectionPick, lower, srdBlock, SrdPicker, VERSIONS, isMine, useLibraryRows, useRulesVersion, type LibCat, type SrdEntry } from "./srd-library";
 import {
   addCollection,
   addToLibrary,
@@ -40,8 +40,8 @@ const ICON_KIND: Partial<Record<LibraryKind, IconKind>> = { statblock: "creature
 /** The entry's icon in the list: the one picked, else the automatic one. */
 /** The game icon an entry shows: the one picked, else the one its name and type suggest ("" for none). */
 function entryIconId(kind: string, d: Data) {
-  // Reference text (classes, feats, rules) and equipment carry no icon; conditions do.
-  if ((kind === "rule" && d.group) || (kind === "item" && d.category)) return "";
+  // Reference text (classes, feats, rules) carries no icon; conditions and every item (magic or not) do.
+  if (kind === "rule" && d.group) return "";
   const k: IconKind | undefined = kind === "rule" ? "condition" : ICON_KIND[kind as LibraryKind];
   const own = typeof d.icon === "string" ? d.icon : "";
   return !k || own === "none" ? "" : own || pickIcon(k, String(d.name ?? ""), String((kind === "spell" ? d.level : d.type) ?? ""));
@@ -50,7 +50,7 @@ function entryIconId(kind: string, d: Data) {
 function EntryIcon({ kind, d }: { kind: string; d: Data }) {
   const k: IconKind | undefined = kind === "rule" ? "condition" : ICON_KIND[kind as LibraryKind];
   const id = entryIconId(kind, d);
-  const show = !!k && !((kind === "rule" && d.group) || (kind === "item" && d.category));
+  const show = !!k && !(kind === "rule" && d.group);
   const [, setLoaded] = React.useState(0);
   React.useEffect(() => {
     if (id && !iconPath(id)) loadIcons([id]).then(() => setLoaded((n) => n + 1));
@@ -73,14 +73,10 @@ const CAT_ICONS: Record<LibCat, React.ComponentType<{ className?: string }>> = {
   species: Footprints,
   backgrounds: BookUser,
   feats: Award,
-  equipment: Backpack,
   conditions: HeartPulse,
   rules: BookOpen,
 };
-const GROUPS: { id: "adventure" | "rules"; label: string }[] = [
-  { id: "adventure", label: "Adventure" },
-  { id: "rules", label: "Rules" },
-];
+const GROUPS = LIB_GROUPS;
 
 /**
  * The Library: categories in a sidebar; for each, a search, the filters that fit it and a list (your own
