@@ -14,6 +14,9 @@ export { mixHex, luminance, contrast } from "./themes";
  * The surface of a material and type as a CSS background, multiplied over the page colour. Sizes are in mm on the
  * pages; the Themes page shows the same at a small scale in px (1 mm = 2 px).
  */
+/** Folded box lines, in mm: tab width (and overhang), line thickness, tab height. */
+const FOLD = { tab: 2, line: 0.7, band: 1.8 };
+
 export function surfaceOf(mat: Exclude<Material, "paper">, kind: string, dir: string, ink: string, unit: "mm" | "px") {
   const u = (mm: number) => (unit === "mm" ? `${mm}mm` : `${Math.round(mm * 2)}px`);
   const img = (f: string, size: string, op = 1) => (op < 1 ? `linear-gradient(rgb(255 255 255 / ${1 - op}), rgb(255 255 255 / ${1 - op})), ` : "") + `url(${dir}/${f}.svg) 0 0 / ${size} repeat`;
@@ -287,14 +290,15 @@ export function themeCss(t: Theme, base: string) {
     const both = `${sel}::before, ${sel}::after`;
     if (r === "none") out.push(`${both} { display: none !important; }`);
     else if (r === "folded") {
-      // A ribbon in the accent colour, a little wider than the box: past each side it folds back round the corner,
-      // shown as a darker triangle under (top) or over (bottom) the overhang, running into the box's side.
-      const band = mixHex(c.accent, "#1c0b06", 0.25), fold = mixHex(c.accent, "#1c0b06", 0.6);
-      const o = 1.6, bh = 1.5, fh = 1.4;
-      const tri = (dir: string, first: boolean) => `linear-gradient(${dir}, ${first ? fold : "transparent"} 50%, ${first ? "transparent" : fold} 50%)`;
-      out.push(`${both} { display: block !important; clip-path: none !important; -webkit-mask: none !important; mask: none !important; left: -${o}mm !important; right: -${o}mm !important; height: ${bh + fh}mm !important; background-color: transparent !important; background-repeat: no-repeat !important; }
-${sel}::before { top: 0 !important; background-image: linear-gradient(${band}, ${band}), ${tri("to top right", false)}, ${tri("to bottom right", true)} !important; background-size: 100% ${bh}mm, ${o}mm ${fh}mm, ${o}mm ${fh}mm !important; background-position: 0 0, 0 ${bh}mm, 100% ${bh}mm !important; }
-${sel}::after { bottom: 0 !important; background-image: linear-gradient(${band}, ${band}), ${tri("to bottom right", false)}, ${tri("to top right", true)} !important; background-size: 100% ${bh}mm, ${o}mm ${fh}mm, ${o}mm ${fh}mm !important; background-position: 0 100%, 0 0, 100% 0 !important; }`);
+      // A line in the accent colour running a little past each side, ending in a small tab that points out of the
+      // box (up at the top, down at the bottom), like the bookmark ribbons on a rulebook sidebar. The tabs sit in a
+      // clear band above and below the fill (see the edge bands below), so they stay inside the box.
+      const ink = mixHex(c.accent, "#1c0b06", 0.25);
+      const o = FOLD.tab, lh = FOLD.line, fh = FOLD.band;
+      const tri = (dir: string, first: boolean) => `linear-gradient(${dir}, ${first ? ink : "transparent"} 50%, ${first ? "transparent" : ink} 50%)`;
+      out.push(`${both} { display: block !important; clip-path: none !important; -webkit-mask: none !important; mask: none !important; left: -${o}mm !important; right: -${o}mm !important; height: ${fh + lh}mm !important; background-color: transparent !important; background-repeat: no-repeat !important; background-size: 100% ${lh}mm, ${o}mm ${fh}mm, ${o}mm ${fh}mm !important; }
+${sel}::before { top: -${fh}mm !important; background-image: linear-gradient(${ink}, ${ink}), ${tri("to bottom right", false)}, ${tri("to top right", true)} !important; background-position: 0 100%, 0 0, 100% 0 !important; }
+${sel}::after { bottom: -${fh}mm !important; background-image: linear-gradient(${ink}, ${ink}), ${tri("to top right", false)}, ${tri("to bottom right", true)} !important; background-position: 0 0, 0 100%, 100% 100% !important; }`);
     }
     else if (isRole(r)) {
       const l = line(r, 84, 13);
@@ -326,11 +330,11 @@ ${sel}::before { top: 0 !important; } ${sel}::after { bottom: 0 !important; }`);
   for (const id of RULED_BOXES) {
     const own = P.box[id].line;
     const r = own === "same" ? t.boxes.rules : own;
-    const half = r === "arrows" ? 0.8 : isRole(r) ? line(r, 84, 13).h / 2 : 0;
+    const half = r === "arrows" ? 0.8 : r === "folded" ? FOLD.band : isRole(r) ? line(r, 84, 13).h / 2 : 0;
     if (!half) continue;
     const sel = BOX_SEL[id];
-    out.push(`${sel} { border-top: ${half}mm solid transparent !important; border-bottom: ${half}mm solid transparent !important; background-clip: padding-box !important; }
-${sel}::before { top: -${half}mm !important; } ${sel}::after { bottom: -${half}mm !important; }`);
+    out.push(`${sel} { border-top: ${half}mm solid transparent !important; border-bottom: ${half}mm solid transparent !important; background-clip: padding-box !important; }`);
+    if (r !== "folded") out.push(`${sel}::before { top: -${half}mm !important; } ${sel}::after { bottom: -${half}mm !important; }`);
   }
 
   // Read-aloud: a label in the box-label style, or a small speaking-head icon (never both), or an accent edge.
