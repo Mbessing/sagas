@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { ArrowUpDown, ChevronLeft, ChevronDown, Award, BookOpen, BookUser, Contact, Flag, Footprints, MapPin, ScrollText, Shield, TriangleAlert, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
-import { Button, Dialog, Field, IconButton, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
+import { Button, Dialog, Field, IconButton, Kbd, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
+import { LibrarySearch } from "./library-search";
 import { FACETS, SORTS, facetValues, valueGuide } from "@/lib/manual/library-facets";
 import { AutoText, CharacterForm, FactionForm, GameIconSvg, Group, IconPicker, ItemForm, LocationForm, SpellForm, StatBlockForm, StatsPicker, TrapForm, type Data } from "./block-forms";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
@@ -98,6 +99,16 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
   // Phones: one pane at a time (list, then the entry), categories in a slide-in menu.
   const [mView, setMView] = React.useState<"list" | "entry">(initialOpen ? "entry" : "list");
   const [navOpen, setNavOpen] = React.useState(false);
+  const [searchAll, setSearchAll] = React.useState(false);
+  React.useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      setSearchAll((v) => !v);
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
   const [note, setNote] = React.useState("");
   /** The editor pop-up: new (blank or from an entry, as Duplicate does) or editing one of your own. */
   const [dialog, setDialog] = React.useState<{ from?: SrdEntry; entry?: LibraryEntry } | null>(null);
@@ -138,9 +149,11 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
     const t = setTimeout(() => setNote(""), 2500);
     return () => clearTimeout(t);
   }, [note]);
+  // Keep the open entry in view, also when it was opened from a link or search before the list had loaded.
+  const listReady = found !== null;
   React.useEffect(() => {
-    list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
-  }, [openId]);
+    if (listReady) list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [openId, listReady, cat, mView]);
 
   const pickCat = (k: LibCat) => {
     setCat(k);
@@ -181,8 +194,21 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
   const terms = useTermPopover(version, (t) => {
     if (t.cat !== cat) pickCat(t.cat);
     setQ("");
+    setFilters({});
+    setPicked([]);
     open(t.id);
   });
+  /** From the search across the whole Library: open an entry, or a category searched for the same words. */
+  const jump = (k: LibCat, id?: string, words = "") => {
+    if (k !== cat) pickCat(k);
+    setQ(words);
+    setFilters({});
+    setPicked([]);
+    setNavOpen(false);
+    if (id) return open(id);
+    setOpenId(null);
+    setMView("list");
+  };
   const edit = (id: string) => {
     const e = all.find((x) => `lib-${x.id}` === id);
     if (e) setDialog({ entry: e });
@@ -213,10 +239,24 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
   return (
     <div className="flex min-h-0 flex-1">
       {terms.popover}
+      <LibrarySearch
+        open={searchAll}
+        onClose={() => setSearchAll(false)}
+        version={version}
+        onPick={(k, id) => jump(k, id)}
+        onAll={(k, words) => jump(k, undefined, words)}
+        icon={(e) => <EntryIcon kind={e.kind} d={e.data as Data} />}
+        catIcon={(k) => React.createElement(CAT_ICONS[k], { className: "size-4" })}
+      />
       {/* Categories */}
       {navOpen && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setNavOpen(false)} aria-hidden />}
       <nav aria-label="Categories" className={cn("shrink-0 flex-col border-r border-border lg:static lg:z-auto lg:flex lg:w-52 lg:bg-muted/30 lg:shadow-none", navOpen ? "fixed inset-y-0 left-0 z-50 flex w-72 bg-background shadow-xl" : "hidden")}>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        <button type="button" onClick={() => setSearchAll(true)} className="mb-2 flex h-8 w-full items-center gap-2 rounded-md border border-border bg-background px-2.5 text-[13px] text-muted-foreground hover:border-foreground/30 hover:text-foreground">
+          <Search className="size-4 shrink-0" />
+          <span className="flex-1 text-left">Search all</span>
+          <span className="hidden lg:inline"><Kbd>⌘K</Kbd></span>
+        </button>
         {GROUPS.map((g) => (
         <div key={g.id} className="mb-2">
         <p className="px-2.5 pb-1 pt-1.5 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">{g.label}</p>
@@ -291,11 +331,16 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
       {/* Search, filters, list */}
       <div className={cn("w-full shrink-0 flex-col border-border lg:flex lg:w-[380px] lg:border-r", mView === "entry" ? "hidden" : "flex")}>
         <div className="space-y-2 border-b border-border p-2.5">
-          <button type="button" onClick={() => setNavOpen(true)} aria-label="Categories" className="-mx-0.5 flex h-9 items-center gap-2 rounded-md px-1.5 text-[15px] font-medium hover:bg-muted lg:hidden">
-            {React.createElement(CAT_ICONS[cat], { className: "size-4" })}
-            {c.label}
-            <ChevronDown className="size-4 text-muted-foreground" />
-          </button>
+          <div className="flex items-center justify-between lg:hidden">
+            <button type="button" onClick={() => setNavOpen(true)} aria-label="Categories" className="-mx-0.5 flex h-9 items-center gap-2 rounded-md px-1.5 text-[15px] font-medium hover:bg-muted">
+              {React.createElement(CAT_ICONS[cat], { className: "size-4" })}
+              {c.label}
+              <ChevronDown className="size-4 text-muted-foreground" />
+            </button>
+            <IconButton label="Search all" onClick={() => setSearchAll(true)}>
+              <Search />
+            </IconButton>
+          </div>
           <div className="flex items-center gap-2">
             <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border px-2.5 focus-within:border-foreground/40">
               <Search className="size-4 shrink-0 text-muted-foreground" />

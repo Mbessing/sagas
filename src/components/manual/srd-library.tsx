@@ -856,3 +856,36 @@ export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: LibCat
     </div>
   );
 }
+
+/** Every Library entry of every category (SRD for the rules version, plus your own), for searching them all at once.
+ *  Loads only while `on` (the search is open). */
+export function useLibraryIndex(version: Version, on: boolean) {
+  const library = useLibrary();
+  const [srd, setSrd] = React.useState<{ cat: LibCat; e: Entry }[] | null>(null);
+  React.useEffect(() => {
+    if (!on) return;
+    let live = true;
+    const jobs = LIB_CATS.flatMap((c) => [c.srd, c.also].filter((x): x is Category => !!x).map((s) => load(version, s).then((rows) => rows.map((e) => ({ cat: c.id, e })))));
+    Promise.all(jobs).then((parts) => live && setSrd(parts.flat()));
+    return () => {
+      live = false;
+    };
+  }, [on, version]);
+  const mine = library.flatMap((e) => {
+    const c = LIB_CATS.find((x) => x.mine === e.kind);
+    return c ? [{ cat: c.id, e: asEntry(e) }] : [];
+  });
+  return srd ? [...mine, ...srd] : null;
+}
+
+/** How well a name matches: whole name, start of the name, start of a word, anywhere; meta only last. Undefined: no match. */
+export function matchRank(e: { name: string; meta: string }, q: string) {
+  const t = q.trim().toLowerCase();
+  const words = t.split(/\s+/).filter(Boolean);
+  const name = e.name.toLowerCase();
+  if (!words.length || !words.every((w) => `${name} ${e.meta.toLowerCase()}`.includes(w))) return undefined;
+  if (name === t) return 0;
+  if (name.startsWith(t)) return 1;
+  if (new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(name)) return 2;
+  return words.every((w) => name.includes(w)) ? 3 : 4;
+}

@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { TERM_CSS, linkTerms, loadTerms, type Term } from "@/lib/manual/terms";
 
 type Box = { left: number; top: number; bottom: number; width: number };
-export type TermBind = (root: Element, toViewport: (r: DOMRect) => Box, blocks?: Element[]) => () => void;
+export type TermBind = (root: Element, toViewport: (r: DOMRect) => Box, blocks?: Element[], skip?: string) => () => void;
 
 /**
  * Linked rules terms and the small card that explains one: hover (or tap, on a phone) a dotted word to see
@@ -35,7 +35,7 @@ export function useTermPopover(version: "2014" | "2024", onOpen?: (t: Term) => v
   }, [open]);
 
   const bind: TermBind = React.useCallback(
-    (root, toViewport, blocks) => {
+    (root, toViewport, blocks, skip) => {
       if (!terms.length) return () => {};
       const d = root.ownerDocument;
       if (!d.getElementById("term-css")) {
@@ -44,7 +44,8 @@ export function useTermPopover(version: "2014" | "2024", onOpen?: (t: Term) => v
         st.textContent = TERM_CSS;
         d.head.appendChild(st);
       }
-      linkTerms(root, terms, blocks);
+      // An entry never links its own name (the Blinded card mentioning "blinded").
+      linkTerms(root, skip ? terms.filter((t) => t.name.toLowerCase() !== skip.toLowerCase()) : terms, blocks);
       const byName = new Map<string, Term>();
       for (const t of terms) if (!byName.has(t.name)) byName.set(t.name, t);
       const show = (el: HTMLElement) => {

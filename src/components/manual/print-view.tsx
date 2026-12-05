@@ -138,8 +138,8 @@ document.fonts && document.fonts.ready.then(send);
       const fr = f.getBoundingClientRect();
       const k = scaleRef.current;
       return { left: fr.left + r.left * k, top: fr.top + r.top * k, bottom: fr.top + r.bottom * k, width: r.width * k };
-    });
-  }, [bindTerms, loaded]);
+    }, undefined, name);
+  }, [bindTerms, loaded, name]);
   // Fit the page to the pane: never larger than print size × 1.5, smaller when the pane is narrow.
   const scale = pageW && width ? Math.min(wide ? 1.5 : 1.6, width / pageW) : 1;
   React.useEffect(() => {
