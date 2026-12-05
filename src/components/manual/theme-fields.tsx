@@ -21,8 +21,8 @@ const EDGE_LABEL = { torn: "Torn", deckle: "Deckle", brush: "Brush", straight: "
 const DIAGRAM_LABEL = { filled: "Panel", ruled: "Ruled", outlined: "Outlined", edge: "Accent edge" } as const;
 const READ_LABEL = { label: "Label", icon: "Icon", edge: "Edge", plain: "Plain" } as const;
 const CUE_LABEL = { aside: "Aside", line: "Own line", runin: "Run-in" } as const;
-export const USE_LABEL: Record<Use | "arrows" | "folded" | "hook" | "stripes" | "rules" | "same", string> = {
-  major: "Major", minor: "Minor", hairline: "Hairline", none: "None", arrows: "Arrows", folded: "Folded", hook: "Hook", stripes: "Stripes", rules: "Thin rules", same: "Same",
+export const USE_LABEL: Record<Use | "arrows" | "folded" | "hook" | "stripes" | "banded" | "rules" | "same", string> = {
+  major: "Major", minor: "Minor", hairline: "Hairline", none: "None", arrows: "Arrows", folded: "Folded", hook: "Hook", stripes: "Stripes", banded: "Banded", rules: "Thin rules", same: "Same",
 };
 const lineText = (u: string) => (u === "none" ? "No line" : `${USE_LABEL[u as keyof typeof USE_LABEL]} line`);
 
@@ -54,7 +54,7 @@ const boxSummary = (t: Theme, id: BoxId) => {
   const l = t.parts.box[id].line;
   return [SURFACE_LABEL[t.parts.surface[id]], l === "arrows" ? "Arrows" : l === "folded" ? "Folded" : l === "none" || l === "same" ? "" : lineText(l)].filter(Boolean).join(" · ");
 };
-const rowsText = (v: string) => (v === "stripes" ? "Stripes" : v === "none" ? "Plain rows" : `${USE_LABEL[v as Use]} line under each row`);
+const rowsText = (v: string) => (v === "stripes" ? "Stripes" : v === "banded" ? "Banded" : v === "none" ? "Plain rows" : `${USE_LABEL[v as Use]} line under each row`);
 function boxComponent(section: SectionId) {
   return (id: BoxId): Component => ({
     id,
@@ -422,11 +422,11 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
     if (id === "chapterTitle" || id === "sectionTitle" || id === "smallHeading" || id === "sceneTitle")
       return <LineChoice t={t} p={p} field={`parts.${id}`} label="Line under the title" hint="One of the theme's lines, or none" value={P[id]} options={roles} onChange={(v) => setPart({ [id]: v })} />;
     if (id === "divider") return <LineChoice t={t} p={p} field="parts.divider" label="Line" hint="How the line between entries prints. None leaves only space" value={P.divider} options={["hook", ...roles] as const} onChange={(v) => setPart({ divider: v })} />;
-    if (id === "table") return <LineChoice t={t} p={p} field="parts.tableRows" label="Rows" hint="Stripes behind every other row, or a line under each row" value={P.tableRows} options={["stripes", "major", "minor", "hairline", "none"] as const} labels={{ none: "Plain" }} onChange={(v) => setPart({ tableRows: v })} />;
+    if (id === "table") return <LineChoice t={t} p={p} field="parts.tableRows" label="Rows" hint="Stripes behind every other row, banded (a faint tint between the stripes too), or a line under each row" value={P.tableRows} options={["stripes", "banded", "major", "minor", "hairline", "none"] as const} labels={{ none: "Plain" }} onChange={(v) => setPart({ tableRows: v })} />;
     if (id === "image") return <LineChoice t={t} p={p} field="parts.image" label="Line under the caption" hint="Sets the picture and its caption off from the text" value={P.image} options={roles} onChange={(v) => setPart({ image: v })} />;
     if (id === "quickstats" || id === "sceneList") {
       const k = id === "quickstats" ? "quickRows" : "listRows";
-      return <LineChoice t={t} p={p} field={`parts.${k}`} label="Rows" hint="Like every other table, or rows of its own" value={P[k]} options={["same", "stripes", "major", "minor", "hairline", "none"] as const} labels={{ same: "Same as tables", none: "Plain" }} onChange={(v) => setPart({ [k]: v })} />;
+      return <LineChoice t={t} p={p} field={`parts.${k}`} label="Rows" hint="Like every other table, or rows of its own" value={P[k]} options={["same", "stripes", "banded", "major", "minor", "hairline", "none"] as const} labels={{ same: "Same as tables", none: "Plain" }} onChange={(v) => setPart({ [k]: v })} />;
     }
     if (id === "sceneFacts") return <LineChoice t={t} p={p} field="parts.sceneFacts" label="Lines" hint="Above and below the time, type, map and music" value={P.sceneFacts} options={["rules", "major", "minor", "hairline", "none"] as const} onChange={(v) => setPart({ sceneFacts: v })} />;
     if (id === "statblock")
@@ -562,7 +562,15 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
 
 /** A small picture of one of the theme's lines (or of a box's arrows), for the choice cards. */
 function lineSample(t: Theme, p: ReturnType<typeof palette>, u: string, inset = "inset-x-2") {
-  if (u === "none" || u === "same" || u === "stripes" || u === "rules") return null;
+  if (u === "stripes" || u === "banded") {
+    const stripe = mixHex(p.box, "#e9d9a8", 0.3);
+    return (
+      <span className={cn("absolute inset-y-2 flex flex-col justify-center", inset)}>
+        {[0, 1, 2, 3].map((n) => <i key={n} className="h-[5px]" style={{ background: n % 2 === 0 ? stripe : u === "banded" ? mixHex(p.paper, stripe, 0.4) : "transparent" }} />)}
+      </span>
+    );
+  }
+  if (u === "none" || u === "same" || u === "rules") return null;
   if (u === "hook")
     return <i className={cn("absolute top-1/2 h-[5px] -translate-y-[1px]", inset)} style={{ background: p.line, WebkitMask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat", mask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat" }} />;
   if (u === "tapered")
@@ -570,9 +578,12 @@ function lineSample(t: Theme, p: ReturnType<typeof palette>, u: string, inset = 
   if (u === "folded")
     return (
       <span className={cn("absolute top-1/2 h-[18px] -translate-y-1/2", inset)}>
-        <i className="absolute inset-x-0 top-0 h-[7px]" style={{ background: p.accent, clipPath: "polygon(0 0, 100% 0, 100% 100%, calc(100% - 4px) 3px, 4px 3px, 0 100%)" }} />
-        <i className="absolute inset-x-[5px] top-[3px] bottom-[3px]" style={{ background: p.box }} />
-        <i className="absolute inset-x-0 bottom-0 h-[7px]" style={{ background: p.accent, clipPath: "polygon(0 0, 4px 4px, calc(100% - 4px) 4px, 100% 0, 100% 100%, 0 100%)" }} />
+        <i className="absolute inset-x-0 top-[4px] bottom-[4px]" style={{ background: p.box }} />
+        <i className="absolute inset-x-0 top-[4px] h-[2px]" style={{ background: p.accent }} />
+        <i className="absolute inset-x-0 bottom-[4px] h-[2px]" style={{ background: p.accent }} />
+        {(["top-0 left-[2px]", "top-0 right-[2px]", "bottom-0 left-[2px]", "bottom-0 right-[2px]"] as const).map((pos, n) => (
+          <i key={pos} className={cn("absolute size-[4px]", pos)} style={{ background: p.accent, clipPath: ["polygon(100% 0, 100% 100%, 0 100%)", "polygon(0 0, 100% 100%, 0 100%)", "polygon(0 0, 100% 0, 100% 100%)", "polygon(0 0, 100% 0, 0 100%)"][n] }} />
+        ))}
       </span>
     );
   if (u === "arrows")

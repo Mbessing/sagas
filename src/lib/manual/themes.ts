@@ -52,7 +52,7 @@ export const RULED_BOXES: BoxId[] = ["tip", "sidebar", "ruleBox", "secrets", "re
 /** The cards that can have a line above them. */
 export type CardId = "npc" | "location" | "item" | "spell" | "map";
 export const CARD_IDS: CardId[] = ["npc", "location", "item", "spell", "map"];
-export type Rows = "same" | "stripes" | Use;
+export type Rows = "same" | "stripes" | "banded" | Use;
 /** The three kinds of box a theme defines (Foundations → Surfaces). Each box and card picks one of them, or none. */
 export type SurfaceId = "panel" | "frame" | "quiet";
 export const SURFACE_IDS: SurfaceId[] = ["panel", "frame", "quiet"];
@@ -73,7 +73,7 @@ export type ThemeParts = {
   sectionTitle: Use;
   smallHeading: Use;
   divider: "hook" | Use;
-  tableRows: "stripes" | Use;
+  tableRows: "stripes" | "banded" | Use;
   /** Quick stats and the scene list: like tables ("same"), or their own rows. */
   quickRows: Rows;
   listRows: Rows;
@@ -505,9 +505,9 @@ export function normalizeTheme(data: Obj): Theme {
     sectionTitle: asUse(pa.sectionTitle, dp.sectionTitle),
     smallHeading: asUse(pa.smallHeading, dp.smallHeading),
     divider: pick(pa.divider ?? oldDivider, ["hook", ...USES] as const, dp.divider),
-    tableRows: pick(pa.tableRows, ["stripes", ...USES] as const, dp.tableRows),
-    quickRows: pick(pa.quickRows, ["same", "stripes", ...USES] as const, dp.quickRows),
-    listRows: pick(pa.listRows, ["same", "stripes", ...USES] as const, dp.listRows),
+    tableRows: pick(pa.tableRows, ["stripes", "banded", ...USES] as const, dp.tableRows),
+    quickRows: pick(pa.quickRows, ["same", "stripes", "banded", ...USES] as const, dp.quickRows),
+    listRows: pick(pa.listRows, ["same", "stripes", "banded", ...USES] as const, dp.listRows),
     image: asUse(pa.image, dp.image),
     sceneTitle: asUse(pa.sceneTitle, o.sceneLine === true ? "major" : dp.sceneTitle),
     sceneFacts: pick(pa.sceneFacts, ["rules", ...USES] as const, dp.sceneFacts),

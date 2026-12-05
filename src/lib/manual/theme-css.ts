@@ -151,9 +151,11 @@ export function themeCss(t: Theme, base: string) {
   if (dv === "none") out.push(`.ch-body hr { background: none !important; -webkit-mask: none !important; mask: none !important; }`);
   if (isRole(dv)) out.push(`.ch-body hr { -webkit-mask: none !important; mask: none !important; height: ${line(dv, 84, 13).h}mm !important; background: ${bg(dv, 84, 13)} !important; }`);
 
-  // Table rows: stripes, a line under each row, or nothing. Quick stats and the scene list follow tables, or have their own.
+  // Table rows: stripes, banded, a line under each row, or nothing. Quick stats and the scene list follow tables, or have their own.
   const rows = (tbl: string, v: string) => {
     const r = (x: string) => tbl.split(",").map((t) => `${t.trim()} ${x}`).join(", ");
+    // Banded: the stripes, and a faint wash of the same colour on the rows between, so the table reads as one panel.
+    if (v === "banded") return `${r("tbody tr:nth-child(odd) td")} { background: color-mix(in srgb, var(--box) 70%, #e9d9a8) !important; } ${r("tbody tr:nth-child(even) td")} { background: color-mix(in srgb, color-mix(in srgb, var(--box) 70%, #e9d9a8) 38%, transparent) !important; } ${r("thead tr")}, ${r("tbody tr")} { background: none; }`;
     if (v === "stripes") return `${r("tbody tr:nth-child(odd) td")} { background: color-mix(in srgb, var(--box) 70%, #e9d9a8) !important; } ${r("thead tr")}, ${r("tbody tr")} { background: none; }`;
     let css = `${r("tbody tr td")}, ${r("tbody tr:nth-child(odd) td")}, ${r("tbody tr:nth-child(even) td")} { background: none !important; } ${r("thead tr")}, ${r("tbody tr")} { background: none; }`;
     if (isRole(v)) {
