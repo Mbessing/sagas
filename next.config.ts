@@ -11,7 +11,8 @@ const nextConfig: NextConfig = {
     "/manual/**": ["./content/manuals/**"],
     "/api/manual/**": ["./content/manuals/**"],
     // Export PDF runs Chrome on the server: ship the packed Chromium with that route.
-    "/api/manual/[slug]/pdf": ["./node_modules/@sparticuz/chromium/bin/**"],
+    // playwright-core reads files (browsers.json …) that the tracer can't see, so ship the whole package.
+    "/api/manual/\\[slug\\]/pdf": ["./node_modules/@sparticuz/chromium/**", "./node_modules/playwright-core/**"],
   },
   // Old product links from before "one-shot" became the product word.
   async redirects() {

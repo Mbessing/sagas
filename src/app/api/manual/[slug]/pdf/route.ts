@@ -54,8 +54,9 @@ async function print(req: Request, slug: string, name: string, html: string | nu
     const v = req.headers.get(h);
     if (v) pass[h] = v;
   }
-  const browser = await launch();
+  let browser: Browser | null = null;
   try {
+    browser = await launch();
     const ctx = await browser.newContext({ extraHTTPHeaders: pass });
     const page = await ctx.newPage();
     // Served from this site's own address (not about:blank), so its fonts and scripts load as same-origin.
@@ -81,8 +82,9 @@ async function print(req: Request, slug: string, name: string, html: string | nu
       headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${name}.pdf"`, "cache-control": "no-store" },
     });
   } catch (e) {
-    return Response.json({ error: `Could not make the PDF: ${(e as Error).message}` }, { status: 500 });
+    console.error("PDF export failed", e);
+    return Response.json({ error: "Something went wrong on the server. Try again in a minute, or tell Claude if it keeps happening." }, { status: 500 });
   } finally {
-    await browser.close();
+    await browser?.close();
   }
 }

@@ -481,8 +481,8 @@ export function Dialog({ open, title, subtitle, onClose, footer, children, width
   }, [open]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 p-4 pt-[8vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="w-full rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)] outline-none" style={{ maxWidth: width }}>
+    <div className="fixed inset-0 z-50 flex overflow-y-auto bg-black/30 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="m-auto w-full rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)] outline-none" style={{ maxWidth: width }}>
         <div className="flex items-center justify-between gap-3 border-b border-border py-2.5 pl-5 pr-2.5">
           <h2 className="flex min-w-0 items-baseline gap-2 text-[15px] font-semibold">
             {title}

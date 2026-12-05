@@ -136,6 +136,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [pages, setPages] = React.useState(0);
   const [saving, setSaving] = React.useState<"idle" | "saving" | "done" | "error">("idle");
   const [saveError, setSaveError] = React.useState("");
+  const [exportError, setExportError] = React.useState("");
   const [restored, setRestored] = React.useState(false);
   const editor = React.useRef<CodeEditorHandle>(null);
   const preview = React.useRef<PreviewHandle>(null);
@@ -397,7 +398,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
     } catch (err) {
-      setSaveError((err as Error).message);
+      setExportError((err as Error).message);
     } finally {
       setExporting(null);
     }
@@ -949,6 +950,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
               </>
             )}
           </Popover>
+          <Dialog open={!!exportError} title="Couldn't make the PDF" onClose={() => setExportError("")} width={420} footer={<Button variant="primary" onClick={() => setExportError("")}>OK</Button>}>
+            <p className="text-[13.5px]">{exportError}</p>
+          </Dialog>
           <Tip label={focus ? "Run the game from this scene" : "Run the game"}>
             <Link
               href={playHref(focus)}
