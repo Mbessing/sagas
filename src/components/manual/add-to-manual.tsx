@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { Button, Dialog, Field, Select, TextInput } from "./ui";
-import { srdBlock, type SrdEntry } from "./srd-library";
 
 type Chapter = { file: string; title: string };
 type ManualInfo = { slug: string; title: string; chapters: Chapter[] };
@@ -22,6 +21,7 @@ const HOME: Record<string, { re: RegExp; title: string }> = {
   faction: { re: /faction/i, title: "Factions" },
   trap: { re: /trap|hazard/i, title: "Traps and hazards" },
   handout: { re: /handout/i, title: "Handouts" },
+  encounter: { re: /encounter|scene/i, title: "Encounters" },
 };
 const homeOf = (kind: string) => HOME[kind] ?? { re: /appendix|reference/i, title: "Reference" };
 
@@ -50,7 +50,7 @@ const loadIndex = (fresh = false) => {
  * Adds a Library entry to the end of a chapter in one of your manuals (or to a new chapter),
  * exactly as Insert › From the Library would. Remembers the last place used.
  */
-export function AddToManual({ entry, open, onClose, onAdded }: { entry: SrdEntry; open: boolean; onClose: () => void; onAdded: (text: string, href: string) => void }) {
+export function AddToManual({ entry, open, onClose, onAdded }: { entry: { name: string; kind: string; block: string }; open: boolean; onClose: () => void; onAdded: (text: string, href: string) => void }) {
   const [index, setIndex] = React.useState<Index | null>(null);
   const [error, setError] = React.useState("");
   const [slug, setSlug] = React.useState("");
@@ -110,7 +110,7 @@ export function AddToManual({ entry, open, onClose, onAdded }: { entry: SrdEntry
       if (!res.ok) throw new Error("Couldn't open that manual.");
       const m = (await res.json()) as { chapters: { name: string; source: string }[] };
       const was = m.chapters.find((c) => c.name === target)?.source;
-      const block = srdBlock(entry).trimEnd();
+      const block = entry.block.trimEnd();
       const source = was === undefined ? `# ${title.trim() || homeOf(entry.kind).title}\n\n${block}\n` : `${was.trimEnd()}\n\n${block}\n`;
       const save = await fetch(`/api/manual/${manual.slug}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ file: target, source }) });
       if (!save.ok) throw new Error(((await save.json().catch(() => ({}))) as { error?: string }).error ?? "Couldn't save.");
@@ -120,7 +120,7 @@ export function AddToManual({ entry, open, onClose, onAdded }: { entry: SrdEntry
       } catch {}
       localStorage.setItem(LAST_KEY, JSON.stringify({ slug: manual.slug, files: { ...last.files, [`${manual.slug}:${entry.kind}`]: target } }));
       const chTitle = was === undefined ? title.trim() || homeOf(entry.kind).title : (manual.chapters.find((c) => c.file === target)?.title ?? target);
-      onAdded(`Added ${entry.name} to ${chTitle} in ${manual.title}.`, `/manual/${manual.slug}?chapter=${encodeURIComponent(target)}`);
+      onAdded(`Added ${entry.kind === "encounter" ? "the encounter" : entry.name} to ${chTitle} in ${manual.title}.`, `/manual/${manual.slug}?chapter=${encodeURIComponent(target)}`);
       onClose();
     } catch (e) {
       setError((e as Error).message);

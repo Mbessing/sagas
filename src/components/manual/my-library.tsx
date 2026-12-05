@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpDown, BookPlus, ChevronLeft, ChevronDown, Award, BookOpen, BookUser, Contact, Flag, Footprints, MapPin, ScrollText, Shield, TriangleAlert, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
+import { ArrowUpDown, BookPlus, Swords, ChevronLeft, ChevronDown, Award, BookOpen, BookUser, Contact, Flag, Footprints, MapPin, ScrollText, Shield, TriangleAlert, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
 import { Button, Dialog, Field, IconButton, Kbd, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
 import { LibrarySearch } from "./library-search";
 import { AddToManual } from "./add-to-manual";
+import { EncounterBar, EncounterDialog, addToEncounter } from "./encounter-builder";
 import { FACETS, SORTS, facetValues, valueGuide } from "@/lib/manual/library-facets";
 import { AutoText, CharacterForm, FactionForm, GameIconSvg, Group, IconPicker, ItemForm, LocationForm, SpellForm, StatBlockForm, StatsPicker, TrapForm, type Data } from "./block-forms";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
@@ -49,6 +50,8 @@ function entryIconId(kind: string, d: Data) {
   const own = typeof d.icon === "string" ? d.icon : "";
   return !k || own === "none" ? "" : own || pickIcon(k, String(d.name ?? ""), String((kind === "spell" ? d.level : d.type) ?? ""));
 }
+
+const toAdd = (e: SrdEntry) => ({ name: e.name, kind: e.kind, block: srdBlock(e) });
 
 function EntryIcon({ kind, d }: { kind: string; d: Data }) {
   const k: IconKind | undefined = kind === "rule" ? "condition" : ICON_KIND[kind as LibraryKind];
@@ -101,8 +104,10 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
   const [mView, setMView] = React.useState<"list" | "entry">(initialOpen ? "entry" : "list");
   const [navOpen, setNavOpen] = React.useState(false);
   const [searchAll, setSearchAll] = React.useState(false);
-  const [adding, setAdding] = React.useState(false);
-  const [added, setAdded] = React.useState<{ text: string; href: string } | null>(null);
+  /** What "Add to manual" adds: the open entry, or the encounter. */
+  const [adding, setAdding] = React.useState<{ name: string; kind: string; block: string } | null>(null);
+  const [encOpen, setEncOpen] = React.useState(false);
+  const [added, setAdded] = React.useState<{ text: string; href?: string; enc?: boolean } | null>(null);
   React.useEffect(() => {
     if (!added) return;
     const t = setTimeout(() => setAdded(null), 8000);
@@ -247,13 +252,25 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
   return (
     <div className="flex min-h-0 flex-1">
       {terms.popover}
-      {current && <AddToManual key={current.id} entry={current} open={adding} onClose={() => setAdding(false)} onAdded={(text, href) => setAdded({ text, href })} />}
+      {adding && <AddToManual entry={adding} open onClose={() => setAdding(null)} onAdded={(text, href) => setAdded({ text, href })} />}
+      <EncounterDialog
+        open={encOpen}
+        onClose={() => setEncOpen(false)}
+        version={version}
+        onAddToManual={(block) => (setEncOpen(false), setAdding({ name: "Encounter", kind: "encounter", block }))}
+      />
       {added && (
         <div role="status" className="fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-lg bg-foreground py-2.5 pl-4 pr-2 text-[13px] text-background shadow-lg">
           <span className="min-w-0 truncate">{added.text}</span>
-          <a href={added.href} className="shrink-0 rounded-md px-2 py-1 font-medium underline underline-offset-2 hover:bg-background/10">
-            Open
-          </a>
+          {added.href ? (
+            <a href={added.href} className="shrink-0 rounded-md px-2 py-1 font-medium underline underline-offset-2 hover:bg-background/10">
+              Open
+            </a>
+          ) : (
+            <button type="button" onClick={() => (setAdded(null), setEncOpen(true))} className="shrink-0 rounded-md px-2 py-1 font-medium underline underline-offset-2 hover:bg-background/10">
+              Open
+            </button>
+          )}
           <button type="button" aria-label="Dismiss" onClick={() => setAdded(null)} className="grid size-6 shrink-0 place-items-center rounded-md hover:bg-background/10">
             <X className="size-3.5" />
           </button>
@@ -444,6 +461,7 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
             shown.map(row)
           )}
         </ul>
+        {cat === "monsters" && <EncounterBar version={version} onOpen={() => setEncOpen(true)} />}
       </div>
 
       {/* The open entry: read it, or (your own) edit it beside a live preview */}
@@ -468,10 +486,15 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
               </Tip>
             )}
             <span className="flex-1" />
-            <IconButton label="Add to manual" className="sm:hidden" onClick={() => setAdding(true)}>
+            {current.kind === "statblock" && (
+              <IconButton label="Add to encounter" onClick={() => (addToEncounter(current), setAdded({ text: `Added ${current.name} to the encounter.`, enc: true }))}>
+                <Swords />
+              </IconButton>
+            )}
+            <IconButton label="Add to manual" className="sm:hidden" onClick={() => setAdding(toAdd(current))}>
               <BookPlus />
             </IconButton>
-            <Button className="hidden sm:inline-flex" onClick={() => setAdding(true)}>
+            <Button className="hidden sm:inline-flex" onClick={() => setAdding(toAdd(current))}>
               <BookPlus /> Add to manual
             </Button>
             {mineEntry ? (
