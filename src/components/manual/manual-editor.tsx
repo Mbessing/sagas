@@ -92,13 +92,15 @@ function useModKey() {
   return mod;
 }
 
-export function ManualEditor({ initial, store, manuals, themes }: { initial: ManualSource; store: StoreKind; manuals: { slug: string; title: string }[]; themes: Theme[] }) {
+export function ManualEditor({ initial, store, manuals, themes, initialChapter }: { initial: ManualSource; store: StoreKind; manuals: { slug: string; title: string }[]; themes: Theme[]; initialChapter?: string }) {
   const slug = initial.slug;
   const mod = useModKey();
   const router = useRouter();
   const [saved, setSaved] = React.useState<Files>(() => toFiles(initial));
   const [files, setFiles] = React.useState<Files>(() => toFiles(initial));
-  const [active, setActive] = React.useState<string>(initial.chapters[0]?.name ?? SETTINGS_FILE);
+  const [active, setActive] = React.useState<string>(
+    initial.chapters.find((c) => c.name === initialChapter)?.name ?? initial.chapters[0]?.name ?? SETTINGS_FILE,
+  );
   const [cursorLine, setCursorLineNow] = React.useState(1);
   const cursorTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const setCursorLine = React.useCallback((n: number) => {
