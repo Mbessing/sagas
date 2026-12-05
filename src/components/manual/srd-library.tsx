@@ -3,11 +3,11 @@
 import * as React from "react";
 import { dump } from "js-yaml";
 import Link from "next/link";
-import { Check, ChevronDown, ChevronLeft, Lock, Plus, Search, X } from "lucide-react";
-import { Button, IconButton, MenuItem, Popover, Segmented } from "./ui";
+import { Check, ChevronDown, ChevronLeft, Library, Lock, Plus, Search, Settings2, Trash2, X } from "lucide-react";
+import { Button, Dialog, IconButton, MenuItem, Popover, Segmented, TextInput, Tip } from "./ui";
 import { FACETS, facetValues } from "@/lib/manual/library-facets";
 import { cn } from "@/lib/utils";
-import { useCollections, useLibrary, type LibraryEntry, type LibraryKind } from "@/lib/manual/library";
+import { addCollection, removeCollection, renameCollection, useCollections, useLibrary, type LibraryEntry, type LibraryKind } from "@/lib/manual/library";
 
 /**
  * The SRD library: every SRD monster, spell, magic item and condition, searchable and ready to insert as
@@ -317,6 +317,177 @@ export function FilterChip({ label, value, options, onChange }: { label: string;
   );
 }
 
+/* ---------- the Collections filter: SRD, Unsorted and your own collections, pick any ---------- */
+
+/** "srd", "unsorted" (your entries in no collection) or "c:<name>". Empty means everything. */
+export type CollectionPick = string[];
+
+/** Whether an entry is in what's picked. own = its library record, for your own entries. */
+export function inPicked(picked: CollectionPick, e: Entry, own?: { collections?: string[] }) {
+  if (!picked.length) return true;
+  if (!isMine(e)) return picked.includes("srd");
+  const cs = own?.collections ?? [];
+  return cs.length ? cs.some((c) => picked.includes(`c:${c}`)) : picked.includes("unsorted");
+}
+
+function Box({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden className={cn("grid size-4 shrink-0 place-items-center rounded-[4px] border", on ? "border-foreground bg-foreground text-background" : "border-muted-foreground/50")}>
+      {on && <Check className="size-3" strokeWidth={3} />}
+    </span>
+  );
+}
+
+/**
+ * One filter for where entries come from: the SRD (built in, read-only), Unsorted, and each of your
+ * collections, each with a count; tick any number. New and Manage collections sit at the bottom.
+ */
+export function CollectionsFilter({
+  picked,
+  onChange,
+  rows,
+  srdLabel,
+  mine,
+}: {
+  picked: CollectionPick;
+  onChange: (p: CollectionPick) => void;
+  /** The category's entries (before this filter), for the counts. */
+  rows: Entry[];
+  /** "SRD 5.1", or undefined when the category has no SRD entries. */
+  srdLabel?: string;
+  /** Whether the category has your own entries. */
+  mine: boolean;
+}) {
+  const library = useLibrary();
+  const collections = useCollections();
+  const [adding, setAdding] = React.useState(false);
+  const [text, setText] = React.useState("");
+  const [manage, setManage] = React.useState(false);
+  const own = new Map(library.map((x) => [`lib-${x.id}`, x]));
+  const count = (id: string) => rows.filter((e) => inPicked([id], e, own.get(e.id))).length;
+  const options = [
+    ...(srdLabel ? [{ id: "srd", label: srdLabel, locked: true }] : []),
+    ...(mine ? [{ id: "unsorted", label: "Unsorted", locked: false }] : []),
+    ...(mine ? collections.map((n) => ({ id: `c:${n}`, label: n, locked: false })) : []),
+  ];
+  const toggle = (id: string) => onChange(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
+  const names = picked.map((id) => options.find((o) => o.id === id)?.label).filter(Boolean) as string[];
+  const add = () => {
+    const n = addCollection(text);
+    if (n && !picked.includes(`c:${n}`)) onChange([...picked, `c:${n}`]);
+    setText("");
+    setAdding(false);
+  };
+  if (options.length < 2 && !mine) return null;
+  return (
+    <>
+      <Popover
+        width={248}
+        trigger={({ toggle: open, open: isOpen }) =>
+          names.length ? (
+            <span className="inline-flex h-7 shrink-0 items-center rounded-md border border-foreground/25 bg-muted text-[12.5px] font-medium text-foreground">
+              <button type="button" onClick={open} aria-expanded={isOpen} className="flex h-full max-w-[150px] items-center gap-1.5 pl-2 pr-1">
+                <Library className="size-3.5 shrink-0" />
+                <span className="truncate">{names.length === 1 ? names[0] : `${names.length} collections`}</span>
+              </button>
+              <button type="button" onClick={() => onChange([])} aria-label="Show all collections" className="grid h-full place-items-center pl-0.5 pr-1.5 text-muted-foreground hover:text-foreground">
+                <X className="size-3.5" />
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={open}
+              aria-expanded={isOpen}
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-border px-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-expanded:bg-muted"
+            >
+              <Library className="size-3.5" /> Collections <ChevronDown className="size-3.5" />
+            </button>
+          )
+        }
+      >
+        {(close) => (
+          <div>
+            <div className="max-h-72 overflow-y-auto">
+              {options.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={picked.includes(o.id)}
+                  onClick={() => toggle(o.id)}
+                  className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] hover:bg-muted"
+                >
+                  <Box on={picked.includes(o.id)} />
+                  <span className={cn("flex-1 truncate", o.id === "unsorted" && "text-muted-foreground")}>{o.label}</span>
+                  {o.locked && (
+                    <Tip label="Built in, read-only">
+                      <Lock className="size-3.5 text-muted-foreground" />
+                    </Tip>
+                  )}
+                  <span className="w-7 text-right text-[12px] tabular-nums text-muted-foreground">{count(o.id)}</span>
+                </button>
+              ))}
+            </div>
+            <div className="-mx-1 my-1 h-px bg-border" />
+            {adding ? (
+              <form className="p-1" onSubmit={(e) => (e.preventDefault(), add())}>
+                <input
+                  autoFocus
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onBlur={() => (text.trim() ? add() : setAdding(false))}
+                  onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), setAdding(false))}
+                  placeholder="Collection name"
+                  className="h-8 w-full rounded-md border border-foreground/30 bg-background px-2.5 text-[13px] outline-none"
+                />
+              </form>
+            ) : (
+              <MenuItem icon={<Plus />} label="New collection" onClick={() => setAdding(true)} />
+            )}
+            {collections.length > 0 && <MenuItem icon={<Settings2 />} label="Manage collections" onClick={() => (close(), setManage(true))} />}
+          </div>
+        )}
+      </Popover>
+      <ManageCollections open={manage} onClose={() => setManage(false)} onRenamed={(from, to) => onChange(picked.map((p) => (p === `c:${from}` ? `c:${to}` : p)))} />
+    </>
+  );
+}
+
+/** Rename and delete collections. Deleting one keeps its entries. */
+function ManageCollections({ open, onClose, onRenamed }: { open: boolean; onClose: () => void; onRenamed: (from: string, to: string) => void }) {
+  const collections = useCollections();
+  const library = useLibrary();
+  return (
+    <Dialog open={open} title="Collections" onClose={onClose} width={420} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
+      <ul className="space-y-1.5">
+        {collections.map((n) => (
+          <li key={n} className="flex items-center gap-2">
+            <TextInput
+              defaultValue={n}
+              aria-label={`Rename ${n}`}
+              onBlur={(e) => {
+                const to = e.target.value.trim();
+                if (to && to !== n) {
+                  renameCollection(n, to);
+                  onRenamed(n, to);
+                } else e.target.value = n;
+              }}
+              onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
+              className="flex-1"
+            />
+            <span className="w-16 text-right text-[12px] text-muted-foreground">{((k) => `${k} ${k === 1 ? "entry" : "entries"}`)(library.filter((x) => x.collections?.includes(n)).length)}</span>
+            <IconButton label="Delete collection (keeps its entries)" onClick={() => removeCollection(n)}>
+              <Trash2 />
+            </IconButton>
+          </li>
+        ))}
+        {!collections.length && <li className="text-[13px] text-muted-foreground">No collections.</li>}
+      </ul>
+    </Dialog>
+  );
+}
+
 /** The rules version as a compact menu button. */
 function RulesChip({ value, onChange }: { value: Version; onChange: (v: Version) => void }) {
   return (
@@ -346,9 +517,7 @@ function RulesChip({ value, onChange }: { value: Version; onChange: (v: Version)
  */
 export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => void; onClose: () => void }) {
   const [cat, setCat] = React.useState<LibCat>("monsters");
-  /** "all", "mine", "srd" or "c:<collection>". */
-  const [source, setSource] = React.useState<string>("all");
-  const collections = useCollections();
+  const [picked, setPicked] = React.useState<CollectionPick>([]);
   const library = useLibrary();
   const [version, setVersion] = useRulesVersion();
   const [q, setQ] = React.useState("");
@@ -360,14 +529,9 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
   const listTop = React.useRef(0);
   const [filters, setFilters] = React.useState<Record<string, string>>({});
   const { rows: all, cat: c } = useLibraryRows(cat, "all", version, q);
-  const both = !!c.srd && !!c.mine;
   const facets = FACETS[cat] ?? [];
-  const coll = source.startsWith("c:") ? source.slice(2) : "";
-  const inColl = (e: Entry, n: string) => library.some((x) => `lib-${x.id}` === e.id && x.collections?.includes(n));
-  const src = coll ? "mine" : both ? source : "all";
-  const showSource = both || (!!c.mine && collections.length > 0);
-  const shownRows =
-    all && all.filter((e) => (src === "all" || (src === "mine") === isMine(e)) && (!coll || inColl(e, coll)) && facets.every((f) => !filters[f.id] || f.get(e) === filters[f.id]));
+  const own = new Map(library.map((x) => [`lib-${x.id}`, x]));
+  const shownRows = all && all.filter((e) => inPicked(picked, e, own.get(e.id)) && facets.every((f) => !filters[f.id] || f.get(e) === filters[f.id]));
   const shown = shownRows ?? [];
 
   React.useEffect(() => {
@@ -467,27 +631,16 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
               aria-label="Search the library"
               className="h-10 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
             />
-            {c.srd && src !== "mine" && <RulesChip value={version} onChange={(v) => (setVersion(v), reset())} />}
+            {c.srd && <RulesChip value={version} onChange={(v) => (setVersion(v), reset())} />}
             <IconButton label="Close" onClick={onClose}>
               <X />
             </IconButton>
           </div>
           <div className="shrink-0 space-y-2 border-b border-border px-3 py-2">
-            <Segmented full value={cat} onChange={(v) => (setCat(v), setFilters({}), reset())} options={LIB_CATS.map((x) => ({ id: x.id, label: x.label }))} />
-            {(showSource || facets.length > 0) && (
+            <Segmented full value={cat} onChange={(v) => (setCat(v), setFilters({}), setPicked([]), reset())} options={LIB_CATS.map((x) => ({ id: x.id, label: x.label }))} />
+            {(!!c.mine || facets.length > 0) && (
               <div className="flex flex-wrap items-center gap-1.5">
-                {showSource && (
-                  <FilterChip
-                    label="Source"
-                    value={coll || (src === "mine" ? "Mine" : src === "srd" ? "SRD" : "")}
-                    options={[
-                      ...(c.mine ? [{ value: "Mine", count: (all ?? []).filter(isMine).length }] : []),
-                      ...(c.srd ? [{ value: "SRD", count: (all ?? []).filter((e) => !isMine(e)).length }] : []),
-                      ...(c.mine ? collections.map((n) => ({ value: n, count: (all ?? []).filter((e) => inColl(e, n)).length })) : []),
-                    ]}
-                    onChange={(v) => (setSource(v === "Mine" ? "mine" : v === "SRD" ? "srd" : v ? `c:${v}` : "all"), reset())}
-                  />
-                )}
+                <CollectionsFilter picked={picked} onChange={(p) => (setPicked(p), reset())} rows={all ?? []} srdLabel={c.srd ? (version === "2024" ? "SRD 5.2" : "SRD 5.1") : undefined} mine={!!c.mine} />
                 {facets.map((f) => (
                   <FilterChip key={f.id} label={f.label} value={filters[f.id] ?? ""} options={facetValues(f, all ?? [])} onChange={(v) => (setFilters((o) => ({ ...o, [f.id]: v })), reset())} />
                 ))}
@@ -516,7 +669,7 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
                 >
                   <span className="flex items-center gap-1.5">
                     <span className="truncate text-[14px] font-medium">{e.name}</span>
-                    {isMine(e) && src === "all" && <MineTag />}
+                    {isMine(e) && !!c.srd && <MineTag />}
                   </span>
                   <span className="truncate text-[12px] text-muted-foreground">{e.meta}</span>
                 </button>

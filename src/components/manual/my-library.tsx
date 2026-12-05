@@ -1,18 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpDown, Copy, Download, Folder, Gem, HeartPulse, Info, Lock, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
-import { Button, Field, IconButton, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
+import { ArrowUpDown, Copy, Download, Folder, Gem, HeartPulse, Info, Lock, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
+import { Button, Field, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
 import { FACETS, SORTS, facetValues } from "@/lib/manual/library-facets";
 import { AutoText, GameIconSvg, Group, IconPicker, ItemForm, SpellForm, StatBlockForm, StatsPicker, type Data } from "./block-forms";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 import { iconPath, loadIcons } from "@/lib/manual/game-icons";
-import { FilterChip, LIB_CATS, lower, SrdEntryView, VERSIONS, isMine, useLibraryRows, useRulesVersion, type LibCat, type SourceFilter, type SrdEntry } from "./srd-library";
+import { CollectionsFilter, FilterChip, LIB_CATS, inPicked, type CollectionPick, lower, SrdEntryView, VERSIONS, isMine, useLibraryRows, useRulesVersion, type LibCat, type SrdEntry } from "./srd-library";
 import {
-  addCollection,
   addToLibrary,
-  removeCollection,
-  renameCollection,
   setInCollection,
   useCollections,
   exportLibrary,
@@ -57,9 +54,7 @@ const CAT_ICONS: Record<LibCat, React.ComponentType<{ className?: string }>> = {
 export function MyLibrary() {
   const all = useLibrary();
   const [cat, setCat] = React.useState<LibCat>("monsters");
-  /** "all", "mine", "srd", or "c:<collection>". */
-  const [source, setSource] = React.useState<string>("all");
-  const collections = useCollections();
+  const [picked, setPicked] = React.useState<CollectionPick>([]);
   const lastOpen = React.useRef<Partial<Record<LibCat, string>>>({});
   const [version, setVersion] = useRulesVersion();
   const [q, setQ] = React.useState("");
@@ -71,19 +66,18 @@ export function MyLibrary() {
   const list = React.useRef<HTMLUListElement>(null);
   const { rows: found, cat: c } = useLibraryRows(cat, "all", version, q);
   const both = !!c.srd && !!c.mine;
-  const showSource = (both || (!!c.mine && collections.length > 0)) || !!source.startsWith("c:");
   const facets = FACETS[cat] ?? [];
   const sorts = SORTS[cat] ?? [];
   const matches = (e: SrdEntry) => facets.every((f) => !filters[f.id] || f.get(e) === filters[f.id]);
   const sortBy = sorts.find((x) => x.id === sort) ?? sorts[0];
   const order = (rows: SrdEntry[]) => (q.trim() || !sortBy ? rows : [...rows].sort(sortBy.cmp));
   const pool = found ?? [];
-  const coll = source.startsWith("c:") ? source.slice(2) : "";
-  const src = coll ? "mine" : c0(cat, source as SourceFilter);
   const byId = new Map(all.map((e) => [`lib-${e.id}`, e]));
-  const inColl = (e: SrdEntry) => !coll || !!byId.get(e.id)?.collections?.includes(coll);
-  const mineRows = src === "srd" ? [] : order(pool.filter((e) => isMine(e) && inColl(e) && matches(e)));
-  const srdRows = src === "mine" ? [] : order(pool.filter((e) => !isMine(e) && matches(e)));
+  const keep = (e: SrdEntry) => inPicked(picked, e, byId.get(e.id)) && matches(e);
+  const mineRows = order(pool.filter((e) => isMine(e) && keep(e)));
+  const srdRows = order(pool.filter((e) => !isMine(e) && keep(e)));
+  /** A new entry goes into the collection being looked at, when exactly one is picked. */
+  const pickedColl = picked.filter((p) => p.startsWith("c:")).map((p) => p.slice(2));
   const shown = [...mineRows, ...srdRows];
   const current = shown.find((e) => e.id === openId) ?? shown[0];
   const mineEntry = current && isMine(current) ? all.find((e) => `lib-${e.id}` === current.id) : undefined;
@@ -106,6 +100,7 @@ export function MyLibrary() {
   const pickCat = (k: LibCat) => {
     setCat(k);
     setFilters({});
+    setPicked([]);
     setSort("name");
     setOpenId(lastOpen.current[k] ?? null); // each category opens where you left it, else on its first entry
     if (list.current) list.current.scrollTop = 0;
@@ -115,8 +110,8 @@ export function MyLibrary() {
     if (target.id !== cat) pickCat(target.id);
     setQ("");
     setFilters({});
-    if (source === "srd") setSource("all");
-    setOpenId(`lib-${addToLibrary(k, data, coll ? [coll] : undefined)}`);
+    if (picked.length && !picked.some((p) => p !== "srd")) setPicked([]);
+    setOpenId(`lib-${addToLibrary(k, data, pickedColl.length === 1 ? pickedColl : undefined)}`);
   };
   const set = (k: string | Data, v?: unknown) => {
     if (!mineEntry) return;
@@ -182,11 +177,6 @@ export function MyLibrary() {
             );
           })}
         </ul>
-        <Collections
-          active={coll}
-          onPick={(name) => (setSource(name && name !== coll ? `c:${name}` : "all"), setOpenId(null))}
-          count={(name) => all.filter((e) => e.collections?.includes(name)).length}
-        />
         <div className="mt-auto space-y-2 border-t border-border p-3">
           <Field label="Rules">
             <Select value={version} onChange={(e) => setVersion(e.target.value as typeof version)} options={VERSIONS.map((v) => ({ value: v.id, label: v.tip }))} />
@@ -250,20 +240,15 @@ export function MyLibrary() {
               </Tip>
             )}
           </div>
-          {(showSource || facets.length > 0) && (
+          {(!!c.mine || facets.length > 0) && (
             <div className="flex flex-wrap items-center gap-1.5">
-              {showSource && (
-                <FilterChip
-                  label="Source"
-                  value={coll || (src === "mine" ? "Mine" : src === "srd" ? "SRD" : "")}
-                  options={[
-                    ...(c.mine ? [{ value: "Mine", count: pool.filter(isMine).length }] : []),
-                    ...(c.srd ? [{ value: "SRD", count: pool.filter((e) => !isMine(e)).length }] : []),
-                    ...(c.mine ? collections.map((n) => ({ value: n, count: pool.filter((e) => byId.get(e.id)?.collections?.includes(n)).length })) : []),
-                  ]}
-                  onChange={(v) => (setSource(v === "Mine" ? "mine" : v === "SRD" ? "srd" : v ? `c:${v}` : "all"), setOpenId(null))}
-                />
-              )}
+              <CollectionsFilter
+                picked={picked}
+                onChange={(p) => (setPicked(p), setOpenId(null))}
+                rows={pool}
+                srdLabel={c.srd ? (version === "2024" ? "SRD 5.2" : "SRD 5.1") : undefined}
+                mine={!!c.mine}
+              />
               {facets.map((f) => (
                 <FilterChip
                   key={f.id}
@@ -297,7 +282,7 @@ export function MyLibrary() {
               {q.trim() || filtered ? "Nothing matches." : c.mine ? `No ${lower(c.label)} of your own yet.` : "Nothing here."}
             </li>
           )}
-          {both && src === "all" && mineRows.length > 0 ? (
+          {both && mineRows.length > 0 && srdRows.length > 0 ? (
             <>
               {groupHead("Mine", mineRows.length)}
               {mineRows.map(row)}
@@ -369,7 +354,7 @@ export function MyLibrary() {
             <div className="grid flex-1 place-items-center p-6 text-center">
               {c.mine && found !== null && (
                 <div className="max-w-xs space-y-3">
-                  <p className="text-[14px] text-muted-foreground">Make your own, or open an SRD entry and duplicate it.</p>
+                  <p className="text-[14px] text-muted-foreground">{c.srd ? "Make your own, or open an SRD entry and duplicate it." : `Make your own ${lower(c.label)}.`}</p>
                   <Button variant="primary" onClick={() => create(c.mine!)}>
                     <Plus /> New {lower(c.one)}
                   </Button>
@@ -379,94 +364,6 @@ export function MyLibrary() {
           )}
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Collections in the sidebar: pick one to show only its entries; add, rename and delete in place. */
-function Collections({ active, onPick, count }: { active: string; onPick: (name: string) => void; count: (name: string) => number }) {
-  const list = useCollections();
-  const [editing, setEditing] = React.useState<string | null>(null); // "" = a new one
-  const [text, setText] = React.useState("");
-  const start = (name: string) => (setEditing(name), setText(name));
-  const done = () => {
-    if (editing === "") {
-      const n = addCollection(text);
-      if (n) onPick(n);
-    } else if (editing) {
-      renameCollection(editing, text);
-      if (active === editing && text.trim()) onPick(text.trim());
-    }
-    setEditing(null);
-  };
-  const input = (
-    <input
-      autoFocus
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={done}
-      onKeyDown={(e) => (e.key === "Enter" ? done() : e.key === "Escape" ? setEditing(null) : null)}
-      placeholder="Collection name"
-      className="h-8 w-full rounded-md border border-foreground/30 bg-background px-2.5 text-[13.5px] outline-none"
-    />
-  );
-  return (
-    <div className="border-t border-border p-2">
-      <div className="flex h-7 items-center pl-2.5 pr-0.5 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">
-        <span className="flex-1">Collections</span>
-        <IconButton label="New collection" className="size-7" onClick={() => start("")}>
-          <Plus />
-        </IconButton>
-      </div>
-      <ul className="space-y-0.5">
-        {list.map((name) =>
-          editing === name ? (
-            <li key={name}>{input}</li>
-          ) : (
-            <li key={name} className="group relative">
-              <button
-                type="button"
-                aria-current={active === name}
-                onClick={() => onPick(name)}
-                className={cn(
-                  "flex h-8 w-full items-center gap-2.5 rounded-md pl-2.5 pr-8 text-[13.5px] transition-colors",
-                  active === name ? "bg-background font-medium text-foreground shadow-[0_0_0_1px_var(--border)]" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                <Folder className="size-4 shrink-0" />
-                <span className="flex-1 truncate text-left">{name}</span>
-                <span className="text-[12px] tabular-nums text-muted-foreground group-hover:invisible">{count(name) || ""}</span>
-              </button>
-              <div className="absolute right-0.5 top-0.5 hidden group-hover:block has-[[aria-expanded=true]]:block">
-                <Popover
-                  align="end"
-                  width={180}
-                  trigger={({ toggle, open }) => (
-                    <IconButton label="Collection options" className="size-7" onClick={toggle} aria-expanded={open}>
-                      <MoreHorizontal />
-                    </IconButton>
-                  )}
-                >
-                  {(close) => (
-                    <>
-                      <MenuItem icon={<Pencil />} label="Rename" onClick={() => (close(), start(name))} />
-                      <MenuItem icon={<Trash2 />} label="Delete" hint="Its entries stay" danger onClick={() => (close(), removeCollection(name), active === name && onPick(""))} />
-                    </>
-                  )}
-                </Popover>
-              </div>
-            </li>
-          ),
-        )}
-        {editing === "" && <li>{input}</li>}
-        {!list.length && editing === null && (
-          <li>
-            <button type="button" onClick={() => start("")} className="h-8 w-full rounded-md px-2.5 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
-              Group entries, e.g. by campaign
-            </button>
-          </li>
-        )}
-      </ul>
     </div>
   );
 }
@@ -507,11 +404,6 @@ function EntryCollections({ id, value }: { id: string; value: string[] }) {
   );
 }
 
-/** NPCs exist only as your own entries and conditions only in the SRD, so the source filter applies where both do. */
-const c0 = (cat: LibCat, source: SourceFilter): SourceFilter => {
-  const c = LIB_CATS.find((x) => x.id === cat)!;
-  return c.srd && c.mine ? source : "all";
-};
 const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 
 /** NPC fields without the portrait: pictures belong to a manual, not to the library. */
