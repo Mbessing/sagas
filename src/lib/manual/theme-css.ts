@@ -210,7 +210,7 @@ export function themeCss(t: Theme, base: string) {
     const tone = tint === "theme" ? c.box : TINT_HEX[tint];
     const fill = S.fill === "none" ? "transparent" : S.fill === "faint" ? mixHex(tone, c.paper, 0.55) : S.fill === "light" ? tone : mixHex(tone, c.ink, 0.1);
     const border = S.border === "thin" ? `inset 0 0 0 0.5pt ${c.line}` : S.border === "regular" ? `inset 0 0 0 1pt ${c.line}` : "none";
-    const grainImg = S.grain && S.fill !== "none" ? `background-image: url(${base}/manual-assets/textures/grain.svg) !important; background-size: 40mm 40mm !important; background-repeat: repeat !important;` : "background-image: none !important;";
+    const grainImg = S.grain && S.fill !== "none" ? `background-image: url(${base}/manual-assets/textures/grain.png) !important; background-size: 40mm 40mm !important; background-repeat: repeat !important;` : "background-image: none !important;";
     const boxed = S.fill !== "none" || S.border !== "none";
     out.push(
       `${sel} { background-color: ${fill} !important; ${grainImg} box-shadow: ${border} !important; border: ${S.border === "dashed" ? `0.7pt dashed ${c.line}` : "0"} !important; border-radius: ${S.corners === "rounded" ? "1.6mm" : "0"} !important;${boxed ? " padding-left: 3.6mm !important; padding-right: 3.6mm !important;" : " padding-left: 0 !important; padding-right: 0 !important;"} }`,
