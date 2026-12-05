@@ -35,9 +35,22 @@ export async function POST(req: Request, rc: { params: Promise<{ slug: string }>
   if (typeof body.html !== "string" || body.html.length > 8_000_000) return Response.json({ error: "Bad request." }, { status: 400 });
   const name = (body.name ?? "manual").replace(/[^\w.-]+/g, "-").slice(0, 80) || "manual";
 
+  return print(req, slug, name, body.html);
+}
+
+/** GET ?variant=playtest|print: the saved manual as a PDF (a plain link, e.g. to share or test). */
+export async function GET(req: Request, rc: { params: Promise<{ slug: string }> }) {
+  const { slug } = await rc.params;
+  const v = new URL(req.url).searchParams.get("variant");
+  const variant = v === "print" || v === "screen" ? v : "playtest";
+  return print(req, slug, `${slug}-${variant}`, null, variant);
+}
+
+/** Prints the manual: the given HTML, or (html null) the saved manual's print page. */
+async function print(req: Request, slug: string, name: string, html: string | null, variant = "playtest") {
   // The page loads its fonts, pictures and scripts from this site: pass on the visitor's password and preview sign-in.
   const pass: Record<string, string> = {};
-  for (const h of ["authorization", "cookie"]) {
+  for (const h of ["authorization", "cookie", "x-vercel-protection-bypass"]) {
     const v = req.headers.get(h);
     if (v) pass[h] = v;
   }
@@ -47,9 +60,12 @@ export async function POST(req: Request, rc: { params: Promise<{ slug: string }>
     const page = await ctx.newPage();
     // Served from this site's own address (not about:blank), so its fonts and scripts load as same-origin.
     const at = new URL(`/manual/${slug}/print?pdf=1`, req.url).toString();
-    const html = body.html;
-    await page.route(at, (r) => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: html }));
-    await page.goto(at, { waitUntil: "load", timeout: 120_000 });
+    if (html !== null) {
+      await page.route(at, (r) => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: html }));
+      await page.goto(at, { waitUntil: "load", timeout: 120_000 });
+    } else {
+      await page.goto(new URL(`/manual/${slug}/print?variant=${variant}`, req.url).toString(), { waitUntil: "load", timeout: 120_000 });
+    }
     await page.waitForFunction(() => (window as unknown as { __manualReady?: boolean }).__manualReady === true, null, { timeout: 240_000 });
     await page.evaluate(() => document.fonts.ready);
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false, tagged: true, outline: true });
