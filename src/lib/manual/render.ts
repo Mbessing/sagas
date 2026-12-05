@@ -373,7 +373,8 @@ function buildMd() {
   box("read-aloud", "read-aloud");
   box("tip", "tip", { icon: "lightbulb", label: (a) => a || "DM tip" });
   box("cue", "cue", { icon: "music", label: (a) => (a ? `Music<span class="cue-track"> · ${a}</span>` : "Music") });
-  box("sidebar", "sidebar", { label: (a) => a });
+  // "Organization: The Blood Hunters": the kind before the colon is set apart from the name.
+  box("sidebar", "sidebar", { label: (a) => a.replace(/^([^:*_\[\]]{1,40}):\s+(?=\S)/, '<span class="label-kind">$1:</span> ') });
   box("rule", "sidebar rule-box", { icon: "book", label: (a) => a || "Rule" });
   box("secrets", "secrets", { icon: "key", label: (a) => a || "Secrets and clues" });
   box("rewards", "rewards", { icon: "star", label: (a) => a || "Rewards" });
