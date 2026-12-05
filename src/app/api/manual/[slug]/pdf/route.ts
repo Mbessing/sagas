@@ -73,6 +73,7 @@ async function print(req: Request, slug: string, name: string, html: string | nu
     }
     await page.waitForFunction(() => (window as unknown as { __manualReady?: boolean }).__manualReady === true, null, { timeout: 240_000 });
     await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(masksToClips);
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false, tagged: true, outline: true });
     // Streamed in pieces: a function's plain response is capped at 4.5 MB, and a manual with a lot of art is bigger.
     const bytes = new Uint8Array(pdf);
@@ -90,5 +91,173 @@ async function print(req: Request, slug: string, name: string, html: string | nu
     return new Response("Could not make the PDF. Close this tab and try again in a minute.", { status: 500, headers: { "content-type": "text/plain; charset=utf-8" } });
   } finally {
     await browser?.close();
+  }
+}
+
+/**
+ * Runs in the page before printing. A CSS mask (torn art edges, divider lines, small box icons) becomes a soft mask
+ * in the PDF, which Apple's PDF viewer (Preview, Safari) ignores or fills solid. Every shape we mask with is a solid
+ * SVG drawing, so each masked element is redrawn as an inline SVG that clips its colour or picture to those shapes
+ * instead. A clip is plain PDF that every viewer draws, and it stays vector.
+ */
+async function masksToClips() {
+  const NS = "http://www.w3.org/2000/svg";
+  const svgCache = new Map<string, { vb: number[]; paths: string[] } | null>();
+  const shapesOf = async (url: string) => {
+    if (!svgCache.has(url)) {
+      try {
+        const txt = await (await fetch(url)).text();
+        const doc = new DOMParser().parseFromString(txt, "image/svg+xml");
+        const root = doc.documentElement;
+        const vb = (root.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);
+        const paths = Array.from(doc.querySelectorAll("path")).map((p) => p.getAttribute("d") ?? "");
+        const ok = vb.length === 4 && paths.length > 0 && root.getAttribute("preserveAspectRatio") === "none";
+        svgCache.set(url, ok ? { vb, paths } : null);
+      } catch {
+        svgCache.set(url, null);
+      }
+    }
+    return svgCache.get(url) ?? null;
+  };
+  const list = (v: string) => {
+    const out: string[] = [];
+    let depth = 0;
+    let cur = "";
+    for (const ch of v) {
+      if (ch === "(") depth++;
+      if (ch === ")") depth--;
+      if (ch === "," && !depth) {
+        out.push(cur.trim());
+        cur = "";
+      } else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  };
+  /** Splits "a b" at top-level spaces (calc() stays whole). */
+  const words = (v: string) => {
+    const out: string[] = [];
+    let depth = 0;
+    let cur = "";
+    for (const ch of v) {
+      if (ch === "(") depth++;
+      if (ch === ")") depth--;
+      if (ch === " " && !depth) {
+        if (cur) out.push(cur);
+        cur = "";
+      } else cur += ch;
+    }
+    if (cur) out.push(cur);
+    return out;
+  };
+  /** A length: px, %, or calc() of those added and subtracted. */
+  const len = (v: string, of: number): number => {
+    const c = /^calc\((.*)\)$/.exec(v);
+    if (c) {
+      let sum = 0;
+      for (const m of c[1].replace(/\s+/g, " ").matchAll(/([+-])?\s*(-?[\d.]+)(px|%)/g)) {
+        const n = (m[3] === "%" ? (parseFloat(m[2]) / 100) * of : parseFloat(m[2])) * (m[1] === "-" ? -1 : 1);
+        sum += n;
+      }
+      return sum;
+    }
+    return v.endsWith("%") ? (parseFloat(v) / 100) * of : parseFloat(v);
+  };
+  const box = (size: string, pos: string, w: number, h: number, iw: number, ih: number) => {
+    let tw: number;
+    let th: number;
+    if (size === "cover" || size === "contain") {
+      const k = size === "cover" ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+      [tw, th] = [iw * k, ih * k];
+    } else {
+      const [a, b = "auto"] = words(size);
+      tw = a === "auto" ? w : len(a, w);
+      th = b === "auto" ? h : len(b, h);
+    }
+    const [px = "0%", py = "0%"] = words(pos);
+    const at = (v: string, free: number) => (v.endsWith("%") && !v.startsWith("calc") ? (parseFloat(v) / 100) * free : len(v, free));
+    return { x: at(px, w - tw), y: at(py, h - th), w: tw, h: th };
+  };
+  let n = 0;
+  const targets: { el: HTMLElement; ps: "" | "::before" | "::after" }[] = [];
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>("body *"))) {
+    for (const ps of ["", "::before", "::after"] as const) {
+      const cs = getComputedStyle(el, ps || null);
+      const m = cs.maskImage && cs.maskImage !== "none" ? cs.maskImage : cs.webkitMaskImage;
+      if (!m || m === "none" || cs.display === "none") continue;
+      if (ps && (cs.content === "none" || cs.content === "normal" || !/absolute|fixed/.test(cs.position))) continue;
+      targets.push({ el, ps });
+    }
+  }
+  for (const { el, ps } of targets) {
+    const cs = getComputedStyle(el, ps || null);
+    const w = ps ? parseFloat(cs.width) : el.offsetWidth;
+    const h = ps ? parseFloat(cs.height) : el.offsetHeight;
+    if (!(w > 0 && h > 0)) continue;
+    const masks = list(cs.maskImage && cs.maskImage !== "none" ? cs.maskImage : cs.webkitMaskImage);
+    const sizes = list(cs.maskSize || cs.webkitMaskSize);
+    const poss = list(cs.maskPosition || cs.webkitMaskPosition);
+    // The shapes to clip to, in the element's own pixels.
+    const shapes: string[] = [];
+    let ok = true;
+    for (let i = 0; i < masks.length && ok; i++) {
+      const layer = masks[i];
+      const size = sizes[i % sizes.length] ?? "auto";
+      const pos = poss[i % poss.length] ?? "0% 0%";
+      const url = /^url\(["']?(.*?)["']?\)$/.exec(layer)?.[1];
+      if (url) {
+        const s = await shapesOf(url);
+        if (!s) ok = false;
+        else {
+          const b = box(size, pos, w, h, s.vb[2], s.vb[3]);
+          const t = `translate(${b.x} ${b.y}) scale(${b.w / s.vb[2]} ${b.h / s.vb[3]}) translate(${-s.vb[0]} ${-s.vb[1]})`;
+          for (const d of s.paths) shapes.push(`<path transform="${t}" d="${d}"/>`);
+        }
+      } else if (/^linear-gradient\(rgb\(0, 0, 0\), rgb\(0, 0, 0\)\)$|^linear-gradient\(#000, #000\)$/.test(layer)) {
+        const b = box(size, pos, w, h, w, h);
+        shapes.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`);
+      } else ok = false;
+    }
+    if (!ok || !shapes.length) continue;
+    // What shows through: the background colour, then the picture (cover/centre like the CSS).
+    const id = `pdfclip${n++}`;
+    const fillParts: string[] = [];
+    const bgc = cs.backgroundColor;
+    if (bgc && !/rgba\(.*,\s*0\)$/.test(bgc) && bgc !== "transparent") fillParts.push(`<rect width="${w}" height="${h}" fill="${bgc}"/>`);
+    const bgUrl = /url\(["']?(.*?)["']?\)/.exec(cs.backgroundImage)?.[1];
+    if (bgUrl) {
+      const fit = cs.backgroundSize === "contain" ? "xMidYMid meet" : cs.backgroundSize === "cover" ? "xMidYMid slice" : "none";
+      fillParts.push(`<image href="${bgUrl.replace(/"/g, "&quot;")}" width="${w}" height="${h}" preserveAspectRatio="${fit}"/>`);
+    }
+    if (!fillParts.length) continue;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("width", String(w));
+    svg.setAttribute("height", String(h));
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.innerHTML = `<defs><clipPath id="${id}">${shapes.join("")}</clipPath></defs><g clip-path="url(#${id})">${fillParts.join("")}</g>`;
+    if (ps) {
+      const host = document.createElement("div");
+      for (const k of ["position", "top", "left", "width", "height", "z-index", "opacity", "transform", "pointer-events"]) host.style.setProperty(k, cs.getPropertyValue(k));
+      host.style.margin = "0";
+      host.append(svg);
+      svg.style.display = "block";
+      if (ps === "::before") el.prepend(host);
+      else el.append(host);
+      const mark = `data-noclip-${ps.slice(2)}`;
+      el.setAttribute(mark, "");
+      const st = document.createElement("style");
+      st.textContent = `[${mark}]${ps} { visibility: hidden !important; }`;
+      document.head.append(st);
+    } else if (el.tagName === "HR" || el.childElementCount === 0 && !el.textContent?.trim() && cs.position === "static") {
+      // An empty block such as the divider: the drawing takes its place in the flow.
+      svg.style.cssText = `display:block;width:${w}px;height:${h}px;margin:${cs.margin};overflow:visible`;
+      el.replaceWith(svg);
+    } else {
+      svg.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;overflow:visible";
+      if (cs.position === "static") el.style.position = "relative";
+      for (const k of ["mask", "-webkit-mask"]) el.style.setProperty(k, "none", "important");
+      el.style.setProperty("background", "none", "important");
+      el.append(svg);
+    }
   }
 }
