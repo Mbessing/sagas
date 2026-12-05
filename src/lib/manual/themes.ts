@@ -108,8 +108,8 @@ export const PLACEABLE_ICONS: IconTarget[] = ["statblock", "item", "spell"];
 export type IconTarget = "statblock" | "item" | "spell" | "quickstats" | "scale" | "tip" | "cue" | "ruleBox" | "secrets" | "rewards" | "handout";
 export const ICON_TARGETS: IconTarget[] = ["statblock", "item", "spell", "quickstats", "scale", "tip", "cue", "ruleBox", "secrets", "rewards", "handout"];
 
-export type BoxRules = "arrows" | Use;
-export const BOX_RULES: BoxRules[] = ["arrows", "major", "minor", "hairline", "none"];
+export type BoxRules = "arrows" | "folded" | Use;
+export const BOX_RULES: BoxRules[] = ["arrows", "folded", "major", "minor", "hairline", "none"];
 /** The line a Markdown --- divider prints as. */
 export type Divider = "hook" | "line" | "plain" | "space";
 export const DIVIDERS: Divider[] = ["hook", "line", "plain", "space"];

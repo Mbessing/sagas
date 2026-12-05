@@ -21,8 +21,8 @@ const EDGE_LABEL = { torn: "Torn", deckle: "Deckle", brush: "Brush", straight: "
 const DIAGRAM_LABEL = { filled: "Panel", ruled: "Ruled", outlined: "Outlined", edge: "Accent edge" } as const;
 const READ_LABEL = { label: "Label", icon: "Icon", edge: "Edge", plain: "Plain" } as const;
 const CUE_LABEL = { aside: "Aside", line: "Own line", runin: "Run-in" } as const;
-export const USE_LABEL: Record<Use | "arrows" | "hook" | "stripes" | "rules" | "same", string> = {
-  major: "Major", minor: "Minor", hairline: "Hairline", none: "None", arrows: "Arrows", hook: "Hook", stripes: "Stripes", rules: "Thin rules", same: "Same",
+export const USE_LABEL: Record<Use | "arrows" | "folded" | "hook" | "stripes" | "rules" | "same", string> = {
+  major: "Major", minor: "Minor", hairline: "Hairline", none: "None", arrows: "Arrows", folded: "Folded", hook: "Hook", stripes: "Stripes", rules: "Thin rules", same: "Same",
 };
 const lineText = (u: string) => (u === "none" ? "No line" : `${USE_LABEL[u as keyof typeof USE_LABEL]} line`);
 
@@ -52,7 +52,7 @@ const CARD_LABEL: Record<CardId, { label: string; hint: string; icon: React.Reac
 export const SURFACE_LABEL: Record<SurfaceUse, string> = { panel: "Panel", frame: "Frame", quiet: "Quiet", none: "None" };
 const boxSummary = (t: Theme, id: BoxId) => {
   const l = t.parts.box[id].line;
-  return [SURFACE_LABEL[t.parts.surface[id]], l === "arrows" ? "Arrows" : l === "none" || l === "same" ? "" : lineText(l)].filter(Boolean).join(" · ");
+  return [SURFACE_LABEL[t.parts.surface[id]], l === "arrows" ? "Arrows" : l === "folded" ? "Folded" : l === "none" || l === "same" ? "" : lineText(l)].filter(Boolean).join(" · ");
 };
 const rowsText = (v: string) => (v === "stripes" ? "Stripes" : v === "none" ? "Plain rows" : `${USE_LABEL[v as Use]} line under each row`);
 function boxComponent(section: SectionId) {
@@ -469,9 +469,9 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
             </Item>
           )}
           {RULED_BOXES.includes(k) ? (
-            <LineChoice t={t} p={p} field={`parts.box.${k}.line`} label="Lines" hint="Above and below the box" value={ln} options={["arrows", "major", "minor", "hairline", "none"] as const} onChange={(v) => setBox(k, { line: v })} />
+            <LineChoice t={t} p={p} field={`parts.box.${k}.line`} label="Lines" hint="Above and below the box" value={ln} options={["arrows", "folded", "major", "minor", "hairline", "none"] as const} onChange={(v) => setBox(k, { line: v })} />
           ) : (
-            <LineChoice t={t} p={p} field={`parts.box.${k}.line`} label="Lines" hint="A line above and below the box" value={ln === "arrows" ? "none" : ln} options={["none", "major", "minor", "hairline"] as const} onChange={(v) => setBox(k, { line: v })} />
+            <LineChoice t={t} p={p} field={`parts.box.${k}.line`} label="Lines" hint="A line above and below the box" value={ln === "arrows" || ln === "folded" ? "none" : ln} options={["none", "major", "minor", "hairline"] as const} onChange={(v) => setBox(k, { line: v })} />
           )}
         </>
       );
@@ -567,6 +567,14 @@ function lineSample(t: Theme, p: ReturnType<typeof palette>, u: string, inset = 
     return <i className={cn("absolute top-1/2 h-[5px] -translate-y-[1px]", inset)} style={{ background: p.line, WebkitMask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat", mask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat" }} />;
   if (u === "tapered")
     return <i className={cn("absolute top-1/2 h-[3px] -translate-y-1/2", inset)} style={{ background: mixHex(p.accent, "#1c0b06", 0.42), clipPath: "polygon(0 50%, 3% 0, 97% 0, 100% 50%, 97% 100%, 3% 100%)" }} />;
+  if (u === "folded")
+    return (
+      <span className={cn("absolute top-1/2 h-[18px] -translate-y-1/2", inset)}>
+        <i className="absolute inset-x-0 top-0 h-[7px]" style={{ background: p.accent, clipPath: "polygon(0 0, 100% 0, 100% 100%, calc(100% - 4px) 3px, 4px 3px, 0 100%)" }} />
+        <i className="absolute inset-x-[5px] top-[3px] bottom-[3px]" style={{ background: p.box }} />
+        <i className="absolute inset-x-0 bottom-0 h-[7px]" style={{ background: p.accent, clipPath: "polygon(0 0, 4px 4px, calc(100% - 4px) 4px, 100% 0, 100% 100%, 0 100%)" }} />
+      </span>
+    );
   if (u === "arrows")
     return <i className={cn("absolute top-1/2 h-[6px] -translate-y-1/2", inset)} style={{ background: p.ink, clipPath: "polygon(0 50%, 5px 0, 5px calc(50% - .5px), calc(100% - 5px) calc(50% - .5px), calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, calc(100% - 5px) calc(50% + .5px), 5px calc(50% + .5px), 5px 100%)" }} />;
   return <i className={cn("absolute top-1/2 -translate-y-1/2", inset)} style={{ height: Math.round(12 * ROLE_WEIGHT[t.lines[u as LineRole].weight]), background: roleBg(t, p, u as LineRole) }} />;
