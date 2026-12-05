@@ -108,6 +108,7 @@ h2 { margin: 0; font: 600 11pt/1.1 var(--ff-display); color: var(--accent); lett
 .foot { display: flex; justify-content: space-between; gap: 2mm; margin-top: 1.4mm; padding-top: 1mm; border-top: .2mm solid var(--line); font-size: 5pt; letter-spacing: .08em; text-transform: uppercase; color: var(--grey); }
 .cont h2::after { content: " (cont.)"; font-size: .7em; color: var(--grey); }
 #pool { position: absolute; left: -9999px; top: 0; }
+@media screen { #sheets { zoom: var(--z, 1); } }
 @media print { html, body { background: none; } .sheet { margin: 0; box-shadow: none; break-after: page; } .sheet:last-child { break-after: auto; } }
 </style></head><body>
 <div id="pool">${entries.map(cardHtml).join("")}</div>
@@ -166,6 +167,10 @@ function marks() {
   }
   return '<svg class="marks" viewBox="0 0 ' + W + " " + H + '" width="' + W + 'mm" height="' + H + 'mm"><path d="' + p + '" stroke="#000" stroke-width=".15" fill="none"/></svg>';
 }
+// On a narrow screen, show whole sheets (print is always full size).
+function zoom() { const w = ${pw} * 96 / 25.4 + 16; document.getElementById("sheets").style.setProperty("--z", Math.min(1, innerWidth / w)); }
+addEventListener("resize", zoom);
+zoom();
 layout();
 </script></body></html>`;
 }

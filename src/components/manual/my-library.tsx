@@ -7,7 +7,7 @@ import { Button, Dialog, Field, IconButton, Kbd, TextArea, MenuItem, Popover, Se
 import { LibrarySearch } from "./library-search";
 import { AddToManual } from "./add-to-manual";
 import { EncounterBar, EncounterDialog, addToEncounter } from "./encounter-builder";
-import { addCards, useCards } from "@/lib/manual/cards";
+import { addCards, setCards, useCards } from "@/lib/manual/cards";
 import { parseStatBlock } from "@/lib/manual/statblock-paste";
 import { useEncounter } from "@/lib/manual/encounter";
 import { FACETS, SORTS, facetValues, valueGuide } from "@/lib/manual/library-facets";
@@ -113,7 +113,8 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
   const [encOpen, setEncOpen] = React.useState(false);
   const [added, setAdded] = React.useState<{ text: string; href?: string; enc?: boolean } | null>(null);
   const printCards = useCards();
-  const encCount = useEncounter().creatures.reduce((t, c) => t + c.n, 0);
+  const enc = useEncounter();
+  const encCount = enc.creatures.reduce((t, c) => t + c.n, 0);
   /** Print-and-play cards: spells, items and conditions. */
   const cardCat = cat === "spells" || cat === "items" || cat === "conditions";
   React.useEffect(() => {
@@ -153,6 +154,8 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
   const shown = [...mineRows, ...srdRows];
   const current = shown.find((e) => e.id === openId) ?? shown[0];
   const mineEntry = current && isMine(current) ? all.find((e) => `lib-${e.id}` === current.id) : undefined;
+  const onCards = !!current && printCards.some((x) => x.id === current.id);
+  const inEnc = (current && enc.creatures.find((x) => x.id === current.id)?.n) || 0;
   const mineCount = (k?: LibraryKind) => (k ? all.filter((e) => e.kind === k).length : 0);
   const filtered = facets.some((f) => filters[f.id]);
   const currentId = current?.id;
@@ -529,25 +532,42 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
               </Tip>
             )}
             <span className="flex-1" />
-            {cardCat && (
-              <IconButton
-                label="Add to print cards"
-                onClick={() => (addCards([current]), setAdded({ text: `Added ${current.name} to print cards.`, href: "/manual/library/cards" }))}
-              >
-                <SquareStack />
-              </IconButton>
-            )}
-            {current.kind === "statblock" && (
-              <IconButton label="Add to encounter" onClick={() => (addToEncounter(current), setAdded({ text: `Added ${current.name} to the encounter.`, enc: true }))}>
-                <Swords />
-              </IconButton>
-            )}
-            <IconButton label="Add to manual" className="sm:hidden" onClick={() => setAdding(toAdd(current))}>
-              <BookPlus />
-            </IconButton>
-            <Button className="hidden sm:inline-flex" onClick={() => setAdding(toAdd(current))}>
-              <BookPlus /> Add to manual
-            </Button>
+            <Popover
+              align="end"
+              width={220}
+              trigger={({ toggle, open: o }) => (
+                <Button onClick={toggle} aria-expanded={o}>
+                  <Plus /> Add to <ChevronDown className="!size-3.5 text-muted-foreground" />
+                </Button>
+              )}
+            >
+              {(close) => (
+                <>
+                  <MenuItem icon={<BookPlus />} label="Manual…" onClick={() => (close(), setAdding(toAdd(current)))} />
+                  {cardCat && (
+                    <MenuItem
+                      icon={<SquareStack />}
+                      label="Print cards"
+                      check={onCards}
+                      onClick={() => {
+                        close();
+                        if (onCards) return setCards((all) => all.filter((x) => x.id !== current.id));
+                        addCards([current]);
+                        setAdded({ text: `Added ${current.name} to print cards.`, href: "/manual/library/cards" });
+                      }}
+                    />
+                  )}
+                  {current.kind === "statblock" && (
+                    <MenuItem
+                      icon={<Swords />}
+                      label="Encounter"
+                      suffix={inEnc ? `×${inEnc}` : undefined}
+                      onClick={() => (close(), addToEncounter(current), setAdded({ text: `Added ${current.name} to the encounter.`, enc: true }))}
+                    />
+                  )}
+                </>
+              )}
+            </Popover>
             {mineEntry ? (
               <>
                 <EntryCollections id={mineEntry.id} value={mineEntry.collections ?? []} />
