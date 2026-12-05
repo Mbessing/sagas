@@ -17,13 +17,13 @@ import { EditorState, StateField, Transaction, type Extension, type Range } from
 import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
 import { dump, load } from "js-yaml";
 import {
-  ArrowDown, ArrowRight, ArrowUp, BookMarked, BookmarkPlus, Check, Eye, EyeOff, Clock, ChevronDown, ChevronRight, Clapperboard, Code2, Gem, KeyRound, Lightbulb, Link2, Map as MapIcon, MapPin,
+  ArrowDown, ArrowRight, ArrowUp, BookMarked, BookmarkPlus, Check, Folder, Eye, EyeOff, Clock, ChevronDown, ChevronRight, Clapperboard, Code2, Gem, KeyRound, Lightbulb, Link2, Map as MapIcon, MapPin,
   MessageSquareQuote, MoreHorizontal, Music, PanelLeft, Plus, RectangleHorizontal, ScrollText, Search, Settings2, Skull, Sparkles, Star, Swords, Table, Trash2, UserRound, Users, WandSparkles, X,
 } from "lucide-react";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Segmented, TextInput, Field } from "./ui";
 import { ItemForm, LocationForm, MapForm, NpcForm, QuickStatsForm, ScaleForm, SceneForm, SpellForm, StatBlockForm, IconPicker, parseQs, statSummary, str, writeQs, SOUNDTRACKS, type Data, FormGroup } from "./block-forms";
 import { SrdPicker, type SrdCategory, type SrdEntry } from "./srd-library";
-import { inLibrary, isLibraryKind, saveToLibrary } from "@/lib/manual/library";
+import { inLibrary, isLibraryKind, saveToLibrary, useCollections } from "@/lib/manual/library";
 import { cn } from "@/lib/utils";
 import { glanceLine } from "@/lib/manual/render";
 
@@ -651,6 +651,7 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
   const [srd, setSrd] = React.useState(false);
   const [started, setStarted] = React.useState(false);
   const [saved, setSaved] = React.useState(false);
+  const collections = useCollections();
   React.useEffect(() => {
     if (!saved) return;
     const t = setTimeout(() => setSaved(false), 1600);
@@ -761,6 +762,11 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
                 {isLibraryKind(kind) && name && (
                   <MenuItem icon={<BookmarkPlus />} label={inLibrary(kind, name) ? "Update in the Library" : "Save to the Library"} onClick={() => (close(), saveToLibrary(kind, data), setSaved(true))} />
                 )}
+                {isLibraryKind(kind) &&
+                  name &&
+                  collections.map((n) => (
+                    <MenuItem key={n} icon={<Folder />} label={`Save to ${n}`} onClick={() => (close(), saveToLibrary(kind, data, undefined, n), setSaved(true))} />
+                  ))}
               </>
             )
           : undefined

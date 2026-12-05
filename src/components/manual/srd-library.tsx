@@ -7,7 +7,7 @@ import { Check, ChevronDown, ChevronLeft, Lock, Plus, Search, X } from "lucide-r
 import { Button, IconButton, MenuItem, Popover, Segmented } from "./ui";
 import { FACETS, facetValues } from "@/lib/manual/library-facets";
 import { cn } from "@/lib/utils";
-import { useLibrary, type LibraryEntry, type LibraryKind } from "@/lib/manual/library";
+import { useCollections, useLibrary, type LibraryEntry, type LibraryKind } from "@/lib/manual/library";
 
 /**
  * The SRD library: every SRD monster, spell, magic item and condition, searchable and ready to insert as
@@ -346,7 +346,10 @@ function RulesChip({ value, onChange }: { value: Version; onChange: (v: Version)
  */
 export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => void; onClose: () => void }) {
   const [cat, setCat] = React.useState<LibCat>("monsters");
-  const [source, setSource] = React.useState<SourceFilter>("all");
+  /** "all", "mine", "srd" or "c:<collection>". */
+  const [source, setSource] = React.useState<string>("all");
+  const collections = useCollections();
+  const library = useLibrary();
   const [version, setVersion] = useRulesVersion();
   const [q, setQ] = React.useState("");
   const [sel, setSel] = React.useState(0);
@@ -359,8 +362,12 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
   const { rows: all, cat: c } = useLibraryRows(cat, "all", version, q);
   const both = !!c.srd && !!c.mine;
   const facets = FACETS[cat] ?? [];
-  const src = both ? source : "all";
-  const shownRows = all && all.filter((e) => (src === "all" || (src === "mine") === isMine(e)) && facets.every((f) => !filters[f.id] || f.get(e) === filters[f.id]));
+  const coll = source.startsWith("c:") ? source.slice(2) : "";
+  const inColl = (e: Entry, n: string) => library.some((x) => `lib-${x.id}` === e.id && x.collections?.includes(n));
+  const src = coll ? "mine" : both ? source : "all";
+  const showSource = both || (!!c.mine && collections.length > 0);
+  const shownRows =
+    all && all.filter((e) => (src === "all" || (src === "mine") === isMine(e)) && (!coll || inColl(e, coll)) && facets.every((f) => !filters[f.id] || f.get(e) === filters[f.id]));
   const shown = shownRows ?? [];
 
   React.useEffect(() => {
@@ -467,17 +474,18 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
           </div>
           <div className="shrink-0 space-y-2 border-b border-border px-3 py-2">
             <Segmented full value={cat} onChange={(v) => (setCat(v), setFilters({}), reset())} options={LIB_CATS.map((x) => ({ id: x.id, label: x.label }))} />
-            {(both || facets.length > 0) && (
+            {(showSource || facets.length > 0) && (
               <div className="flex flex-wrap items-center gap-1.5">
-                {both && (
+                {showSource && (
                   <FilterChip
                     label="Source"
-                    value={source === "mine" ? "Mine" : source === "srd" ? "SRD" : ""}
+                    value={coll || (src === "mine" ? "Mine" : src === "srd" ? "SRD" : "")}
                     options={[
-                      { value: "Mine", count: (all ?? []).filter(isMine).length },
-                      { value: "SRD", count: (all ?? []).filter((e) => !isMine(e)).length },
+                      ...(c.mine ? [{ value: "Mine", count: (all ?? []).filter(isMine).length }] : []),
+                      ...(c.srd ? [{ value: "SRD", count: (all ?? []).filter((e) => !isMine(e)).length }] : []),
+                      ...(c.mine ? collections.map((n) => ({ value: n, count: (all ?? []).filter((e) => inColl(e, n)).length })) : []),
                     ]}
-                    onChange={(v) => (setSource(v === "Mine" ? "mine" : v === "SRD" ? "srd" : "all"), reset())}
+                    onChange={(v) => (setSource(v === "Mine" ? "mine" : v === "SRD" ? "srd" : v ? `c:${v}` : "all"), reset())}
                   />
                 )}
                 {facets.map((f) => (

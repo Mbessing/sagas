@@ -1,15 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpDown, Copy, Download, Gem, HeartPulse, Lock, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
-import { Button, Field, Select, TextInput, Tip } from "./ui";
+import { ArrowUpDown, Copy, Download, Folder, Gem, HeartPulse, Info, Lock, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
+import { Button, Field, IconButton, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
 import { FACETS, SORTS, facetValues } from "@/lib/manual/library-facets";
 import { AutoText, GameIconSvg, Group, IconPicker, ItemForm, SpellForm, StatBlockForm, StatsPicker, type Data } from "./block-forms";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 import { iconPath, loadIcons } from "@/lib/manual/game-icons";
 import { FilterChip, LIB_CATS, lower, SrdEntryView, VERSIONS, isMine, useLibraryRows, useRulesVersion, type LibCat, type SourceFilter, type SrdEntry } from "./srd-library";
 import {
+  addCollection,
   addToLibrary,
+  removeCollection,
+  renameCollection,
+  setInCollection,
+  useCollections,
   exportLibrary,
   importLibrary,
   removeFromLibrary,
@@ -52,7 +57,10 @@ const CAT_ICONS: Record<LibCat, React.ComponentType<{ className?: string }>> = {
 export function MyLibrary() {
   const all = useLibrary();
   const [cat, setCat] = React.useState<LibCat>("monsters");
-  const [source, setSource] = React.useState<SourceFilter>("all");
+  /** "all", "mine", "srd", or "c:<collection>". */
+  const [source, setSource] = React.useState<string>("all");
+  const collections = useCollections();
+  const lastOpen = React.useRef<Partial<Record<LibCat, string>>>({});
   const [version, setVersion] = useRulesVersion();
   const [q, setQ] = React.useState("");
   const [filters, setFilters] = React.useState<Record<string, string>>({});
@@ -63,20 +71,28 @@ export function MyLibrary() {
   const list = React.useRef<HTMLUListElement>(null);
   const { rows: found, cat: c } = useLibraryRows(cat, "all", version, q);
   const both = !!c.srd && !!c.mine;
+  const showSource = (both || (!!c.mine && collections.length > 0)) || !!source.startsWith("c:");
   const facets = FACETS[cat] ?? [];
   const sorts = SORTS[cat] ?? [];
   const matches = (e: SrdEntry) => facets.every((f) => !filters[f.id] || f.get(e) === filters[f.id]);
   const sortBy = sorts.find((x) => x.id === sort) ?? sorts[0];
   const order = (rows: SrdEntry[]) => (q.trim() || !sortBy ? rows : [...rows].sort(sortBy.cmp));
   const pool = found ?? [];
-  const src = c0(cat, source);
-  const mineRows = src === "srd" ? [] : order(pool.filter((e) => isMine(e) && matches(e)));
+  const coll = source.startsWith("c:") ? source.slice(2) : "";
+  const src = coll ? "mine" : c0(cat, source as SourceFilter);
+  const byId = new Map(all.map((e) => [`lib-${e.id}`, e]));
+  const inColl = (e: SrdEntry) => !coll || !!byId.get(e.id)?.collections?.includes(coll);
+  const mineRows = src === "srd" ? [] : order(pool.filter((e) => isMine(e) && inColl(e) && matches(e)));
   const srdRows = src === "mine" ? [] : order(pool.filter((e) => !isMine(e) && matches(e)));
   const shown = [...mineRows, ...srdRows];
   const current = shown.find((e) => e.id === openId) ?? shown[0];
   const mineEntry = current && isMine(current) ? all.find((e) => `lib-${e.id}` === current.id) : undefined;
   const mineCount = (k?: LibraryKind) => (k ? all.filter((e) => e.kind === k).length : 0);
   const filtered = facets.some((f) => filters[f.id]);
+  const currentId = current?.id;
+  React.useEffect(() => {
+    if (currentId) lastOpen.current[cat] = currentId;
+  }, [cat, currentId]);
 
   React.useEffect(() => {
     if (!note) return;
@@ -91,7 +107,7 @@ export function MyLibrary() {
     setCat(k);
     setFilters({});
     setSort("name");
-    setOpenId(null);
+    setOpenId(lastOpen.current[k] ?? null); // each category opens where you left it, else on its first entry
     if (list.current) list.current.scrollTop = 0;
   };
   const create = (k: LibraryKind, data: Data = BLANK[k]) => {
@@ -100,7 +116,7 @@ export function MyLibrary() {
     setQ("");
     setFilters({});
     if (source === "srd") setSource("all");
-    setOpenId(`lib-${addToLibrary(k, data)}`);
+    setOpenId(`lib-${addToLibrary(k, data, coll ? [coll] : undefined)}`);
   };
   const set = (k: string | Data, v?: unknown) => {
     if (!mineEntry) return;
@@ -166,20 +182,27 @@ export function MyLibrary() {
             );
           })}
         </ul>
-        <div className="mt-auto space-y-3 border-t border-border p-3">
+        <Collections
+          active={coll}
+          onPick={(name) => (setSource(name && name !== coll ? `c:${name}` : "all"), setOpenId(null))}
+          count={(name) => all.filter((e) => e.collections?.includes(name)).length}
+        />
+        <div className="mt-auto space-y-2 border-t border-border p-3">
           <Field label="Rules">
             <Select value={version} onChange={(e) => setVersion(e.target.value as typeof version)} options={VERSIONS.map((v) => ({ value: v.id, label: v.tip }))} />
           </Field>
-          <p className="flex gap-1.5 text-[12px] leading-snug text-muted-foreground">
-            <Lock className="mt-0.5 size-3.5 shrink-0" /> Your own entries stay in this browser.
-          </p>
-          <div className="flex gap-1">
-            <Button variant="ghost" className="h-7 flex-1 px-2 text-[12.5px]" onClick={() => file.current?.click()}>
+          <div className="flex items-center gap-0.5">
+            <Button variant="ghost" className="h-7 px-2 text-[12.5px]" onClick={() => file.current?.click()}>
               <Upload /> Import
             </Button>
-            <Button variant="ghost" className="h-7 flex-1 px-2 text-[12.5px]" onClick={exportLibrary} disabled={!all.length}>
+            <Button variant="ghost" className="h-7 px-2 text-[12.5px]" onClick={exportLibrary} disabled={!all.length}>
               <Download /> Export
             </Button>
+            <Tip label="Your entries are saved in this browser only. Export to move them." side="top" className="ml-auto">
+              <span tabIndex={0} aria-label="Where your entries are saved" className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+                <Info className="size-4" />
+              </span>
+            </Tip>
           </div>
           <input
             ref={file}
@@ -227,17 +250,18 @@ export function MyLibrary() {
               </Tip>
             )}
           </div>
-          {(both || facets.length > 0) && (
+          {(showSource || facets.length > 0) && (
             <div className="flex flex-wrap items-center gap-1.5">
-              {both && (
+              {showSource && (
                 <FilterChip
                   label="Source"
-                  value={source === "mine" ? "Mine" : source === "srd" ? "SRD" : ""}
+                  value={coll || (src === "mine" ? "Mine" : src === "srd" ? "SRD" : "")}
                   options={[
-                    { value: "Mine", count: pool.filter(isMine).length },
-                    { value: "SRD", count: pool.filter((e) => !isMine(e)).length },
+                    ...(c.mine ? [{ value: "Mine", count: pool.filter(isMine).length }] : []),
+                    ...(c.srd ? [{ value: "SRD", count: pool.filter((e) => !isMine(e)).length }] : []),
+                    ...(c.mine ? collections.map((n) => ({ value: n, count: pool.filter((e) => byId.get(e.id)?.collections?.includes(n)).length })) : []),
                   ]}
-                  onChange={(v) => (setSource(v === "Mine" ? "mine" : v === "SRD" ? "srd" : "all"), setOpenId(null))}
+                  onChange={(v) => (setSource(v === "Mine" ? "mine" : v === "SRD" ? "srd" : v ? `c:${v}` : "all"), setOpenId(null))}
                 />
               )}
               {facets.map((f) => (
@@ -300,6 +324,7 @@ export function MyLibrary() {
             <span className="flex-1" />
             {mineEntry ? (
               <>
+                <EntryCollections id={mineEntry.id} value={mineEntry.collections ?? []} />
                 {ICON_KIND[mineEntry.kind] && <IconPicker d={mineEntry.data} kind={ICON_KIND[mineEntry.kind]!} set={set} />}
                 <Button variant="ghost" onClick={() => (removeFromLibrary(mineEntry.id), setOpenId(null))}>
                   <Trash2 /> Delete
@@ -355,6 +380,130 @@ export function MyLibrary() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Collections in the sidebar: pick one to show only its entries; add, rename and delete in place. */
+function Collections({ active, onPick, count }: { active: string; onPick: (name: string) => void; count: (name: string) => number }) {
+  const list = useCollections();
+  const [editing, setEditing] = React.useState<string | null>(null); // "" = a new one
+  const [text, setText] = React.useState("");
+  const start = (name: string) => (setEditing(name), setText(name));
+  const done = () => {
+    if (editing === "") {
+      const n = addCollection(text);
+      if (n) onPick(n);
+    } else if (editing) {
+      renameCollection(editing, text);
+      if (active === editing && text.trim()) onPick(text.trim());
+    }
+    setEditing(null);
+  };
+  const input = (
+    <input
+      autoFocus
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={done}
+      onKeyDown={(e) => (e.key === "Enter" ? done() : e.key === "Escape" ? setEditing(null) : null)}
+      placeholder="Collection name"
+      className="h-8 w-full rounded-md border border-foreground/30 bg-background px-2.5 text-[13.5px] outline-none"
+    />
+  );
+  return (
+    <div className="border-t border-border p-2">
+      <div className="flex h-7 items-center pl-2.5 pr-0.5 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="flex-1">Collections</span>
+        <IconButton label="New collection" className="size-7" onClick={() => start("")}>
+          <Plus />
+        </IconButton>
+      </div>
+      <ul className="space-y-0.5">
+        {list.map((name) =>
+          editing === name ? (
+            <li key={name}>{input}</li>
+          ) : (
+            <li key={name} className="group relative">
+              <button
+                type="button"
+                aria-current={active === name}
+                onClick={() => onPick(name)}
+                className={cn(
+                  "flex h-8 w-full items-center gap-2.5 rounded-md pl-2.5 pr-8 text-[13.5px] transition-colors",
+                  active === name ? "bg-background font-medium text-foreground shadow-[0_0_0_1px_var(--border)]" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <Folder className="size-4 shrink-0" />
+                <span className="flex-1 truncate text-left">{name}</span>
+                <span className="text-[12px] tabular-nums text-muted-foreground group-hover:invisible">{count(name) || ""}</span>
+              </button>
+              <div className="absolute right-0.5 top-0.5 hidden group-hover:block has-[[aria-expanded=true]]:block">
+                <Popover
+                  align="end"
+                  width={180}
+                  trigger={({ toggle, open }) => (
+                    <IconButton label="Collection options" className="size-7" onClick={toggle} aria-expanded={open}>
+                      <MoreHorizontal />
+                    </IconButton>
+                  )}
+                >
+                  {(close) => (
+                    <>
+                      <MenuItem icon={<Pencil />} label="Rename" onClick={() => (close(), start(name))} />
+                      <MenuItem icon={<Trash2 />} label="Delete" hint="Its entries stay" danger onClick={() => (close(), removeCollection(name), active === name && onPick(""))} />
+                    </>
+                  )}
+                </Popover>
+              </div>
+            </li>
+          ),
+        )}
+        {editing === "" && <li>{input}</li>}
+        {!list.length && editing === null && (
+          <li>
+            <button type="button" onClick={() => start("")} className="h-8 w-full rounded-md px-2.5 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+              Group entries, e.g. by campaign
+            </button>
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+/** Which collections an own entry is in, as a menu of ticks, with a new one at the bottom. */
+function EntryCollections({ id, value }: { id: string; value: string[] }) {
+  const list = useCollections();
+  const [text, setText] = React.useState("");
+  return (
+    <Popover
+      align="end"
+      width={240}
+      trigger={({ toggle, open }) => (
+        <Button variant="ghost" onClick={toggle} aria-expanded={open} className="max-w-[260px]">
+          <Folder /> <span className="truncate">{value.length ? value.join(", ") : "Add to collection"}</span>
+        </Button>
+      )}
+    >
+      {() => (
+        <>
+          {list.map((n) => (
+            <MenuItem key={n} icon={<Folder />} label={n} check={value.includes(n)} onClick={() => setInCollection(id, n, !value.includes(n))} />
+          ))}
+          {list.length > 0 && <div className="-mx-1 my-1 h-px bg-border" />}
+          <form
+            className="p-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (text.trim()) setInCollection(id, text, true);
+              setText("");
+            }}
+          >
+            <TextInput value={text} onChange={(e) => setText(e.target.value)} placeholder="New collection" aria-label="New collection" />
+          </form>
+        </>
+      )}
+    </Popover>
   );
 }
 
