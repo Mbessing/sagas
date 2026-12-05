@@ -251,6 +251,15 @@ table { width: 100%; border-collapse: collapse; margin: 3mm 0 4mm; font: 400 cal
 thead th { font: 700 calc(8.2pt * var(--ts, 1))/1.15 var(--ff-ui); text-align: left; vertical-align: bottom; padding: 1.2mm 1.6mm; color: var(--ink); }
 td { padding: 1.2mm 1.6mm; vertical-align: top; }
 tbody tr:nth-child(even) td { background: var(--box); }
+/* Each table sits in a .tbl wrapper and is laid out as one piece (an inline table). Safari kept the row gaps it made
+   when it first tried a table at the foot of a column after the whole table had moved on to the next column, so that
+   column came out taller than Paged.js had measured and its last lines were painted in a third column, over the next
+   page. The wrapper takes the table's margins, so they collapse with the blocks around it as before. */
+.tbl { margin: 3mm 0 4mm; break-inside: avoid; line-height: 0; }
+.tbl > table { display: inline-table; vertical-align: top; margin: 0 !important; }
+/* Taller than a column (the page script marks it): an ordinary table again, which breaks between rows. */
+.tbl > table[data-tall="1"] { display: table; }
+.quickstats .tbl { margin: 0; }
 
 /* Figures */
 figure.fig { margin: 3mm 0 4mm; }

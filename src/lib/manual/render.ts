@@ -776,6 +776,8 @@ export function renderManual(source: ManualSource): RenderedManual {
     // inside columns, so wrap the pair in a block that may not break. The heading part may not run past another
     // heading, or a heading followed by a box would sweep everything up to the next paragraph into one block.
     body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside|table)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
+    // Every table in a wrapper (see .tbl in manual.css): laid out as one unbreakable piece, the same in every browser.
+    body = body.replace(/<table\b[\s\S]*?<\/table>/g, (t) => `<div class="tbl">${t}</div>`);
     body = markSameTrack(markRuns(body));
     if (isGlance) {
       // One quiet line under the title: the chapter's own words (line:), none (line: none), or keywords and the table facts.
@@ -1263,13 +1265,23 @@ window.PagedConfig = { auto: true, after: function (flow) {
       Array.prototype.forEach.call(t.rows || [], function (row) { Array.prototype.forEach.call(row.cells, function (cell, j) { cell.style.width = pct[j]; }); });
     });
   }
+  // A table is set as one unbreakable piece (an inline table in its .tbl wrapper, see manual.css). One taller than a
+  // column could not move on whole, so it stays an ordinary table and breaks between rows.
+  function tallTable(node, src) {
+    if (src.dataset.tall) { node.dataset.tall = src.dataset.tall; return; }
+    var body = node.closest(".chapter > .ch-body"), h = body && parseFloat(body.style.height);
+    if (!h || !node.parentElement || !node.parentElement.classList.contains("tbl")) return;
+    var probe = probeFor(node, src), th = probe.offsetHeight;
+    probe.remove();
+    src.dataset.tall = node.dataset.tall = th > h - 4 ? "1" : "0";
+  }
   class FixedColumns extends Paged.Handler {
     renderNode(node, src) {
       if (!node || node.nodeType !== 1) return;
       size(node.classList.contains("ch-body") ? node : node.closest(".chapter > .ch-body"));
       if (!src || src.nodeType !== 1 || !node.parentNode) return;
       if (node.tagName === "P" && node.classList.contains("has-dropcap") && node.querySelector && src.querySelector(".dropcap")) leadIn(node, src);
-      else if (node.tagName === "TABLE") fixTable(node, src);
+      else if (node.tagName === "TABLE") { fixTable(node, src); tallTable(node, src); }
     }
   }
   Paged.registerHandlers(FixedColumns);
