@@ -127,11 +127,9 @@ function RowMenu({ row, canSave, onDelete }: { row: ManualRow; canSave: boolean;
           />
           <MenuItem
             icon={<Download />}
-            label="Download PDF"
+            label="Open PDF"
             onClick={() => {
-              // The server makes the file; the browser downloads it and stays on this page.
-              const a = Object.assign(document.createElement("a"), { href: `/api/manual/${row.slug}/pdf?variant=playtest`, download: "" });
-              a.click();
+              window.open(`/api/manual/${row.slug}/pdf?variant=playtest`, "_blank");
               close();
             }}
           />

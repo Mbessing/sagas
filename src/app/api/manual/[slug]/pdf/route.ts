@@ -28,7 +28,11 @@ export async function POST(req: Request, rc: { params: Promise<{ slug: string }>
   const { slug } = await rc.params;
   let body: { html?: string; name?: string };
   try {
-    body = await req.json();
+    // A form post (Export opens the PDF in a new tab) or JSON.
+    if ((req.headers.get("content-type") ?? "").includes("form")) {
+      const f = await req.formData();
+      body = { html: String(f.get("html") ?? ""), name: String(f.get("name") ?? "") };
+    } else body = await req.json();
   } catch {
     return Response.json({ error: "Bad request." }, { status: 400 });
   }
@@ -79,11 +83,11 @@ async function print(req: Request, slug: string, name: string, html: string | nu
       },
     });
     return new Response(stream, {
-      headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${name}.pdf"`, "cache-control": "no-store" },
+      headers: { "content-type": "application/pdf", "content-disposition": `inline; filename="${name}.pdf"`, "cache-control": "no-store" },
     });
   } catch (e) {
     console.error("PDF export failed", e);
-    return Response.json({ error: "Something went wrong on the server. Try again in a minute, or tell Claude if it keeps happening." }, { status: 500 });
+    return new Response("Could not make the PDF. Close this tab and try again in a minute.", { status: 500, headers: { "content-type": "text/plain; charset=utf-8" } });
   } finally {
     await browser?.close();
   }

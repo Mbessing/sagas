@@ -8,7 +8,7 @@ import {
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote,
   FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Printer, Plus, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, Copy, Eye, PanelLeftOpen, Pencil,
-  RefreshCw, Workflow, Play, Globe2, Loader2,
+  RefreshCw, Workflow, Play, Globe2,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { useSagaStyle } from "@/components/style-provider";
@@ -136,7 +136,6 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [pages, setPages] = React.useState(0);
   const [saving, setSaving] = React.useState<"idle" | "saving" | "done" | "error">("idle");
   const [saveError, setSaveError] = React.useState("");
-  const [exportError, setExportError] = React.useState("");
   const [restored, setRestored] = React.useState(false);
   const editor = React.useRef<CodeEditorHandle>(null);
   const preview = React.useRef<PreviewHandle>(null);
@@ -383,25 +382,19 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
 
   // Export: the PDF is made in Chrome on the server and downloaded, so it is the same file in every browser
   // (Safari's print dialog dropped the paper and pictures unless "Print backgrounds" was ticked).
-  const [exporting, setExporting] = React.useState<Variant | null>(null);
-  const exportPdf = async (v: Variant) => {
-    if (exporting) return;
-    setExporting(v);
-    try {
-      const html = manualDocument(renderManual(source), { variant: v, base: window.location.origin });
-      const name = `${slug}-${v}`;
-      const res = await fetch(`/api/manual/${slug}/pdf`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ html, name }) });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not make the PDF.");
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(await res.blob());
-      a.download = `${name}.pdf`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-    } catch (err) {
-      setExportError((err as Error).message);
-    } finally {
-      setExporting(null);
+  /** Opens the PDF in a new tab (made in Chrome on the server), where it can be read, printed or saved.
+   *  A form post, not fetch: the tab opens on the click itself, so no browser blocks it as a pop-up. */
+  const exportPdf = (v: Variant) => {
+    const html = manualDocument(renderManual(source), { variant: v, base: window.location.origin });
+    const form = Object.assign(document.createElement("form"), { method: "POST", action: `/api/manual/${slug}/pdf`, target: "_blank", enctype: "multipart/form-data" });
+    for (const [k, val] of [["html", html], ["name", `${slug}-${v}`]]) {
+      const input = Object.assign(document.createElement("textarea"), { name: k, value: val });
+      form.append(input);
     }
+    form.style.display = "none";
+    document.body.append(form);
+    form.submit();
+    form.remove();
   };
 
   /** File › Make a copy: every file, as it is now, under a new slug. */
@@ -935,24 +928,21 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             align="end"
             width={240}
             trigger={({ toggle, open }) => (
-              <Button onClick={toggle} aria-expanded={open} disabled={!!exporting}>
-                {exporting ? <><Loader2 className="animate-spin" /> Making PDF…</> : <><Download /> Export <ChevronDown className="-mr-1 opacity-60" /></>}
+              <Button onClick={toggle} aria-expanded={open}>
+                <Download /> Export <ChevronDown className="-mr-1 opacity-60" />
               </Button>
             )}
           >
             {(close) => (
               <>
-                <MenuLabel>Download a PDF</MenuLabel>
+                <MenuLabel>Open as PDF</MenuLabel>
                 {VARIANTS.map((v) => (
                   <MenuItem key={v.id} icon={VARIANT_ICONS[v.id]} label={v.label} hint={v.short} onClick={() => (close(), exportPdf(v.id))} />
                 ))}
-                <p className="px-2 pb-1 pt-1.5 text-[11.5px] text-muted-foreground">Downloads the PDF. A long manual takes up to a minute.</p>
+                <p className="px-2 pb-1 pt-1.5 text-[11.5px] text-muted-foreground">Opens in a new tab. A long manual takes up to a minute.</p>
               </>
             )}
           </Popover>
-          <Dialog open={!!exportError} title="Couldn't make the PDF" onClose={() => setExportError("")} width={420} footer={<Button variant="primary" onClick={() => setExportError("")}>OK</Button>}>
-            <p className="text-[13.5px]">{exportError}</p>
-          </Dialog>
           <Tip label={focus ? "Run the game from this scene" : "Run the game"}>
             <Link
               href={playHref(focus)}
