@@ -61,7 +61,7 @@ parts:
   sectionTitle: hairline
   smallHeading: none
   divider: hook
-  tableRows: stripes
+  tableRows: banded
   quickRows: banded
   listRows: same
   image: none

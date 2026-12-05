@@ -355,7 +355,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     sectionTitle: "hairline",
     smallHeading: "none",
     divider: "hook",
-    tableRows: "stripes",
+    tableRows: "banded",
     quickRows: "same",
     listRows: "same",
     image: "none",
