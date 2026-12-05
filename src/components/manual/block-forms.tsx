@@ -1,5 +1,6 @@
 "use client";
 
+import { VALUE_GUIDE, rarityOf } from "@/lib/manual/library-facets";
 import * as React from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Loader2, MoveVertical, Plus, Search, Trash2, X } from "lucide-react";
 import { loadSrd } from "./srd-library";
@@ -747,7 +748,7 @@ export function ScaleForm({ d, set }: { d: Data; set: Set }) {
 export function ItemForm({ d, set }: { d: Data; set: Set }) {
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)] gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <Field label="Name"><TextInput value={str(d.name)} onChange={(e) => set("name", e.target.value)} /></Field>
         <Field label="Type"><TextInput value={str(d.type)} placeholder="Wondrous item" onChange={(e) => set("type", e.target.value)} /></Field>
         <Field label="Rarity">
@@ -757,6 +758,7 @@ export function ItemForm({ d, set }: { d: Data; set: Set }) {
             options={[{ value: "", label: "—" }, ...["common", "uncommon", "rare", "very rare", "legendary", "artifact"].map((r) => ({ value: r, label: r.charAt(0).toUpperCase() + r.slice(1) })), ...(d.rarity && !["common", "uncommon", "rare", "very rare", "legendary", "artifact"].includes(str(d.rarity)) ? [{ value: str(d.rarity), label: str(d.rarity) }] : [])]}
           />
         </Field>
+        <Field label="Cost"><TextInput value={str(d.value)} placeholder={VALUE_GUIDE[rarityOf({ name: "", meta: "", data: d }) ?? ""] ?? "50 gp"} onChange={(e) => set("value", e.target.value)} /></Field>
       </div>
       <Field label="Look"><TextArea value={str(d.look)} onChange={(e) => set("look", e.target.value)} placeholder="What the players see" /></Field>
       <Field label="What it does"><TextArea value={str(d.text)} onChange={(e) => set("text", e.target.value)} /></Field>

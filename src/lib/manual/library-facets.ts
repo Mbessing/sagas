@@ -66,6 +66,40 @@ export function rarityOf(e: E) {
 
 const byName = (a: E, b: E) => a.name.localeCompare(b.name);
 
+/** A price in gold pieces from "5 sp", "1,500 GP" or the "**Cost:** …" line of SRD gear; undefined when there is none. */
+const COIN: Record<string, number> = { cp: 0.01, sp: 0.1, ep: 0.5, gp: 1, pp: 10 };
+export function costGp(e: E): number | undefined {
+  const t = s(e.data.value) || s(e.data.cost) || s(e.data.text).match(/\*\*Cost:\*\*\s*([^\n]+)/)?.[1] || "";
+  const m = t.match(/([\d,.]+)\s*(cp|sp|ep|gp|pp)\b/i);
+  return m ? Number(m[1].replace(/,/g, "")) * COIN[m[2].toLowerCase()] : undefined;
+}
+const COST_BANDS: [string, number, number][] = [
+  ["Under 1 gp", 0, 0.99],
+  ["1–10 gp", 1, 10],
+  ["11–50 gp", 10.01, 50],
+  ["51–500 gp", 50.01, 500],
+  ["Over 500 gp", 500.01, Infinity],
+];
+const costBand = (e: E) => {
+  const v = costGp(e);
+  return v === undefined ? undefined : COST_BANDS.find(([, lo, hi]) => v >= lo && v <= hi)?.[0];
+};
+const weightLb = (e: E) => Number(s(e.data.text).match(/\*\*Weight:\*\*\s*([\d.,/]+)/)?.[1]?.replace(/,/g, "") ?? NaN);
+
+/**
+ * Sagas's own value guide for magic items, by rarity. The SRD gives magic items no price, so this is our
+ * suggestion (the usual ranges tables use), labelled as ours wherever it shows.
+ */
+export const VALUE_GUIDE: Record<string, string> = {
+  Common: "50–100 gp",
+  Uncommon: "100–500 gp",
+  Rare: "500–5,000 gp",
+  "Very rare": "5,000–50,000 gp",
+  Legendary: "50,000+ gp",
+  Artifact: "Priceless",
+};
+export const valueGuide = (e: E) => VALUE_GUIDE[rarityOf(e) ?? ""];
+
 const field = (k: string) => (e: E) => s(e.data[k]) || undefined;
 
 export const FACETS: Record<string, Facet[]> = {
@@ -74,7 +108,10 @@ export const FACETS: Record<string, Facet[]> = {
     { id: "class", label: "Class", get: field("class_name") },
   ],
   feats: [{ id: "kind", label: "Type", get: field("group"), order: ["Origin feat", "General feat", "Fighting style feat", "Epic boon", "Feat"] }],
-  equipment: [{ id: "cat", label: "Category", get: field("category") }],
+  equipment: [
+    { id: "cat", label: "Category", get: field("category") },
+    { id: "cost", label: "Cost", get: costBand, order: COST_BANDS.map((b) => b[0]) },
+  ],
   rules: [{ id: "group", label: "Topic", get: field("group") }],
   traps: [
     { id: "kind", label: "Kind", get: field("type") },
@@ -96,7 +133,18 @@ export const FACETS: Record<string, Facet[]> = {
   ],
 };
 
+const byNum = (f: (e: E) => number | undefined) => (a: E, b: E) => {
+  const x = f(a), y = f(b);
+  const nx = x === undefined || Number.isNaN(x), ny = y === undefined || Number.isNaN(y);
+  return nx !== ny ? (nx ? 1 : -1) : (nx ? 0 : (x as number) - (y as number)) || byName(a, b);
+};
+
 export const SORTS: Record<string, SortOption[]> = {
+  equipment: [
+    { id: "name", label: "Name", cmp: byName },
+    { id: "cost", label: "Cost", cmp: byNum(costGp) },
+    { id: "weight", label: "Weight", cmp: byNum(weightLb) },
+  ],
   monsters: [
     { id: "name", label: "Name", cmp: byName },
     { id: "cr", label: "Challenge", cmp: (a, b) => crOf(a) - crOf(b) || byName(a, b) },

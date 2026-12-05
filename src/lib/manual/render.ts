@@ -399,7 +399,7 @@ function renderItem(md: MD, src: string, env: RenderEnv) {
   return `<aside class="item" id="item-${it.id ?? slugId(it.name)}">
 <p class="box-label">${gameIcon(env, "item", it.name, it.type, it.icon, "ico gi") || icon("star")} ${md.renderInline(it.name)}</p>${meta ? `<p class="item-meta">${esc(meta)}</p>` : ""}
 ${it.look ? `<p class="item-look">${md.renderInline(String(it.look))}</p>` : ""}${it.text ? md.render(String(it.text)) : ""}
-${it.secret ? `<p class="item-secret"><b>Secret.</b> ${md.renderInline(String(it.secret))}</p>` : ""}${it.value ? `<p class="item-meta">Value: ${esc(it.value)}</p>` : ""}
+${it.secret ? `<p class="item-secret"><b>Secret.</b> ${md.renderInline(String(it.secret))}</p>` : ""}${it.value ? `<p class="item-meta">Cost: ${esc(it.value)}</p>` : ""}
 </aside>`;
 }
 

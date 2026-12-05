@@ -3,7 +3,7 @@
 import * as React from "react";
 import { ArrowUpDown, ChevronLeft, ChevronDown, Award, Backpack, BookOpen, BookUser, Contact, Flag, Footprints, MapPin, ScrollText, Shield, TriangleAlert, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
 import { Button, Dialog, Field, IconButton, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
-import { FACETS, SORTS, facetValues } from "@/lib/manual/library-facets";
+import { FACETS, SORTS, facetValues, valueGuide } from "@/lib/manual/library-facets";
 import { AutoText, CharacterForm, FactionForm, GameIconSvg, Group, IconPicker, ItemForm, LocationForm, SpellForm, StatBlockForm, StatsPicker, TrapForm, type Data } from "./block-forms";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 import { iconPath, loadIcons } from "@/lib/manual/game-icons";
@@ -390,6 +390,13 @@ export function MyLibrary() {
               <span className="text-[12.5px] text-muted-foreground">{s(mineEntry.data.source) ? `Yours, based on ${s(mineEntry.data.source)}` : "Yours"}</span>
             ) : (
               <span className="truncate text-[12.5px] text-muted-foreground">{s(current.data.source) || "SRD"} · CC-BY 4.0</span>
+            )}
+            {current.kind === "item" && !s(current.data.value) && valueGuide(current) && (
+              <Tip label="Our own guide by rarity. The SRD gives magic items no price." side="bottom">
+                <span tabIndex={0} className="ml-1 shrink-0 whitespace-nowrap rounded-md bg-muted px-1.5 py-0.5 text-[12px] text-muted-foreground">
+                  Guide {valueGuide(current)}
+                </span>
+              </Tip>
             )}
             <span className="flex-1" />
             {mineEntry ? (
