@@ -289,13 +289,13 @@ export function themeCss(t: Theme, base: string) {
     else if (r === "folded") {
       // A bar in the accent colour a little wider than the box, with a tab folded down (top) or up (bottom) at each end.
       out.push(`${both} { display: block !important; -webkit-mask: none !important; mask: none !important; left: -1.4mm !important; right: -1.4mm !important; height: 2.6mm !important; background: ${mixHex(c.accent, "#1c0b06", 0.25)} !important; }
-${sel}::before { top: -1mm !important; clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 1.4mm) 1mm, 1.4mm 1mm, 0 100%) !important; }
-${sel}::after { bottom: -1mm !important; clip-path: polygon(0 0, 1.4mm 1.6mm, calc(100% - 1.4mm) 1.6mm, 100% 0, 100% 100%, 0 100%) !important; }`);
+${sel}::before { top: 0 !important; clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 1.4mm) 1mm, 1.4mm 1mm, 0 100%) !important; }
+${sel}::after { bottom: 0 !important; clip-path: polygon(0 0, 1.4mm 1.6mm, calc(100% - 1.4mm) 1.6mm, 100% 0, 100% 100%, 0 100%) !important; }`);
     }
     else if (isRole(r)) {
       const l = line(r, 84, 13);
       out.push(`${both} { display: block !important; clip-path: none !important; -webkit-mask: none !important; mask: none !important; left: 0 !important; right: 0 !important; height: ${l.h}mm !important; background: ${l.url} center / 100% 100% no-repeat !important; }
-${sel}::before { top: ${(-l.h / 2 + 0.3).toFixed(2)}mm !important; } ${sel}::after { bottom: ${(-l.h / 2 + 0.3).toFixed(2)}mm !important; }`);
+${sel}::before { top: 0 !important; } ${sel}::after { bottom: 0 !important; }`);
     }
   }
 

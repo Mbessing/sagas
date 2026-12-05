@@ -596,8 +596,10 @@ p.has-dropcap:not(.lead-done)::first-line { text-transform: uppercase; font-size
   content: ""; position: absolute; left: -1.2mm; right: -1.2mm; height: 1.6mm; background: var(--ink);
   clip-path: polygon(0 50%, 1.8mm 0, 1.8mm calc(50% - .35pt), calc(100% - 1.8mm) calc(50% - .35pt), calc(100% - 1.8mm) 0, 100% 50%, calc(100% - 1.8mm) 100%, calc(100% - 1.8mm) calc(50% + .35pt), 1.8mm calc(50% + .35pt), 1.8mm 100%);
 }
-.sidebar::before, .tip::before, .secrets::before, .rewards::before { top: -.8mm; }
-.sidebar::after, .tip::after, .secrets::after, .rewards::after { bottom: -.8mm; }
+/* Inside the box, never above or below it: a column paints anything above its top edge at the foot of the
+   column before, so a line hanging out of a box at the top of a column showed up in the other column. */
+.sidebar::before, .tip::before, .secrets::before, .rewards::before { top: 0; }
+.sidebar::after, .tip::after, .secrets::after, .rewards::after { bottom: 0; }
 .sidebar .box-label, .tip .box-label, .secrets .box-label, .rewards .box-label { color: var(--ink) !important; font-weight: 700 !important; font-size: calc(11pt * var(--ts, 1)) !important; }
 
 /* Tables like the book: small-caps title in ink, bold header row, warm stripes, no rules */
