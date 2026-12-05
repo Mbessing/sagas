@@ -9,6 +9,7 @@ import { AddToManual } from "./add-to-manual";
 import { EncounterBar, EncounterDialog, addToEncounter } from "./encounter-builder";
 import { addCards, useCards } from "@/lib/manual/cards";
 import { parseStatBlock } from "@/lib/manual/statblock-paste";
+import { useEncounter } from "@/lib/manual/encounter";
 import { FACETS, SORTS, facetValues, valueGuide } from "@/lib/manual/library-facets";
 import { AutoText, CharacterForm, FactionForm, GameIconSvg, Group, IconPicker, ItemForm, LocationForm, SpellForm, StatBlockForm, StatsPicker, TrapForm, type Data } from "./block-forms";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
@@ -112,6 +113,7 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
   const [encOpen, setEncOpen] = React.useState(false);
   const [added, setAdded] = React.useState<{ text: string; href?: string; enc?: boolean } | null>(null);
   const printCards = useCards();
+  const encCount = useEncounter().creatures.reduce((t, c) => t + c.n, 0);
   /** Print-and-play cards: spells, items and conditions. */
   const cardCat = cat === "spells" || cat === "items" || cat === "conditions";
   React.useEffect(() => {
@@ -328,6 +330,25 @@ export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; in
         </ul>
         </div>
         ))}
+        <div className="mb-2">
+          <p className="px-2.5 pb-1 pt-1.5 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">Tools</p>
+          <ul className="space-y-px">
+            <li>
+              <button type="button" onClick={() => (setNavOpen(false), setEncOpen(true))} className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13.5px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                <Swords className="size-4 shrink-0" />
+                <span className="flex-1 text-left">Encounter</span>
+                {encCount > 0 && <span className="text-[12px] tabular-nums text-muted-foreground">{encCount}</span>}
+              </button>
+            </li>
+            <li>
+              <Link href="/manual/library/cards" className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13.5px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                <SquareStack className="size-4 shrink-0" />
+                <span className="flex-1 text-left">Print cards</span>
+                {printCards.length > 0 && <span className="text-[12px] tabular-nums text-muted-foreground">{printCards.length}</span>}
+              </Link>
+            </li>
+          </ul>
+        </div>
         </div>
         <div className="shrink-0 space-y-2 border-t border-border p-3">
           <Field label="Rules">
