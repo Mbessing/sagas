@@ -62,7 +62,7 @@ parts:
   smallHeading: none
   divider: hook
   tableRows: stripes
-  quickRows: same
+  quickRows: banded
   listRows: same
   image: none
   sceneTitle: none
