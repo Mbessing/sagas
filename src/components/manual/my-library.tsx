@@ -210,8 +210,8 @@ export function MyLibrary() {
   return (
     <div className="flex min-h-0 flex-1">
       {/* Categories */}
-      {navOpen && <div className="fixed inset-0 z-40 bg-black/30 md:hidden" onClick={() => setNavOpen(false)} aria-hidden />}
-      <nav aria-label="Categories" className={cn("shrink-0 flex-col border-r border-border md:static md:z-auto md:flex md:w-52 md:bg-muted/30 md:shadow-none", navOpen ? "fixed inset-y-0 left-0 z-50 flex w-72 bg-background shadow-xl" : "hidden")}>
+      {navOpen && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setNavOpen(false)} aria-hidden />}
+      <nav aria-label="Categories" className={cn("shrink-0 flex-col border-r border-border lg:static lg:z-auto lg:flex lg:w-52 lg:bg-muted/30 lg:shadow-none", navOpen ? "fixed inset-y-0 left-0 z-50 flex w-72 bg-background shadow-xl" : "hidden")}>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {GROUPS.map((g) => (
         <div key={g.id} className="mb-2">
@@ -285,9 +285,9 @@ export function MyLibrary() {
       </nav>
 
       {/* Search, filters, list */}
-      <div className={cn("w-full shrink-0 flex-col border-border md:flex md:w-[380px] md:border-r", mView === "entry" ? "hidden" : "flex")}>
+      <div className={cn("w-full shrink-0 flex-col border-border lg:flex lg:w-[380px] lg:border-r", mView === "entry" ? "hidden" : "flex")}>
         <div className="space-y-2 border-b border-border p-2.5">
-          <button type="button" onClick={() => setNavOpen(true)} aria-label="Categories" className="-mx-0.5 flex h-9 items-center gap-2 rounded-md px-1.5 text-[15px] font-medium hover:bg-muted md:hidden">
+          <button type="button" onClick={() => setNavOpen(true)} aria-label="Categories" className="-mx-0.5 flex h-9 items-center gap-2 rounded-md px-1.5 text-[15px] font-medium hover:bg-muted lg:hidden">
             {React.createElement(CAT_ICONS[cat], { className: "size-4" })}
             {c.label}
             <ChevronDown className="size-4 text-muted-foreground" />
@@ -378,14 +378,14 @@ export function MyLibrary() {
       </div>
 
       {/* The open entry: read it, or (your own) edit it beside a live preview */}
-      <div className={cn("min-w-0 flex-1 flex-col md:flex", mView === "list" ? "hidden" : "flex")}>
-        <div className="flex h-11 shrink-0 items-center border-b border-border px-1.5 md:hidden">
+      <div className={cn("min-w-0 flex-1 flex-col lg:flex", mView === "list" ? "hidden" : "flex")}>
+        <div className="flex h-11 shrink-0 items-center border-b border-border px-1.5 lg:hidden">
           <Button variant="ghost" className="px-2" onClick={() => setMView("list")}>
             <ChevronLeft /> {c.label}
           </Button>
         </div>
         {current && (
-          <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border pl-3 pr-2 md:pl-4">
+          <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border pl-3 pr-2 lg:pl-4">
             {mineEntry ? (
               <span className="text-[12.5px] text-muted-foreground">{s(mineEntry.data.source) ? `Yours, based on ${s(mineEntry.data.source)}` : "Yours"}</span>
             ) : (
@@ -428,7 +428,7 @@ export function MyLibrary() {
         <div className="flex min-h-0 flex-1">
           {current ? (
             <div className="min-w-0 flex-1 overflow-y-auto bg-muted/40" onDoubleClick={() => mineEntry && setDialog({ entry: mineEntry })}>
-              <div className="mx-auto max-w-[960px] px-3 py-4 md:px-8 md:py-8">
+              <div className="mx-auto max-w-[960px] px-3 py-4 lg:px-8 lg:py-8">
                 <PrintView block={srdBlock(current)} theme={look.theme} wide={isWide(current)} icon={entryIconId(current.kind, current.data)} name={current.name} />
               </div>
             </div>

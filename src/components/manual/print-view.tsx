@@ -57,7 +57,7 @@ function blockHtml(block: string, theme?: Theme) {
 export function PrintView({
   block,
   theme,
-  wide,
+  wide: wideProp,
   icon,
   name = "entry",
 }: {
@@ -86,6 +86,8 @@ export function PrintView({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // On a phone a two-column page would be too small to read: wide entries show as one column there.
+  const wide = !!wideProp && (width === 0 || width >= 560);
   const doc = React.useMemo(() => {
     if (!origin) return "";
     const t = resolveTheme(theme, { title: "Library" });
