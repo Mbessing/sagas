@@ -346,7 +346,7 @@ export function MyLibrary() {
         <ul ref={list} className="min-h-0 flex-1 overflow-y-auto p-1.5">
           {found !== null && !shown.length && (
             <li className="px-3 py-8 text-center text-[13px] text-muted-foreground">
-              {q.trim() || filtered ? "Nothing matches." : c.mine ? `No ${lower(c.label)} of your own yet.` : "Nothing here."}
+              {q.trim() || filtered || picked.length ? "Nothing matches." : c.mine ? "" : "Nothing here."}
             </li>
           )}
           {both && mineRows.length > 0 && srdRows.length > 0 ? (
@@ -416,7 +416,7 @@ export function MyLibrary() {
             <div className="grid flex-1 place-items-center p-6 text-center">
               {c.mine && found !== null && (
                 <div className="max-w-xs space-y-3">
-                  <p className="text-[14px] text-muted-foreground">{c.srd ? "Make your own, or open an SRD entry and duplicate it." : `Make your own ${lower(c.label)}.`}</p>
+                  <p className="text-[14px] text-muted-foreground">{q.trim() || filtered || picked.length ? "Nothing matches." : `No ${lower(c.label)} yet.`}</p>
                   <Button variant="primary" onClick={() => setDialog({})}>
                     <Plus /> New {lower(c.one)}
                   </Button>
