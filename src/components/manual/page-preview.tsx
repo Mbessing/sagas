@@ -1,5 +1,6 @@
 "use client";
 
+import type { TermBind } from "./term-popover";
 import * as React from "react";
 import { LoaderCircle } from "lucide-react";
 
@@ -44,14 +45,17 @@ export const PagePreview = React.forwardRef<
     onHover?: (field: string | null) => void;
     /** A pinch (or ctrl/cmd + scroll) on the pages zooms them, like the + and − buttons, not the whole browser page. */
     onZoom?: (zoom: number) => void;
+    /** Links rules terms in the pages (see term-popover); screen only, never in print. */
+    bindTerms?: TermBind;
   }
->(function PagePreview({ html, zoom, spread, onPages, onSourceClick, onPick, onHover, onZoom }, ref) {
+>(function PagePreview({ html, zoom, spread, onPages, onSourceClick, onPick, onHover, onZoom, bindTerms }, ref) {
   const frames = [React.useRef<HTMLIFrameElement>(null), React.useRef<HTMLIFrameElement>(null)];
   const [front, setFront] = React.useState(0);
   const frontRef = React.useRef(0);
   const pending = React.useRef<number | null>(null);
   const gen = React.useRef(0);
   const [busy, setBusy] = React.useState(false);
+  const [shown, setShown] = React.useState(0);
   const lastHl = React.useRef<{ file: string; line: number; scroll: boolean } | null>(null);
   const clickRef = React.useRef(onSourceClick);
   clickRef.current = onSourceClick;
@@ -188,6 +192,7 @@ export const PagePreview = React.forwardRef<
       }));
       if (lastHl.current) next?.contentWindow?.postMessage({ type: "manual:highlight", ...lastHl.current }, "*");
       onPagesRef.current(pages || 0);
+      setShown((n) => n + 1);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [applyView],
@@ -230,6 +235,19 @@ export const PagePreview = React.forwardRef<
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busy, swap]);
+
+  // Rules terms, linked in the pages on show (each block of each page links a term once).
+  React.useEffect(() => {
+    const f = frames[front].current;
+    const doc = f?.contentDocument;
+    if (!bindTerms || !f || !doc?.body || !shown) return;
+    const blocks = Array.from(doc.querySelectorAll(".ch-body > *"));
+    return bindTerms(doc.body, (r) => {
+      const fr = f.getBoundingClientRect();
+      return { left: fr.left + r.left, top: fr.top + r.top, bottom: fr.top + r.bottom, width: r.width };
+    }, blocks);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bindTerms, front, shown]);
 
   React.useImperativeHandle(ref, () => ({
     cancel() {

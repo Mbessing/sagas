@@ -1,5 +1,7 @@
 "use client";
 
+import { useTermPopover } from "./term-popover";
+import { useRulesVersion } from "./srd-library";
 import * as React from "react";
 import Link from "next/link";
 import { load as yamlLoad } from "js-yaml";
@@ -246,6 +248,18 @@ export function PlayMode({ initial }: { initial: ManualSource }) {
   const writeHref = `/manual/${initial.slug}?mode=write${currentId ? `&scene=${encodeURIComponent(currentId)}` : ""}`;
 
   // Clicks inside the scene's text: read-aloud boxes open full screen, stat and item references open beside it.
+  // Rules terms in the scene and reference text: tap a dotted word for its definition.
+  const playRoot = React.useRef<HTMLDivElement>(null);
+  const [rulesVersion] = useRulesVersion();
+  const terms = useTermPopover(rulesVersion, (t) => window.open(`/manual/library?cat=${t.cat}&open=${encodeURIComponent(t.id)}`, "_blank"));
+  const sceneHtml = scene?.html;
+  const refHtml = ref ? text?.refs.get(ref) : undefined;
+  React.useEffect(() => {
+    const root = playRoot.current;
+    if (!root) return;
+    return terms.bind(root, (r) => ({ left: r.left, top: r.top, bottom: r.bottom, width: r.width }), Array.from(root.querySelectorAll(".play-text > *")));
+  }, [terms.bind, sceneHtml, refHtml]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const onTextClick = (e: React.MouseEvent) => {
     const t = e.target as HTMLElement;
     const a = t.closest<HTMLAnchorElement>("a[href^='#']");
@@ -266,7 +280,8 @@ export function PlayMode({ initial }: { initial: ManualSource }) {
   }
 
   return (
-    <div data-style="vanguardnight" className="flex h-dvh flex-col bg-background text-foreground">
+    <div ref={playRoot} data-style="vanguardnight" className="flex h-dvh flex-col bg-background text-foreground">
+      {terms.popover}
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border px-4">
         <Link href={writeHref} className="flex h-9 items-center gap-1.5 rounded-[2px] px-2 text-[13px] text-muted-foreground hover:bg-secondary hover:text-foreground">
           <ChevronLeft className="size-4" /> Back to writing

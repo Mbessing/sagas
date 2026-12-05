@@ -446,6 +446,23 @@ def rules(v):
             if not text:
                 continue
             out.append(rule(f"{group.lower().replace(' ', '-')}-{x['index']}", name, group, text, v, group=group))
+    out += senses(v)
+    return out
+
+
+def senses(v):
+    """Blindsight, darkvision, tremorsense and truesight, for the rules glossary and term links. The SRD 5.1 text
+    has them under "The Environment"; the SRD 5.2 data we have doesn't carry its glossary entries, so 5.2 uses
+    the 5.1 text, credited as SRD 5.1."""
+    env = next((s for s in get("2014", "Rule-Sections") if s["index"] == "the-environment"), None)
+    if not env:
+        return []
+    out = []
+    for name in ("Blindsight", "Darkvision", "Tremorsense", "Truesight"):
+        m = re.search(r"#### " + name + r"\n\n(.*?)(?=\n#{2,4} |\Z)", env["desc"], re.S)
+        if m:
+            d = {"name": name, "text": fix(m.group(1)), "source": "SRD 5.1", "group": "Sense"}
+            out.append({"id": f"sense-{name.lower()}", "name": name, "meta": "Sense", "kind": "rule", "data": d})
     return out
 
 

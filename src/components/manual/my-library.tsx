@@ -23,6 +23,7 @@ import {
   type LibraryKind,
 } from "@/lib/manual/library";
 import { cn } from "@/lib/utils";
+import { useTermPopover } from "./term-popover";
 import { PrintView, useLibraryTheme } from "./print-view";
 import type { Theme } from "@/lib/manual/themes";
 
@@ -83,9 +84,9 @@ const GROUPS = LIB_GROUPS;
  * entries first, then the SRD); the open entry on the right. Your own entries open as a form, kept at once
  * in this browser only. SRD entries open to read, and Duplicate makes your own copy to change.
  */
-export function MyLibrary() {
+export function MyLibrary({ initialCat, initialOpen }: { initialCat?: string; initialOpen?: string } = {}) {
   const all = useLibrary();
-  const [cat, setCat] = React.useState<LibCat>("monsters");
+  const [cat, setCat] = React.useState<LibCat>(() => (LIB_CATS.some((x) => x.id === initialCat) ? (initialCat as LibCat) : "monsters"));
   const [picked, setPicked] = React.useState<CollectionPick>([]);
   const lastOpen = React.useRef<Partial<Record<LibCat, string>>>({});
   const [version, setVersion] = useRulesVersion();
@@ -93,9 +94,9 @@ export function MyLibrary() {
   const [q, setQ] = React.useState("");
   const [filters, setFilters] = React.useState<Record<string, string>>({});
   const [sort, setSort] = React.useState("name");
-  const [openId, setOpenId] = React.useState<string | null>(null);
+  const [openId, setOpenId] = React.useState<string | null>(initialOpen ?? null);
   // Phones: one pane at a time (list, then the entry), categories in a slide-in menu.
-  const [mView, setMView] = React.useState<"list" | "entry">("list");
+  const [mView, setMView] = React.useState<"list" | "entry">(initialOpen ? "entry" : "list");
   const [navOpen, setNavOpen] = React.useState(false);
   const [note, setNote] = React.useState("");
   /** The editor pop-up: new (blank or from an entry, as Duplicate does) or editing one of your own. */
@@ -176,6 +177,12 @@ export function MyLibrary() {
     setMView("list");
   };
   const open = (id: string) => (setOpenId(id), setMView("entry"));
+  // Rules terms in the cards: a dotted word explains itself; "Open in Library" jumps to its entry.
+  const terms = useTermPopover(version, (t) => {
+    if (t.cat !== cat) pickCat(t.cat);
+    setQ("");
+    open(t.id);
+  });
   const edit = (id: string) => {
     const e = all.find((x) => `lib-${x.id}` === id);
     if (e) setDialog({ entry: e });
@@ -205,6 +212,7 @@ export function MyLibrary() {
 
   return (
     <div className="flex min-h-0 flex-1">
+      {terms.popover}
       {/* Categories */}
       {navOpen && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setNavOpen(false)} aria-hidden />}
       <nav aria-label="Categories" className={cn("shrink-0 flex-col border-r border-border lg:static lg:z-auto lg:flex lg:w-52 lg:bg-muted/30 lg:shadow-none", navOpen ? "fixed inset-y-0 left-0 z-50 flex w-72 bg-background shadow-xl" : "hidden")}>
@@ -432,7 +440,7 @@ export function MyLibrary() {
           {current ? (
             <div className="min-w-0 flex-1 overflow-y-auto bg-muted/40" onDoubleClick={() => mineEntry && setDialog({ entry: mineEntry })}>
               <div className="mx-auto max-w-[960px] px-3 py-4 lg:px-8 lg:py-8">
-                <PrintView block={srdBlock(current)} theme={look.theme} wide={isWide(current)} icon={entryIconId(current.kind, current.data)} name={current.name} />
+                <PrintView block={srdBlock(current)} theme={look.theme} wide={isWide(current)} icon={entryIconId(current.kind, current.data)} name={current.name} bindTerms={terms.bind} />
               </div>
             </div>
           ) : (

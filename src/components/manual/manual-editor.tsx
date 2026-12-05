@@ -30,7 +30,8 @@ import { SavePill } from "./save-pill";
 import { CHAPTER_SETTINGS_EVENT, ChapterSettingsDialog, SCENE_SETTINGS_EVENT, SceneSettingsDialog, sceneBlock, setCardEnv } from "./block-cards";
 import { Outline, SCENE_H1, chapterTitle } from "./outline";
 import { SettingsForm, Switch, clearLook, setYamlKey, themeOf, withThemeId } from "./settings-form";
-import { SrdPanel } from "./srd-library";
+import { SrdPanel, useRulesVersion } from "./srd-library";
+import { useTermPopover } from "./term-popover";
 import { SceneMap } from "./scene-map";
 import { WorldView } from "./world-view";
 import { sceneFlow } from "@/lib/manual/scene-flow";
@@ -118,6 +119,9 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [zoom, setZoom] = React.useState(0.62);
+  // Rules terms in the preview pages: hover for the definition, open the entry in the Library.
+  const [rulesVersion] = useRulesVersion();
+  const terms = useTermPopover(rulesVersion, (t) => window.open(`/manual/library?cat=${t.cat}&open=${encodeURIComponent(t.id)}`, "_blank"));
   // The block being edited is marked on the pages only while the person is working in the editor
   // (typing or clicking there), not after a click on the pages.
   const [marking, setMarking] = React.useState(false);
@@ -1113,7 +1117,8 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
           style={showEditor ? { width: `${split}%` } : undefined}
         >
           <div ref={previewBox} className="relative min-h-0 flex-1">
-            {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} onZoom={setZoom} />}
+            {terms.popover}
+            {doc && <PagePreview ref={preview} html={doc} zoom={zoom} spread={spread} onPages={setPages} onSourceClick={onSourceClick} onZoom={setZoom} bindTerms={terms.bind} />}
               <PagesBar zoom={zoom} onZoom={setZoom} spread={spread} onSpread={setSpread} onFit={fit} preview={preview}>
                 {!autoUpdate && (
                   <>

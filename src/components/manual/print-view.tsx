@@ -7,6 +7,8 @@ import { resolveTheme, type Theme } from "@/lib/manual/themes";
 import { iconPath, loadIcons } from "@/lib/manual/game-icons";
 import { Copy, Download } from "lucide-react";
 import { IconButton } from "./ui";
+import { TERM_CSS } from "@/lib/manual/terms";
+import type { TermBind } from "./term-popover";
 
 /**
  * An entry as it prints in a manual: the manual's own block, drawn with a theme's fonts, colours and paper.
@@ -58,6 +60,7 @@ export function PrintView({
   block,
   theme,
   wide: wideProp,
+  bindTerms,
   icon,
   name = "entry",
 }: {
@@ -69,6 +72,8 @@ export function PrintView({
   icon?: string;
   /** For the file name of a downloaded image. */
   name?: string;
+  /** Links rules terms in the card (see term-popover). */
+  bindTerms?: TermBind;
 }) {
   const [iconTick, setIconTick] = React.useState(0);
   React.useEffect(() => {
@@ -104,6 +109,7 @@ html, body { margin: 0; background: transparent; }
 .lv-page .ch-body { columns: ${wide ? 2 : 1}; column-fill: balance; }
 .lv-page .ch-body > :first-child { margin-top: 0 !important; }
 .lv-page .ch-body > :last-child { margin-bottom: 0 !important; }
+${TERM_CSS}
 </style></head><body><div class="lv-page pagedjs_sheet chapter" data-paper="1r"><div class="ch-body">${body}</div></div>
 <script>
 const send = () => parent.postMessage({ lvHeight: document.querySelector(".lv-page").offsetHeight, lvWidth: document.querySelector(".lv-page").offsetWidth }, "*");
@@ -121,8 +127,24 @@ document.fonts && document.fonts.ready.then(send);
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
   }, []);
+  // Rules terms: linked once the card has loaded, and again once the terms arrive.
+  const [loaded, setLoaded] = React.useState(0);
+  const scaleRef = React.useRef(1);
+  React.useEffect(() => {
+    const f = frame.current;
+    const root = f?.contentDocument?.querySelector(".lv-page .ch-body");
+    if (!bindTerms || !f || !root || !loaded) return;
+    return bindTerms(root, (r) => {
+      const fr = f.getBoundingClientRect();
+      const k = scaleRef.current;
+      return { left: fr.left + r.left * k, top: fr.top + r.top * k, bottom: fr.top + r.bottom * k, width: r.width * k };
+    });
+  }, [bindTerms, loaded]);
   // Fit the page to the pane: never larger than print size × 1.5, smaller when the pane is narrow.
   const scale = pageW && width ? Math.min(wide ? 1.5 : 1.6, width / pageW) : 1;
+  React.useEffect(() => {
+    scaleRef.current = scale;
+  }, [scale]);
   const [note, setNote] = React.useState("");
   React.useEffect(() => {
     if (!note) return;
@@ -134,7 +156,9 @@ document.fonts && document.fonts.ready.then(send);
     const el = frame.current?.contentDocument?.querySelector<HTMLElement>(".lv-page");
     if (!el) throw new Error("not ready");
     const { toBlob } = await import("html-to-image");
-    const blob = await toBlob(el, { pixelRatio: 3, cacheBust: false });
+    // The image is for sharing: no term underlines in it.
+    el.ownerDocument.body.classList.add("no-terms");
+    const blob = await toBlob(el, { pixelRatio: 3, cacheBust: false }).finally(() => el.ownerDocument.body.classList.remove("no-terms"));
     if (!blob) throw new Error("no image");
     return blob;
   };
@@ -174,6 +198,7 @@ document.fonts && document.fonts.ready.then(send);
             ref={frame}
             title="As printed"
             srcDoc={doc}
+            onLoad={() => setLoaded((n) => n + 1)}
             className="block origin-top-left border-0"
             style={{ width: pageW || "100%", height: height || 200, transform: `scale(${scale})` }}
           />
