@@ -66,7 +66,21 @@ export function rarityOf(e: E) {
 
 const byName = (a: E, b: E) => a.name.localeCompare(b.name);
 
+const field = (k: string) => (e: E) => s(e.data[k]) || undefined;
+
 export const FACETS: Record<string, Facet[]> = {
+  classes: [
+    { id: "kind", label: "Type", get: field("group"), order: ["Class", "Subclass"] },
+    { id: "class", label: "Class", get: field("class_name") },
+  ],
+  feats: [{ id: "kind", label: "Type", get: field("group"), order: ["Origin feat", "General feat", "Fighting style feat", "Epic boon", "Feat"] }],
+  equipment: [{ id: "cat", label: "Category", get: field("category") }],
+  rules: [{ id: "group", label: "Topic", get: field("group") }],
+  traps: [
+    { id: "kind", label: "Kind", get: field("type") },
+    { id: "severity", label: "Severity", get: (e) => (s(e.data.severity) ? cap(s(e.data.severity)) : undefined), order: ["Nuisance", "Setback", "Dangerous", "Deadly"] },
+  ],
+  factions: [{ id: "kind", label: "Type", get: field("type") }],
   monsters: [
     { id: "type", label: "Type", get: creatureType },
     { id: "cr", label: "CR", get: crBand, order: CR_BANDS.map((b) => b[0]) },

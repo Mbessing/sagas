@@ -11,12 +11,17 @@ import * as React from "react";
  * their own table but not share. Export/Import moves a library between browsers as a JSON file.
  * An entry only becomes part of a manual when the author inserts it there.
  */
-export type LibraryKind = "statblock" | "npc" | "spell" | "item";
+export type LibraryKind = "statblock" | "npc" | "character" | "location" | "faction" | "trap" | "spell" | "item" | "handout";
 export type LibraryEntry = { id: string; name: string; meta: string; kind: LibraryKind; data: Record<string, unknown>; updated: number; /** Collections it is in, by name (e.g. a campaign). */ collections?: string[] };
 
 export const LIBRARY_KINDS: { id: LibraryKind; label: string; one: string }[] = [
   { id: "statblock", label: "Creatures", one: "Creature" },
   { id: "npc", label: "NPCs", one: "NPC" },
+  { id: "character", label: "Characters", one: "Character" },
+  { id: "location", label: "Locations", one: "Location" },
+  { id: "faction", label: "Factions", one: "Faction" },
+  { id: "trap", label: "Traps & hazards", one: "Trap or hazard" },
+  { id: "handout", label: "Handouts", one: "Handout" },
   { id: "spell", label: "Spells", one: "Spell" },
   { id: "item", label: "Items", one: "Item" },
 ];
@@ -37,6 +42,11 @@ export function metaOf(kind: LibraryKind, d: Record<string, unknown>) {
   }
   if (kind === "spell") return s(d.level);
   if (kind === "item") return [s(d.type), s(d.rarity)].filter(Boolean).join(", ");
+  if (kind === "character") return s(d.summary);
+  if (kind === "location") return s(d.map);
+  if (kind === "faction") return s(d.type);
+  if (kind === "trap") return [s(d.type), s(d.severity)].filter(Boolean).join(", ");
+  if (kind === "handout") return "";
   return s(d.role);
 }
 

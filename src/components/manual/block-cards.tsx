@@ -17,11 +17,11 @@ import { EditorState, StateField, Transaction, type Extension, type Range } from
 import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
 import { dump, load } from "js-yaml";
 import {
-  ArrowDown, ArrowRight, ArrowUp, BookMarked, BookmarkPlus, Check, Folder, Eye, EyeOff, Clock, ChevronDown, ChevronRight, Clapperboard, Code2, Gem, KeyRound, Lightbulb, Link2, Map as MapIcon, MapPin,
+  ArrowDown, ArrowRight, ArrowUp, BookMarked, BookmarkPlus, Check, Folder, Eye, EyeOff, Clock, ChevronDown, ChevronRight, Clapperboard, Code2, Contact, Flag, TriangleAlert, Gem, KeyRound, Lightbulb, Link2, Map as MapIcon, MapPin,
   MessageSquareQuote, MoreHorizontal, Music, PanelLeft, Plus, RectangleHorizontal, ScrollText, Search, Settings2, Skull, Sparkles, Star, Swords, Table, Trash2, UserRound, Users, WandSparkles, X,
 } from "lucide-react";
 import { Button, Dialog, IconButton, MenuItem, MenuLabel, Popover, Segmented, TextInput, Field } from "./ui";
-import { ItemForm, LocationForm, MapForm, NpcForm, QuickStatsForm, ScaleForm, SceneForm, SpellForm, StatBlockForm, IconPicker, parseQs, statSummary, str, writeQs, SOUNDTRACKS, type Data, FormGroup } from "./block-forms";
+import { CharacterForm, FactionForm, TrapForm, ItemForm, LocationForm, MapForm, NpcForm, QuickStatsForm, ScaleForm, SceneForm, SpellForm, StatBlockForm, IconPicker, parseQs, statSummary, str, writeQs, SOUNDTRACKS, type Data, FormGroup } from "./block-forms";
 import { SrdPicker, type SrdCategory, type SrdEntry } from "./srd-library";
 import { inLibrary, isLibraryKind, saveToLibrary, useCollections } from "@/lib/manual/library";
 import { cn } from "@/lib/utils";
@@ -48,12 +48,15 @@ function useEnv() {
 
 /* ---------- finding the blocks ---------- */
 
-export const FENCE_KINDS = ["npc", "scene", "location", "scale", "quickstats", "statblock", "item", "spell", "map"];
+export const FENCE_KINDS = ["npc", "scene", "location", "scale", "quickstats", "statblock", "item", "spell", "map", "character", "faction", "trap"];
 
 const BLOCK_META: Record<string, { title: string; icon: React.ComponentType<{ className?: string }> }> = {
   npc: { title: "NPC", icon: UserRound },
   scene: { title: "Scene facts", icon: Clapperboard },
   location: { title: "Location", icon: MapPin },
+  character: { title: "Character", icon: Contact },
+  faction: { title: "Faction", icon: Flag },
+  trap: { title: "Trap or hazard", icon: TriangleAlert },
   scale: { title: "Scaling", icon: Users },
   quickstats: { title: "Quick stats", icon: Swords },
   statblock: { title: "Stat block", icon: Skull },
@@ -808,6 +811,12 @@ function FenceCard({ kind, body, setBody, wide, onWide, host }: { kind: string; 
         <SpellForm d={data} set={set} />
       ) : kind === "map" ? (
         <MapForm d={data} set={set} slug={slug} />
+      ) : kind === "character" ? (
+        <CharacterForm d={data} set={set} />
+      ) : kind === "faction" ? (
+        <FactionForm d={data} set={set} />
+      ) : kind === "trap" ? (
+        <TrapForm d={data} set={set} />
       ) : null}
       </div>
       )}

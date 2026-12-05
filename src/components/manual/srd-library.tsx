@@ -4,9 +4,10 @@ import * as React from "react";
 import { dump } from "js-yaml";
 import Link from "next/link";
 import { Check, ChevronDown, ChevronLeft, Lock, Plus, Search, Settings2, Trash2, X } from "lucide-react";
-import { Button, Dialog, IconButton, MenuItem, Popover, Segmented, TextInput, Tip } from "./ui";
+import { Button, Dialog, IconButton, MenuItem, Popover, TextInput, Tip } from "./ui";
 import { FACETS, facetValues } from "@/lib/manual/library-facets";
 import { cn } from "@/lib/utils";
+import { PrintView, useLibraryTheme } from "./print-view";
 import { addCollection, removeCollection, renameCollection, useCollections, useLibrary, type LibraryEntry, type LibraryKind } from "@/lib/manual/library";
 
 /**
@@ -16,9 +17,9 @@ import { addCollection, removeCollection, renameCollection, useCollections, useL
  * attribution to the end of the manual.
  */
 export type SrdEntry = Entry;
-type Entry = { id: string; name: string; meta: string; kind: "statblock" | "spell" | "item" | "rule" | "npc"; data: Record<string, unknown> };
+type Entry = { id: string; name: string; meta: string; kind: LibraryKind | "rule"; data: Record<string, unknown> };
 export type SrdCategory = Category;
-type Category = "monsters" | "spells" | "items" | "conditions";
+type Category = "monsters" | "spells" | "items" | "conditions" | "classes" | "species" | "backgrounds" | "feats" | "equipment" | "rules";
 type Version = "2014" | "2024";
 /** The library kind that matches an SRD category (conditions have none). */
 export const LIBRARY_OF: Partial<Record<Category, LibraryKind>> = { monsters: "statblock", spells: "spell", items: "item" };
@@ -34,6 +35,16 @@ const load = (v: Version, c: Category) => {
 
 /** The block text for an entry, in the same shape as a block written by hand. */
 export function srdBlock(e: Entry) {
+  if (e.kind === "handout") {
+    const { name, text } = e.data as { name?: string; text?: string };
+    return `:::handout ${name ?? ""}\n${text ?? ""}\n:::\n`;
+  }
+  if (e.kind === "rule" && e.data.group) {
+    // Reference text (a class, a species, a feat, a rule): set as the manual's own text under a heading, as a
+    // rulebook prints it, not squeezed into a box.
+    const { name, text, source } = e.data as { name: string; text: string; source: string };
+    return `### ${name}\n\n*${e.meta}*\n\n${text}\n\n<!-- ${source} -->\n`;
+  }
   if (e.kind === "rule") {
     const { name, text, source } = e.data as { name: string; text: string; source: string };
     return `:::rule ${name}\n${text}\n<!-- ${source} -->\n:::\n`;
@@ -210,15 +221,32 @@ export function SrdEntryView({ e, bare }: { e: Entry; /** Without the source lin
 
 /* ---------- one Library: the SRD and the author's own entries together ---------- */
 
-export type LibCat = "monsters" | "npcs" | "spells" | "items" | "conditions";
+export type LibCat =
+  | "monsters" | "npcs" | "characters" | "locations" | "factions" | "traps" | "items" | "spells" | "handouts"
+  | "classes" | "species" | "backgrounds" | "feats" | "equipment" | "conditions" | "rules";
 export type SourceFilter = "all" | "mine" | "srd";
 /** The Library's categories, with where each comes from: the SRD, the author's own library, or both. */
-export const LIB_CATS: { id: LibCat; label: string; one: string; srd?: Category; mine?: LibraryKind }[] = [
-  { id: "monsters", label: "Creatures", one: "Creature", srd: "monsters", mine: "statblock" },
-  { id: "npcs", label: "NPCs", one: "NPC", mine: "npc" },
-  { id: "spells", label: "Spells", one: "Spell", srd: "spells", mine: "spell" },
-  { id: "items", label: "Items", one: "Item", srd: "items", mine: "item" },
-  { id: "conditions", label: "Conditions", one: "Condition", srd: "conditions" },
+/**
+ * Two groups: what goes into an adventure (the author's own building blocks, plus SRD creatures, items and
+ * spells), and the rules a table plays by (the SRD's player options and glossary).
+ */
+export const LIB_CATS: { id: LibCat; label: string; one: string; group: "adventure" | "rules"; srd?: Category; mine?: LibraryKind }[] = [
+  { id: "monsters", label: "Creatures", one: "Creature", group: "adventure", srd: "monsters", mine: "statblock" },
+  { id: "npcs", label: "NPCs", one: "NPC", group: "adventure", mine: "npc" },
+  { id: "characters", label: "Characters", one: "Character", group: "adventure", mine: "character" },
+  { id: "locations", label: "Locations", one: "Location", group: "adventure", mine: "location" },
+  { id: "factions", label: "Factions", one: "Faction", group: "adventure", mine: "faction" },
+  { id: "traps", label: "Traps & hazards", one: "Trap or hazard", group: "adventure", mine: "trap" },
+  { id: "items", label: "Magic items", one: "Item", group: "adventure", srd: "items", mine: "item" },
+  { id: "spells", label: "Spells", one: "Spell", group: "adventure", srd: "spells", mine: "spell" },
+  { id: "handouts", label: "Handouts", one: "Handout", group: "adventure", mine: "handout" },
+  { id: "classes", label: "Classes", one: "Class", group: "rules", srd: "classes" },
+  { id: "species", label: "Species", one: "Species", group: "rules", srd: "species" },
+  { id: "backgrounds", label: "Backgrounds", one: "Background", group: "rules", srd: "backgrounds" },
+  { id: "feats", label: "Feats", one: "Feat", group: "rules", srd: "feats" },
+  { id: "equipment", label: "Equipment", one: "Equipment", group: "rules", srd: "equipment" },
+  { id: "conditions", label: "Conditions", one: "Condition", group: "rules", srd: "conditions" },
+  { id: "rules", label: "Rules glossary", one: "Rule", group: "rules", srd: "rules" },
 ];
 export const SOURCES: { id: SourceFilter; label: string; tip?: string }[] = [
   { id: "all", label: "All" },
@@ -517,6 +545,7 @@ function RulesChip({ value, onChange }: { value: Version; onChange: (v: Version)
  * and insert it at the cursor. Insert is on every row (on hover) and on the open entry.
  */
 export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => void; onClose: () => void }) {
+  const look = useLibraryTheme();
   const [cat, setCat] = React.useState<LibCat>("monsters");
   const [picked, setPicked] = React.useState<CollectionPick>([]);
   const library = useLibrary();
@@ -609,8 +638,8 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
               </IconButton>
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-            <SrdEntryView e={open} />
+          <div className="min-h-0 flex-1 overflow-y-auto bg-muted/40 px-4 py-4">
+            <PrintView block={srdBlock(open)} theme={look.theme} />
           </div>
           <p className="shrink-0 border-t border-border px-4 py-2 text-[12px] text-muted-foreground">
             {isMine(open) ? "Goes in at the cursor as a copy." : "Goes in at the cursor. The SRD credit is added to the end of the manual."}
@@ -638,7 +667,22 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
             </IconButton>
           </div>
           <div className="shrink-0 space-y-2 border-b border-border px-3 py-2">
-            <Segmented full value={cat} onChange={(v) => (setCat(v), setFilters({}), setPicked([]), reset())} options={LIB_CATS.map((x) => ({ id: x.id, label: x.label }))} />
+            <select
+              value={cat}
+              onChange={(e) => (setCat(e.target.value as LibCat), setFilters({}), setPicked([]), reset())}
+              aria-label="Category"
+              className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-[13px] font-medium outline-none focus-visible:border-foreground/40"
+            >
+              {(["adventure", "rules"] as const).map((g) => (
+                <optgroup key={g} label={g === "adventure" ? "Adventure" : "Rules"}>
+                  {LIB_CATS.filter((x) => x.group === g).map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
             {(!!c.mine || facets.length > 0) && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <CollectionsFilter picked={picked} onChange={(p) => (setPicked(p), reset())} rows={all ?? []} srdLabel={c.srd ? (version === "2024" ? "SRD 5.2" : "SRD 5.1") : undefined} mine={!!c.mine} />
@@ -700,7 +744,7 @@ const readVersion = (): Version => {
  * The author's own library comes first, then the SRD in the rules version last picked in the SRD library.
  * With cat "npcs" it searches only the library (the SRD has no NPCs).
  */
-export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: Category | "npcs"; onPick: (e: Entry) => void; autoFocus?: boolean; placeholder?: string }) {
+export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: LibCat; onPick: (e: Entry) => void; autoFocus?: boolean; placeholder?: string }) {
   const [q, setQ] = React.useState("");
   const [rows, setRows] = React.useState<Entry[] | null>(null);
   const [open, setOpen] = React.useState(false);
@@ -708,8 +752,9 @@ export function SrdPicker({ cat, onPick, autoFocus, placeholder }: { cat: Catego
   const [version, setVersion] = React.useState<Version>("2014");
   const box = React.useRef<HTMLDivElement>(null);
   const library = useLibrary();
-  const libKind: LibraryKind | undefined = cat === "npcs" ? "npc" : LIBRARY_OF[cat];
-  const srdCat = cat === "npcs" ? null : cat;
+  const lc = LIB_CATS.find((x) => x.id === cat);
+  const libKind: LibraryKind | undefined = lc?.mine;
+  const srdCat = lc?.srd ?? null;
 
   const start = () => {
     setOpen(true);

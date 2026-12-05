@@ -171,6 +171,37 @@ function renderStatBlock(md: MD, src: string, env: RenderEnv) {
   const abil = (["str", "dex", "con", "int", "wis", "cha"] as const)
     .map((k) => `<div><span>${k.toUpperCase()}</span>${mod(s[k])}</div>`)
     .join("");
+  // 2024 rules (SRD 5.2, or rules: 2024): the newer layout, with a MOD and SAVE column per ability and the
+  // proficiency bonus beside the challenge rating.
+  const st = s as StatBlock & { rules?: unknown; initiative?: unknown };
+  if (String(st.rules ?? "") === "2024" || /SRD 5\.2/.test(String(s.source ?? ""))) {
+    const saves = new Map<string, string>();
+    for (const m of String(s.saves ?? "").matchAll(/\b(Str|Dex|Con|Int|Wis|Cha)\w*\s*([+\u2212-]\s*\d+)/gi)) saves.set(m[1].toLowerCase(), m[2].replace(/\s/g, "").replace("-", "\u2212"));
+    const cell = (k: "str" | "dex" | "con" | "int" | "wis" | "cha") => {
+      const v = s[k];
+      if (typeof v !== "number") return `<tr><th>${k.toUpperCase()}</th><td>\u2014</td><td></td><td></td></tr>`;
+      const m = signed(Math.floor((v - 10) / 2));
+      return `<tr><th>${k.charAt(0).toUpperCase() + k.slice(1)}</th><td>${v}</td><td class="sb-mod">${m}</td><td class="sb-mod">${saves.get(k) ?? m}</td></tr>`;
+    };
+    const table = (keys: ("str" | "dex" | "con" | "int" | "wis" | "cha")[]) => `<table><thead><tr><th></th><th></th><th>Mod</th><th>Save</th></tr></thead><tbody>${keys.map(cell).join("")}</tbody></table>`;
+    const crText = String(s.cr ?? "");
+    const crNum = crText.match(/^([\d/]+)/)?.[1] ?? "";
+    const crVal = crNum.includes("/") ? 0 : Number(crNum);
+    const pb = crNum ? 2 + Math.max(0, Math.floor((crVal - 1) / 4)) : 0;
+    const xp = crText.match(/\(([\d,]+)\s*XP\)/)?.[1];
+    const cr = crNum ? `${crNum}${xp ? ` (XP ${xp}; PB +${pb})` : ` (PB +${pb})`}` : crText;
+    const acLine = s.ac !== undefined && s.ac !== "" ? `<p><b>AC</b> ${inl(s.ac)}${st.initiative ? ` <b class="sb-gap">Initiative</b> ${inl(st.initiative)}` : ""}</p>` : "";
+    const imm = [s.immunities, s.conditions].filter(Boolean).join("; ");
+    return `<div class="statblock sb-2024" id="sb-${s.id ?? slugId(s.name)}">
+<div class="sb-keep"><div class="sb-head"><div><h4>${inl(s.name)}</h4>${typeLine ? `<p class="sb-type">${esc(typeLine)}</p>` : ""}</div>${gameIcon(env, "creature", s.name, s.type, s.icon)}</div>
+<div class="sb-rule"></div>
+${acLine}${line("HP", s.hp)}${line("Speed", s.speed)}
+<div class="sb-abil24">${table(["str", "dex", "con"])}${table(["int", "wis", "cha"])}</div></div>
+${line("Skills", s.skills)}${line("Vulnerabilities", s.vulnerabilities)}${line("Resistances", s.resistances)}${line("Immunities", imm)}${line("Senses", s.senses)}${line("Languages", s.languages)}${line("CR", cr)}
+${section("Traits", s.traits)}${section("Actions", s.actions)}${section("Bonus Actions", s.bonus)}${section("Reactions", s.reactions)}${section("Legendary Actions", s.legendary)}
+${s.source ? `<p class="sb-source">${inl(s.source)}</p>` : ""}
+</div>`;
+  }
   return `<div class="statblock" id="sb-${s.id ?? slugId(s.name)}">
 <div class="sb-keep"><div class="sb-head"><div><h4>${inl(s.name)}</h4>${typeLine ? `<p class="sb-type">${esc(typeLine)}</p>` : ""}</div>${gameIcon(env, "creature", s.name, s.type, s.icon)}</div>
 <div class="sb-rule"></div>
@@ -198,6 +229,59 @@ function renderNpc(md: MD, src: string, env: RenderEnv) {
 ${n.look ? `<p class="npc-look">${md.renderInline(String(n.look))}</p>` : ""}
 <dl>${stats}${fields.map(([k, v]) => `<dt>${esc(label(k))}</dt><dd>${md.renderInline(String(v))}</dd>`).join("")}</dl>
 </aside>`;
+}
+
+/**
+ * Entries in the NPC style (name, italic "what is it" line, a description, then run-in facts): factions and
+ * traps or hazards. Facts come in a fixed order, so every entry of a kind reads the same way.
+ */
+function renderEntry(kind: "faction" | "trap", facts: [string, string][], lineKeys: string[]) {
+  return (md: MD, src: string) => {
+    const d = parseYaml<Record<string, unknown>>(src, kind === "trap" ? "trap" : "faction");
+    if (!d.name) throw new BlockError(`The ${kind === "trap" ? "trap" : "faction"} block needs a name.`);
+    const line = lineKeys.map((k) => d[k]).filter((v) => v !== undefined && v !== "").map(String).join(", ");
+    const rows = facts.filter(([k]) => d[k] !== undefined && d[k] !== "").map(([k, label]) => `<dt>${label}</dt><dd>${md.renderInline(String(d[k]))}</dd>`);
+    return `<aside class="npc ${kind}" id="${kind}-${d.id ?? slugId(String(d.name))}">
+<div class="npc-head"><div><h4>${md.renderInline(String(d.name))}</h4>${line ? `<p class="npc-role">${md.renderInline(line)}</p>` : ""}</div></div>
+${d.look ? `<p class="npc-look">${md.renderInline(String(d.look))}</p>` : ""}
+${rows.length ? `<dl>${rows.join("")}</dl>` : ""}
+</aside>`;
+  };
+}
+const renderFaction = renderEntry(
+  "faction",
+  [["goal", "Goal"], ["leader", "Leader"], ["members", "Members"], ["base", "Base"], ["symbol", "Symbol"], ["allies", "Allies"], ["enemies", "Enemies"], ["secret", "Secret"]],
+  ["type"],
+);
+const renderTrap = renderEntry(
+  "trap",
+  [["trigger", "Trigger"], ["effect", "Effect"], ["detect", "Detect"], ["disarm", "Disarm"], ["avoid", "Avoid"], ["secret", "Secret"]],
+  ["type", "severity", "levels"],
+);
+
+/** A pre-made character: the stat block layout, then how to play them. */
+type Character = StatBlock & { summary?: string; features?: Named[]; equipment?: string; personality?: string; ideal?: string; bond?: string; flaw?: string; backstory?: string; look?: string; saves?: string; skills?: string };
+function renderCharacter(md: MD, src: string) {
+  const c = parseYaml<Character>(src, "character");
+  if (!c.name) throw new BlockError("The character block needs a name.");
+  const inl = (t: unknown) => md.renderInline(String(t ?? ""));
+  const line = (label: string, v: unknown) => (v === undefined || v === "" ? "" : `<p><b>${label}</b> ${inl(v)}</p>`);
+  const abil = (["str", "dex", "con", "int", "wis", "cha"] as const).map((k) => `<div><span>${k.toUpperCase()}</span>${mod(c[k] as number | undefined)}</div>`).join("");
+  const hasAbil = (["str", "dex", "con", "int", "wis", "cha"] as const).some((k) => typeof c[k] === "number");
+  const feats = (c.features ?? []).map((a) => `<p><b><i>${inl(a.name)}.</i></b> ${inl(a.text)}</p>`).join("");
+  const play = [line("Personality", c.personality), line("Ideal", c.ideal), line("Bond", c.bond), line("Flaw", c.flaw)].join("");
+  return `<div class="statblock pc" id="pc-${c.id ?? slugId(c.name)}">
+<div class="sb-keep"><div class="sb-head"><div><h4>${inl(c.name)}</h4>${c.summary ? `<p class="sb-type">${esc(String(c.summary))}</p>` : ""}</div></div>
+${c.look ? `<p class="pc-look"><i>${inl(c.look)}</i></p>` : ""}
+<div class="sb-rule"></div>
+${line("Armor Class", c.ac)}${line("Hit Points", c.hp)}${line("Speed", c.speed)}</div>
+${hasAbil ? `<div class="sb-rule"></div><div class="sb-abilities">${abil}</div>` : ""}
+<div class="sb-rule"></div>
+${line("Saving Throws", c.saves)}${line("Skills", c.skills)}${line("Senses", c.senses)}${line("Languages", c.languages)}${line("Equipment", c.equipment)}
+${feats ? `<div class="sb-keep"><h5>Features</h5></div>${feats}` : ""}
+${play ? `<div class="sb-keep"><h5>Roleplaying</h5></div>${play}` : ""}
+${c.backstory ? `<div class="sb-keep"><h5>Backstory</h5></div>${md.render(String(c.backstory))}` : ""}
+</div>`;
 }
 
 /** "Frost Giant" → the creature's name plus where its full stat block is (a page in this manual, or the DM screen). */
@@ -394,6 +478,9 @@ function buildMd() {
       quickstats: renderQuickStats,
       scale: renderScale,
       location: renderLocation,
+      character: renderCharacter,
+      faction: renderFaction,
+      trap: renderTrap,
       item: renderItem,
       spell: renderSpell,
       map: renderMap,

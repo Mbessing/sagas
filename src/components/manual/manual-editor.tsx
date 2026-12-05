@@ -62,7 +62,7 @@ const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> =
   evening: ListOrdered,
 };
 const TOOLBAR_BLOCKS = ["read-aloud", "tip", "cue", "npc", "location", "quickstats", "secrets", "scale", "rewards"];
-const MORE_BLOCKS = ["item", "spell", "handout", "map", "sidebar", "rule"];
+const MORE_BLOCKS = ["item", "spell", "handout", "character", "faction", "trap", "map", "sidebar", "rule"];
 const LAYOUT_BLOCKS = ["column-break", "page-break", "table", "image", "evening"];
 
 /** Scene numbers in the titles follow the chapter order. */

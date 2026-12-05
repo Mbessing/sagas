@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpDown, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
+import { ArrowUpDown, Award, Backpack, BookOpen, BookUser, Contact, Flag, Footprints, MapPin, ScrollText, Shield, TriangleAlert, Check, Copy, Download, Folder, Gem, HeartPulse, Info, MoreHorizontal, Pencil, Plus, Search, Skull, Trash2, Upload, UserRound, WandSparkles, X } from "lucide-react";
 import { Button, Dialog, Field, IconButton, MenuItem, Popover, Select, TextInput, Tip } from "./ui";
 import { FACETS, SORTS, facetValues } from "@/lib/manual/library-facets";
-import { AutoText, GameIconSvg, Group, IconPicker, ItemForm, SpellForm, StatBlockForm, StatsPicker, type Data } from "./block-forms";
+import { AutoText, CharacterForm, FactionForm, GameIconSvg, Group, IconPicker, ItemForm, LocationForm, SpellForm, StatBlockForm, StatsPicker, TrapForm, type Data } from "./block-forms";
 import { pickIcon, type IconKind } from "@/lib/manual/icon-rules";
 import { iconPath, loadIcons } from "@/lib/manual/game-icons";
-import { CollectionsFilter, FilterChip, LIB_CATS, inPicked, type CollectionPick, lower, SrdEntryView, SrdPicker, VERSIONS, isMine, useLibraryRows, useRulesVersion, type LibCat, type SrdEntry } from "./srd-library";
+import { CollectionsFilter, FilterChip, LIB_CATS, inPicked, type CollectionPick, lower, srdBlock, SrdPicker, VERSIONS, isMine, useLibraryRows, useRulesVersion, type LibCat, type SrdEntry } from "./srd-library";
 import {
   addCollection,
   addToLibrary,
@@ -23,27 +23,62 @@ import {
   type LibraryKind,
 } from "@/lib/manual/library";
 import { cn } from "@/lib/utils";
+import { PrintView, useLibraryTheme } from "./print-view";
+import type { Theme } from "@/lib/manual/themes";
+
+/** Long entries (stat blocks with many actions, classes) flow over a whole page; short ones sit in a column. */
+const isWide = (e: SrdEntry) => JSON.stringify(e.data).length > 1800;
 
 /** What a new entry starts with, so the form has something to change. */
 /** A new entry starts with only its name: the form's grey hints show what goes where. */
-const BLANK: Record<LibraryKind, Data> = { statblock: {}, npc: {}, spell: {}, item: {} };
+const blank = (): Data => ({});
 /** Icons as in the manual: creatures, spells and items carry one (NPCs don't). */
 const ICON_KIND: Partial<Record<LibraryKind, IconKind>> = { statblock: "creature", spell: "spell", item: "item" };
 
 /** The entry's icon in the list: the one picked, else the automatic one. */
-function EntryIcon({ kind, d }: { kind: string; d: Data }) {
+/** The game icon an entry shows: the one picked, else the one its name and type suggest ("" for none). */
+function entryIconId(kind: string, d: Data) {
+  // Reference text (classes, feats, rules) and equipment carry no icon; conditions do.
+  if ((kind === "rule" && d.group) || (kind === "item" && d.category)) return "";
   const k: IconKind | undefined = kind === "rule" ? "condition" : ICON_KIND[kind as LibraryKind];
   const own = typeof d.icon === "string" ? d.icon : "";
-  const id = !k || own === "none" ? "" : own || pickIcon(k, String(d.name ?? ""), String((kind === "spell" ? d.level : d.type) ?? ""));
+  return !k || own === "none" ? "" : own || pickIcon(k, String(d.name ?? ""), String((kind === "spell" ? d.level : d.type) ?? ""));
+}
+
+function EntryIcon({ kind, d }: { kind: string; d: Data }) {
+  const k: IconKind | undefined = kind === "rule" ? "condition" : ICON_KIND[kind as LibraryKind];
+  const id = entryIconId(kind, d);
+  const show = !!k && !((kind === "rule" && d.group) || (kind === "item" && d.category));
   const [, setLoaded] = React.useState(0);
   React.useEffect(() => {
     if (id && !iconPath(id)) loadIcons([id]).then(() => setLoaded((n) => n + 1));
   }, [id]);
-  if (!k) return null;
+  if (!show) return null;
   return <span className="grid size-5 shrink-0 place-items-center text-primary">{id && <GameIconSvg id={id} className="size-[18px]" />}</span>;
 }
 
-const CAT_ICONS: Record<LibCat, React.ComponentType<{ className?: string }>> = { monsters: Skull, npcs: UserRound, spells: WandSparkles, items: Gem, conditions: HeartPulse };
+const CAT_ICONS: Record<LibCat, React.ComponentType<{ className?: string }>> = {
+  monsters: Skull,
+  npcs: UserRound,
+  characters: Contact,
+  locations: MapPin,
+  factions: Flag,
+  traps: TriangleAlert,
+  items: Gem,
+  spells: WandSparkles,
+  handouts: ScrollText,
+  classes: Shield,
+  species: Footprints,
+  backgrounds: BookUser,
+  feats: Award,
+  equipment: Backpack,
+  conditions: HeartPulse,
+  rules: BookOpen,
+};
+const GROUPS: { id: "adventure" | "rules"; label: string }[] = [
+  { id: "adventure", label: "Adventure" },
+  { id: "rules", label: "Rules" },
+];
 
 /**
  * The Library: categories in a sidebar; for each, a search, the filters that fit it and a list (your own
@@ -56,6 +91,7 @@ export function MyLibrary() {
   const [picked, setPicked] = React.useState<CollectionPick>([]);
   const lastOpen = React.useRef<Partial<Record<LibCat, string>>>({});
   const [version, setVersion] = useRulesVersion();
+  const look = useLibraryTheme();
   const [q, setQ] = React.useState("");
   const [filters, setFilters] = React.useState<Record<string, string>>({});
   const [sort, setSort] = React.useState("name");
@@ -166,8 +202,12 @@ export function MyLibrary() {
     <div className="flex min-h-0 flex-1">
       {/* Categories */}
       <nav aria-label="Categories" className="flex w-52 shrink-0 flex-col border-r border-border bg-muted/30">
-        <ul className="space-y-0.5 p-2">
-          {LIB_CATS.map((x) => {
+        <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        {GROUPS.map((g) => (
+        <div key={g.id} className="mb-2">
+        <p className="px-2.5 pb-1 pt-1.5 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">{g.label}</p>
+        <ul className="space-y-px">
+          {LIB_CATS.filter((x) => x.group === g.id).map((x) => {
             const I = CAT_ICONS[x.id];
             const n = mineCount(x.mine);
             return (
@@ -177,7 +217,7 @@ export function MyLibrary() {
                   aria-current={x.id === cat}
                   onClick={() => pickCat(x.id)}
                   className={cn(
-                    "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-[14px] transition-colors",
+                    "flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13.5px] transition-colors",
                     x.id === cat ? "bg-background font-medium text-foreground shadow-[0_0_0_1px_var(--border)]" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
@@ -189,10 +229,18 @@ export function MyLibrary() {
             );
           })}
         </ul>
-        <div className="mt-auto space-y-2 border-t border-border p-3">
+        </div>
+        ))}
+        </div>
+        <div className="shrink-0 space-y-2 border-t border-border p-3">
           <Field label="Rules">
             <Select value={version} onChange={(e) => setVersion(e.target.value as typeof version)} options={VERSIONS.map((v) => ({ value: v.id, label: v.tip }))} />
           </Field>
+          {look.themes.length > 0 && (
+            <Field label="Theme">
+              <Select value={look.id} onChange={(e) => look.pick(e.target.value)} options={look.themes.map((t) => ({ value: t.id, label: t.name }))} />
+            </Field>
+          )}
           <div className="flex items-center gap-0.5">
             <Button variant="ghost" className="h-7 px-2 text-[12.5px]" onClick={() => file.current?.click()}>
               <Upload /> Import
@@ -359,9 +407,9 @@ export function MyLibrary() {
         )}
         <div className="flex min-h-0 flex-1">
           {current ? (
-            <div className="min-w-0 flex-1 overflow-y-auto" onDoubleClick={() => mineEntry && setDialog({ entry: mineEntry })}>
-              <div className="mx-auto max-w-2xl px-6 py-5">
-                <SrdEntryView e={current} bare />
+            <div className="min-w-0 flex-1 overflow-y-auto bg-muted/40" onDoubleClick={() => mineEntry && setDialog({ entry: mineEntry })}>
+              <div className="mx-auto max-w-[960px] px-8 py-8">
+                <PrintView block={srdBlock(current)} theme={look.theme} wide={isWide(current)} icon={entryIconId(current.kind, current.data)} />
               </div>
             </div>
           ) : (
@@ -384,10 +432,12 @@ export function MyLibrary() {
           open={!!dialog}
           kind={c.mine}
           one={c.one}
-          srd={c.srd}
+          cat={cat}
+          canCopy={!!c.srd || mineCount(c.mine) > 0}
           from={dialog?.from}
           entry={dialog?.entry}
           collections={pickedColl}
+          theme={look.theme}
           onClose={() => setDialog(null)}
           onSave={(data, cols) => (dialog?.entry ? update(dialog.entry, data, cols) : create(c.mine!, data, cols))}
         />
@@ -405,17 +455,22 @@ function EntryEditor({
   open,
   kind,
   one,
-  srd,
+  cat,
+  canCopy,
   from,
   entry,
   collections: preset,
+  theme,
   onClose,
   onSave,
 }: {
+  theme?: Theme;
   open: boolean;
   kind: LibraryKind;
   one: string;
-  srd?: "monsters" | "spells" | "items" | "conditions";
+  cat: LibCat;
+  /** There is something to start from: SRD entries, or own ones of this kind. */
+  canCopy: boolean;
   from?: SrdEntry;
   entry?: LibraryEntry;
   collections: string[];
@@ -423,7 +478,7 @@ function EntryEditor({
   onSave: (data: Data, collections: string[]) => void;
 }) {
   const all = useCollections();
-  const [d, setD] = React.useState<Data>(() => ({ ...(entry ? entry.data : from ? from.data : BLANK[kind]) }));
+  const [d, setD] = React.useState<Data>(() => ({ ...(entry ? entry.data : from ? from.data : blank()) }));
   const [base, setBase] = React.useState<SrdEntry | undefined>(undefined);
   const [cols, setCols] = React.useState<string[]>(entry?.collections ?? preset);
   const [adding, setAdding] = React.useState("");
@@ -452,7 +507,7 @@ function EntryEditor({
   const startFrom = (e?: SrdEntry) => {
     setBase(e);
     setDirty(true);
-    setD((prev) => ({ ...(e ? e.data : BLANK[kind]), ...(s(prev.name).trim() ? { name: prev.name } : {}) }));
+    setD((prev) => ({ ...(e ? e.data : blank()), ...(s(prev.name).trim() ? { name: prev.name } : {}) }));
   };
   const save = () => {
     if (ok) onSave({ ...d, name }, cols);
@@ -491,7 +546,7 @@ function EntryEditor({
         }}
       >
         <div className="space-y-3 px-5 py-4">
-          {srd && !from && !entry && (
+          {canCopy && !from && !entry && (
             <Field label="Start from" group>
               {base ? (
                 <div className="flex h-8 items-center gap-2 rounded-md border border-border px-2.5 text-[13px]">
@@ -501,12 +556,30 @@ function EntryEditor({
                   </button>
                 </div>
               ) : (
-                <SrdPicker cat={srd} onPick={startFrom} placeholder="Blank, or copy an existing one" />
+                <SrdPicker cat={cat} onPick={startFrom} placeholder="Blank, or copy an existing one" />
               )}
             </Field>
           )}
           <div ref={form} className="space-y-3">
-            {kind === "statblock" ? <StatBlockForm d={d} set={set} /> : kind === "spell" ? <SpellForm d={d} set={set} /> : kind === "item" ? <ItemForm d={d} set={set} /> : <NpcFields d={d} set={set} />}
+            {kind === "statblock" ? (
+              <StatBlockForm d={d} set={set} />
+            ) : kind === "spell" ? (
+              <SpellForm d={d} set={set} />
+            ) : kind === "item" ? (
+              <ItemForm d={d} set={set} />
+            ) : kind === "character" ? (
+              <CharacterForm d={d} set={set} />
+            ) : kind === "location" ? (
+              <LocationForm d={d} set={set} maps={[]} />
+            ) : kind === "faction" ? (
+              <FactionForm d={d} set={set} />
+            ) : kind === "trap" ? (
+              <TrapForm d={d} set={set} />
+            ) : kind === "handout" ? (
+              <HandoutFields d={d} set={set} />
+            ) : (
+              <NpcFields d={d} set={set} />
+            )}
           </div>
           <div className="flex flex-wrap items-start gap-x-8 gap-y-3 border-t border-border pt-3">
             {ICON_KIND[kind] && (
@@ -559,9 +632,9 @@ function EntryEditor({
         </div>
         <button type="submit" hidden />
       </form>
-      <aside aria-label="Preview" className="hidden w-[42%] shrink-0 overflow-y-auto border-l border-border bg-muted/30 px-5 py-4 lg:block">
+      <aside aria-label="Preview" className="hidden w-[46%] shrink-0 overflow-y-auto border-l border-border bg-muted/40 px-5 py-4 lg:block">
         <p className="mb-3 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
-        <SrdEntryView e={preview} bare />
+        <PrintView block={srdBlock(preview)} theme={theme} wide={isWide(preview)} icon={entryIconId(kind, d)} />
       </aside>
     </Dialog>
   );
@@ -621,6 +694,16 @@ function NpcFields({ d, set }: { d: Data; set: (k: string | Data, v?: unknown) =
       <Field label="Wants"><AutoText value={s("wants")} onChange={(v) => set("wants", v)} placeholder="What drives them" /></Field>
       <Field label="Voice"><AutoText value={s("voice")} onChange={(v) => set("voice", v)} placeholder="How to play them" /></Field>
       <Field label="Secret"><AutoText value={s("secret")} onChange={(v) => set("secret", v)} placeholder="What only the DM knows" /></Field>
+    </>
+  );
+}
+
+/** A handout: a title and the text the players get, as the manual prints it (Markdown allowed). */
+function HandoutFields({ d, set }: { d: Data; set: (k: string | Data, v?: unknown) => void }) {
+  return (
+    <>
+      <Field label="Title"><TextInput value={s(d.name)} onChange={(e) => set("name", e.target.value)} placeholder="A letter sealed with black wax" /></Field>
+      <Field label="Text"><AutoText value={s(d.text)} onChange={(v) => set("text", v)} placeholder="What the players read" className="min-h-40" /></Field>
     </>
   );
 }
