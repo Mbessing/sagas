@@ -193,6 +193,7 @@ aside p + p, .statblock p + p { text-indent: 0; }
 .sidebar p { text-align: left; }
 .sidebar p + p { margin-top: .5em; }
 .sidebar .box-label { font-size: calc(10.5pt * var(--ts, 1)) !important; letter-spacing: .08em; }
+.sidebar .box-label .label-kind { color: var(--red); }
 .sidebar ul, .sidebar ol { padding-left: 1.1em; }
 
 /* Scene facts row */
