@@ -1,5 +1,6 @@
 "use client";
 
+import { VALUE_GUIDE, rarityOf } from "@/lib/manual/library-facets";
 import * as React from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Loader2, MoveVertical, Plus, Search, Trash2, X } from "lucide-react";
 import { loadSrd } from "./srd-library";
@@ -605,6 +606,127 @@ export function LocationForm({ d, set, maps }: { d: Data; set: Set; maps: string
   );
 }
 
+/* ---------- library entries: pre-made characters, factions, traps ---------- */
+
+/** Ability scores as six small number fields (empty = not set). */
+export function AbilityFields({ d, set }: { d: Data; set: Set }) {
+  return (
+    <div className="grid grid-cols-6 gap-2 rounded-lg bg-muted/60 p-2">
+      {ABILITIES.map((a) => (
+        <label key={a} className="flex flex-col items-center gap-1">
+          <span className="text-[11.5px] font-semibold tracking-[.06em] text-muted-foreground">{a.toUpperCase()}</span>
+          <TextInput
+            inputMode="numeric"
+            value={str(d[a])}
+            onChange={(e) => {
+              const t = e.target.value.replace(/[^\d]/g, "").slice(0, 2);
+              set(a, t === "" ? "" : Number(t));
+            }}
+            className="h-8 text-center tabular-nums"
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** A pre-made character for the players: who they are, their numbers, and how to play them. */
+export function CharacterForm({ d, set }: { d: Data; set: Set }) {
+  const t = (k: string, label: string, placeholder?: string) => (
+    <Field label={label}><TextInput value={str(d[k])} placeholder={placeholder} onChange={(e) => set(k, e.target.value)} /></Field>
+  );
+  return (
+    <>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3">
+        {t("name", "Name")}
+        {t("summary", "Who they are", "Level 3 human fighter (soldier)")}
+      </div>
+      <Field label="Look"><AutoText value={str(d.look)} onChange={(v) => set("look", v)} placeholder="What the players notice first" /></Field>
+      <div className="grid grid-cols-3 gap-3">
+        {t("ac", "Armor class", "16 (chain mail)")}
+        {t("hp", "Hit points", "28")}
+        {t("speed", "Speed", "30 ft.")}
+      </div>
+      <AbilityFields d={d} set={set} />
+      <div className="grid grid-cols-2 gap-3">
+        {t("saves", "Saving throws", "Str +5, Con +4")}
+        {t("skills", "Skills", "Athletics +5, Perception +3")}
+        {t("senses", "Senses", "passive Perception 13")}
+        {t("languages", "Languages", "Common, Dwarvish")}
+      </div>
+      <Field label="Equipment"><AutoText value={str(d.equipment)} onChange={(v) => set("equipment", v)} placeholder="Longsword, shield, explorer's pack, 10 gp" /></Field>
+      <NamedList label="Features" one="feature" items={Array.isArray(d.features) ? (d.features as Named[]) : []} onChange={(v) => set("features", v)} />
+      <Group>Roleplaying</Group>
+      <div className="grid grid-cols-2 gap-3">
+        {t("personality", "Personality")}
+        {t("ideal", "Ideal")}
+        {t("bond", "Bond")}
+        {t("flaw", "Flaw")}
+      </div>
+      <Field label="Backstory"><AutoText value={str(d.backstory)} onChange={(v) => set("backstory", v)} placeholder="A short paragraph the player reads first" /></Field>
+    </>
+  );
+}
+
+/** A faction or organization: what it wants, who leads it, where it sits. */
+export function FactionForm({ d, set }: { d: Data; set: Set }) {
+  const t = (k: string, label: string, placeholder?: string) => (
+    <Field label={label}><TextInput value={str(d[k])} placeholder={placeholder} onChange={(e) => set(k, e.target.value)} /></Field>
+  );
+  return (
+    <>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3">
+        {t("name", "Name")}
+        {t("type", "What it is", "Thieves' guild")}
+      </div>
+      <Field label="Look"><AutoText value={str(d.look)} onChange={(v) => set("look", v)} placeholder="How people see them" /></Field>
+      <Field label="Goal"><AutoText value={str(d.goal)} onChange={(v) => set("goal", v)} placeholder="What they want" /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        {t("leader", "Leader")}
+        {t("members", "Members", "About 40 cutpurses and fences")}
+        {t("base", "Base", "The old tannery")}
+        {t("symbol", "Symbol", "A black key")}
+        {t("allies", "Allies")}
+        {t("enemies", "Enemies")}
+      </div>
+      <Group>DM only</Group>
+      <Field label="Secret"><AutoText value={str(d.secret)} onChange={(v) => set("secret", v)} placeholder="What only the DM knows" /></Field>
+    </>
+  );
+}
+
+/** A trap or hazard, in the order the DM needs it at the table: what sets it off, what it does, how to beat it. */
+export function TrapForm({ d, set }: { d: Data; set: Set }) {
+  const t = (k: string, label: string, placeholder?: string) => (
+    <Field label={label}><TextInput value={str(d[k])} placeholder={placeholder} onChange={(e) => set(k, e.target.value)} /></Field>
+  );
+  const a = (k: string, label: string, placeholder?: string) => (
+    <Field label={label}><AutoText value={str(d[k])} onChange={(v) => set(k, v)} placeholder={placeholder} /></Field>
+  );
+  return (
+    <>
+      <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] gap-3">
+        {t("name", "Name")}
+        <Field label="Kind">
+          <Select value={str(d.type)} onChange={(e) => set("type", e.target.value)} options={[{ value: "", label: "—" }, ...["Mechanical trap", "Magic trap", "Hazard", "Environmental hazard"].map((x) => ({ value: x, label: x }))]} />
+        </Field>
+        <Field label="Severity">
+          <Select value={str(d.severity)} onChange={(e) => set("severity", e.target.value)} options={[{ value: "", label: "—" }, ...["nuisance", "setback", "dangerous", "deadly"].map((x) => ({ value: x, label: x.charAt(0).toUpperCase() + x.slice(1) }))]} />
+        </Field>
+        {t("levels", "Levels", "1–4")}
+      </div>
+      {a("look", "What the players see", "A loose flagstone in a dusty hall")}
+      {a("trigger", "Trigger", "A creature steps on the plate")}
+      {a("effect", "Effect", "Darts: DC 13 Dex save, 2d6 piercing on a failure")}
+      <div className="grid grid-cols-2 gap-3">
+        {a("detect", "Detect", "DC 15 Wisdom (Perception)")}
+        {a("disarm", "Disarm", "DC 13 Dexterity (thieves' tools)")}
+      </div>
+      {a("avoid", "Avoid", "Step over it, or wedge the plate")}
+    </>
+  );
+}
+
 /* ---------- scaling ---------- */
 
 export function ScaleForm({ d, set }: { d: Data; set: Set }) {
@@ -626,7 +748,7 @@ export function ScaleForm({ d, set }: { d: Data; set: Set }) {
 export function ItemForm({ d, set }: { d: Data; set: Set }) {
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)] gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <Field label="Name"><TextInput value={str(d.name)} onChange={(e) => set("name", e.target.value)} /></Field>
         <Field label="Type"><TextInput value={str(d.type)} placeholder="Wondrous item" onChange={(e) => set("type", e.target.value)} /></Field>
         <Field label="Rarity">
@@ -636,6 +758,7 @@ export function ItemForm({ d, set }: { d: Data; set: Set }) {
             options={[{ value: "", label: "—" }, ...["common", "uncommon", "rare", "very rare", "legendary", "artifact"].map((r) => ({ value: r, label: r.charAt(0).toUpperCase() + r.slice(1) })), ...(d.rarity && !["common", "uncommon", "rare", "very rare", "legendary", "artifact"].includes(str(d.rarity)) ? [{ value: str(d.rarity), label: str(d.rarity) }] : [])]}
           />
         </Field>
+        <Field label="Cost"><TextInput value={str(d.value)} placeholder={VALUE_GUIDE[rarityOf({ name: "", meta: "", data: d }) ?? ""] ?? "50 gp"} onChange={(e) => set("value", e.target.value)} /></Field>
       </div>
       <Field label="Look"><TextArea value={str(d.look)} onChange={(e) => set("look", e.target.value)} placeholder="What the players see" /></Field>
       <Field label="What it does"><TextArea value={str(d.text)} onChange={(e) => set("text", e.target.value)} /></Field>
@@ -793,7 +916,7 @@ export function StatBlockForm({ d, set }: { d: Data; set: Set }) {
 }
 
 /** Traits, actions, reactions: a name and a text per row. */
-function NamedList({ label, one, items, onChange }: { label: string; one: string; items: Named[]; onChange: (v: Named[]) => void }) {
+export function NamedList({ label, one, items, onChange }: { label: string; one: string; items: Named[]; onChange: (v: Named[]) => void }) {
   const upd = (i: number, k: "name" | "text", v: string) => onChange(items.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const move = (i: number, by: number) => {
     const next = [...items];

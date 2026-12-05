@@ -35,8 +35,8 @@ export default async function ManualsPage({ searchParams }: { searchParams: Prom
         <Link href="/manual/themes" className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium hover:bg-muted">
           <Palette className="size-4" /> Themes
         </Link>
-        <Link href="/manual/srd" className=" inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium hover:bg-muted">
-          <Library className="size-4" /> SRD reference
+        <Link href="/manual/library" className=" inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium hover:bg-muted">
+          <Library className="size-4" /> Library
         </Link>
         <Link href="/manual/guide" className=" inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-medium hover:bg-muted">
           <FileText className="size-4" /> Writing guide

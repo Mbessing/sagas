@@ -115,6 +115,7 @@ const SPOT: Record<string, string> = {
   "parts.sceneTitle": ".scene .ch-title",
   "parts.sceneFacts": ".scene-info",
   "parts.statBars": ".statblock",
+  "parts.statAbilities": ".statblock .sb-abilities, .statblock .sb-abil24",
   "parts.cover": ".tp-series, .tp-facts",
   "parts.lastPage": ".colophon",
   "parts.card.npc": ".npc",

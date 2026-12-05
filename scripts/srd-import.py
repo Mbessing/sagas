@@ -10,6 +10,8 @@
 # Run: python3 scripts/srd-import.py   (needs network; writes public/srd/<2014|2024>/*.json)
 import json, os, re, urllib.request
 
+import srd_open5e as o5
+
 BASE = "https://raw.githubusercontent.com/5e-bits/5e-database/main/src/{v}/en/5e-SRD-{f}.json"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "srd")
 SOURCE = {"2014": "SRD 5.1", "2024": "SRD 5.2"}
@@ -20,7 +22,20 @@ def get(v, f):
         return json.load(r)
 
 
+def join_paras(lines):
+    """Paragraphs one per list item, but table rows ("| a | b |") stay together as one Markdown table."""
+    out = []
+    for x in lines:
+        if out and x.lstrip().startswith("|") and out[-1].rstrip().endswith("|"):
+            out[-1] += "\n" + x.strip()
+        else:
+            out.append(x)
+    return "\n\n".join(out)
+
+
 def fix(t):
+    if isinstance(t, list) and all(isinstance(x, str) for x in t):
+        t = join_paras(t)
     if isinstance(t, list):
         t = "\n\n".join(t)
     t = (t or "").replace("’", "'").replace("‘", "'")
@@ -113,8 +128,9 @@ def spell(s, v):
     dur = s.get("duration", "")
     if s.get("concentration") and not dur.lower().startswith("concentration"):
         dur = f"Concentration, {dur[0].lower() + dur[1:]}"
+    text = o5.lookup(O5_SPELLS, s["name"]) if v == "2024" else None
     d = {"name": s["name"], "level": level, "casting": s.get("casting_time", ""), "range": s.get("range", ""), "components": comp, "duration": dur,
-         "text": fix(s.get("description") or s.get("desc", ""))}
+         "text": fix(o5.norm_md(text) if text else (s.get("description") or s.get("desc", "")))}
     hl = s.get("higher_level")
     if hl: d["higher"] = fix(hl)
     d["source"] = SOURCE[v]
@@ -139,7 +155,8 @@ def item(i, v):
     lines = desc if isinstance(desc, list) else [l.strip() for l in re.split(r"\s*\n\s*", desc) if l.strip()]
     head, body = (lines[0], lines[1:]) if lines else ("", [])
     rarity = i.get("rarity", {}).get("name", "")
-    d = {"name": i["name"], "type": fix(head), "text": fix(body)}
+    text = o5.lookup(O5_ITEMS, i["name"]) if v == "2024" else None
+    d = {"name": i["name"], "type": fix(head), "text": fix(o5.norm_md(text) if text else body)}
     if v == "2024":
         d["rarity"] = rarity.lower()
         if i.get("attunement"): d["attunement"] = True
@@ -154,6 +171,9 @@ def condition(c, v):
     text = fix(c.get("description") or c.get("desc", ""))
     return {"id": c["index"], "name": c["name"], "meta": "Condition", "kind": "rule", "data": {"name": c["name"], "text": text, "source": SOURCE[v]}}
 
+
+O5_ITEMS = o5.load("MagicItem", "Item")
+O5_SPELLS = o5.load("Spell")
 
 for v in ("2014", "2024"):
     os.makedirs(os.path.join(OUT, v), exist_ok=True)

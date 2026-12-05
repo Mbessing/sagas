@@ -309,13 +309,15 @@ export function Kbd({ children }: { children: React.ReactNode }) {
 }
 
 /** Field wrapper for the forms in the block cards and settings. */
-export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
+/** A labelled field. `group` for several controls (chips, a picker): a <label> would pass every click to its first control. */
+export function Field({ label, hint, children, className, group }: { label: string; hint?: string; children: React.ReactNode; className?: string; group?: boolean }) {
+  const Tag = group ? "div" : "label";
   return (
-    <label className={cn("block", className)}>
+    <Tag className={cn("block", className)}>
       <span className="mb-1.5 block text-[12.5px] font-medium text-foreground">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-[12px] leading-snug text-muted-foreground">{hint}</span>}
-    </label>
+    </Tag>
   );
 }
 
@@ -459,18 +461,41 @@ export function Button({ variant = "outline", className, ...props }: ButtonProps
 
 /** A centred modal dialog with a title, a body and a footer row (usually Cancel / Apply).
  *  Takes the focus while open and gives it back on close; Escape closes it, unless a menu inside is open. */
-export function Dialog({ open, title, subtitle, onClose, footer, children, width = 520 }: { open: boolean; title: string; subtitle?: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode; width?: number }) {
+export function Dialog({
+  open,
+  title,
+  subtitle,
+  onClose,
+  footer,
+  children,
+  width = 520,
+  sticky,
+  bodyClassName,
+}: {
+  open: boolean;
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+  width?: number;
+  /** Closes only by its buttons, not by Escape or a click beside it (for forms with unsaved work). */
+  sticky?: boolean;
+  bodyClassName?: string;
+}) {
   const panel = React.useRef<HTMLDivElement>(null);
   const close = React.useRef(onClose);
+  const stickyRef = React.useRef(sticky);
   React.useEffect(() => {
     close.current = onClose;
+    stickyRef.current = sticky;
   });
   React.useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
     panel.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.querySelector("[data-popover]")) return;
+      if (e.key !== "Escape" || stickyRef.current || document.querySelector("[data-popover]")) return;
       close.current();
     };
     document.addEventListener("keydown", onKey);
@@ -481,9 +506,9 @@ export function Dialog({ open, title, subtitle, onClose, footer, children, width
   }, [open]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 p-4 pt-[8vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="w-full rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)] outline-none" style={{ maxWidth: width }}>
-        <div className="flex items-center justify-between gap-3 border-b border-border py-2.5 pl-5 pr-2.5">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 sm:p-4 sm:pt-[8vh]" onMouseDown={(e) => !sticky && e.target === e.currentTarget && onClose()}>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="flex min-h-dvh w-full flex-col bg-popover text-popover-foreground outline-none sm:min-h-0 sm:rounded-lg sm:border sm:border-border sm:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)]" style={{ maxWidth: width }}>
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-popover py-2.5 pl-4 pr-2.5 sm:static sm:rounded-t-lg sm:pl-5">
           <h2 className="flex min-w-0 items-baseline gap-2 text-[15px] font-semibold">
             {title}
             {subtitle && <span className="truncate text-[13px] font-normal text-muted-foreground">{subtitle}</span>}
@@ -492,8 +517,8 @@ export function Dialog({ open, title, subtitle, onClose, footer, children, width
             <X />
           </IconButton>
         </div>
-        <div className="px-5 py-4">{children}</div>
-        {footer && <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>}
+        <div className={cn("flex-1", bodyClassName ?? "px-4 py-4 sm:px-5")}>{children}</div>
+        {footer && <div className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-border bg-popover px-4 py-3 sm:static sm:rounded-b-lg sm:px-5">{footer}</div>}
       </div>
     </div>
   );

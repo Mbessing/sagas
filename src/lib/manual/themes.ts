@@ -80,6 +80,8 @@ export type ThemeParts = {
   /** Bars between the parts of a stat block: a tapered rulebook bar, one of the lines, or none. */
   statBars: Use | "tapered";
   statFill: "filled" | "none";
+  /** Ability scores in a stat block: one row (STR 13 (+1) …) or the 2024 table with MOD and SAVE columns. */
+  statAbilities: "row" | "table";
   cover: Use;
   lastPage: Use;
   box: Record<BoxId, BoxOwn>;
@@ -356,6 +358,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     sceneFacts: "rules",
     statBars: "tapered",
     statFill: "filled",
+    statAbilities: "row",
     cover: "major",
     lastPage: "major",
     box: { ...Object.fromEntries(BOX_IDS.map((b) => [b, { fill: "same", line: RULED_BOXES.includes(b) ? "arrows" : "none" }])), rewards: { fill: "same", line: "minor" } } as Record<BoxId, BoxOwn>,
@@ -505,6 +508,7 @@ export function normalizeTheme(data: Obj): Theme {
     sceneFacts: pick(pa.sceneFacts, ["rules", ...USES] as const, dp.sceneFacts),
     statBars: pick(pa.statBars, ["tapered", ...USES] as const, dp.statBars),
     statFill: pick(pa.statFill, ["filled", "none"] as const, dp.statFill),
+    statAbilities: pick(pa.statAbilities, ["row", "table"] as const, dp.statAbilities),
     cover: asUse(pa.cover, offList.includes("cover") ? "none" : dp.cover),
     lastPage: asUse(pa.lastPage, offList.includes("lastPage") ? "none" : dp.lastPage),
     box: Object.fromEntries(
