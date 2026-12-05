@@ -27,7 +27,9 @@ import { PrintView, useLibraryTheme } from "./print-view";
 import type { Theme } from "@/lib/manual/themes";
 
 /** Long entries (stat blocks with many actions, classes) flow over a whole page; short ones sit in a column. */
-const isWide = (e: SrdEntry) => JSON.stringify(e.data).length > 1800;
+const isWide = (e: SrdEntry) =>
+  (e.kind === "statblock" || e.kind === "character" || (e.kind === "rule" && !!(e.data as { group?: string }).group)) &&
+  JSON.stringify(e.data).length > 1800;
 
 /** What a new entry starts with, so the form has something to change. */
 /** A new entry starts with only its name: the form's grey hints show what goes where. */
@@ -409,7 +411,7 @@ export function MyLibrary() {
           {current ? (
             <div className="min-w-0 flex-1 overflow-y-auto bg-muted/40" onDoubleClick={() => mineEntry && setDialog({ entry: mineEntry })}>
               <div className="mx-auto max-w-[960px] px-8 py-8">
-                <PrintView block={srdBlock(current)} theme={look.theme} wide={isWide(current)} icon={entryIconId(current.kind, current.data)} />
+                <PrintView block={srdBlock(current)} theme={look.theme} wide={isWide(current)} icon={entryIconId(current.kind, current.data)} name={current.name} />
               </div>
             </div>
           ) : (
@@ -634,7 +636,7 @@ function EntryEditor({
       </form>
       <aside aria-label="Preview" className="hidden w-[46%] shrink-0 overflow-y-auto border-l border-border bg-muted/40 px-5 py-4 lg:block">
         <p className="mb-3 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
-        <PrintView block={srdBlock(preview)} theme={theme} wide={isWide(preview)} icon={entryIconId(kind, d)} />
+        <PrintView block={srdBlock(preview)} theme={theme} wide={isWide(preview)} icon={entryIconId(kind, d)} name={preview.name} />
       </aside>
     </Dialog>
   );

@@ -39,8 +39,32 @@ def fix(t):
     return re.sub(r"\bGM\b", "DM", t).strip()
 
 
+def slash_tables(t):
+    """2024 features write tables as "Druid Level / Circle Spells" lines: make them Markdown tables, title in bold."""
+    out, i, L = [], 0, t.split("\n")
+    while i < len(L):
+        j = i
+        while j < len(L) and " / " in L[j]:
+            j += 1
+        if j - i >= 2:
+            if out and out[-1].strip() and len(out[-1]) < 40 and not out[-1].rstrip().endswith("."):
+                out[-1:] = ["", f"**{out[-1].strip()}**"]
+            rows = [[c.strip() for c in l.split(" / ")] for l in L[i:j]]
+            n = len(rows[0])
+            tbl = ["| " + " | ".join(rows[0]) + " |", "|" + "---|" * n] + ["| " + " | ".join((r + [""] * n)[:n]) + " |" for r in rows[1:]]
+            out += ["", *tbl, ""]
+            i = j
+        else:
+            out.append(L[i])
+            i += 1
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+
+
 def desc(o):
-    return fix(o.get("description") or o.get("desc") or "")
+    raw = (o.get("description") or o.get("desc") or "")
+    if isinstance(raw, str) and " / " in raw:
+        raw = slash_tables(raw.replace("\r", ""))
+    return fix(raw)
 
 
 def names(lst, strip=""):
@@ -181,14 +205,20 @@ def classes(v):
         if s.get("summary"):
             text = f"*{fix(s['summary'])}*\n\n" + text
         fl = s.get("features")
-        if fl:
+        own = [f for f in feats if (f.get("subclass") or {}).get("index") == s["index"]]
+        if fl and not own:
             for f in sorted(fl, key=lambda f: f.get("level", 0)):
                 text += f"\n\n**{f['name']} (level {f.get('level')}).** {desc(f)}"
         else:
-            own = [f for f in feats if (f.get("subclass") or {}).get("index") == s["index"]]
-            own.sort(key=lambda f: (f.get("level") if isinstance(f.get("level"), int) else 0, f["name"]))
+            def flv(f):
+                l = f.get("level")
+                if isinstance(l, int):
+                    return l
+                m = re.search(r"(\d+)$", (l or {}).get("index", ""))
+                return int(m.group(1)) if m else 0
+            own.sort(key=lambda f: (flv(f), f["name"]))
             for f in own:
-                text += f"\n\n**{f['name']} (level {f.get('level')}).** {desc(f)}"
+                text += f"\n\n**{f['name']} (level {flv(f)}).** {desc(f)}"
         flavor = s.get("subclass_flavor")
         out.append(rule(f"subclass-{s['index']}", s["name"], f"{cls} subclass" + (f" ({flavor})" if flavor else ""), text, v, group="Subclass", class_name=cls))
     return out

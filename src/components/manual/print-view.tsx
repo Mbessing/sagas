@@ -5,6 +5,8 @@ import { renderManual } from "@/lib/manual/render";
 import { themeCss } from "@/lib/manual/theme-css";
 import { resolveTheme, type Theme } from "@/lib/manual/themes";
 import { iconPath, loadIcons } from "@/lib/manual/game-icons";
+import { Copy, Download } from "lucide-react";
+import { IconButton } from "./ui";
 
 /**
  * An entry as it prints in a manual: the manual's own block, drawn with a theme's fonts, colours and paper.
@@ -52,7 +54,22 @@ function blockHtml(block: string, theme?: Theme) {
   return m ? m[1] : "";
 }
 
-export function PrintView({ block, theme, wide, icon }: { block: string; theme?: Theme; /** Two columns, a whole page wide. */ wide?: boolean; /** The block's game icon, loaded before drawing. */ icon?: string }) {
+export function PrintView({
+  block,
+  theme,
+  wide,
+  icon,
+  name = "entry",
+}: {
+  block: string;
+  theme?: Theme;
+  /** Two columns, a whole page wide. */
+  wide?: boolean;
+  /** The block's game icon, loaded before drawing. */
+  icon?: string;
+  /** For the file name of a downloaded image. */
+  name?: string;
+}) {
   const [iconTick, setIconTick] = React.useState(0);
   React.useEffect(() => {
     if (icon && !iconPath(icon)) loadIcons([icon]).then(() => setIconTick((n) => n + 1));
@@ -78,11 +95,14 @@ export function PrintView({ block, theme, wide, icon }: { block: string; theme?:
 <link rel="stylesheet" href="${origin}/manual-assets/manual.css">
 <style>${themeCss(t, origin)}
 html, body { margin: 0; background: transparent; }
-.lv-page { box-sizing: border-box; width: ${wide ? 210 : 112}mm; padding: 10mm 14mm 11mm; background: var(--paper); }
+.lv-page { position: relative; box-sizing: border-box; width: ${wide ? 193 : 103}mm; padding: 10mm 10mm 11mm; background: var(--paper); overflow: hidden; }
+.lv-page::before { z-index: 0; }
+.lv-page > .ch-body { position: relative; z-index: 1; }
+/* The manual's own text measure: one column is 83 mm (A4 minus margins, two columns, 7 mm gap), wide is both. */
 .lv-page .ch-body { columns: ${wide ? 2 : 1}; column-fill: balance; }
 .lv-page .ch-body > :first-child { margin-top: 0 !important; }
 .lv-page .ch-body > :last-child { margin-bottom: 0 !important; }
-</style></head><body><div class="lv-page chapter"><div class="ch-body">${body}</div></div>
+</style></head><body><div class="lv-page pagedjs_sheet chapter" data-paper="1r"><div class="ch-body">${body}</div></div>
 <script>
 const send = () => parent.postMessage({ lvHeight: document.querySelector(".lv-page").offsetHeight, lvWidth: document.querySelector(".lv-page").offsetWidth }, "*");
 new ResizeObserver(send).observe(document.querySelector(".lv-page"));
@@ -100,9 +120,52 @@ document.fonts && document.fonts.ready.then(send);
     return () => window.removeEventListener("message", on);
   }, []);
   // Fit the page to the pane: never larger than print size × 1.5, smaller when the pane is narrow.
-  const scale = pageW && width ? Math.min(wide ? 1.5 : 1.3, width / pageW) : 1;
+  const scale = pageW && width ? Math.min(wide ? 1.5 : 1.6, width / pageW) : 1;
+  const [note, setNote] = React.useState("");
+  React.useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(""), 1600);
+    return () => clearTimeout(t);
+  }, [note]);
+  /** The card as a PNG at print quality (3× screen), with its fonts and paper. */
+  const png = async () => {
+    const el = frame.current?.contentDocument?.querySelector<HTMLElement>(".lv-page");
+    if (!el) throw new Error("not ready");
+    const { toBlob } = await import("html-to-image");
+    const blob = await toBlob(el, { pixelRatio: 3, cacheBust: false });
+    if (!blob) throw new Error("no image");
+    return blob;
+  };
+  const copy = () => {
+    // Safari wants the clipboard write to start inside the click, with the image still on its way.
+    navigator.clipboard
+      .write([new ClipboardItem({ "image/png": png() })])
+      .then(() => setNote("Copied"))
+      .catch(() => setNote("Couldn't copy"));
+  };
+  const download = async () => {
+    try {
+      const url = URL.createObjectURL(await png());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "entry"}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch {
+      setNote("Couldn't save");
+    }
+  };
   return (
     <div ref={holder} className="w-full">
+      <div className="mx-auto mb-2 flex items-center justify-end gap-1" style={{ width: pageW * scale || "100%" }}>
+        {note && <span className="mr-1 text-[12px] text-muted-foreground" aria-live="polite">{note}</span>}
+        <IconButton label="Copy as image" onClick={copy} disabled={!height}>
+          <Copy />
+        </IconButton>
+        <IconButton label="Download PNG" onClick={download} disabled={!height}>
+          <Download />
+        </IconButton>
+      </div>
       <div className="mx-auto overflow-hidden rounded-sm shadow-[0_1px_3px_rgb(0_0_0/0.12),0_8px_24px_-12px_rgb(0_0_0/0.25)]" style={{ width: pageW * scale || "100%", height: height * scale || 200 }}>
         {doc && (
           <iframe

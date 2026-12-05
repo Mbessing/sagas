@@ -808,9 +808,10 @@ table.evening td.ev-n { font: 700 calc(9.4pt * var(--ts, 1))/1.3 var(--ff-body) 
 /* 2024 stat blocks (SRD 5.2 or rules: 2024): abilities in two small tables with MOD and SAVE columns. */
 .statblock.sb-2024 .sb-abil24 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm; margin: 1.6mm 0 1.8mm; }
 .statblock.sb-2024 .sb-abil24 table { width: 100%; border-collapse: separate; border-spacing: 0 .5mm; margin: 0; font-variant-numeric: lining-nums tabular-nums; font-size: calc(8.4pt * var(--ts, 1)); }
-.statblock.sb-2024 .sb-abil24 thead th { font: 600 calc(6.4pt * var(--ts, 1))/1 var(--ff-body); letter-spacing: .08em; text-transform: uppercase; color: var(--grey); text-align: center; padding: 0 0 .4mm; background: none !important; border: 0 !important; }
+.statblock.sb-2024 .sb-abil24 thead th { font: 600 calc(6.4pt * var(--ts, 1))/1 var(--ff-body) !important; letter-spacing: .08em !important; text-transform: uppercase !important; color: var(--grey) !important; text-align: center !important; padding: 0 0 .6mm !important; background: none !important; border: 0 !important; }
 .statblock.sb-2024 .sb-abil24 tbody th { text-align: left; font-weight: 700; font-variant: small-caps; padding: .5mm 1.2mm; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .statblock.sb-2024 .sb-abil24 td { text-align: center; padding: .5mm 1mm; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0 !important; }
 .statblock.sb-2024 .sb-abil24 td.sb-mod { background: color-mix(in srgb, var(--ink) 11%, transparent); }
 .statblock.sb-2024 .sb-gap { margin-left: 3mm; }
+.item td:first-child { white-space: nowrap; }
 .statblock.pc .pc-look { margin: 1mm 0 0; }

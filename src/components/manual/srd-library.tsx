@@ -639,7 +639,7 @@ export function SrdPanel({ onInsert, onClose }: { onInsert: (text: string) => vo
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto bg-muted/40 px-4 py-4">
-            <PrintView block={srdBlock(open)} theme={look.theme} />
+            <PrintView block={srdBlock(open)} theme={look.theme} name={open.name} />
           </div>
           <p className="shrink-0 border-t border-border px-4 py-2 text-[12px] text-muted-foreground">
             {isMine(open) ? "Goes in at the cursor as a copy." : "Goes in at the cursor. The SRD credit is added to the end of the manual."}

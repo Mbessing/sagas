@@ -171,10 +171,10 @@ function renderStatBlock(md: MD, src: string, env: RenderEnv) {
   const abil = (["str", "dex", "con", "int", "wis", "cha"] as const)
     .map((k) => `<div><span>${k.toUpperCase()}</span>${mod(s[k])}</div>`)
     .join("");
-  // 2024 rules (SRD 5.2, or rules: 2024): the newer layout, with a MOD and SAVE column per ability and the
-  // proficiency bonus beside the challenge rating.
+  // The theme's "Abilities" setting picks the layout for every stat block, 5.1 and 5.2 alike: the classic row, or
+  // the 2024 layout with a MOD and SAVE column per ability and the proficiency bonus beside the challenge rating.
   const st = s as StatBlock & { rules?: unknown; initiative?: unknown };
-  if (String(st.rules ?? "") === "2024" || /SRD 5\.2/.test(String(s.source ?? ""))) {
+  if (env.abilities === "table") {
     const saves = new Map<string, string>();
     for (const m of String(s.saves ?? "").matchAll(/\b(Str|Dex|Con|Int|Wis|Cha)\w*\s*([+\u2212-]\s*\d+)/gi)) saves.set(m[1].toLowerCase(), m[2].replace(/\s/g, "").replace("-", "\u2212"));
     const cell = (k: "str" | "dex" | "con" | "int" | "wis" | "cha") => {
@@ -205,7 +205,7 @@ ${s.source ? `<p class="sb-source">${inl(s.source)}</p>` : ""}
   return `<div class="statblock" id="sb-${s.id ?? slugId(s.name)}">
 <div class="sb-keep"><div class="sb-head"><div><h4>${inl(s.name)}</h4>${typeLine ? `<p class="sb-type">${esc(typeLine)}</p>` : ""}</div>${gameIcon(env, "creature", s.name, s.type, s.icon)}</div>
 <div class="sb-rule"></div>
-${line("Armor Class", s.ac)}${line("Hit Points", s.hp)}${line("Speed", s.speed)}</div>
+${line("Armor Class", s.ac)}${line("Initiative", st.initiative)}${line("Hit Points", s.hp)}${line("Speed", s.speed)}</div>
 <div class="sb-rule"></div>
 <div class="sb-abilities">${abil}</div>
 <div class="sb-rule"></div>
@@ -583,6 +583,8 @@ type RenderEnv = {
   flow?: Flow;
   /** Game icons on creatures, items and spells (manual.yml icons: false turns them off). */
   icons: boolean;
+  /** Stat block ability scores, from the theme: one row or the 2024 table. */
+  abilities?: "row" | "table";
   /** Set once an icon is drawn, so the credit line goes on the last page. */
   usedIcons?: boolean;
 };
@@ -834,7 +836,7 @@ export function renderManual(source: ManualSource): RenderedManual {
     parts.map((p) => [p.name, slugify(p.body.match(/^#\s+(.+)$/m)?.[1] ?? "")] as const),
   );
   const flow = sceneFlow(model.entities);
-  const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes, entities, sceneAnchors, flow, icons: settings.icons !== false };
+  const env: RenderEnv = { ids: new Set(), toc: [], errors: [], creatures: collectCreatures(parts.map((p) => p.body)), scenes, entities, sceneAnchors, flow, icons: settings.icons !== false, abilities: theme.parts.statAbilities };
   const useTimeline = theme.page.footer === "timeline";
   // Scene tabs on the page edge were dropped (Magnus, 2026-12-04): the footer and running head already say where you are.
   const useTabs = false;

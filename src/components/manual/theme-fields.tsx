@@ -81,7 +81,7 @@ export const COMPONENTS: Component[] = [
   { id: "table", section: "text", label: "Table", hint: "Rows in every table", icon: <Table />, fields: ["parts.tableRows"], summary: (t) => rowsText(t.parts.tableRows) },
   { id: "image", section: "text", label: "Image", hint: "A picture with a caption", icon: <ImageIcon />, fields: ["parts.image"], summary: (t) => (t.parts.image === "none" ? "No line" : `${USE_LABEL[t.parts.image]} line under the caption`) },
   ...(["readAloud", "tip", "sidebar", "ruleBox", "cue", "secrets", "scale", "rewards"] as BoxId[]).map(boxComponent("boxes")),
-  { id: "statblock", section: "cards", label: "Stat block", hint: "A creature's full stats", icon: <Skull />, fields: ["parts.surface.statblock", "parts.statBars"], summary: (t) => `${SURFACE_LABEL[t.parts.surface.statblock]} · ${t.parts.statBars === "tapered" ? "Tapered" : USE_LABEL[t.parts.statBars]} bars` },
+  { id: "statblock", section: "cards", label: "Stat block", hint: "A creature's full stats", icon: <Skull />, fields: ["parts.surface.statblock", "parts.statAbilities", "parts.statBars"], summary: (t) => `${SURFACE_LABEL[t.parts.surface.statblock]} · ${t.parts.statBars === "tapered" ? "Tapered" : USE_LABEL[t.parts.statBars]} bars` },
   { id: "quickstats", section: "cards", label: "Quick stats", hint: "One line per creature in a scene", icon: <Swords />, fields: ["parts.quickRows"], summary: (t) => (t.parts.quickRows === "same" ? "Same as tables" : rowsText(t.parts.quickRows)) },
   ...(["npc", "location", "item", "spell"] as CardId[]).map(cardComponent("cards")),
   boxComponent("cards")("handout"),
@@ -428,6 +428,9 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
       return (
         <>
           {surfaceChoice("statblock")}
+          <Item field="parts.statAbilities" label="Abilities" hint="Ability scores in one row, or the 2024 table with modifier and saving throw">
+            <Segmented full value={P.statAbilities} onChange={(v) => setPart({ statAbilities: v })} options={[{ id: "row", label: "Row" }, { id: "table", label: "Table" }]} />
+          </Item>
           <LineChoice t={t} p={p} field="parts.statBars" label="Bars" hint="The lines between the parts of a stat block" value={P.statBars} options={["tapered", ...roles] as const} labels={{ tapered: "Tapered" }} onChange={(v) => setPart({ statBars: v })} />
         </>
       );
