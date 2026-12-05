@@ -30,8 +30,8 @@ const BLANK: Record<LibraryKind, Data> = {
 const ICON_KIND: Partial<Record<LibraryKind, IconKind>> = { statblock: "creature", spell: "spell", item: "item" };
 
 /** The entry's icon in the list: the one picked, else the automatic one. */
-function EntryIcon({ kind, d }: { kind: LibraryKind; d: Data }) {
-  const k = ICON_KIND[kind];
+function EntryIcon({ kind, d }: { kind: string; d: Data }) {
+  const k: IconKind | undefined = kind === "rule" ? "condition" : ICON_KIND[kind as LibraryKind];
   const own = typeof d.icon === "string" ? d.icon : "";
   const id = !k || own === "none" ? "" : own || pickIcon(k, String(d.name ?? ""), String((kind === "spell" ? d.level : d.type) ?? ""));
   const [, setLoaded] = React.useState(0);
