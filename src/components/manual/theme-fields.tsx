@@ -4,7 +4,7 @@ import * as React from "react";
 import { HexColorPicker } from "react-colorful";
 import { AlertTriangle, BookCheck, BookImage, BookOpen, Layers, Check, RectangleHorizontal, ChevronDown, ChevronRight, Clapperboard, Gem, Heading, Heading1, Heading2, Heading3, IdCard, Image as ImageIcon, ImageUp, KeyRound, Lightbulb, List, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Music, Palette, PanelLeft, PenTool, ScrollText, Star, Swords, Table, WandSparkles, SeparatorHorizontal, Signature, BookMarked, Skull, SquareDashed, Type, UserRound, Users, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BOX_IDS, CARD_IDS, SURFACE_IDS, SURFACE_TARGETS, type Surface, type SurfaceId, type SurfaceTarget, type SurfaceUse, RULED_BOXES, DEFAULT_THEME, KINDS, LINE_ROLES, MATERIALS, TEXTURES, kindOf, type Material, PAPERS, contrast, mixHex, palette, type BoxId, type CardId, type LineRole, type RoleLine, type Theme, type ThemeGroup, type Use, ICON_TARGETS, ICON_COLOURS, PLACEABLE_ICONS, type IconTarget, TEXT_SCALE, HEADING_SCALE } from "@/lib/manual/themes";
+import { BOX_IDS, CARD_IDS, SURFACE_IDS, SURFACE_TARGETS, type Surface, type SurfaceId, type SurfaceTarget, type SurfaceUse, RULED_BOXES, DEFAULT_THEME, KINDS, LINE_ROLES, MATERIALS, TEXTURES, kindOf, type Material, PAPERS, contrast, mixHex, palette, type BoxId, type CardId, type LineRole, type RoleLine, type Theme, type ThemeGroup, type Use, ICON_TARGETS, ICON_COLOURS, PLACEABLE_ICONS, type IconTarget, TEXT_SCALE, HEADING_SCALE, TINTS, TINT_HEX } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
 import { ROLE_WEIGHT, surfaceOf } from "@/lib/manual/theme-css";
@@ -21,8 +21,8 @@ const EDGE_LABEL = { torn: "Torn", deckle: "Deckle", brush: "Brush", straight: "
 const DIAGRAM_LABEL = { filled: "Panel", ruled: "Ruled", outlined: "Outlined", edge: "Accent edge" } as const;
 const READ_LABEL = { label: "Label", icon: "Icon", edge: "Edge", plain: "Plain" } as const;
 const CUE_LABEL = { aside: "Aside", line: "Own line", runin: "Run-in" } as const;
-export const USE_LABEL: Record<Use | "arrows" | "hook" | "stripes" | "rules" | "same", string> = {
-  major: "Major", minor: "Minor", hairline: "Hairline", none: "None", arrows: "Arrows", hook: "Hook", stripes: "Stripes", rules: "Thin rules", same: "Same",
+export const USE_LABEL: Record<Use | "arrows" | "folded" | "hook" | "stripes" | "banded" | "rules" | "same", string> = {
+  major: "Major", minor: "Minor", hairline: "Hairline", none: "None", arrows: "Arrows", folded: "Folded", hook: "Hook", stripes: "Stripes", banded: "Banded", rules: "Thin rules", same: "Same",
 };
 const lineText = (u: string) => (u === "none" ? "No line" : `${USE_LABEL[u as keyof typeof USE_LABEL]} line`);
 
@@ -52,15 +52,15 @@ const CARD_LABEL: Record<CardId, { label: string; hint: string; icon: React.Reac
 export const SURFACE_LABEL: Record<SurfaceUse, string> = { panel: "Panel", frame: "Frame", quiet: "Quiet", none: "None" };
 const boxSummary = (t: Theme, id: BoxId) => {
   const l = t.parts.box[id].line;
-  return [SURFACE_LABEL[t.parts.surface[id]], l === "arrows" ? "Arrows" : l === "none" || l === "same" ? "" : lineText(l)].filter(Boolean).join(" · ");
+  return [SURFACE_LABEL[t.parts.surface[id]], l === "arrows" ? "Arrows" : l === "folded" ? "Folded" : l === "none" || l === "same" ? "" : lineText(l)].filter(Boolean).join(" · ");
 };
-const rowsText = (v: string) => (v === "stripes" ? "Stripes" : v === "none" ? "Plain rows" : `${USE_LABEL[v as Use]} line under each row`);
+const rowsText = (v: string) => (v === "stripes" ? "Stripes" : v === "banded" ? "Banded" : v === "none" ? "Plain rows" : `${USE_LABEL[v as Use]} line under each row`);
 function boxComponent(section: SectionId) {
   return (id: BoxId): Component => ({
     id,
     section,
     ...BOX_LABEL[id],
-    fields: [`parts.surface.${id}`, ...(id === "readAloud" ? ["boxes.readAloud"] : id === "cue" ? ["boxes.cue"] : []), `parts.box.${id}.line`],
+    fields: [`parts.surface.${id}`, `parts.tint.${id}`, ...(id === "readAloud" ? ["boxes.readAloud"] : id === "cue" ? ["boxes.cue"] : []), `parts.box.${id}.line`],
     summary: (t: Theme) => (id === "readAloud" ? [READ_LABEL[t.boxes.readAloud], boxSummary(t, id)].join(" · ") : id === "cue" ? [CUE_LABEL[t.boxes.cue], boxSummary(t, id)].join(" · ") : boxSummary(t, id)),
   });
 }
@@ -131,7 +131,7 @@ export const SECTIONS: Section[] = [
     label: "Type",
     hint: "One font for each job",
     icon: <Type />,
-    fields: ["fonts.display", "fonts.body", "sizes.text", "sizes.headings", "page.dropcap", "fonts.initial", "fonts.logo"],
+    fields: ["fonts.display", "fonts.body", "sizes.text", "sizes.headings", "page.dropcap", "fonts.initial", "page.dropcapLines", "fonts.logo"],
     summary: (t) => [...new Set([t.fonts.display, t.fonts.body])].map((f) => fontById(f).family).join(" · "),
   },
   {
@@ -355,6 +355,11 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
               <FontPicker role="initial" value={f.initial} onChange={(v) => set("fonts", { initial: v })} />
             </div>
           )}
+          {t.page.dropcap && (
+            <div data-field="page.dropcapLines" className="mt-3">
+              <FieldContext.Provider value="page.dropcapLines"><Choices paper={p.paper} value={String(t.page.dropcapLines)} onChange={(v) => set("page", { dropcapLines: Number(v) as 2 | 3 })} options={(["2", "3"] as const).map((id) => ({ id, label: `${id} lines`, sample: <DropCapSample lines={Number(id)} ink={p.ink} accent={p.accent} font={fontStack(t.fonts.initial)} /> }))} /></FieldContext.Provider>
+            </div>
+          )}
         </div>
         <Item field="fonts.logo" label="Brand name" hint="Your name on the cover and the last page">
           <FontPicker role="logo" value={f.logo} onChange={(v) => set("fonts", { logo: v })} />
@@ -417,11 +422,11 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
     if (id === "chapterTitle" || id === "sectionTitle" || id === "smallHeading" || id === "sceneTitle")
       return <LineChoice t={t} p={p} field={`parts.${id}`} label="Line under the title" hint="One of the theme's lines, or none" value={P[id]} options={roles} onChange={(v) => setPart({ [id]: v })} />;
     if (id === "divider") return <LineChoice t={t} p={p} field="parts.divider" label="Line" hint="How the line between entries prints. None leaves only space" value={P.divider} options={["hook", ...roles] as const} onChange={(v) => setPart({ divider: v })} />;
-    if (id === "table") return <LineChoice t={t} p={p} field="parts.tableRows" label="Rows" hint="Stripes behind every other row, or a line under each row" value={P.tableRows} options={["stripes", "major", "minor", "hairline", "none"] as const} labels={{ none: "Plain" }} onChange={(v) => setPart({ tableRows: v })} />;
+    if (id === "table") return <LineChoice t={t} p={p} field="parts.tableRows" label="Rows" hint="Stripes behind every other row, banded (a faint tint between the stripes too), or a line under each row" value={P.tableRows} options={["stripes", "banded", "major", "minor", "hairline", "none"] as const} labels={{ none: "Plain" }} onChange={(v) => setPart({ tableRows: v })} />;
     if (id === "image") return <LineChoice t={t} p={p} field="parts.image" label="Line under the caption" hint="Sets the picture and its caption off from the text" value={P.image} options={roles} onChange={(v) => setPart({ image: v })} />;
     if (id === "quickstats" || id === "sceneList") {
       const k = id === "quickstats" ? "quickRows" : "listRows";
-      return <LineChoice t={t} p={p} field={`parts.${k}`} label="Rows" hint="Like every other table, or rows of its own" value={P[k]} options={["same", "stripes", "major", "minor", "hairline", "none"] as const} labels={{ same: "Same as tables", none: "Plain" }} onChange={(v) => setPart({ [k]: v })} />;
+      return <LineChoice t={t} p={p} field={`parts.${k}`} label="Rows" hint="Like every other table, or rows of its own" value={P[k]} options={["same", "stripes", "banded", "major", "minor", "hairline", "none"] as const} labels={{ same: "Same as tables", none: "Plain" }} onChange={(v) => setPart({ [k]: v })} />;
     }
     if (id === "sceneFacts") return <LineChoice t={t} p={p} field="parts.sceneFacts" label="Lines" hint="Above and below the time, type, map and music" value={P.sceneFacts} options={["rules", "major", "minor", "hairline", "none"] as const} onChange={(v) => setPart({ sceneFacts: v })} />;
     if (id === "statblock")
@@ -448,6 +453,11 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
       return (
         <>
           {surfaceChoice(k)}
+          {filled && (
+            <Item field={`parts.tint.${k}`} label="Tint" hint="The fill colour: the theme's box colour, or a soft tint of its own">
+              <Choices value={P.tint[k]} onChange={(v) => setPart({ tint: { ...P.tint, [k]: v } })} paper={p.paper} options={TINTS.map((x) => ({ id: x, label: x === "theme" ? "Theme" : x[0].toUpperCase() + x.slice(1), sample: <i className="absolute inset-x-2 inset-y-2" style={{ background: x === "theme" ? p.box : TINT_HEX[x] }} /> }))} />
+            </Item>
+          )}
           {k === "readAloud" && (
             <Item field="boxes.readAloud" label="Marker" hint="How the text you read out to the table is marked">
               <Choices value={t.boxes.readAloud} onChange={(v) => set("boxes", { readAloud: v })} paper={p.paper} options={(["label", "icon", "edge", "plain"] as const).map((x) => ({ id: x, label: READ_LABEL[x], sample: <ReadSample kind={x} filled={filled} p={p} /> }))} />
@@ -459,9 +469,9 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
             </Item>
           )}
           {RULED_BOXES.includes(k) ? (
-            <LineChoice t={t} p={p} field={`parts.box.${k}.line`} label="Lines" hint="Above and below the box" value={ln} options={["arrows", "major", "minor", "hairline", "none"] as const} onChange={(v) => setBox(k, { line: v })} />
+            <LineChoice t={t} p={p} field={`parts.box.${k}.line`} label="Lines" hint="Above and below the box" value={ln} options={["arrows", "folded", "major", "minor", "hairline", "none"] as const} onChange={(v) => setBox(k, { line: v })} />
           ) : (
-            <LineChoice t={t} p={p} field={`parts.box.${k}.line`} label="Lines" hint="A line above and below the box" value={ln === "arrows" ? "none" : ln} options={["none", "major", "minor", "hairline"] as const} onChange={(v) => setBox(k, { line: v })} />
+            <LineChoice t={t} p={p} field={`parts.box.${k}.line`} label="Lines" hint="A line above and below the box" value={ln === "arrows" || ln === "folded" ? "none" : ln} options={["none", "major", "minor", "hairline"] as const} onChange={(v) => setBox(k, { line: v })} />
           )}
         </>
       );
@@ -552,11 +562,30 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
 
 /** A small picture of one of the theme's lines (or of a box's arrows), for the choice cards. */
 function lineSample(t: Theme, p: ReturnType<typeof palette>, u: string, inset = "inset-x-2") {
-  if (u === "none" || u === "same" || u === "stripes" || u === "rules") return null;
+  if (u === "stripes" || u === "banded") {
+    const stripe = mixHex(p.box, "#e9d9a8", 0.3);
+    return (
+      <span className={cn("absolute inset-y-2 flex flex-col justify-center", inset)}>
+        {[0, 1, 2, 3].map((n) => <i key={n} className="h-[5px]" style={{ background: n % 2 === 0 ? stripe : u === "banded" ? mixHex(p.paper, stripe, 0.4) : "transparent" }} />)}
+      </span>
+    );
+  }
+  if (u === "none" || u === "same" || u === "rules") return null;
   if (u === "hook")
     return <i className={cn("absolute top-1/2 h-[5px] -translate-y-[1px]", inset)} style={{ background: p.line, WebkitMask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat", mask: "url(/manual-assets/edges/divider.svg) center / 100% 100% no-repeat" }} />;
   if (u === "tapered")
     return <i className={cn("absolute top-1/2 h-[3px] -translate-y-1/2", inset)} style={{ background: mixHex(p.accent, "#1c0b06", 0.42), clipPath: "polygon(0 50%, 3% 0, 97% 0, 100% 50%, 97% 100%, 3% 100%)" }} />;
+  if (u === "folded")
+    return (
+      <span className={cn("absolute top-1/2 h-[18px] -translate-y-1/2", inset)}>
+        <i className="absolute inset-x-0 top-[4px] bottom-[4px]" style={{ background: p.box }} />
+        <i className="absolute inset-x-0 top-[4px] h-[2px]" style={{ background: p.accent }} />
+        <i className="absolute inset-x-0 bottom-[4px] h-[2px]" style={{ background: p.accent }} />
+        {(["top-0 left-[2px]", "top-0 right-[2px]", "bottom-0 left-[2px]", "bottom-0 right-[2px]"] as const).map((pos, n) => (
+          <i key={pos} className={cn("absolute size-[4px]", pos)} style={{ background: p.accent, clipPath: ["polygon(100% 0, 100% 100%, 0 100%)", "polygon(0 0, 100% 100%, 0 100%)", "polygon(0 0, 100% 0, 100% 100%)", "polygon(0 0, 100% 0, 0 100%)"][n] }} />
+        ))}
+      </span>
+    );
   if (u === "arrows")
     return <i className={cn("absolute top-1/2 h-[6px] -translate-y-1/2", inset)} style={{ background: p.ink, clipPath: "polygon(0 50%, 5px 0, 5px calc(50% - .5px), calc(100% - 5px) calc(50% - .5px), calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, calc(100% - 5px) calc(50% + .5px), 5px calc(50% + .5px), 5px 100%)" }} />;
   return <i className={cn("absolute top-1/2 -translate-y-1/2", inset)} style={{ height: Math.round(12 * ROLE_WEIGHT[t.lines[u as LineRole].weight]), background: roleBg(t, p, u as LineRole) }} />;
@@ -885,7 +914,7 @@ function Choices<T extends string>({ value, onChange, options, paper, accent, co
           >
             <span className={cn("relative block bg-muted", columns ? "h-14" : "h-10")} style={paper ? { background: paper } : undefined}>
               {o.sample}
-              {def === o.id && <span className="absolute right-1 top-0.5 text-[9px] leading-none text-muted-foreground">Default</span>}
+              {def !== undefined && String(def) === o.id && <span className="absolute right-1 top-0.5 text-[9px] leading-none text-muted-foreground">Default</span>}
             </span>
             <span className={cn("block px-1 pb-1 pt-0.5 text-[12px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>{o.label}</span>
           </button>
@@ -1154,5 +1183,21 @@ function SurfacesPanel({ t, p, onSurface }: { t: Theme; p: ReturnType<typeof pal
         })}
       </div>
     </>
+  );
+}
+
+/** Tile picture: the initial beside 2 or 3 lines of text, then a full-width line under it. */
+function DropCapSample({ lines, ink, accent, font }: { lines: number; ink: string; accent: string; font: string }) {
+  const bar = (w: string) => <span className="block h-[2px] rounded-full opacity-40" style={{ width: w, background: ink }} />;
+  return (
+    <span className="absolute inset-0 flex items-center justify-center">
+      <span className="flex w-16 flex-col gap-[5px]">
+        <span className="flex gap-1">
+          <span className="leading-none" style={{ fontFamily: font, color: accent, fontSize: lines === 3 ? 25 : 16, marginTop: -1 }}>T</span>
+          <span className="flex flex-1 flex-col justify-start gap-[5px] pt-[2px]">{Array.from({ length: lines }, (_, i) => <span key={i}>{bar("100%")}</span>)}</span>
+        </span>
+        {bar("100%")}
+      </span>
+    </span>
   );
 }

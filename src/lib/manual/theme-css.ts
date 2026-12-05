@@ -1,4 +1,4 @@
-import { BOX_IDS, CARD_IDS, RULED_BOXES, kindOf, mixHex, palette, type BoxId, type CardId, type LineRole, type Material, type RoleLine, type SurfaceTarget, type Theme, type Use, SURFACE_TARGETS, ICON_TARGETS, type IconTarget, TEXT_SCALE, HEADING_SCALE } from "./themes";
+import { BOX_IDS, CARD_IDS, RULED_BOXES, kindOf, mixHex, palette, type BoxId, type CardId, type LineRole, type Material, type RoleLine, type SurfaceTarget, type Theme, type Use, SURFACE_TARGETS, ICON_TARGETS, type IconTarget, TEXT_SCALE, HEADING_SCALE, TINT_HEX } from "./themes";
 import { fontById, fontFaces, fontStack } from "./fonts";
 import { LINE_LOOKS, handRuleSvg, svgUrl } from "./ornaments";
 
@@ -14,6 +14,9 @@ export { mixHex, luminance, contrast } from "./themes";
  * The surface of a material and type as a CSS background, multiplied over the page colour. Sizes are in mm on the
  * pages; the Themes page shows the same at a small scale in px (1 mm = 2 px).
  */
+/** Folded box lines, in mm: tab width (and overhang), line thickness, tab height. */
+const FOLD = { tab: 2, line: 0.7, band: 1.8, inset: 0.7 };
+
 export function surfaceOf(mat: Exclude<Material, "paper">, kind: string, dir: string, ink: string, unit: "mm" | "px") {
   const u = (mm: number) => (unit === "mm" ? `${mm}mm` : `${Math.round(mm * 2)}px`);
   const img = (f: string, size: string, op = 1) => (op < 1 ? `linear-gradient(rgb(255 255 255 / ${1 - op}), rgb(255 255 255 / ${1 - op})), ` : "") + `url(${dir}/${f}.svg) 0 0 / ${size} repeat`;
@@ -50,14 +53,21 @@ export function themeCss(t: Theme, base: string) {
   --ff-initial: ${fontStack(t.fonts.initial)};
 }`);
 
-  // Drop cap in the theme's initial font, sized per font so it spans exactly three lines (Safari keeps its raised initial).
+  // Drop cap: its capital's top level with the first line's capitals (set in caps at .9em) and its foot on the
+  // baseline of line 2 or 3, worked out from both fonts' metrics. The float's box ends just under that baseline,
+  // so exactly those lines are indented. All in em, so it follows the text size.
   {
-    const f = fontById(t.fonts.initial), m = f.initial ?? { size: 4.6, lh: 0.72, top: 1 };
+    const f = fontById(t.fonts.initial), b = fontById(t.fonts.body);
+    const im = f.metrics ?? { asc: 0.95, desc: 0.3, cap: 0.7 }, bm = b.metrics ?? { asc: 0.95, desc: 0.25, cap: 0.66 };
+    const L = 1.36, n = t.page.dropcapLines, gap = 0.2;
+    const base1 = (L - bm.asc - bm.desc) / 2 + bm.asc, baseN = base1 + (n - 1) * L, capTop = base1 - 0.9 * bm.cap;
+    const size = (baseN - capTop) / im.cap;
+    const lh = (2 * gap) / size + im.asc - im.desc;
+    const inBox = (size * lh - (im.asc + im.desc) * size) / 2 + im.asc * size;
+    const top = (baseN - inBox) / size;
+    const r = (x: number) => +x.toFixed(3);
     const weight = Math.max(...f.faces.filter((x) => !x.endsWith("i")).map(Number));
-    out.push(
-      `.dropcap { font-family: var(--ff-initial); font-weight: ${weight}; }`,
-      `@supports not (-webkit-initial-letter: 3) { .dropcap { font-size: ${m.size}em; line-height: ${m.lh}; margin-top: ${m.top}mm; } }`,
-    );
+    out.push(`.dropcap { font-family: var(--ff-initial); font-weight: ${weight}; font-size: ${r(size)}em; line-height: ${r(lh)}; margin-top: ${r(top)}em; }`);
   }
 
   // Paper and grain.
@@ -141,9 +151,11 @@ export function themeCss(t: Theme, base: string) {
   if (dv === "none") out.push(`.ch-body hr { background: none !important; -webkit-mask: none !important; mask: none !important; }`);
   if (isRole(dv)) out.push(`.ch-body hr { -webkit-mask: none !important; mask: none !important; height: ${line(dv, 84, 13).h}mm !important; background: ${bg(dv, 84, 13)} !important; }`);
 
-  // Table rows: stripes, a line under each row, or nothing. Quick stats and the scene list follow tables, or have their own.
+  // Table rows: stripes, banded, a line under each row, or nothing. Quick stats and the scene list follow tables, or have their own.
   const rows = (tbl: string, v: string) => {
     const r = (x: string) => tbl.split(",").map((t) => `${t.trim()} ${x}`).join(", ");
+    // Banded: the stripes, and a faint wash of the same colour on the rows between, so the table reads as one panel.
+    if (v === "banded") return `${r("tbody tr:nth-child(odd) td")} { background: color-mix(in srgb, var(--box) 70%, #e9d9a8) !important; } ${r("tbody tr:nth-child(even) td")} { background: color-mix(in srgb, color-mix(in srgb, var(--box) 70%, #e9d9a8) 38%, transparent) !important; } ${r("thead tr")}, ${r("tbody tr")} { background: none; }`;
     if (v === "stripes") return `${r("tbody tr:nth-child(odd) td")} { background: color-mix(in srgb, var(--box) 70%, #e9d9a8) !important; } ${r("thead tr")}, ${r("tbody tr")} { background: none; }`;
     let css = `${r("tbody tr td")}, ${r("tbody tr:nth-child(odd) td")}, ${r("tbody tr:nth-child(even) td")} { background: none !important; } ${r("thead tr")}, ${r("tbody tr")} { background: none; }`;
     if (isRole(v)) {
@@ -194,9 +206,11 @@ export function themeCss(t: Theme, base: string) {
       continue;
     }
     const S = t.surfaces[u];
-    const fill = S.fill === "none" ? "transparent" : S.fill === "faint" ? mixHex(c.box, c.paper, 0.55) : S.fill === "light" ? c.box : mixHex(c.box, c.ink, 0.1);
+    const tint = (BOX_IDS as string[]).includes(id) ? P.tint[id as BoxId] : "theme";
+    const tone = tint === "theme" ? c.box : TINT_HEX[tint];
+    const fill = S.fill === "none" ? "transparent" : S.fill === "faint" ? mixHex(tone, c.paper, 0.55) : S.fill === "light" ? tone : mixHex(tone, c.ink, 0.1);
     const border = S.border === "thin" ? `inset 0 0 0 0.5pt ${c.line}` : S.border === "regular" ? `inset 0 0 0 1pt ${c.line}` : "none";
-    const grainImg = S.grain && S.fill !== "none" ? `background-image: url(${base}/manual-assets/textures/grain.svg) !important; background-size: 40mm 40mm !important; background-repeat: repeat !important;` : "background-image: none !important;";
+    const grainImg = S.grain && S.fill !== "none" ? `background-image: url(${base}/manual-assets/textures/grain.png) !important; background-size: 40mm 40mm !important; background-repeat: repeat !important;` : "background-image: none !important;";
     const boxed = S.fill !== "none" || S.border !== "none";
     out.push(
       `${sel} { background-color: ${fill} !important; ${grainImg} box-shadow: ${border} !important; border: ${S.border === "dashed" ? `0.7pt dashed ${c.line}` : "0"} !important; border-radius: ${S.corners === "rounded" ? "1.6mm" : "0"} !important;${boxed ? " padding-left: 3.6mm !important; padding-right: 3.6mm !important;" : " padding-left: 0 !important; padding-right: 0 !important;"} }`,
@@ -277,10 +291,21 @@ export function themeCss(t: Theme, base: string) {
     const sel = BOX_SEL[id];
     const both = `${sel}::before, ${sel}::after`;
     if (r === "none") out.push(`${both} { display: none !important; }`);
+    else if (r === "folded") {
+      // A line in the accent colour as wide as the box, with a small tab a little in from each end that points out
+      // of the box (up at the top, down at the bottom), like the bookmark ribbons on a rulebook sidebar. The tabs sit in a
+      // clear band above and below the fill (see the edge bands below), so they stay inside the box.
+      const ink = mixHex(c.accent, "#1c0b06", 0.25);
+      const o = FOLD.tab, lh = FOLD.line, fh = FOLD.band, i = FOLD.inset;
+      const tri = (dir: string, first: boolean) => `linear-gradient(${dir}, ${first ? ink : "transparent"} 50%, ${first ? "transparent" : ink} 50%)`;
+      out.push(`${both} { display: block !important; clip-path: none !important; -webkit-mask: none !important; mask: none !important; left: 0 !important; right: 0 !important; height: ${fh + lh}mm !important; background-color: transparent !important; background-repeat: no-repeat !important; background-size: 100% ${lh}mm, ${o}mm ${fh}mm, ${o}mm ${fh}mm !important; }
+${sel}::before { top: -${fh}mm !important; background-image: linear-gradient(${ink}, ${ink}), ${tri("to bottom right", false)}, ${tri("to top right", true)} !important; background-position: 0 100%, ${i}mm 0, calc(100% - ${i}mm) 0 !important; }
+${sel}::after { bottom: -${fh}mm !important; background-image: linear-gradient(${ink}, ${ink}), ${tri("to top right", false)}, ${tri("to bottom right", true)} !important; background-position: 0 0, ${i}mm 100%, calc(100% - ${i}mm) 100% !important; }`);
+    }
     else if (isRole(r)) {
       const l = line(r, 84, 13);
       out.push(`${both} { display: block !important; clip-path: none !important; -webkit-mask: none !important; mask: none !important; left: 0 !important; right: 0 !important; height: ${l.h}mm !important; background: ${l.url} center / 100% 100% no-repeat !important; }
-${sel}::before { top: ${(-l.h / 2 + 0.3).toFixed(2)}mm !important; } ${sel}::after { bottom: ${(-l.h / 2 + 0.3).toFixed(2)}mm !important; }`);
+${sel}::before { top: 0 !important; } ${sel}::after { bottom: 0 !important; }`);
     }
   }
 
@@ -300,6 +325,18 @@ ${sel}::before { top: ${(-l.h / 2 + 0.3).toFixed(2)}mm !important; } ${sel}::aft
       const w = S.border === "thin" ? "0.5pt" : "1pt";
       out.push(`${sel} { box-shadow: inset ${w} 0 0 0 ${c.line}, inset -${w} 0 0 0 ${c.line} !important; }`);
     }
+  }
+  // A ruled box's lines sit on its top and bottom edge, centred on the edge of the fill (half over the page, half
+  // over the fill). They must stay inside the box (see manual.css), so the box gets a clear band of half a line
+  // above and below, the fill starts after it, and the line straddles the two.
+  for (const id of RULED_BOXES) {
+    const own = P.box[id].line;
+    const r = own === "same" ? t.boxes.rules : own;
+    const half = r === "arrows" ? 0.8 : r === "folded" ? FOLD.band : isRole(r) ? line(r, 84, 13).h / 2 : 0;
+    if (!half) continue;
+    const sel = BOX_SEL[id];
+    out.push(`${sel} { border-top: ${half}mm solid transparent !important; border-bottom: ${half}mm solid transparent !important; background-clip: padding-box !important; }`);
+    if (r !== "folded") out.push(`${sel}::before { top: -${half}mm !important; } ${sel}::after { bottom: -${half}mm !important; }`);
   }
 
   // Read-aloud: a label in the box-label style, or a small speaking-head icon (never both), or an accent edge.

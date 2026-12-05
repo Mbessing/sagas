@@ -2,11 +2,11 @@
 name: Default
 colors:
   accent: '#c8102e'
-  paper: '#f6f1e7'
+  paper: '#ffffff'
   ink: '#000000'
   dark: '#000000'
   material: paper
-  texture: none
+  texture: aged
   kind: ''
   grain: true
 fonts:
@@ -34,6 +34,7 @@ page:
   footer: page-number
   tabs: false
   dropcap: true
+  dropcapLines: 2
   artPlaceholders: true
   artEdge: torn
   coverTitle: top
@@ -56,12 +57,12 @@ lines:
   minor: {look: plain, weight: regular, colour: faded}
   hairline: {look: plain, weight: thin, colour: faded}
 parts:
-  chapterTitle: major
+  chapterTitle: none
   sectionTitle: hairline
   smallHeading: none
   divider: hook
-  tableRows: stripes
-  quickRows: same
+  tableRows: banded
+  quickRows: banded
   listRows: same
   image: none
   sceneTitle: none
@@ -70,9 +71,10 @@ parts:
   statFill: filled
   cover: major
   lastPage: major
-  box: {readAloud: {fill: same, line: none}, tip: {fill: same, line: arrows}, sidebar: {fill: same, line: arrows}, ruleBox: {fill: same, line: arrows}, secrets: {fill: same, line: arrows}, rewards: {fill: same, line: minor}, cue: {fill: same, line: none}, scale: {fill: same, line: none}, handout: {fill: same, line: none}}
+  box: {readAloud: {fill: same, line: none}, tip: {fill: same, line: arrows}, sidebar: {fill: same, line: folded}, ruleBox: {fill: same, line: arrows}, secrets: {fill: same, line: arrows}, rewards: {fill: same, line: minor}, cue: {fill: same, line: none}, scale: {fill: same, line: none}, handout: {fill: same, line: none}}
   card: {npc: hairline, location: hairline, item: hairline, spell: hairline, map: none}
   surface: {readAloud: panel, tip: panel, sidebar: panel, ruleBox: panel, secrets: panel, rewards: none, cue: panel, scale: none, handout: frame, npc: none, location: none, item: none, spell: none, map: panel, statblock: none}
+  tint: {readAloud: theme, tip: theme, sidebar: sage, ruleBox: theme, secrets: theme, rewards: theme, cue: theme, scale: theme, handout: theme}
   icon: {statblock: true, item: false, spell: false, quickstats: false, scale: false, tip: false, cue: true, ruleBox: false, secrets: false, rewards: false, handout: false}
   iconPlace: {statblock: before, item: before, spell: before, quickstats: before, scale: before, tip: before, cue: before, ruleBox: before, secrets: before, rewards: before, handout: before}
   iconColour: {statblock: ink, item: head, spell: head, quickstats: accent, scale: accent, tip: accent, cue: ink, ruleBox: accent, secrets: accent, rewards: accent, handout: accent}

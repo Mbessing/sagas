@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, ImagePlus, Loader2, MoveVertical, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, Move, MoveHorizontal, MoveVertical, Plus, Search, Trash2, X } from "lucide-react";
 import { loadSrd } from "./srd-library";
 import { Button, Combo, Field, IconButton, MenuItem, MultiSelect, Popover, Segmented, Select, TextArea, TextInput } from "./ui";
 import { ICON_PATHS } from "@/lib/manual/srd-icons";
@@ -302,8 +302,12 @@ export function NpcForm({ d, set, creatures, slug }: { d: Data; set: Set; creatu
 const ART_Y_NAMED: Record<string, number> = { top: 0, upper: 25, center: 50, middle: 50, lower: 75, bottom: 100 };
 const artYPercent = (v: string) => (v in ART_Y_NAMED ? ART_Y_NAMED[v] : /^\d{1,3}%?$/.test(v) ? Math.min(100, parseInt(v)) : 50);
 
-/** The scene art: a preview in the band's proportions. Drag the image up or down to choose the part that shows
- *  (like a cover image in Notion), and drop or pick a file to replace it. */
+/** Each art size's shape on the page, in mm (page width plus bleed by its height): the preview uses the same shape,
+ *  so what shows in Scene settings is what prints. */
+const ART_SHAPE: Record<string, [number, number]> = { band: [216, 80], tall: [216, 120], big: [216, 170], full: [216, 303] };
+
+/** The scene art: a preview in the printed shape of its size. Drag the image to choose the part that shows (up and down,
+ *  and sideways when the picture is wider than its frame), and drop or pick a file to replace it. */
 function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
   const file = React.useRef<HTMLInputElement>(null);
   const box = React.useRef<HTMLDivElement>(null);
@@ -311,10 +315,14 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
   const [error, setError] = React.useState("");
   const [over, setOver] = React.useState(false);
   const src = str(d.art);
-  const saved = artYPercent(str(d["art-y"]).toLowerCase() || "center");
-  const [live, setLive] = React.useState<number | null>(null);
-  const pos = live ?? saved;
-  // The image's own proportions, to turn a drag in pixels into a percentage.
+  const size = str(d["art-size"]).toLowerCase();
+  const [sw, sh] = ART_SHAPE[size] ?? ART_SHAPE.band;
+  const full = size === "full";
+  const savedY = artYPercent(str(d["art-y"]).toLowerCase() || "center");
+  const savedX = artYPercent(({ left: "top", right: "bottom" } as Record<string, string>)[str(d["art-x"]).toLowerCase()] ?? (str(d["art-x"]).toLowerCase() || "center"));
+  const [live, setLive] = React.useState<[number, number] | null>(null);
+  const [px, py] = live ?? [savedX, savedY];
+  // The image's own proportions (height / width), to turn a drag in pixels into a percentage.
   const [ratio, setRatio] = React.useState(0);
   React.useEffect(() => {
     if (!src) return;
@@ -322,7 +330,14 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
     img.onload = () => setRatio(img.naturalHeight / img.naturalWidth);
     img.src = src;
   }, [src]);
-  const commit = (p: number) => set("art-y", Math.round(p) === 50 ? "" : `${Math.round(p)}%`);
+  // How far the picture reaches past the frame each way (background-size: cover), as a share of the frame.
+  const frame = sh / sw;
+  const spareX = ratio ? Math.max(0, frame / ratio - 1) : 0;
+  const spareY = ratio ? Math.max(0, ratio / frame - 1) : 0;
+  const pct = (v: number) => `${Math.round(v)}%`;
+  const commit = (x: number, y: number) => {
+    set({ "art-x": Math.round(x) === 50 ? "" : pct(x), "art-y": Math.round(y) === 50 ? "" : pct(y) });
+  };
 
   const choose = async (f?: File) => {
     if (!f) return;
@@ -353,16 +368,18 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
     const el = box.current;
-    if (!el || !ratio) return;
+    if (!el || !ratio || (!spareX && !spareY)) return;
     const r = el.getBoundingClientRect();
-    const spare = r.width * ratio - r.height; // how far the image reaches past the frame
-    if (spare <= 0) return;
     e.preventDefault();
     el.setPointerCapture(e.pointerId);
-    const y0 = e.clientY, p0 = pos;
+    const x0 = e.clientX, y0 = e.clientY, p0: [number, number] = [px, py];
     let p = p0;
+    const clamp = (v: number) => Math.max(0, Math.min(100, v));
     const move = (ev: PointerEvent) => {
-      p = Math.max(0, Math.min(100, p0 - ((ev.clientY - y0) / spare) * 100));
+      p = [
+        spareX ? clamp(p0[0] - ((ev.clientX - x0) / (r.width * spareX)) * 100) : p0[0],
+        spareY ? clamp(p0[1] - ((ev.clientY - y0) / (r.height * spareY)) * 100) : p0[1],
+      ];
       setLive(p);
     };
     const up = () => {
@@ -370,17 +387,23 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
       setLive(null);
-      if (Math.round(p) !== Math.round(p0)) commit(p);
+      if (Math.round(p[0]) !== Math.round(p0[0]) || Math.round(p[1]) !== Math.round(p0[1])) commit(p[0], p[1]);
     };
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    const step: Record<string, [number, number]> = { ArrowUp: [0, -5], ArrowDown: [0, 5], ArrowLeft: [-5, 0], ArrowRight: [5, 0] };
+    const s = step[e.key];
+    if (!s) return;
     e.preventDefault();
-    commit(Math.max(0, Math.min(100, saved + (e.key === "ArrowUp" ? -5 : 5))));
+    const clamp = (v: number) => Math.max(0, Math.min(100, v));
+    commit(spareX ? clamp(savedX + s[0]) : savedX, spareY ? clamp(savedY + s[1]) : savedY);
   };
+  const DragIcon = spareX && spareY ? Move : spareX ? MoveHorizontal : MoveVertical;
+  // A full page is tall: show it at a fixed height, centred, instead of the full width of the form.
+  const shape: React.CSSProperties = full ? { aspectRatio: `${sw} / ${sh}`, height: 360, width: "auto", margin: "0 auto" } : { aspectRatio: `${sw} / ${sh}` };
 
   return (
     <div className="space-y-1.5">
@@ -393,16 +416,16 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
           aria-label="Part of the image that shows"
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={Math.round(pos)}
+          aria-valuenow={Math.round(spareX && !spareY ? px : py)}
           onPointerDown={onPointerDown}
           onKeyDown={onKeyDown}
           {...drop}
           className={cn(
-            "group relative aspect-[216/80] w-full touch-none select-none overflow-hidden rounded-lg bg-muted bg-cover outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-foreground/30",
+            "group relative w-full touch-none select-none overflow-hidden rounded-lg bg-muted bg-cover outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-foreground/30",
             ratio ? (live !== null ? "cursor-grabbing" : "cursor-grab") : "",
             over && "ring-2 ring-foreground/40",
           )}
-          style={{ backgroundImage: `url('${src}')`, backgroundPosition: `50% ${pos}%` }}
+          style={{ ...shape, backgroundImage: `url('${src}')`, backgroundPosition: `${px}% ${py}%` }}
         >
         </div>
       ) : (
@@ -412,9 +435,10 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
           disabled={busy}
           {...drop}
           className={cn(
-            "flex aspect-[216/80] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-[12.5px] text-muted-foreground transition-colors hover:bg-muted/60",
+            "flex w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-[12.5px] text-muted-foreground transition-colors hover:bg-muted/60",
             over ? "border-foreground/50 bg-muted/60" : "border-border",
           )}
+          style={shape}
         >
           {busy ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
           <span className="font-medium text-foreground">{busy ? "Uploading…" : "Upload image"}</span>
@@ -424,9 +448,9 @@ function SceneArt({ d, set, slug }: { d: Data; set: Set; slug: string }) {
       {src && (
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-            {ratio > 0 && (
+            {ratio > 0 && (spareX > 0 || spareY > 0) && (
               <>
-                <MoveVertical className="size-3.5" /> Drag the picture to choose what shows
+                <DragIcon className="size-3.5" /> Drag the picture to choose what shows
               </>
             )}
           </span>
@@ -915,7 +939,7 @@ export function QuickStatsForm({ rows, creatures, onChange }: { rows: QsRow[]; c
           const unknown = !creatures.includes(r.name);
           return (
             <React.Fragment key={i}>
-              <div className="min-w-0">
+              <div className="min-w-0 self-start">
                 <TextInput value={r.name} list={list} onChange={(e) => upd(i, { name: e.target.value })} />
                 {(unknown || r.as) && (
                   <Select

@@ -373,7 +373,8 @@ function buildMd() {
   box("read-aloud", "read-aloud");
   box("tip", "tip", { icon: "lightbulb", label: (a) => a || "DM tip" });
   box("cue", "cue", { icon: "music", label: (a) => (a ? `Music<span class="cue-track"> · ${a}</span>` : "Music") });
-  box("sidebar", "sidebar", { label: (a) => a });
+  // "Organization: The Blood Hunters": the kind before the colon is set apart from the name.
+  box("sidebar", "sidebar", { label: (a) => a.replace(/^([^:*_\[\]]{1,40}):\s+(?=\S)/, '<span class="label-kind">$1:</span> ') });
   box("rule", "sidebar rule-box", { icon: "book", label: (a) => a || "Rule" });
   box("secrets", "secrets", { icon: "key", label: (a) => a || "Secrets and clues" });
   box("rewards", "rewards", { icon: "star", label: (a) => a || "Rewards" });
@@ -474,14 +475,14 @@ const getMd = () => (mdSingleton ??= buildMd());
 
 type TocItem = { level: 1 | 2; text: string; id: string; file: string };
 /** Which part of the scene art shows in the band: top, upper, center, lower, bottom or a percentage. */
-const ART_Y: Record<string, string> = { top: "0%", upper: "25%", center: "50%", lower: "75%", bottom: "100%" };
+const ART_Y: Record<string, string> = { top: "0%", upper: "25%", center: "50%", lower: "75%", bottom: "100%", left: "0%", right: "100%" };
 function artY(v: unknown): string | undefined {
   const t = String(v ?? "").trim().toLowerCase();
   if (ART_Y[t]) return ART_Y[t];
   const n = /^(\d{1,3})%?$/.exec(t);
   return n ? `${Math.min(100, Number(n[1]))}%` : undefined;
 }
-type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string; artH?: number; artFull?: boolean };
+type SceneMeta = { num: number; title: string; short: string; id: string; file: string; time?: string; map?: string; type?: string; art?: string; artAt?: "top" | "bottom"; artY?: string; artX?: string; artH?: number; artFull?: boolean };
 type RenderEnv = {
   ids: Set<string>;
   toc: TocItem[];
@@ -535,11 +536,15 @@ function renderChapter(source: string, env: RenderEnv) {
   currentEnv = env;
   const pre = source
     // One line in, one line out, so source line numbers stay right.
-    .replace(/^[ \t]*\[page break\][ \t]*$/gim, '<div class="page-break"></div>')
-    .replace(/^[ \t]*\[column break\][ \t]*$/gim, '<div class="column-break"></div>')
+    // As HTML comments: a comment block ends on its own line, so a fence or list right under the break stays intact
+    // (a <div> line would swallow the lines after it up to the next blank line). Turned into divs after rendering.
+    .replace(/^[ \t]*\[page break\][ \t]*$/gim, "<!--sagas:page-break-->")
+    .replace(/^[ \t]*\[column break\][ \t]*$/gim, "<!--sagas:column-break-->")
     .replace(/^[ \t]*\[(?:evening|scene table)\][ \t]*$/gim, () => eveningTable(env))
     .replace(/^[ \t]*\[scene flow\][ \t]*$/gim, () => sceneFlowChart(env));
-  const html = getMd().render(pre, env);
+  const html = getMd().render(pre, env).replace(/<!--sagas:page-break-->/g, '<div class="page-break"></div>')
+    // Inline: Paged.js takes break-after out of the stylesheet and only acts on page breaks itself.
+    .replace(/<!--sagas:column-break-->/g, '<div class="column-break" style="break-after:column;-webkit-column-break-after:always"></div>');
   // Hyphenate running text only (soft hyphens), never headings or stat-block labels.
   return html.replace(/<(p|li|dd)( [^>]*)?>([\s\S]*?)<\/\1>/g, (m: string, tag: string, attrs: string = "", inner: string) =>
     /<(h\d|table|svg)/.test(inner) ? m : `<${tag}${attrs}>${hyphenateSync(inner, { minWordLength: 7 })}</${tag}>`,
@@ -643,6 +648,7 @@ function sceneOf(name: string, meta: ChapterMeta, body: string): SceneMeta | nul
     art: extra.art ? String(extra.art) : undefined,
     artAt: /^bottom$/i.test(String((extra as Record<string, unknown>)["art-at"] ?? "")) ? "bottom" : "top",
     artY: artY((extra as Record<string, unknown>)["art-y"]),
+    artX: artY((extra as Record<string, unknown>)["art-x"]),
     // How tall the art band is: band (80 mm, the default), tall or big.
     artFull: /^full$/i.test(String((extra as Record<string, unknown>)["art-size"] ?? "")),
     artH: ({ tall: 120, big: 170 } as Record<string, number>)[String((extra as Record<string, unknown>)["art-size"] ?? "").toLowerCase()] ?? 80,
@@ -770,6 +776,8 @@ export function renderManual(source: ManualSource): RenderedManual {
     // inside columns, so wrap the pair in a block that may not break. The heading part may not run past another
     // heading, or a heading followed by a box would sweep everything up to the next paragraph into one block.
     body = body.replace(/(<h[23]\b[^>]*>(?:(?!<\/?h[1-6]\b)[\s\S])*?<\/h[23]>)\s*(<(p|ul|ol|aside|table)\b[^>]*>[\s\S]*?<\/\3>)/g, '<div class="keep">$1$2</div>');
+    // Every table in a wrapper (see .tbl in manual.css): laid out as one unbreakable piece, the same in every browser.
+    body = body.replace(/<table\b[\s\S]*?<\/table>/g, (t) => `<div class="tbl">${t}</div>`);
     body = markSameTrack(markRuns(body));
     if (isGlance) {
       // One quiet line under the title: the chapter's own words (line:), none (line: none), or keywords and the table facts.
@@ -803,12 +811,14 @@ export function renderManual(source: ManualSource): RenderedManual {
         : `--torn:url('/manual-assets/edges/${kind}-${tear}.svg');--torn-top:url('/manual-assets/edges/${kind}-top-${tear}.svg')`);
       if (sc.artFull) {
         // Full page: the art gets a page of its own, edge to edge (into the bleed), before the scene or after its text.
-        const pageArt = `<section class="art-page${sc.art ? "" : " placeholder"}" data-file="${esc(p.name)}"${sc.art ? ` data-art="${esc(sc.art)}"${sc.artY ? ` data-art-y="${esc(sc.artY)}"` : ""}` : ""}>${sc.art ? "" : "<span>Scene art goes here</span>"}</section>`;
+        // The theme's art edge runs down the side toward the spine, where the picture meets the facing page.
+        const edge = kind === "straight" ? "" : ` data-edge="${kind}-SIDE-${tear}"`;
+        const pageArt = `<section class="art-page${sc.art ? "" : " placeholder"}" data-file="${esc(p.name)}"${edge}${sc.art ? ` data-art="${esc(sc.art)}" data-art-pos="${sc.artX ?? "50%"} ${sc.artY ?? "50%"}"` : ""}>${sc.art ? "" : "<span>Scene art goes here</span>"}</section>`;
         if (sc.artAt === "bottom") afterScene = pageArt;
         else beforeScene = pageArt;
       } else {
       const art = sc.art
-        ? `<div class="${cls}" style="${tearCss};background-image:url('${esc(sc.art)}')${sc.artY ? `;background-position:50% ${sc.artY} !important` : ""}"></div>`
+        ? `<div class="${cls}" style="${tearCss};background-image:url('${esc(sc.art)}')${sc.artY || sc.artX ? `;background-position:${sc.artX ?? "50%"} ${sc.artY ?? "50%"} !important` : ""}"></div>`
         : `<div class="${cls} placeholder" style="${tearCss}"><span>Scene art goes here</span></div>`;
       if (sc.artAt === "bottom") closer = art;
       else body = body.replace(/<h1\b/, `${art}<h1`);
@@ -1034,23 +1044,15 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var ch = body.parentElement, area = body.closest(".pagedjs_page_content");
     if (!area || body.nextElementSibling || ch.classList.contains("one-column")) return;
     if (getComputedStyle(body).columnCount !== "2") return;
-    // A short last page (less than half a page of balanced text) stays balanced: one full column next to an empty one looks unfinished.
-    // Set in mm on every browser: Safari balances a column box without a fixed height even when told to fill.
-    body.style.height = "auto";
-    body.style.flex = "none";
-    body.style.columnFill = "balance";
-    var top = body.getBoundingClientRect().top, low = top;
-    Array.prototype.forEach.call(body.children, function (c) { low = Math.max(low, c.getBoundingClientRect().bottom); });
+    // Always fill first, however short the page: the same on every browser, and text reads straight down from the top
+    // of the left column. Set in mm: Safari balances a column box without a fixed height even when told to fill.
+    var top = body.getBoundingClientRect().top;
     var k = pxPerMm(area), room = (area.getBoundingClientRect().bottom - top) / k - 1;
-    var have = (low - top) / k;
-    // At a glance always reads down the left column first: the scene table, then the cast under it.
-    if (have > room * 0.5 || ch.classList.contains("glance")) {
-      body.style.height = room + "mm";
-      body.style.columnFill = "auto";
-      // A block that may not split can push text into a third column off the page: then keep the balanced layout.
-      if (body.scrollWidth > body.clientWidth + 2) { body.style.height = "auto"; body.style.columnFill = "balance"; }
-    }
-    else body.style.columnFill = "balance";
+    body.style.flex = "none";
+    body.style.height = room + "mm";
+    body.style.columnFill = "auto";
+    // A block that may not split can push text into a third column off the page: then keep the balanced layout.
+    if (body.scrollWidth > body.clientWidth + 2) { body.style.height = "auto"; body.style.columnFill = "balance"; }
   });
   // Art above a scene title: drawn on the page sheet from the top edge; the block in the text only keeps the room.
   document.querySelectorAll(".opener-art").forEach(function (el) {
@@ -1071,7 +1073,17 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var fill = document.createElement("div");
     fill.className = "art-page-fill" + (el.classList.contains("placeholder") ? " placeholder" : "");
     var src = el.getAttribute("data-art");
-    if (src) { fill.style.backgroundImage = "url('" + src.replace(/'/g, "%27") + "')"; fill.style.backgroundPosition = "50% " + (el.getAttribute("data-art-y") || "50%"); }
+    if (src) { fill.style.backgroundImage = "url('" + src.replace(/'/g, "%27") + "')"; fill.style.backgroundPosition = el.getAttribute("data-art-pos") || "50% 50%"; }
+    var edge = el.getAttribute("data-edge");
+    if (edge) {
+      // Toward the spine: the right side on a left page, the left side on a right page.
+      var side = page.classList.contains("pagedjs_left_page") ? "right" : "left";
+      var m = "url('/manual-assets/edges/" + edge.replace("SIDE", side) + ".svg'), linear-gradient(#000, #000)";
+      fill.style.webkitMaskImage = fill.style.maskImage = m;
+      fill.style.webkitMaskSize = fill.style.maskSize = "13mm 100%, calc(100% - 13mm + 2px) 100%";
+      fill.style.webkitMaskPosition = fill.style.maskPosition = side === "right" ? "right, left" : "left, right";
+      fill.style.webkitMaskRepeat = fill.style.maskRepeat = "no-repeat";
+    }
     else fill.innerHTML = el.innerHTML;
     el.innerHTML = "";
     sheet.appendChild(fill);
@@ -1085,6 +1097,7 @@ window.PagedConfig = { auto: true, after: function (flow) {
     var body = el.previousElementSibling;
     if (!sheet || !area || !body || !body.classList.contains("ch-body")) { el.style.display = "none"; return; }
     // Balance the two columns of the scene's last page, so the space left is one block under both.
+    body.style.height = "auto"; body.style.flex = "none";
     body.style.columnFill = "balance";
     var mm = pxPerMm(sheet), top = body.getBoundingClientRect().bottom + 6 * mm, s = sheet.getBoundingClientRect();
     if (area.getBoundingClientRect().bottom - top < 35 * mm) { el.style.display = "none"; return; }
@@ -1092,36 +1105,6 @@ window.PagedConfig = { auto: true, after: function (flow) {
     el.style.cssText += ";position:absolute;left:0;right:0;bottom:0;margin:0;z-index:1;height:" + Math.min(parseFloat(getComputedStyle(el).getPropertyValue("--art-h")) || 80, (s.bottom - top) / mm) + "mm";
     sheet.appendChild(el);
     page.classList.add("has-closer-art");
-  });
-  // Safari: the first line after a drop cap in capitals (Safari ignores text-transform in ::first-line here).
-  // Wrap the words of the first line in .lead-line, then hand back words that the capitals pushed onto line 2.
-  if (window.CSS && CSS.supports("-webkit-initial-letter", "3")) document.querySelectorAll("p.has-dropcap").forEach(function (p) {
-    var cap = p.querySelector(".dropcap"); if (!cap) return;
-    var walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nodes = [], t;
-    while ((t = walker.nextNode())) if (!cap.contains(t) && t.nodeValue) nodes.push(t);
-    if (!nodes.length) return;
-    var rng = document.createRange(), top = null, words = [], half = (parseFloat(getComputedStyle(p).lineHeight) || 16) / 2;
-    nodes.forEach(function (node) {
-      var re = /\\S+/g, m;
-      while ((m = re.exec(node.nodeValue))) { rng.setStart(node, m.index); rng.setEnd(node, m.index + 1); var r = rng.getClientRects()[0]; if (!r) continue;
-        if (top === null) top = r.top; if (r.top > top + half) return; words.push({ node: node, end: m.index + m[0].length }); }
-    });
-    if (!words.length) return;
-    var wrap = function (n) { // wrap the first n words; returns the spans
-      var spans = [], last = words[n - 1];
-      nodes.some(function (node) {
-        var end = node === last.node ? last.end : node.nodeValue.length;
-        if (end > 0) { var rest = node.splitText(end), s = document.createElement("span"); s.className = "lead-line"; node.parentNode.insertBefore(s, node); s.appendChild(node); spans.push(s); node.__rest = rest; }
-        return node === last.node;
-      });
-      return spans;
-    };
-    var unwrap = function (spans) { spans.forEach(function (s) { var tx = s.firstChild; s.parentNode.insertBefore(tx, s); s.remove(); if (tx.__rest) { tx.nodeValue += tx.__rest.nodeValue; tx.__rest.remove(); } }); };
-    for (var n = words.length; n > 0; n--) {
-      var spans = wrap(n), lastSpan = spans[spans.length - 1], rr = lastSpan.getClientRects();
-      if (rr[rr.length - 1].top <= top + half) break;
-      unwrap(spans);
-    }
   });
   window.__manualReady = true;
   window.__manualPages = flow.total;
@@ -1131,6 +1114,179 @@ window.PagedConfig = { auto: true, after: function (flow) {
 </script>
 
 <script src="${b}/manual-assets/vendor/paged.polyfill.min.js"></script>
+<script>
+/* Every page's text box gets a fixed height, from where it starts to the foot of the page, as soon as Paged.js puts it on
+   the page. With a height, CSS columns fill (left column, right column, then the next page) in every browser. Without
+   one Safari balanced the columns or kept everything in the left one, and pages broke too early. */
+(function () {
+  if (!window.Paged || !Paged.Handler) return;
+  function size(b) {
+    if (!b || b.dataset.sized || !b.parentElement) return;
+    var area = b.closest(".pagedjs_page_content");
+    if (!area) return;
+    var ar = area.getBoundingClientRect(), s = ar.height / (area.offsetHeight || ar.height) || 1;
+    // Start below the box in front (the chapter head) even if the browser reports the new box higher up: Safari put
+    // it at the top of the page when a block in the head spanned Paged.js's own page columns, and the text then ran
+    // off the foot of the page in the left column.
+    var top = b.getBoundingClientRect().top, prev = b.previousElementSibling;
+    if (prev) top = Math.max(top, prev.getBoundingClientRect().bottom);
+    var h = (ar.bottom - top) / s - 2;
+    if (h > 20) { b.style.height = h + "px"; b.dataset.sized = "1"; }
+  }
+  // A copy of a source block, laid out in the block's own place on the page (same width and styles) to be measured,
+  // without Paged.js's references.
+  function probeFor(node, src) {
+    var probe = src.cloneNode(true);
+    probe.removeAttribute("data-ref");
+    probe.querySelectorAll("[data-ref]").forEach(function (el) { el.removeAttribute("data-ref"); });
+    probe.style.visibility = "hidden";
+    node.parentNode.insertBefore(probe, node);
+    return probe;
+  }
+  // The words of a paragraph after its drop cap: the text node each ends in, and where.
+  function words(p) {
+    var cap = p.querySelector(".dropcap"), walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), list = [], t;
+    while ((t = walker.nextNode())) {
+      if (cap && cap.contains(t)) continue;
+      var re = /\\S+/g, m;
+      while ((m = re.exec(t.nodeValue))) list.push({ node: t, start: m.index, end: m.index + m[0].length });
+    }
+    return list;
+  }
+  // Wrap the first n words in .lead-line spans (one per text node); unwrap puts the text back as it was.
+  function wrap(list, n, ref) {
+    var spans = [], last = list[n - 1], seen = [];
+    list.slice(0, n).forEach(function (w) { if (seen.indexOf(w.node) < 0) seen.push(w.node); });
+    seen.forEach(function (node, k) {
+      var end = node === last.node ? last.end : node.nodeValue.length;
+      var rest = end < node.nodeValue.length ? node.splitText(end) : null, s = document.createElement("span");
+      s.className = "lead-line";
+      if (ref) s.setAttribute("data-ref", ref + "-lead" + k);
+      node.parentNode.insertBefore(s, node); s.appendChild(node); spans.push({ span: s, text: node, rest: rest });
+    });
+    return spans;
+  }
+  function unwrap(spans) {
+    spans.forEach(function (x) { x.span.parentNode.insertBefore(x.text, x.span); x.span.remove(); if (x.rest) { x.text.nodeValue += x.rest.nodeValue; x.rest.remove(); } });
+  }
+  // The first line after a drop cap in capitals, a size down. Worked out here, while Paged.js lays the paragraph out,
+  // the same way in every browser (Safari ignores text-transform in ::first-line, Chrome's ::first-line broke the line
+  // elsewhere): as many words as fit on the first line in capitals go into .lead-line spans in the source, so the
+  // page is laid out with them.
+  function leadIn(node, src) {
+    node.classList.add("lead-done");
+    if (src.dataset.lead) return;
+    src.dataset.lead = "1";
+    src.classList.add("lead-done");
+    var probe = probeFor(node, src), list = words(probe), n = 0;
+    if (list.length) {
+      var r = document.createRange(), first = list[0];
+      r.setStart(first.node, first.start); r.setEnd(first.node, first.start + 1);
+      var top = r.getClientRects()[0] ? r.getClientRects()[0].top : 0, half = (parseFloat(getComputedStyle(probe).lineHeight) || 16) / 2;
+      var fits = function (k) {
+        var spans = wrap(list, k), rr = spans[spans.length - 1].span.getClientRects(), ok = rr.length > 0 && rr[rr.length - 1].top <= top + half;
+        unwrap(spans); return ok;
+      };
+      n = 1;
+      while (n < list.length && fits(n + 1)) n++;
+      if (!fits(n)) n = 0;
+      // The next word in capitals no longer fits, but in lower case it may: then end the line after the capitals, set
+      // full width with word spacing (a justified line, like the lines under it).
+      var ws = 0;
+      if (n && n < list.length) {
+        var spans = wrap(list, n), last = spans[spans.length - 1], nx = list[n], at = nx.node, off = nx.start;
+        if (at === last.text) { at = last.rest; off = nx.start - last.text.nodeValue.length; }
+        r.setStart(at, off); r.setEnd(at, off + 1);
+        var nr = r.getClientRects()[0];
+        if (nr && nr.top <= top + half) {
+          var br = document.createElement("br");
+          last.span.parentNode.insertBefore(br, last.span.nextSibling);
+          var gaps = 0;
+          spans.forEach(function (x, k) { gaps += ((k ? x.text.nodeValue : x.text.nodeValue.replace(/^\\s+/, "")).replace(/\\s+$/, "").match(/\\s+/g) || []).length; });
+          var right = function () { var rr = last.span.getClientRects(); return rr[rr.length - 1].right; };
+          var pr = probe.getClientRects()[0], edge = pr.right - parseFloat(getComputedStyle(probe).paddingRight || "0");
+          // Screen pixels per CSS pixel (the preview may be zoomed).
+          var per = pr.width / (parseFloat(getComputedStyle(probe).width) || pr.width), r0 = right();
+          if (gaps && per > 0) {
+            ws = Math.max(0, Math.floor(100 * (edge - r0) / gaps / per) / 100 - 0.05);
+            spans.forEach(function (x) { x.span.style.wordSpacing = ws + "px"; });
+            var lr = last.span.getClientRects();
+            if (lr[lr.length - 1].top > top + half) ws = 0;
+          }
+          n = -n;
+        }
+        unwrap(spans);
+        if (br) br.remove();
+      }
+    }
+    probe.remove();
+    if (!n) return;
+    var ref = src.getAttribute("data-ref") || "lead", made = wrap(words(src), Math.abs(n), ref);
+    if (n < 0) {
+      var end = made[made.length - 1].span, b = document.createElement("br");
+      b.setAttribute("data-ref", ref + "-leadbr");
+      end.parentNode.insertBefore(b, end.nextSibling);
+      if (ws) made.forEach(function (x) { x.span.style.wordSpacing = ws + "px"; });
+    }
+    // Already laid out with its content (not only the paragraph itself): lay that out again from the source.
+    if (node.firstChild) { node.textContent = ""; Array.prototype.forEach.call(src.childNodes, function (c) { node.appendChild(c.cloneNode(true)); }); }
+  }
+  // Table columns: each browser shares out an auto table's width in its own way, so rows wrapped differently and pages
+  // broke in other places. Work the widths out here once (each column gets its widest line when everything fits,
+  // otherwise its longest word plus a share of the rest) and fix them as percentages.
+  // Width of a box, from its first piece: a box cut across two columns reports both columns in its bounding box.
+  function width(el) { var r = el.getClientRects(); return (r.length ? r[0] : el.getBoundingClientRect()).width; }
+  function fixTable(node, src) {
+    if (src.dataset.cols) return;
+    src.dataset.cols = "1";
+    if (getComputedStyle(node).tableLayout === "fixed" || src.querySelector("[colspan]:not([colspan='1']), [rowspan]:not([rowspan='1'])")) return;
+    var probe = probeFor(node, src), W = width(probe), min = [], max = [];
+    Array.prototype.forEach.call(probe.rows, function (row) {
+      Array.prototype.forEach.call(row.cells, function (cell, j) {
+        var d = document.createElement("div");
+        while (cell.firstChild) d.appendChild(cell.firstChild);
+        cell.appendChild(d);
+        var pad = width(cell) - width(d);
+        d.style.width = "max-content"; var hi = width(d) + pad;
+        d.style.width = "min-content"; var lo = width(d) + pad;
+        max[j] = Math.max(max[j] || 0, hi); min[j] = Math.max(min[j] || 0, lo);
+      });
+    });
+    probe.remove();
+    var n = max.length, sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+    if (!n || !(W > 0)) return;
+    var sMax = sum(max), sMin = sum(min), w;
+    if (sMax <= W) w = max.map(function (x) { return x + (W - sMax) * x / sMax; });
+    else if (sMin <= W) w = min.map(function (x, j) { return x + (W - sMin) * (max[j] - x) / ((sMax - sMin) || 1); });
+    else return;
+    var pct = w.map(function (x) { return (Math.round(100000 * x / W) / 1000) + "%"; });
+    [src, node].forEach(function (t) {
+      t.style.tableLayout = "fixed";
+      Array.prototype.forEach.call(t.rows || [], function (row) { Array.prototype.forEach.call(row.cells, function (cell, j) { cell.style.width = pct[j]; }); });
+    });
+  }
+  // A table is set as one unbreakable piece (an inline table in its .tbl wrapper, see manual.css). One taller than a
+  // column could not move on whole, so it stays an ordinary table and breaks between rows.
+  function tallTable(node, src) {
+    if (src.dataset.tall) { node.dataset.tall = src.dataset.tall; return; }
+    var body = node.closest(".chapter > .ch-body"), h = body && parseFloat(body.style.height);
+    if (!h || !node.parentElement || !node.parentElement.classList.contains("tbl")) return;
+    var probe = probeFor(node, src), th = probe.offsetHeight;
+    probe.remove();
+    src.dataset.tall = node.dataset.tall = th > h - 4 ? "1" : "0";
+  }
+  class FixedColumns extends Paged.Handler {
+    renderNode(node, src) {
+      if (!node || node.nodeType !== 1) return;
+      size(node.classList.contains("ch-body") ? node : node.closest(".chapter > .ch-body"));
+      if (!src || src.nodeType !== 1 || !node.parentNode) return;
+      if (node.tagName === "P" && node.classList.contains("has-dropcap") && node.querySelector && src.querySelector(".dropcap")) leadIn(node, src);
+      else if (node.tagName === "TABLE") { fixTable(node, src); tallTable(node, src); }
+    }
+  }
+  Paged.registerHandlers(FixedColumns);
+})();
+</script>
 ${opts.interactive ? `<script src="${b}/manual-assets/preview-bridge.js"></script>` : ""}
 </head>
 <body>

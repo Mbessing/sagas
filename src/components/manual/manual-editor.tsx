@@ -8,7 +8,7 @@ import {
   Heading1, Heading2, Image as ImageIcon, Italic, KeyRound, Lightbulb, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote,
   FolderOpen, History, WandSparkles, Save, Library, Music, PanelLeft, PenLine, Crop, Printer, Plus, RectangleHorizontal, RotateCcw, ScrollText, SeparatorHorizontal, Skull, Star, Swords, Table,
   UserRound, Users, BookOpenText, Undo2, Redo2, Search, Code2, Palette, Sun, Moon, Monitor, Settings, Heading3, AlignJustify, LayoutPanelLeft, LocateFixed, Copy, Eye, PanelLeftOpen, Pencil,
-  RefreshCw, Workflow, Play, Globe2,
+  RefreshCw, Workflow, Play, Globe2, Loader2,
 } from "lucide-react";
 import { RavenMark } from "@/components/raven-mark";
 import { useSagaStyle } from "@/components/style-provider";
@@ -62,6 +62,14 @@ const BLOCK_ICONS: Record<string, React.ComponentType<{ className?: string }>> =
   evening: ListOrdered,
 };
 const TOOLBAR_BLOCKS = ["read-aloud", "tip", "cue", "npc", "location", "quickstats", "secrets", "scale", "rewards"];
+/** The toolbar: every block in Insert, in groups (boxes of text, cards, page pieces). "statblock" is the blank stat block. */
+const TOOLBAR_GROUPS: string[][] = [
+  ["read-aloud", "tip", "cue", "sidebar", "rule", "secrets", "rewards", "handout"],
+  ["npc", "location", "item", "spell", "statblock", "quickstats", "scale", "map"],
+  ["table", "image"],
+];
+/** As the bar narrows, blocks drop out in this order (last first). All of them stay in the + menu, Insert and "/". */
+const TOOLBAR_KEEP = ["read-aloud", "tip", "npc", "statblock", "cue", "location", "sidebar", "table", "secrets", "quickstats", "item", "rule", "handout", "spell", "scale", "map", "rewards", "image"];
 const MORE_BLOCKS = ["item", "spell", "handout", "map", "sidebar", "rule"];
 const LAYOUT_BLOCKS = ["column-break", "page-break", "table", "image", "evening"];
 
@@ -372,11 +380,28 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
     if (!(active in saved)) setActive(initial.chapters[0]?.name ?? SETTINGS_FILE);
   };
 
-  const exportPdf = (v: Variant) => {
-    const html = manualDocument(renderManual(source), { variant: v, base: window.location.origin, autoprint: true });
-    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    window.open(url, "_blank");
-    setTimeout(() => URL.revokeObjectURL(url), 120_000);
+  // Export: the PDF is made in Chrome on the server and downloaded, so it is the same file in every browser
+  // (Safari's print dialog dropped the paper and pictures unless "Print backgrounds" was ticked).
+  /** Makes the PDF in Chrome on the server, then opens it in a new tab once it is ready. A browser that blocks the
+   *  late tab (Safari does after a long wait) gets a "ready" box whose button opens it instead. */
+  const [exporting, setExporting] = React.useState<Variant | null>(null);
+  const [exportError, setExportError] = React.useState("");
+  const [readyPdf, setReadyPdf] = React.useState<{ url: string; name: string } | null>(null);
+  const exportPdf = async (v: Variant) => {
+    if (exporting) return;
+    setExporting(v);
+    try {
+      const html = manualDocument(renderManual(source), { variant: v, base: window.location.origin });
+      const name = `${slug}-${v}`;
+      const res = await fetch(`/api/manual/${slug}/pdf`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ html, name }) });
+      if (!res.ok) throw new Error("Could not make the PDF. Try again in a minute.");
+      const url = URL.createObjectURL(new File([await res.blob()], `${name}.pdf`, { type: "application/pdf" }));
+      if (!window.open(url, "_blank")) setReadyPdf({ url, name });
+    } catch (err) {
+      setExportError((err as Error).message);
+    } finally {
+      setExporting(null);
+    }
   };
 
   /** File › Make a copy: every file, as it is now, under a new slug. */
@@ -910,21 +935,40 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             align="end"
             width={240}
             trigger={({ toggle, open }) => (
-              <Button onClick={toggle} aria-expanded={open}>
-                <Download /> Export <ChevronDown className="-mr-1 opacity-60" />
+              <Button onClick={toggle} aria-expanded={open} disabled={!!exporting}>
+                {exporting ? <><Loader2 className="animate-spin" /> Making PDF…</> : <><Download /> Export <ChevronDown className="-mr-1 opacity-60" /></>}
               </Button>
             )}
           >
             {(close) => (
               <>
-                <MenuLabel>Download a PDF</MenuLabel>
+                <MenuLabel>Open as PDF</MenuLabel>
                 {VARIANTS.map((v) => (
                   <MenuItem key={v.id} icon={VARIANT_ICONS[v.id]} label={v.label} hint={v.short} onClick={() => (close(), exportPdf(v.id))} />
                 ))}
-                <p className="px-2 pb-1 pt-1.5 text-[11.5px] text-muted-foreground">Opens in a new tab, ready to save or print.</p>
+                <p className="px-2 pb-1 pt-1.5 text-[11.5px] text-muted-foreground">Opens in a new tab when it is ready, up to a minute for a long manual.</p>
               </>
             )}
           </Popover>
+          <Dialog open={!!exportError} title="Couldn't make the PDF" onClose={() => setExportError("")} width={420} footer={<Button variant="primary" onClick={() => setExportError("")}>OK</Button>}>
+            <p className="text-[13.5px]">{exportError}</p>
+          </Dialog>
+          <Dialog
+            open={!!readyPdf}
+            title="Your PDF is ready"
+            onClose={() => setReadyPdf(null)}
+            width={380}
+            footer={
+              <>
+                <Button onClick={() => setReadyPdf(null)}>Close</Button>
+                <Button variant="primary" onClick={() => (window.open(readyPdf!.url, "_blank"), setReadyPdf(null))}>
+                  Open PDF
+                </Button>
+              </>
+            }
+          >
+            <p className="text-[13.5px]">{readyPdf?.name}.pdf</p>
+          </Dialog>
           <Tip label={focus ? "Run the game from this scene" : "Run the game"}>
             <Link
               href={playHref(focus)}
@@ -964,6 +1008,7 @@ export function ManualEditor({ initial, store, manuals, themes }: { initial: Man
             onVisual={setMode}
             onInsert={insertBlock}
             onWrap={(x, y) => editor.current?.wrap(x, y)}
+            onSrd={() => setSrdOpen(true)}
           />
           <IconButton label="Find and replace" shortcut={`${mod} F`} onClick={() => editor.current?.find()}>
             <Search />
@@ -1207,14 +1252,21 @@ function Toolbar({
   onVisual,
   onInsert,
   onWrap,
+  onSrd,
 }: {
   mod: string;
   visual: boolean;
   onVisual: (v: boolean) => void;
   onInsert: (s: Snippet) => void;
   onWrap: (a: string, b: string) => void;
+  onSrd: () => void;
 }) {
-  const main = TOOLBAR_BLOCKS.map((id) => BLOCKS.find((b) => b.id === id)).filter((b): b is Snippet => !!b);
+  const snippet = (id: string) => (id === "statblock" ? CREATURES[0] : BLOCKS.find((b) => b.id === id));
+  // Breakpoints for the container width: the first blocks of TOOLBAR_KEEP show from 30rem, then one more every 2.25rem.
+  const shown = (id: string) => {
+    const i = TOOLBAR_KEEP.indexOf(id);
+    return ["@[30rem]:inline-flex", "@[32rem]:inline-flex", "@[34rem]:inline-flex", "@[36rem]:inline-flex", "@[38rem]:inline-flex", "@[40rem]:inline-flex", "@[42rem]:inline-flex", "@[44rem]:inline-flex", "@[46rem]:inline-flex", "@[48rem]:inline-flex", "@[50rem]:inline-flex", "@[52rem]:inline-flex", "@[54rem]:inline-flex", "@[56rem]:inline-flex", "@[58rem]:inline-flex", "@[60rem]:inline-flex", "@[62rem]:inline-flex", "@[64rem]:inline-flex"][Math.max(0, i)];
+  };
   return (
     <div className="@container flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
       <span className="mr-1 shrink-0">
@@ -1240,17 +1292,31 @@ function Toolbar({
         <Italic />
       </IconButton>
       <span className="mx-1 h-5 w-px shrink-0 bg-border" />
-      {main.map((b) => {
-        const I = BLOCK_ICONS[b.id] ?? BookOpen;
-        return (
-          <IconButton key={b.id} label={b.label} onClick={() => onInsert(b)} className={cn(
-              // As the bar narrows, the less used blocks drop out first (all of them stay in Insert and "/").
-              ["read-aloud", "tip", "npc"].includes(b.id) ? "hidden @[34rem]:inline-flex" : ["cue", "location"].includes(b.id) ? "hidden @[44rem]:inline-flex" : "hidden @[54rem]:inline-flex",
-            )}>
-            <I />
+      {TOOLBAR_GROUPS.map((group, g) => (
+        <React.Fragment key={g}>
+          {g > 0 && <span className="mx-1 hidden h-5 w-px shrink-0 bg-border @[44rem]:inline-block" />}
+          {group.map((id) => {
+            const b = snippet(id);
+            if (!b) return null;
+            const I = id === "statblock" ? Skull : (BLOCK_ICONS[id] ?? BookOpen);
+            return (
+              <IconButton key={id} label={id === "statblock" ? "Stat block" : b.label} onClick={() => onInsert(b)} className={cn("hidden", shown(id))}>
+                <I />
+              </IconButton>
+            );
+          })}
+        </React.Fragment>
+      ))}
+      <Popover
+        width={300}
+        trigger={({ toggle, open }) => (
+          <IconButton label="All blocks" onClick={toggle} active={open}>
+            <Plus />
           </IconButton>
-        );
-      })}
+        )}
+      >
+        {(close) => <InsertItems close={close} onInsert={onInsert} onSrd={onSrd} />}
+      </Popover>
     </div>
   );
 }

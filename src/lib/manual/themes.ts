@@ -52,7 +52,7 @@ export const RULED_BOXES: BoxId[] = ["tip", "sidebar", "ruleBox", "secrets", "re
 /** The cards that can have a line above them. */
 export type CardId = "npc" | "location" | "item" | "spell" | "map";
 export const CARD_IDS: CardId[] = ["npc", "location", "item", "spell", "map"];
-export type Rows = "same" | "stripes" | Use;
+export type Rows = "same" | "stripes" | "banded" | Use;
 /** The three kinds of box a theme defines (Foundations → Surfaces). Each box and card picks one of them, or none. */
 export type SurfaceId = "panel" | "frame" | "quiet";
 export const SURFACE_IDS: SurfaceId[] = ["panel", "frame", "quiet"];
@@ -62,6 +62,10 @@ export type Surface = { fill: "none" | "faint" | "light" | "strong"; border: "no
 /** Everything that sits on a surface: the boxes, the cards and the stat block. */
 export type SurfaceTarget = BoxId | CardId | "statblock";
 export const SURFACE_TARGETS: SurfaceTarget[] = [...BOX_IDS, ...CARD_IDS, "statblock"];
+/** A box's own fill colour: the theme's box colour, or a soft tint of its own (like the DMG's green sidebars). */
+export type Tint = "theme" | "sage" | "sky" | "rose" | "sand";
+export const TINTS: Tint[] = ["theme", "sage", "sky", "rose", "sand"];
+export const TINT_HEX: Record<Exclude<Tint, "theme">, string> = { sage: "#d6e3cf", sky: "#d3e0e8", rose: "#ecd8d1", sand: "#ebdfc4" };
 export type BoxOwn = { fill: "same" | "filled" | "outlined"; line: "same" | BoxRules };
 /** Where each component uses a line, and the looks a box or card has of its own. */
 export type ThemeParts = {
@@ -69,7 +73,7 @@ export type ThemeParts = {
   sectionTitle: Use;
   smallHeading: Use;
   divider: "hook" | Use;
-  tableRows: "stripes" | Use;
+  tableRows: "stripes" | "banded" | Use;
   /** Quick stats and the scene list: like tables ("same"), or their own rows. */
   quickRows: Rows;
   listRows: Rows;
@@ -87,6 +91,7 @@ export type ThemeParts = {
   /** The surface each box, card and the stat block sits on. */
   surface: Record<SurfaceTarget, SurfaceUse>;
   /** Which blocks show their icon. */
+  tint: Record<BoxId, Tint>;
   icon: Record<IconTarget, boolean>;
   /** Where the icon sits: before the name, or at the right edge of the block. */
   iconPlace: Record<IconTarget, IconPlace>;
@@ -103,8 +108,8 @@ export const PLACEABLE_ICONS: IconTarget[] = ["statblock", "item", "spell"];
 export type IconTarget = "statblock" | "item" | "spell" | "quickstats" | "scale" | "tip" | "cue" | "ruleBox" | "secrets" | "rewards" | "handout";
 export const ICON_TARGETS: IconTarget[] = ["statblock", "item", "spell", "quickstats", "scale", "tip", "cue", "ruleBox", "secrets", "rewards", "handout"];
 
-export type BoxRules = "arrows" | Use;
-export const BOX_RULES: BoxRules[] = ["arrows", "major", "minor", "hairline", "none"];
+export type BoxRules = "arrows" | "folded" | Use;
+export const BOX_RULES: BoxRules[] = ["arrows", "folded", "major", "minor", "hairline", "none"];
 /** The line a Markdown --- divider prints as. */
 export type Divider = "hook" | "line" | "plain" | "space";
 export const DIVIDERS: Divider[] = ["hook", "line", "plain", "space"];
@@ -173,6 +178,8 @@ export type Theme = {
     footer: "timeline" | "page-number";
     tabs: boolean;
     dropcap: boolean;
+    /** How many lines of text the drop cap spans. */
+    dropcapLines: 2 | 3;
     artPlaceholders: boolean;
     /** The edge where scene art meets the text. Every scene gets its own shape of it. */
     artEdge: ArtEdge;
@@ -336,7 +343,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
   fonts: { display: "crimson-pro", body: "crimson-pro", ui: "inter", logo: "cinzel-decorative", initial: "cinzel-decorative" },
   ornaments: { set: "norse", ...ORNAMENT_SETS[0].style, hand: "clean", worn: false, off: [], sceneLine: false, divider: "hook" },
   brand: { name: "Sagas", logo: "raven", colophon: "Designed in Denmark", badge: "5E-compatible" },
-  page: { footer: "page-number", tabs: false, dropcap: true, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: false },
+  page: { footer: "page-number", tabs: false, dropcap: true, dropcapLines: 3, artPlaceholders: true, artEdge: "torn", coverTitle: "bottom", coverShade: "strong", coverFacts: true, coverBrand: true, leaders: "dots", signOff: false },
   boxes: { style: "filled", corners: "square", headers: "dark", rules: "arrows", diagram: "filled", arrows: "curved", readAloud: "label", cue: "aside" },
   lines: {
     major: { look: "plain", weight: "regular", colour: "accent" },
@@ -348,7 +355,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     sectionTitle: "hairline",
     smallHeading: "none",
     divider: "hook",
-    tableRows: "stripes",
+    tableRows: "banded",
     quickRows: "same",
     listRows: "same",
     image: "none",
@@ -360,6 +367,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     lastPage: "major",
     box: { ...Object.fromEntries(BOX_IDS.map((b) => [b, { fill: "same", line: RULED_BOXES.includes(b) ? "arrows" : "none" }])), rewards: { fill: "same", line: "minor" } } as Record<BoxId, BoxOwn>,
     card: { npc: "hairline", location: "hairline", item: "hairline", spell: "hairline", map: "none" },
+    tint: Object.fromEntries(BOX_IDS.map((k) => [k, "theme"])) as Record<BoxId, Tint>,
     icon: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, false])), statblock: true } as Record<IconTarget, boolean>,
     iconPlace: Object.fromEntries(ICON_TARGETS.map((k) => [k, "before"])) as Record<IconTarget, IconPlace>,
     iconColour: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, "accent"])), statblock: "ink", item: "head", spell: "head" } as Record<IconTarget, IconColour>,
@@ -497,9 +505,9 @@ export function normalizeTheme(data: Obj): Theme {
     sectionTitle: asUse(pa.sectionTitle, dp.sectionTitle),
     smallHeading: asUse(pa.smallHeading, dp.smallHeading),
     divider: pick(pa.divider ?? oldDivider, ["hook", ...USES] as const, dp.divider),
-    tableRows: pick(pa.tableRows, ["stripes", ...USES] as const, dp.tableRows),
-    quickRows: pick(pa.quickRows, ["same", "stripes", ...USES] as const, dp.quickRows),
-    listRows: pick(pa.listRows, ["same", "stripes", ...USES] as const, dp.listRows),
+    tableRows: pick(pa.tableRows, ["stripes", "banded", ...USES] as const, dp.tableRows),
+    quickRows: pick(pa.quickRows, ["same", "stripes", "banded", ...USES] as const, dp.quickRows),
+    listRows: pick(pa.listRows, ["same", "stripes", "banded", ...USES] as const, dp.listRows),
     image: asUse(pa.image, dp.image),
     sceneTitle: asUse(pa.sceneTitle, o.sceneLine === true ? "major" : dp.sceneTitle),
     sceneFacts: pick(pa.sceneFacts, ["rules", ...USES] as const, dp.sceneFacts),
@@ -518,6 +526,7 @@ export function normalizeTheme(data: Obj): Theme {
     ) as Record<BoxId, BoxOwn>,
     card: Object.fromEntries(CARD_IDS.map((id) => [id, asUse(cd[id], d.parts.card[id])])) as Record<CardId, Use>,
     surface: Object.fromEntries(SURFACE_TARGETS.map((id) => [id, pick(ps[id], SURFACE_USES, oldSurface(id))])) as Record<SurfaceTarget, SurfaceUse>,
+    tint: Object.fromEntries(BOX_IDS.map((id) => [id, pick(obj(pa.tint)[id], TINTS, dp.tint[id])])) as Record<BoxId, Tint>,
     icon: Object.fromEntries(ICON_TARGETS.map((id) => [id, bool(obj(pa.icon)[id], dp.icon[id])])) as Record<IconTarget, boolean>,
     iconPlace: Object.fromEntries(ICON_TARGETS.map((id) => [id, pick(obj(pa.iconPlace)[id], ["before", "right"] as const, dp.iconPlace[id])])) as Record<IconTarget, IconPlace>,
     iconColour: Object.fromEntries(ICON_TARGETS.map((id) => [id, pick(obj(pa.iconColour)[id], ICON_COLOURS, dp.iconColour[id])])) as Record<IconTarget, IconColour>,
@@ -556,6 +565,7 @@ export function normalizeTheme(data: Obj): Theme {
       footer: pick(pg.footer, ["timeline", "page-number"] as const, d.page.footer),
       tabs: bool(pg.tabs, d.page.tabs),
       dropcap: bool(pg.dropcap, d.page.dropcap),
+      dropcapLines: pg.dropcapLines === 2 || pg.dropcapLines === "2" ? 2 : pg.dropcapLines === 3 || pg.dropcapLines === "3" ? 3 : d.page.dropcapLines,
       artPlaceholders: bool(pg.artPlaceholders, d.page.artPlaceholders),
       artEdge: pick(pg.artEdge, ART_EDGES, d.page.artEdge),
       coverTitle: pick(pg.coverTitle, ["bottom", "top"] as const, d.page.coverTitle),
