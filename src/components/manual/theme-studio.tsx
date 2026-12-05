@@ -136,6 +136,8 @@ const SPOT: Record<string, string> = {
   "parts.box.rewards.line": ".rewards", "parts.box.rewards.fill": ".rewards",
   "boxes.diagram": ".scene-flow",
   "boxes.arrows": ".scene-flow",
+  "parts.tint.readAloud": ".read-aloud", "parts.tint.tip": ".tip", "parts.tint.sidebar": ".sidebar:not(.rule-box)", "parts.tint.ruleBox": ".rule-box",
+  "parts.tint.secrets": ".secrets", "parts.tint.rewards": ".rewards", "parts.tint.cue": ".cue", "parts.tint.scale": ".scale", "parts.tint.handout": ".handout",
 };
 
 /** Places to jump to in the pages. */

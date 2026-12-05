@@ -62,6 +62,10 @@ export type Surface = { fill: "none" | "faint" | "light" | "strong"; border: "no
 /** Everything that sits on a surface: the boxes, the cards and the stat block. */
 export type SurfaceTarget = BoxId | CardId | "statblock";
 export const SURFACE_TARGETS: SurfaceTarget[] = [...BOX_IDS, ...CARD_IDS, "statblock"];
+/** A box's own fill colour: the theme's box colour, or a soft tint of its own (like the DMG's green sidebars). */
+export type Tint = "theme" | "sage" | "sky" | "rose" | "sand";
+export const TINTS: Tint[] = ["theme", "sage", "sky", "rose", "sand"];
+export const TINT_HEX: Record<Exclude<Tint, "theme">, string> = { sage: "#d6e3cf", sky: "#d3e0e8", rose: "#ecd8d1", sand: "#ebdfc4" };
 export type BoxOwn = { fill: "same" | "filled" | "outlined"; line: "same" | BoxRules };
 /** Where each component uses a line, and the looks a box or card has of its own. */
 export type ThemeParts = {
@@ -87,6 +91,7 @@ export type ThemeParts = {
   /** The surface each box, card and the stat block sits on. */
   surface: Record<SurfaceTarget, SurfaceUse>;
   /** Which blocks show their icon. */
+  tint: Record<BoxId, Tint>;
   icon: Record<IconTarget, boolean>;
   /** Where the icon sits: before the name, or at the right edge of the block. */
   iconPlace: Record<IconTarget, IconPlace>;
@@ -362,6 +367,7 @@ export const DEFAULT_THEME: Omit<Theme, "id" | "name"> = {
     lastPage: "major",
     box: { ...Object.fromEntries(BOX_IDS.map((b) => [b, { fill: "same", line: RULED_BOXES.includes(b) ? "arrows" : "none" }])), rewards: { fill: "same", line: "minor" } } as Record<BoxId, BoxOwn>,
     card: { npc: "hairline", location: "hairline", item: "hairline", spell: "hairline", map: "none" },
+    tint: Object.fromEntries(BOX_IDS.map((k) => [k, "theme"])) as Record<BoxId, Tint>,
     icon: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, false])), statblock: true } as Record<IconTarget, boolean>,
     iconPlace: Object.fromEntries(ICON_TARGETS.map((k) => [k, "before"])) as Record<IconTarget, IconPlace>,
     iconColour: { ...Object.fromEntries(ICON_TARGETS.map((k) => [k, "accent"])), statblock: "ink", item: "head", spell: "head" } as Record<IconTarget, IconColour>,
@@ -520,6 +526,7 @@ export function normalizeTheme(data: Obj): Theme {
     ) as Record<BoxId, BoxOwn>,
     card: Object.fromEntries(CARD_IDS.map((id) => [id, asUse(cd[id], d.parts.card[id])])) as Record<CardId, Use>,
     surface: Object.fromEntries(SURFACE_TARGETS.map((id) => [id, pick(ps[id], SURFACE_USES, oldSurface(id))])) as Record<SurfaceTarget, SurfaceUse>,
+    tint: Object.fromEntries(BOX_IDS.map((id) => [id, pick(obj(pa.tint)[id], TINTS, dp.tint[id])])) as Record<BoxId, Tint>,
     icon: Object.fromEntries(ICON_TARGETS.map((id) => [id, bool(obj(pa.icon)[id], dp.icon[id])])) as Record<IconTarget, boolean>,
     iconPlace: Object.fromEntries(ICON_TARGETS.map((id) => [id, pick(obj(pa.iconPlace)[id], ["before", "right"] as const, dp.iconPlace[id])])) as Record<IconTarget, IconPlace>,
     iconColour: Object.fromEntries(ICON_TARGETS.map((id) => [id, pick(obj(pa.iconColour)[id], ICON_COLOURS, dp.iconColour[id])])) as Record<IconTarget, IconColour>,

@@ -4,7 +4,7 @@ import * as React from "react";
 import { HexColorPicker } from "react-colorful";
 import { AlertTriangle, BookCheck, BookImage, BookOpen, Layers, Check, RectangleHorizontal, ChevronDown, ChevronRight, Clapperboard, Gem, Heading, Heading1, Heading2, Heading3, IdCard, Image as ImageIcon, ImageUp, KeyRound, Lightbulb, List, ListOrdered, Map as MapIcon, MapPin, MessageSquareQuote, Music, Palette, PanelLeft, PenTool, ScrollText, Star, Swords, Table, WandSparkles, SeparatorHorizontal, Signature, BookMarked, Skull, SquareDashed, Type, UserRound, Users, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BOX_IDS, CARD_IDS, SURFACE_IDS, SURFACE_TARGETS, type Surface, type SurfaceId, type SurfaceTarget, type SurfaceUse, RULED_BOXES, DEFAULT_THEME, KINDS, LINE_ROLES, MATERIALS, TEXTURES, kindOf, type Material, PAPERS, contrast, mixHex, palette, type BoxId, type CardId, type LineRole, type RoleLine, type Theme, type ThemeGroup, type Use, ICON_TARGETS, ICON_COLOURS, PLACEABLE_ICONS, type IconTarget, TEXT_SCALE, HEADING_SCALE } from "@/lib/manual/themes";
+import { BOX_IDS, CARD_IDS, SURFACE_IDS, SURFACE_TARGETS, type Surface, type SurfaceId, type SurfaceTarget, type SurfaceUse, RULED_BOXES, DEFAULT_THEME, KINDS, LINE_ROLES, MATERIALS, TEXTURES, kindOf, type Material, PAPERS, contrast, mixHex, palette, type BoxId, type CardId, type LineRole, type RoleLine, type Theme, type ThemeGroup, type Use, ICON_TARGETS, ICON_COLOURS, PLACEABLE_ICONS, type IconTarget, TEXT_SCALE, HEADING_SCALE, TINTS, TINT_HEX } from "@/lib/manual/themes";
 import { ACCENTS } from "@/lib/manual/types";
 import { FONTS, fontById, fontStack, type FontRole } from "@/lib/manual/fonts";
 import { ROLE_WEIGHT, surfaceOf } from "@/lib/manual/theme-css";
@@ -60,7 +60,7 @@ function boxComponent(section: SectionId) {
     id,
     section,
     ...BOX_LABEL[id],
-    fields: [`parts.surface.${id}`, ...(id === "readAloud" ? ["boxes.readAloud"] : id === "cue" ? ["boxes.cue"] : []), `parts.box.${id}.line`],
+    fields: [`parts.surface.${id}`, `parts.tint.${id}`, ...(id === "readAloud" ? ["boxes.readAloud"] : id === "cue" ? ["boxes.cue"] : []), `parts.box.${id}.line`],
     summary: (t: Theme) => (id === "readAloud" ? [READ_LABEL[t.boxes.readAloud], boxSummary(t, id)].join(" · ") : id === "cue" ? [CUE_LABEL[t.boxes.cue], boxSummary(t, id)].join(" · ") : boxSummary(t, id)),
   });
 }
@@ -453,6 +453,11 @@ export function CategoryFields({ category, sub, onSub, theme: t, onChange }: { c
       return (
         <>
           {surfaceChoice(k)}
+          {filled && (
+            <Item field={`parts.tint.${k}`} label="Tint" hint="The fill colour: the theme's box colour, or a soft tint of its own">
+              <Choices value={P.tint[k]} onChange={(v) => setPart({ tint: { ...P.tint, [k]: v } })} paper={p.paper} options={TINTS.map((x) => ({ id: x, label: x === "theme" ? "Theme" : x[0].toUpperCase() + x.slice(1), sample: <i className="absolute inset-x-2 inset-y-2" style={{ background: x === "theme" ? p.box : TINT_HEX[x] }} /> }))} />
+            </Item>
+          )}
           {k === "readAloud" && (
             <Item field="boxes.readAloud" label="Marker" hint="How the text you read out to the table is marked">
               <Choices value={t.boxes.readAloud} onChange={(v) => set("boxes", { readAloud: v })} paper={p.paper} options={(["label", "icon", "edge", "plain"] as const).map((x) => ({ id: x, label: READ_LABEL[x], sample: <ReadSample kind={x} filled={filled} p={p} /> }))} />

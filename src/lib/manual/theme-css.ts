@@ -1,4 +1,4 @@
-import { BOX_IDS, CARD_IDS, RULED_BOXES, kindOf, mixHex, palette, type BoxId, type CardId, type LineRole, type Material, type RoleLine, type SurfaceTarget, type Theme, type Use, SURFACE_TARGETS, ICON_TARGETS, type IconTarget, TEXT_SCALE, HEADING_SCALE } from "./themes";
+import { BOX_IDS, CARD_IDS, RULED_BOXES, kindOf, mixHex, palette, type BoxId, type CardId, type LineRole, type Material, type RoleLine, type SurfaceTarget, type Theme, type Use, SURFACE_TARGETS, ICON_TARGETS, type IconTarget, TEXT_SCALE, HEADING_SCALE, TINT_HEX } from "./themes";
 import { fontById, fontFaces, fontStack } from "./fonts";
 import { LINE_LOOKS, handRuleSvg, svgUrl } from "./ornaments";
 
@@ -201,7 +201,9 @@ export function themeCss(t: Theme, base: string) {
       continue;
     }
     const S = t.surfaces[u];
-    const fill = S.fill === "none" ? "transparent" : S.fill === "faint" ? mixHex(c.box, c.paper, 0.55) : S.fill === "light" ? c.box : mixHex(c.box, c.ink, 0.1);
+    const tint = (BOX_IDS as string[]).includes(id) ? P.tint[id as BoxId] : "theme";
+    const tone = tint === "theme" ? c.box : TINT_HEX[tint];
+    const fill = S.fill === "none" ? "transparent" : S.fill === "faint" ? mixHex(tone, c.paper, 0.55) : S.fill === "light" ? tone : mixHex(tone, c.ink, 0.1);
     const border = S.border === "thin" ? `inset 0 0 0 0.5pt ${c.line}` : S.border === "regular" ? `inset 0 0 0 1pt ${c.line}` : "none";
     const grainImg = S.grain && S.fill !== "none" ? `background-image: url(${base}/manual-assets/textures/grain.svg) !important; background-size: 40mm 40mm !important; background-repeat: repeat !important;` : "background-image: none !important;";
     const boxed = S.fill !== "none" || S.border !== "none";
